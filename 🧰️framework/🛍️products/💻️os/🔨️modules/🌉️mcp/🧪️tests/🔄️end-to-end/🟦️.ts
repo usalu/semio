@@ -69,8 +69,8 @@ const GATEWAY_PROMPT_NAMES = ["explore_workspace", "safe_mutation", "inspect_art
 /** 🏠️ The tools that genuinely need a bound workspace — the ones tier 1 must degrade. */
 const WORKSPACE_BACKED_TOOLS = ["artifact_open", "artifact_validate", "artifact_snapshot", "artifact_export", "inference_list"] as const;
 
-/** 🖥️ The tools that need an attached shell, which stdio never has. */
-const SHELL_BACKED_TOOLS = [
+/** 🖥️ The chrome tools, which fall back to the gateway-held shell state when no shell is attached. */
+const HEADLESS_CHROME_TOOLS = [
   { name: "ui_focus", arguments: { windowId: "w1" } },
   { name: "ui_reveal", arguments: { anchor: "top-left", path: [] } },
 ] as const;
@@ -146,8 +146,9 @@ describe("semio-os-mcp — end to end", () => {
     await call("artifact_open", { artifactId: workflow.artifactId }, "Opened");
     await call("artifact_validate", { artifactId: workflow.artifactId }, "Validated");
     const snapshot = await call("artifact_snapshot", { artifactId: workflow.artifactId }, "Snapshot");
-    const content = (snapshot.untrusted as { content: { packBase64: string; sprBase64: string } }).content;
+    const content = (snapshot.untrusted as { content: { packBase64: string; historyBasePackBase64: string; sprBase64: string } }).content;
     expect(Buffer.from(content.packBase64, "base64").length).toBe(snapshot.packBytes);
+    expect(Buffer.from(content.historyBasePackBase64, "base64").length).toBe(snapshot.historyBasePackBytes);
     expect(Buffer.from(content.sprBase64, "base64").length).toBe(snapshot.sprBytes);
     const job = await call("job_get", { jobHandle: created.jobHandle });
     expect(job.status).toBe("SUCCEEDED");
@@ -279,27 +280,25 @@ describe("semio-os-mcp — end to end", () => {
     }
   });
 
-  it("tier 2 (stdio, no shell): UI tools report the missing shell, not a missing workspace", async () => {
-    const proc = await openServer(["stdio", "--folder", freshFolder(), "--scopes", "ui.control"]);
-    for (const call of SHELL_BACKED_TOOLS) {
+  it("tier 2 (stdio, no shell): chrome tools drive the headless shell state", async () => {
+    const proc = await openServer(["stdio", "--folder", freshFolder(), "--scopes", "ui.observe,ui.control"]);
+    for (const call of HEADLESS_CHROME_TOOLS) {
       const { name } = call;
       const response = await proc.request("tools/call", call);
       expect(response.error, `${name} must not fail at the protocol level`).toBeUndefined();
       const result = response.result as CallToolResult;
-      expect(result.isError).toBe(true);
-      const structured = result.structuredContent ?? {};
-      expect(structured.retryable, `${name} is retryable — a shell may attach later`).toBe(true);
-      expect(String(structured.message ?? "").toLowerCase(), `${name}: ${JSON.stringify(structured)}`).toContain("shell");
+      expect(result.isError ?? false, `${name}: ${JSON.stringify(result.structuredContent)}`).toBe(false);
+      expect(result.structuredContent?.shell, name).toBe("headless");
     }
   });
 
   it("binding a folder actually changes behaviour — the workspace resource stops reporting a missing binding", async () => {
-    const bare = await openServer();
+    const bare = await openServer(["stdio", "--scopes", "workspace.read"]);
     const bareRead = await bare.request("resources/read", { uri: "semio://workspace" });
     const bareError = JSON.stringify(bareRead.result ?? bareRead.error ?? {});
     expect(bareError).toMatch(/--folder|--hub|PLUGIN_UNAVAILABLE/);
 
-    const bound = await openServer(["stdio", "--folder", freshFolder()]);
+    const bound = await openServer(["stdio", "--folder", freshFolder(), "--scopes", "workspace.read"]);
     const boundRead = await bound.request("resources/read", { uri: "semio://workspace" });
     expect(boundRead.error).toBeUndefined();
     const contents = (boundRead.result as { contents: Array<{ text?: string }> }).contents;

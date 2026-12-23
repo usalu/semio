@@ -14,10 +14,11 @@ import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/�
 import type { OpenDocumentSessionTarget, OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.ts";
 import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
-import { hubActorConnectingTextV1, hubActorOfInstanceV1, reopenUnderHubActorV1, type HubActorReopeningV1 } from "../../🪪️hub-actor/🟦️.ts";
+import { hubActorConnectingTextV1, hubActorOfInstanceV1, hubActorSpawnedEntryV1, rebindSpawnedInstanceV1, reopenUnderHubActorV1, type HubActorReopeningV1 } from "../../🪪️hub-actor/🟦️.ts";
+import { panelJsonFromState, parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 
 /** 🔹 Builds openDocument of useShellUriAndDocuments. */
-export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef }: Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef">) {
+export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef, spawnedWorkspacesRef }: Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef" | "spawnedWorkspacesRef">) {
   /** 🧵️ Opens this exact document and optional shared space in its captured plugin session.
    * Shared requests require a signed-in identity and carry only a requested surface; the worker
    * verifies the Hub plan and catalog assets before acquiring socket authority. Explicit bindings
@@ -83,8 +84,15 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
       const uri = `actor://${runtimeKey}`;
       const shown = targetSession;
       const published = sessionRef.current?.pluginId === shown.pluginId && sessionRef.current.instanceId === shown.instanceId;
-      const reopens = expectsSocketActor && (published || target !== undefined);
-      const sealed = reopens && published && hubActorOfInstanceV1(plugin, shown.instanceId) === undefined;
+      const program = { pluginId: shown.pluginId, appId: shown.app.id, instanceId: shown.instanceId };
+      const spawnedEntry = () => {
+        const host = sessionRef.current;
+        return host ? hubActorSpawnedEntryV1(parsePanelState(host.viewState)?.spawnedApps ?? [], program) : undefined;
+      };
+      const spawned = published ? undefined : spawnedEntry();
+      const onScreen = published || spawned !== undefined;
+      const reopens = expectsSocketActor && (onScreen || target !== undefined);
+      const sealed = reopens && onScreen && hubActorOfInstanceV1(plugin, shown.instanceId) === undefined;
       let reopening: HubActorReopeningV1 | null = null;
       const current = () => target?.current?.() !== false && openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.creationMount?.current() !== false;
       const committed = await runDocumentOpeningAttemptV1({
@@ -106,13 +114,26 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
             handle: plugin,
             appId: shown.app.id,
             instanceId: shown.instanceId,
-            current: () => current() && (!published || sessionRef.current?.instanceId === shown.instanceId),
+            current: () => current() && (!published || sessionRef.current?.instanceId === shown.instanceId) && (spawned === undefined || spawnedEntry() !== undefined),
             adopt: (instanceId) => {
               targetSession = { ...shown, instanceId };
               entry.session = targetSession;
               if (target !== undefined) Object.assign(target, { session: targetSession });
             },
             publish: async () => {
+              if (spawned !== undefined) {
+                if (spawnedEntry() === undefined) return;
+                const { instanceId } = targetSession;
+                spawnedWorkspacesRef.current.rekey({ id: spawned.id, ...program }, instanceId);
+                dispatch({
+                  type: "SET_SESSION",
+                  value: (host) => {
+                    const panel = host ? parsePanelState(host.viewState) : null;
+                    return host && panel ? { ...host, viewState: { ...host.viewState, panelJson: panelJsonFromState({ ...panel, spawnedApps: [...rebindSpawnedInstanceV1(panel.spawnedApps, program, instanceId)] }) } } : host;
+                  },
+                });
+                return;
+              }
               if (!published || sessionRef.current?.instanceId !== shown.instanceId) return;
               dispatch({ type: "SET_SESSION", value: targetSession });
               await refreshUiRef.current?.(targetSession, { kind: "full" });

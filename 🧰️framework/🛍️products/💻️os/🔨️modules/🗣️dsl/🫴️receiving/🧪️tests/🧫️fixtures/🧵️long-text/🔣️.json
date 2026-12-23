@@ -1,0 +1,6 @@
+{
+  "schema": "semio.dsl.original-receiving.long-text/v1",
+  "copyGrant": 65536,
+  "lengths": [65535, 65536, 65537, 174764, 699052],
+  "packedCells": [{ "cells": 65536, "bytes": 131072, "characters": 174764 }, { "cells": 262144, "bytes": 524288, "characters": 699052 }]
+}

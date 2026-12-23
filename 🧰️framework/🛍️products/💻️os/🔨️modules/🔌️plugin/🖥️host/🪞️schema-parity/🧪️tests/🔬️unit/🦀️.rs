@@ -140,6 +140,9 @@ mod tests {
 
     //#region 🧪️ContractParity
 
+    /// 📮️ Requests a turn returns as effects and the host settles with later completion events, so they have no host-async import.
+    const TURN_EFFECT_REQUESTS: [&str; 12] = ["respond", "host-request-completion-ack", "document-original-open", "document-original-poll", "document-original-read", "document-original-close", "document-original-abandon", "document-original-upload-open", "document-original-upload-poll", "document-original-upload-page", "document-original-upload-commit", "document-original-upload-cancel"];
+
     #[test]
     fn every_req_bearing_effect_has_a_matching_host_async_import() {
         let source = source();
@@ -152,8 +155,8 @@ mod tests {
             if !payload_fields.iter().any(|field| field.name == "req") {
                 continue;
             }
-            if case == "respond" {
-                assert!(!host.contains_key("respond"));
+            if TURN_EFFECT_REQUESTS.contains(&case.as_str()) || case == "host-request-completion-ack" {
+                assert!(!host.contains_key(&case));
                 continue;
             }
             let async_name = if case == "http-request" { "http-fetch" } else { &case };
@@ -250,7 +253,7 @@ mod tests {
                 seen.insert(qualified);
             }
         }
-        let expected = ["checkpoint.checkpoint", "checkpoint.restore", "codec.apply-ops", "codec.genesis", "codec.pack-schema-hash", "codec.print-mirror", "codec.replay-envelopes", "codec.sqlite-close", "codec.sqlite-export", "codec.sqlite-import", "codec.sqlite-retirement", "codec.sqlite-schema", "codec.sqlite-take-file", "codec.sqlite-take-payload", "describe.describe", "jobs.acknowledge-actor-failure", "jobs.acknowledge-job-output", "jobs.cancel-job", "jobs.close-jobs", "jobs.publish-actor-failure", "jobs.read-actor-failure", "jobs.read-job-output", "jobs.stage-job-budget", "jobs.start-job", "jobs.step-job", "jobs.take-segmented-download-chunk", "reactor.admit-actor-context", "reactor.admit-actor-input", "reactor.channel-version", "reactor.close-actor-context", "reactor.close-actor-output", "reactor.poll", "reactor.stage-actor-context-budget", "reactor.stage-cold-pair-page", "reactor.stage-command-page"].into_iter().map(String::from).collect();
+        let expected = ["checkpoint.checkpoint", "checkpoint.restore", "codec.apply-ops", "codec.genesis", "codec.pack-schema-hash", "codec.print-mirror", "codec.replay-envelopes", "codec.sqlite-close", "codec.sqlite-export", "codec.sqlite-import", "codec.sqlite-retirement", "codec.sqlite-schema", "codec.sqlite-take-file", "codec.sqlite-take-payload", "describe.describe", "jobs.acknowledge-actor-failure", "jobs.acknowledge-job-output", "jobs.cancel-job", "jobs.close-jobs", "jobs.publish-actor-failure", "jobs.read-actor-failure", "jobs.read-job-output", "jobs.retire-segmented-download", "jobs.stage-job-budget", "jobs.start-job", "jobs.step-job", "jobs.take-segmented-download-chunk", "reactor.admit-actor-context", "reactor.admit-actor-input", "reactor.channel-version", "reactor.close-actor-context", "reactor.close-actor-output", "reactor.poll", "reactor.stage-actor-context-budget", "reactor.stage-cold-pair-page", "reactor.stage-command-page"].into_iter().map(String::from).collect();
         assert_eq!(seen, expected);
         let pure = functions(named_block(&source, "interface", "pure"));
         for name in ["log", "now-ms", "trace-span", "report-fault"] {

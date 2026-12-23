@@ -44,6 +44,8 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     if folder_archive && prior_port_retired {
         semio_plugin_runtime_ops::ops_raw_media::drive_folder_archive(runtime, events, &mut effects, budget.max_effects as usize, cx)?;
     }
+    drive_spawned_jobs(runtime, SpawnedJobShare::Step, &mut dirty, &mut effects, identity, cx).await?;
+    let carries_command = command_page.is_some();
     let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, events, cx)? } else { None };
     dispatch_turn_event(runtime, selected_event, &mut dirty, &mut effects, identity, cx).await?;
     if control_response::ENABLED {
@@ -87,6 +89,8 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
         None => drive_command_ingress(runtime, state, command_page, close_instances, &mut effects, identity, cx).await?,
     };
     advance_original_receiving(runtime, &mut dirty, &mut effects, identity, cx).await?;
+    let job_share = if carries_command || state.has_runnable_work() { SpawnedJobShare::Step } else { SpawnedJobShare::Slice };
+    drive_spawned_jobs(runtime, job_share, &mut dirty, &mut effects, identity, cx).await?;
     step_pending_patch_close(cx)?;
 
     let atomic_document_work = if prior_port_retired {
@@ -131,7 +135,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     let resumes_remain = drain_task_resumes(runtime, &mut effects, 64, identity, cx);
     effects.extend(semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime)?);
     let document_load_work = document_load_work || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.original_source_total_grant())?;
-    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work }, &effects)?;
+    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending() }, &effects)?;
 
     let lifecycle_receipt = focus.map(|instance| runtime.guest_lifetimes.borrow_mut().prepare_turn(instance, &ReactorClosePeers)).transpose()?.flatten();
     let (ui_patches, ui_patch_receipt) = if cold_pair_loading { (semio_framework::kernel::UiTurnPatches::default(), None) } else { fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget))? };

@@ -1,4 +1,6 @@
 //! 🌊️ Concrete first-party Flow catalogue and example composition laws.
+use semio_os_flow_host_edits::FlowHostGhostWidgets as _;
+use semio_os_flow_host_edits::FlowHostPorts as _;
 use semio_os_flow::*;
 use semio_framework_artifact_flow_flow::*;
 use neural_engine::{Atom, Dictionary, Value as NeuralValue};

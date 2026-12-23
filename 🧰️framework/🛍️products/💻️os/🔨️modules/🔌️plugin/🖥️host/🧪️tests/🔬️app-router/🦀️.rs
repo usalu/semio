@@ -82,6 +82,7 @@ async fn fixture_manifest(plugin_id: &str, dependency_ids: Vec<&str>, artifact_k
         dependencies.push(semio_framework::PluginDependency::new(id, semio_framework::tree_pin!()));
     }
     PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: plugin_id.into(),
         label: semio_ui_locale::LocalizedLabel::data(plugin_id),
         version: "0.1.0".into(),

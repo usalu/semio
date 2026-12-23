@@ -10,6 +10,8 @@ import { extractPortedFunctionSyncV1 } from "../../../../../../🔨️modules/�
 const mcpModule = new URL("../../🟦️.ts", import.meta.url), source = readFileSync(mcpModule, "utf8").replace(/^\s*const \{[^\n]+await import\([^\n]+$/gmu, "");
 const marker = policy.definitions.Publication.const.marker, binaryName = "semio-os-mcp", sourcesName = "semio-os-mcp.sources.json";
 const observation = { marker, ...corpus.observation };
+/** 🚫️ A launch without an issued source snapshot or a missing model never reaches these owners. */
+const unissued = (name: string) => (): never => { throw new Error("unissued MCP owner reached: " + name); };
 const settle = (milliseconds = 40): Promise<void> => new Promise(resolve => setTimeout(resolve, milliseconds));
 const digest = (text: string): string => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 
@@ -53,7 +55,7 @@ const journey = async (steps: readonly Record<string, unknown>[]): Promise<{ ser
       options.onStop();
       return 0;
     };
-    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { awaitMcpServiceCapacityV1:async()=>{}, MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components } });
+    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { awaitMcpServiceCapacityV1:async()=>{}, MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, ...Object.fromEntries(["readNativeCallerAuthorityV1", "sameCallerCheckoutV1", "verifyMcpSnapshotCatalogV1", "resolveHeldMcpModelRequestV1", "buildMcpComponentModelV1"].map(name => [name, unissued(name)])) } });
     expect(await actual("repo", [], {}, {}, {}, undefined, async () => 0, undefined, probe)).toBe(0);
     return { served, restarted, log, oracle };
   } finally { rmSync(directory, { recursive: true, force: true }); }

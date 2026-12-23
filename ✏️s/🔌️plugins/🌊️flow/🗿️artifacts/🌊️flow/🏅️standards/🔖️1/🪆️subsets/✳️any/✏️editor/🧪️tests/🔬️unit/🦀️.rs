@@ -1,3 +1,4 @@
+use flow::FlowHostScreenPointer as _;
 use crate::editor::flow::commands::{add_widget, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_off, set_proximity_distance, spotlight_commit};
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use semio_plugin::NoConfig;
@@ -131,7 +132,7 @@ use semio_plugin::{EditorApp, PluginApp};
 #[test]
 fn retained_content_child_factory_is_exact_and_legacy_closed() {
     let factory = FlowChildGroupJobFactory::new("s.flow.flow@1/*#editor");
-    let expected = ["addWidget", "moveMediaNode", "nodeGraphEdit", "spotlightCommit"];
+    let expected = ["addWidget", "moveMediaNode", "nodeGraphEdit", "spotlightCommit", "addComment", "addFrame", "addTemplate"];
     let keys = semio_framework::ToolJobFactory::keys(&factory);
     assert_eq!(
         keys,

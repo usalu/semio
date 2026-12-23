@@ -218,7 +218,7 @@ pub fn commands() -> Vec<CommandDefinition> {
             command("pin-slot", "Pin Slot", "Slot anheften", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
             command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
             command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
-            command("change-solver", "Change Solver", "Solver ändern", solver_args()),
+            command("change-solver", "Change Solver", "Solver ändern", solver_args()).describe(semio_ui_locale::LocalizedLabel::native("Changes how the three-dimensional collapse searches for a solution, such as the heuristic, the backtracking limit and the random seed.", "Ändert, wie der dreidimensionale Kollaps nach einer Lösung sucht, etwa Heuristik, Rücksetzgrenze und Zufallsstartwert.")),
     ];
     for command in &mut commands {
         command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;

@@ -17,6 +17,7 @@
 //! emptied stack still minted a window with an EMPTY id, and the Focus chip journaled a
 //! `shell.windowMaximize` command React declares nowhere.
 
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use semio_renderer_wgpu_fixtures::shell::test_app;
 use super::*;
 use semio_framework::manifest::Keybinding;

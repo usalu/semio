@@ -144,6 +144,9 @@ pub fn ops_line_from_transition(envelope: &semio_os_spr::MutationEnvelope) -> Re
         semio_os_spr::HistoryTransition::Repin { checkpoint_id, pinned_checkpoint_id, pins } => {
             OpsHeaderLine::Repin { id, actor, clock, after, checkpoint: checkpoint_id, pinned: pinned_checkpoint_id, pins: pins.into_iter().map(|pin| OpsPin { child: pin.child_uri, checkpoint: pin.checkpoint_id }).collect() }
         }
+        semio_os_spr::HistoryTransition::Load(load) => {
+            OpsHeaderLine::Load { id, actor, clock, after, redo: load.redo, head: load.head, edits: load.edits, bytes: load.archive_bytes, archive: semio_framework_io_base64::base64_standard_encode(&load.archive) }
+        }
         semio_os_spr::HistoryTransition::Supersede(supersede) => {
             OpsHeaderLine::Supersede { id, actor, clock, after, scope: supersede.scope, inputs: supersede.inputs.into_iter().map(OpsSupersededInput::from).collect(), observed: envelope.observed.as_ref().map(|observed| observed.0.clone()) }
         }

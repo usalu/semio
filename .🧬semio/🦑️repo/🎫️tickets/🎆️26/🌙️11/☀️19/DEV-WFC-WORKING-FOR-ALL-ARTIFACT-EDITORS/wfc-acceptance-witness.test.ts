@@ -37,7 +37,12 @@ describe("cases", () => {
       broken(copy => (copy.variants[4].views = [copy.variants[4].views[0]])),
       broken(copy => (copy.steps = [106, 101, 102])),
       broken(copy => copy.variants.pop()),
-    ]).toEqual(Array(11).fill(false));
+      broken(copy => delete copy.variants[0].missing),
+      broken(copy => (copy.variants[1].excludedNotice.code = "tile-excluded")),
+      broken(copy => (copy.variants[1].tree = "cell")),
+      broken(copy => (copy.burst = 0)),
+      broken(copy => (copy.variants[2].backtrackLimit.kept = [])),
+    ]).toEqual(Array(16).fill(false));
   });
   for (const variant of cases.variants) test(variant.variant + " ids are those of the editor and its examples", () => {
     const code = sources(variant.editor);
@@ -61,6 +66,31 @@ describe("cases", () => {
     if (status) missing.push(...[status.line, ...Object.values(status.phases as Record<string, w.Text>).flatMap(label => [label.en, label.de]), ...[status.collapsed, status.pinned, status.slots, status.last, status.decided, ...status.states].flatMap((label: w.Text) => [label.en, label.de])].filter(word => !code.includes(word)));
     expect(missing).toEqual([]);
     expect(sources(variant.editor + "/🎭️modes")).toContain('"fill"');
+  });
+  for (const variant of cases.variants) test(variant.variant + " notices, tree ids, turn length and limits are those of the editor", () => {
+    const code = sources(variant.editor);
+    const artifact = sources(variant.editor.split("/").slice(0, -1).join("/"));
+    const written = (words: string) => new RegExp('"' + words.replace(/[.*+?^$()|[\]\\]/gu, "\\$&").replace("{n}", "\\{(count|cells)\\}") + '"', "u").test(code);
+    expect([variant.missing, variant.excludedNotice].filter((refusal: w.Refusal) => ![refusal.code, refusal.text.en, refusal.text.de].every(written))).toEqual([]);
+    if (variant.tree !== "{key}") expect(artifact).toContain('"' + variant.tree.replace("{key}", ""));
+    expect(sources(variant.editor + "/🎭️modes")).toMatch(new RegExp("(FILL_VISIBLE_BURST: usize = |fresh >= )" + cases.burst + "\\b", "u"));
+    const own = variant.backtrackLimit;
+    if (own) {
+      expect(variant.examples.ids).toContain(own.example);
+      expect(own.forms.filter((form: w.Form) => !code.includes('"' + form.action + '"') || !Object.keys(form.args).every(key => code.includes('"' + key + '"')))).toEqual([]);
+      expect([own.words.en, own.words.de].filter(words => !code.includes(words))).toEqual([]);
+      const added = own.forms.filter((form: w.Form) => form.action === "create-slot").map((form: w.Form) => form.args.id!);
+      expect(added).toEqual(own.kept);
+      const example = readFileSync(decodeURIComponent(root) + variant.examples.directory + "/" + readdirSync(decodeURIComponent(root) + variant.examples.directory).find(name => name.endsWith(own.example)) + "/🦀️.rs", "utf8");
+      const authored = [...example.matchAll(/(?:\bslot\(|Slot3d \{ id: )"([a-z-]+)"/gu)].map(match => match[1]!);
+      expect(authored.length + added.length).toBe(own.total);
+      expect(added.every(id => authored.every(other => id < other))).toBe(true);
+    }
+    if (!variant.graph) expect(holds("? >= ? * ? * 2", variant.workload.floor, cases.burst, cases.maxSteps)).toBe(true);
+    if (variant.selectionLimit) {
+      expect(code).toContain('"' + variant.selectionLimit.code + '"');
+      expect(code.replaceAll("_", "")).toContain("BATCHCELLLIMIT: usize = " + String(variant.selectionLimit.cells));
+    }
   });
 });
 
@@ -189,12 +219,67 @@ describe("multi selection and keyboard", () => {
     const done = (key: string, state: w.SlotState = "collapsed") => facts({ key, state, count: 1, entropy: 0 });
     const selected = [done("a"), done("b", "decided")];
     const outside: [w.Facts, w.Facts][] = [[facts({ key: "c" }), facts({ key: "c", count: 2 })]];
-    expect(w.onlySelectedChanged(selected, outside, 2, 4, ["a", "b"])).toBe(true);
+    expect(w.onlySelectedChanged(selected, outside, 2, 2, [])).toBe(true);
     expect([
-      w.onlySelectedChanged([done("a"), facts({ key: "b" })], outside, 2, 4, null), w.onlySelectedChanged([done("a")], outside, 2, 3, null), w.onlySelectedChanged(selected, [], 2, 4, null),
-      w.onlySelectedChanged(selected, outside, 2, 2, null), w.onlySelectedChanged(selected, outside, 2, 9, null), w.onlySelectedChanged(selected, outside, 2, 4, ["a", "c"]),
-      w.onlySelectedChanged(selected, [[facts({ key: "c" }), done("c")]], 2, 4, null), w.onlySelectedChanged(selected, outside, null, 4, null),
+      w.onlySelectedChanged([done("a"), facts({ key: "b" })], outside, 2, 2, null), w.onlySelectedChanged([done("a")], outside, 2, 2, null), w.onlySelectedChanged(selected, [], 2, 2, null),
+      w.onlySelectedChanged(selected, outside, 2, 4, null), w.onlySelectedChanged(selected, outside, 2, 1, null), w.onlySelectedChanged(selected, outside, 2, 2, ["a"]),
+      w.onlySelectedChanged(selected, [[facts({ key: "c" }), done("c")]], 2, 2, null), w.onlySelectedChanged(selected, outside, null, 2, null),
     ]).toEqual(Array(8).fill(false));
+  });
+});
+
+describe("refusals, panel sync and large documents", () => {
+  const refusal: w.Refusal = cases.variants[1].excludedNotice;
+  const told = (locale: w.Locale): w.Notice => ({ code: refusal.code, text: refusal.text[locale] });
+  const same: w.Still = { picture: "p", summary: "s", edits: 1 };
+  const held = facts({ state: "pinned", count: 1, entropy: 0, text: "State Pinned" });
+  test("a refusal is told by its code in the requested language", () => {
+    expect([w.refusalShown(told("de"), refusal, "de"), w.refusalShown(told("de"), refusal, "en"), w.refusalShown(null, refusal, "en"), w.refusalShown({ ...told("en"), code: "a.b.c" }, refusal, "en")]).toEqual([true, false, false, false]);
+  });
+  test("collapsing nothing starts no run and changes nothing", () => {
+    expect(w.refusedEmpty(told("en"), refusal, "en", "r1", "r1", same, same)).toBe(true);
+    expect([w.refusedEmpty(null, refusal, "en", "r1", "r1", same, same), w.refusedEmpty(told("en"), refusal, "en", "r1", "r2", same, same), w.refusedEmpty(told("en"), refusal, "en", "r1", "r1", same, { ...same, edits: 2 })]).toEqual([false, false, false]);
+  });
+  test("an excluded tile never replaces the pin", () => {
+    expect([w.excludedPinRefused(held, held, 1, 1, true, told("en"), refusal, "en"), w.excludedPinRefused(held, held, 1, 1, false, null, refusal, "en")]).toEqual([true, true]);
+    expect([
+      w.excludedPinRefused(held, held, 1, 1, true, null, refusal, "en"), w.excludedPinRefused(held, held, 1, 1, true, told("de"), refusal, "en"), w.excludedPinRefused(held, { ...held, text: "other" }, 1, 1, false, null, refusal, "en"),
+      w.excludedPinRefused(held, held, 1, 2, false, null, refusal, "en"), w.excludedPinRefused(facts(), facts(), 1, 1, false, null, refusal, "en"), w.excludedPinRefused(held, null, 1, 1, false, null, refusal, "en"),
+    ]).toEqual(Array(6).fill(false));
+  });
+  test("one excluded target refuses the whole edit and is counted", () => {
+    const before = [held, facts({ key: "2:2" })];
+    const counted: w.Refusal = cases.variants[3].excludedNotice;
+    const notice: w.Notice = { code: counted.code, text: counted.text.en.replace("{n}", "1") };
+    const refused = (after: (w.Facts | null)[], pins: number, offered: boolean, shown: w.Notice | null, affected = 1) => w.excludedBatchRefused(before, after, 1, pins, offered, shown, counted, "en", affected);
+    expect([refused(before, 1, true, notice), refused(before, 1, false, null)]).toEqual([true, true]);
+    expect([
+      refused([held, { ...before[1]!, state: "pinned" }], 2, true, notice), refused(before, 1, true, null), refused(before, 1, true, notice, 2),
+      refused(before, 1, true, { ...notice, code: "a.b.c" }), refused([held, null], 1, false, null), w.excludedBatchRefused([held], [held], 1, 1, false, null, counted, "en", 1),
+    ]).toEqual(Array(6).fill(false));
+  });
+  test("a run stopped at the backtrack limit keeps what it decided and says why", () => {
+    const words = cases.variants[2].backtrackLimit.words;
+    const kept = [facts({ key: "a", state: "collapsed", count: 1, entropy: 0 })];
+    const stopped = run({ state: "finalized", decided: 2, total: 5 });
+    expect(w.keptAtBacktrackLimit(stopped, kept, 5, "x " + words.de, words, "de")).toBe(true);
+    expect([
+      w.keptAtBacktrackLimit(null, kept, 5, words.en, words, "en"), w.keptAtBacktrackLimit({ ...stopped, state: "aborted" }, kept, 5, words.en, words, "en"),
+      w.keptAtBacktrackLimit({ ...stopped, decided: 5 }, kept, 5, words.en, words, "en"), w.keptAtBacktrackLimit(stopped, [facts()], 5, words.en, words, "en"),
+      w.keptAtBacktrackLimit(stopped, [], 5, words.en, words, "en"), w.keptAtBacktrackLimit(stopped, kept, 5, words.de, words, "en"), w.keptAtBacktrackLimit(stopped, kept, 4, words.en, words, "en"),
+    ]).toEqual(Array(7).fill(false));
+  });
+  test("the panel row of the slot itself is selected", () => {
+    const at = (id: string, selected: boolean): w.Row[] => [{ id, label: id, text: id, selected }];
+    const cases_: [w.Row[], string][] = [[at("p/cell:1:2", true), "cell:1:2"], [at("p/cell:1:2", false), "cell:1:2"], [at("p/cell:11:2", true), "cell:1:2"], [at("p/1:2", true), "1:2"]];
+    for (const [rows, id] of cases_) expect(w.treeSynced(rows, id)).toBe(holds("? = 1 AND (? = ? OR ? LIKE '%/' || ?)", Number(rows[0]!.selected), rows[0]!.id, id, rows[0]!.id, id));
+    expect(cases_.map(([rows, id]) => w.treeSynced(rows, id))).toEqual([true, false, false, true]);
+  });
+  test("select all above the batch limit is refused, not truncated", () => {
+    const limit = cases.variants[3].selectionLimit;
+    const over: w.Notice = { code: limit.code, text: "" };
+    expect([w.largeSelection("1536", 1536, 0, limit, null), w.largeSelection(null, 3072, 0, limit, over), w.largeSelection("3072", 3072, 0, null, null)]).toEqual([true, true, true]);
+    expect([w.largeSelection("2048", 3072, 0, limit, null), w.largeSelection(null, 1536, 0, limit, over), w.largeSelection("1000", 1536, 0, null, null)]).toEqual([false, false, false]);
   });
 });
 

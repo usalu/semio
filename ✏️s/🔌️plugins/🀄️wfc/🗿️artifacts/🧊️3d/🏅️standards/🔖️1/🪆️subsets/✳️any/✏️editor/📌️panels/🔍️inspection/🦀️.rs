@@ -272,7 +272,12 @@ fn candidate_rows(facts: &Facts<'_>, slots: &[&Slot3d]) -> Vec<Row> {
         .map(|(index, tile)| {
             let allowed = slots.iter().filter(|slot| slot.pinned_tile_id.as_ref().map_or_else(|| slot.restricted_tile_ids.is_empty() || slot.restricted_tile_ids.contains(&tile.id), |pinned| pinned == &tile.id)).count();
             let possible = slots.iter().filter(|slot| facts.left(&slot.id).contains(&index)).count();
-            let state = if allowed == 0 {
+            let excluded = slots.iter().filter(|slot| !slot.restricted_tile_ids.is_empty() && !slot.restricted_tile_ids.contains(&tile.id)).count();
+            let state = if excluded > 0 && slots.len() == 1 {
+                facts.text("Unavailable: excluded by the restriction", "Nicht verfügbar: durch die Einschränkung ausgeschlossen").to_owned()
+            } else if excluded > 0 {
+                format!("{} {excluded}/{}", facts.text("Unavailable: excluded by the restriction in", "Nicht verfügbar: durch die Einschränkung ausgeschlossen in"), slots.len())
+            } else if allowed == 0 {
                 facts.text("Excluded by hand", "Von Hand ausgeschlossen").to_owned()
             } else if possible == 0 {
                 facts.text("Excluded by the rules", "Durch die Regeln ausgeschlossen").to_owned()
@@ -281,8 +286,10 @@ fn candidate_rows(facts: &Facts<'_>, slots: &[&Slot3d]) -> Vec<Row> {
             } else {
                 format!("{} {possible}/{}", facts.text("Candidate in", "Kandidat in"), slots.len())
             };
-            let mut row = Row::new(format!("candidate.{}", tile.id), facts.name(&tile.id), format!("{state} · {} {} · {}", facts.text("weight", "Gewicht"), tile.weight, facts.media(&tile.media)))
-                .button("pin", facts.text("Pin", "Anheften"), "pin-slots", vec![("tileId", Arg::Text(tile.id.clone()))]);
+            let mut row = Row::new(format!("candidate.{}", tile.id), facts.name(&tile.id), format!("{state} · {} {} · {}", facts.text("weight", "Gewicht"), tile.weight, facts.media(&tile.media)));
+            if excluded == 0 {
+                row = row.button("pin", facts.text("Pin", "Anheften"), "pin-slots", vec![("tileId", Arg::Text(tile.id.clone()))]);
+            }
             let mut toggled = restriction.clone();
             if !toggled.remove(tile.id.as_str()) {
                 toggled.insert(tile.id.as_str());

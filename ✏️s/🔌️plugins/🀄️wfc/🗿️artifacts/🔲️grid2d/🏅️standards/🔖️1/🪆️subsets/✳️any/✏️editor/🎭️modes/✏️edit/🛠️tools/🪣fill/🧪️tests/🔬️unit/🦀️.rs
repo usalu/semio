@@ -391,7 +391,7 @@ fn completed_source_identity_survives_the_effect_bridge_and_current_revision_fen
             None => ArtifactView::new(document.as_ref(), &history),
         };
         let dispatched = Grid2dEditor::dispatch(&command, &doc, &config, Some(&view), &Default::default());
-        assert_eq!(dispatched.is_err(), current.is_some_and(|revision| revision != source), "a stale result is refused with a notice: {}", case["id"]);
+        assert_eq!(dispatched.is_err(), current.is_some_and(|revision| revision[..] != source[..]), "a stale result is refused with a notice: {}", case["id"]);
         let emitted = dispatched.unwrap_or_default();
         assert!(emitted.window_config_mutations.is_empty());
         assert_eq!(crate::editor::grid2d::accepted_solve(&command, current.as_ref()).is_some(), case["visible"].as_bool().unwrap(), "{}", case["id"]);
@@ -500,4 +500,50 @@ fn the_largest_grid_tick_fits_the_tick_ceiling() {
         };
         assert!(payload.encode().len() <= semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 16 * 15, "{tiles} tiles: {} bytes", payload.encode().len());
     }
+}
+
+/// 🧯️ Two strips apart by a hole row: an odd ring that only two tiles may fill, and a strip that only one may.
+fn odd_ring_beside_a_decided_strip() -> crate::schema::snapshot::Grid2dSnapshot {
+    use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcRestrictedCell2d, WfcSolver2d, WfcTile2d};
+    let tile = |id: &str| WfcTile2d { id: id.into(), label: None, weight: 1.0, media: Default::default(), symmetry: Default::default() };
+    let rules = [("a", "b"), ("b", "a"), ("c", "c")].map(|(a, b)| WfcAdjacencyRule2d { id: format!("rule-{a}-{b}"), tile_a_id: a.into(), tile_b_id: b.into(), direction: WfcDirection2d::Right, allowed: true });
+    let row = |y: u32, ids: &[&str]| (0..3).map(|x| WfcRestrictedCell2d { x, y, tile_ids: ids.iter().map(|id| (*id).to_string()).collect() }).collect::<Vec<_>>();
+    crate::schema::snapshot::Grid2dSnapshot {
+        width: 3,
+        height: 3,
+        periodic_x: true,
+        tiles: ["a", "b", "c"].map(tile).to_vec(),
+        rules: rules.to_vec(),
+        masked: (0..3).map(|x| WfcCell2d { x, y: 1 }).collect(),
+        restricted: [row(0, &["a", "b"]), row(2, &["c"])].concat(),
+        solver: WfcSolver2d { max_backtracks: Some(0), ..Default::default() },
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_run_out_of_backtracks_keeps_its_partial_result() {
+    let snapshot = Arc::new(odd_ring_beside_a_decided_strip());
+    let port = ToolRunJobPort::default();
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot.clone(), None, port.clone());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut danger = Vec::new();
+    let last = (0..500_000)
+        .find_map(|_| {
+            let Stepped::Tick(bytes) = drive_once(&mut job, &mut driver, 64) else { return None };
+            let tick = ToolRunTick::decode(&bytes).expect("tick decodes");
+            danger.extend(tick.steps.iter().filter(|step| step.kind == semio_framework_tool_run::ToolRunStepKind::Danger).map(|step| step.reason));
+            tick.payload.as_deref().and_then(Grid2dFillPayload::decode).filter(|payload| payload.done)
+        })
+        .expect("the run finishes");
+    close(&mut job, &mut driver);
+    assert_eq!(danger.len(), 1, "one danger step names why");
+    assert!(!last.contradiction, "a search that gave up is no contradiction");
+    let kept: Vec<(u32, u32, String)> = (0..3).map(|x| (x, 2, "c".to_string())).collect();
+    assert!(kept.iter().all(|cell| last.assignments().contains(cell)), "{:?}", last.assignments());
+    assert!(port.has_effects(), "the partial result is stored");
+    let situation = crate::editor::grid2d::hand::Situation { run: Some(last), revision: Some([7; 32]), ..Default::default() };
+    let emit = crate::editor::grid2d::hand::keep(&snapshot, &situation, "seed").expect("Keep Preview takes the partial result");
+    assert!(emit.transaction.is_some(), "one undo step");
+    assert_eq!(emit.artifact_mutations.len(), 1);
 }

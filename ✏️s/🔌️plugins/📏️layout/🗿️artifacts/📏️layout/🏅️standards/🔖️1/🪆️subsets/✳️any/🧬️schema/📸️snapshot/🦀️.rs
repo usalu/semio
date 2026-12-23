@@ -14,7 +14,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// `ArtifactSchema` emits slot tables; text and pack are the
 /// derived spec-driven encodings of the one `dsl::DslRecord` spec, composed child and link slot included.
 /// Current child heads belong to their member stores.
-#[derive(Clone, Debug, PartialEq, ArtifactSchema, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_value::SnapshotProjection)]
+#[derive(Clone, Debug, PartialEq, ArtifactSchema, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_value::SnapshotProjection, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", deny_unknown_fields, retire_with="crate::snapshot::retire", by_value_projection)]
 #[dsl(extension = "layout")]
@@ -60,6 +60,13 @@ pub struct LayoutSnapshot {
     pub referenced_model: Option<store::ArtifactLink>,
 }
 
+impl LayoutSnapshot {
+    /// 🖍️ Whether the document or one of its pages places a Drawing member, whose render reads it through a Store lease.
+    pub fn references_drawing(&self) -> bool {
+        self.background_drawing.is_some() || self.pages.iter().any(|page| page.background_drawing.is_some())
+    }
+}
+
 /// 🧷️ Real "empty" constructor used as the parse/decode starting point (mirrors cad's
 /// `empty_cad_snapshot`) — `default_document()` at `crate::schema` seeds a full
 /// demo document instead, so this can't reuse a `Default` impl (this type has none).
@@ -81,6 +88,9 @@ pub fn empty_layout_snapshot() -> LayoutSnapshot {
         referenced_model: None,
     }
 }
+
+#[path = "🫴️receiving/🦀️.rs"]
+mod receiving;
 //#endregion 🔖️Snapshot
 
 //#region 🔖️HandcraftedArtifactCodecs
@@ -155,7 +165,7 @@ pub mod page_projection {
 
     /// 🖍️ Projects printable page content, text and images from a cold snapshot.
     pub fn layout_snapshot_to_scene(doc: &LayoutSnapshot) -> Result<VectorScene, String> {
-        if doc.background_drawing.is_some() || doc.pages.iter().any(|page| page.background_drawing.is_some()) {
+        if doc.references_drawing() {
             return Err("layout.export.member-source-required".into());
         }
         const PAGE_GAP: f64 = 24.0;

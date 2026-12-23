@@ -284,6 +284,10 @@ mod tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️store-fixture/🦀️.rs"]
 mod store_fixture;
+
+#[cfg(test)]
+#[path = "🔨️modules/🏠️host/💡️inferences/🧪️tests/🌱️genesis/🦀️.rs"]
+mod genesis;
 //#endregion 🧪️Tests
 
 #[path="🔨️modules/🏠️host/🦀️.rs"]

@@ -6468,6 +6468,7 @@ dependencies = [
  "semio-os-flow-geometry",
  "semio-os-flow-host",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -6573,6 +6574,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-drawing",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -6614,6 +6616,22 @@ dependencies = [
  "semio-os-kernel-neural-engine",
  "semio-ui-declaration",
  "semio-ui-styling",
+]
+
+[[package]]
+name = "semio-os-flow-host-edits"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-flow-flow",
+ "semio-framework-canvas",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-ordered",
+ "semio-os-flow-host-core",
+ "semio-os-flow-operators",
+ "semio-os-infinite",
+ "semio-os-kernel-neural-engine",
 ]
 
 [[package]]
@@ -6682,6 +6700,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-framework-value-persistent",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
  "semio-os-kernel-neural-engine",
@@ -6821,6 +6840,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
  "semio-os-infinite",
  "serde_json",
@@ -6841,6 +6861,7 @@ dependencies = [
  "semio-os-flow-drawing",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
  "semio-os-infinite",
 ]
@@ -9796,6 +9817,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-plugin-mounted-owner",
@@ -13930,24 +13952,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-layout-layout-command-runtime"
-version = "0.1.0"
-dependencies = [
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-layout-layout-editor-commands",
- "semio-s-artifact-layout-layout-editor-panels",
- "semio-s-artifact-layout-layout-model",
- "semio-s-artifact-layout-layout-mutations",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-layout-layout-descriptor"
 version = "0.1.0"
 dependencies = [
@@ -14069,6 +14073,7 @@ dependencies = [
  "semio-framework-2d",
  "semio-framework-2d-engine",
  "semio-framework-async-macros",
+ "semio-framework-artifact-reference",
  "semio-framework-canvas",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",

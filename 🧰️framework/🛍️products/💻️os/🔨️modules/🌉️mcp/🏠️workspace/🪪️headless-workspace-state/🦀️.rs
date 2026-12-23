@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use std::sync::OnceLock;
 use semio_os_mcp_catalog::catalog::Catalog;
 use semio_os_mcp_dispatch::actions::ActionAdapter;
+use semio_os_mcp_routing::hub_relay::InstalledArtifactKind;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_hub_remote::remote::HubRemoteBinding;
 pub use semio_os_mcp_plugin_runtime::plugin_binding_and_activation::WorkspaceOrigin;
@@ -40,6 +41,8 @@ pub struct HeadlessWorkspace {
     /// `artifact_open`/`ensure_probe_artifact` populate this; `resolve_context`/`read_resource` read
     /// through it first before falling back to a cold `FolderEventLogStorage` read.
     pub(crate) open_probes: Mutex<HashMap<String, ProbeStore>>,
+    /// 🗂️ The folder's installed artifact kinds as read for one compiled catalog: every installed descriptor is parsed once per catalog, not once per call.
+    pub(crate) installed_kinds: Mutex<Option<(Arc<Catalog>, Vec<InstalledArtifactKind>)>>,
     /// 🎬️ Lazily-built, cached real `ActionAdapter` — `🔀️dispatch`'s own already-real Observe→
     /// Prepare→Preview→Commit→Undo/Redo two-phase protocol, wrapping this workspace's own real
     /// `RoutingArtifactChannel` (`open_routing_channel`). `prepare_action`/`invoke_action` delegate to
@@ -66,6 +69,9 @@ pub struct HeadlessWorkspace {
     /// 🧩️ Where this workspace's plugin components come from — see [`PluginComponentSource`].
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) plugin_components: Option<PluginComponentSource>,
+    /// 🗳️ Where [`crate::merge_policy`] keeps the merge policy of this machine's documents.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub merge_policy_dir: PathBuf,
 }
 
 /// 🚪️ Real teardown for a `--folder`/`--hub`-bound `semio-os-mcp` process (and every test that opens [Design notes](README.md#source-notes-78).
@@ -135,19 +141,56 @@ impl HeadlessWorkspace {
         })
     }
 
-    /// 🧊️ `semio://artifact/{id}`'s body: the gateway's own sizes beside the document's pack and spr,
-    /// which travel only inside the untrusted envelope.
+    /// 📸️ The document's current snapshot pack, materialised by whatever holds it: the probe store or its installed program.
+    fn current_artifact_pack(&self, artifact_id: &str) -> Result<Vec<u8>, GatewayError> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+            self.bind_artifact_document(artifact_id, &scope)?;
+            self.artifact_snapshot_pack(artifact_id, None, false, &scope)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("the current snapshot of `{artifact_id}` cannot be read on wasm32")))
+        }
+    }
+
+    /// 🧊️ `semio://artifact/{id}`'s body: the gateway's own sizes beside the current pack and the persisted pair (the pack
+    /// the event log replays onto, and that log), which travel only inside the untrusted envelope. A document no installed
+    /// program holds has no current pack: the persisted pair stays readable and `packUnavailable` says why.
     fn artifact_body(&self, artifact_id: &str, pack: &[u8], spr: &[u8]) -> Result<serde_json::Value, GatewayError> {
         let content_stamp = semio_os_mcp_schema::schema::snapshot_content_stamp(artifact_id, pack, spr, semio_os_mcp_wire::notify::active_request_cancel_requested)
             .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "snapshot content hashing was cancelled"))?;
+        let current = match self.current_artifact_pack(artifact_id) {
+            Ok(current) => Some(current),
+            Err(error) if error.code == GatewayErrorCode::PluginUnavailable => None,
+            Err(error) => return Err(error),
+        };
         let provenance = self.untrusted_artifact_provenance(artifact_id, UntrustedSource::ArtifactBody, &[pack, spr])?;
-        Ok(serde_json::json!({
+        let mut content = serde_json::json!({ "historyBasePackBase64": base64_encode(pack), "sprBase64": base64_encode(spr) });
+        let mut body = serde_json::json!({
             "artifactId": artifact_id,
             "contentStamp": content_stamp,
-            "packBytes": pack.len(),
+            "historyBasePackBytes": pack.len(),
             "sprBytes": spr.len(),
-            "untrusted": untrusted_content(&provenance, serde_json::json!({ "packBase64": base64_encode(pack), "sprBase64": base64_encode(spr) })),
-        }))
+        });
+        match current {
+            Some(current) => {
+                body["packBytes"] = current.len().into();
+                content["packBase64"] = base64_encode(&current).into();
+            }
+            None => {
+                body["packUnavailable"] = serde_json::json!({
+                    "code": "PLUGIN_UNAVAILABLE",
+                    "message": {
+                        "en": "No installed program holds this document, so its current state cannot be read. The stored history base and event log are complete.",
+                        "de": "Kein installiertes Programm führt dieses Dokument, daher ist sein aktueller Stand nicht lesbar. Verlaufsbasis und Ereignisprotokoll sind vollständig gespeichert.",
+                    },
+                });
+            }
+        }
+        body["untrusted"] = untrusted_content(&provenance, content);
+        Ok(body)
     }
 
     /// 🗿️ The body and the schema are both answerable for a hub document: the body from the [Design notes](README.md#source-notes-159).
@@ -184,8 +227,8 @@ impl HeadlessWorkspace {
                     let body = serde_json::json!({ "artifactId": artifact_id, "schema": document.view.descriptor.artifact_schema, "artifactKind": catalog.dialect_kinds.get(&document.scope), "spaceId": document.scope.space_id });
                     return Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]);
                 }
-                Some("history") => {
-                    let body = self.resource_history(artifact_id)?;
+                Some(history) if history == "history" || history.starts_with("history/") => {
+                    let body = self.resource_history(artifact_id, history.strip_prefix("history/"))?;
                     return Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]);
                 }
                 Some(_) => return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact sub-resource for {artifact_id}"))),
@@ -200,11 +243,10 @@ impl HeadlessWorkspace {
                 None => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}"))),
             },
             Some("schema") => {
-                let open_probe = self.has_open_probe(artifact_id);
-                let body = if open_probe {
-                    serde_json::json!({ "artifactId": artifact_id, "schema": PROBE_SCHEMA })
-                } else if let Some(binding) = self.plugin_artifact_binding(artifact_id) {
+                let body = if let Some(binding) = self.plugin_artifact_binding(artifact_id) {
                     serde_json::json!({ "artifactId": artifact_id, "schema": binding.schema, "artifactKind": binding.artifact_kind, "pluginId": binding.plugin_id, "appId": binding.app_id })
+                } else if self.has_open_probe(artifact_id) {
+                    serde_json::json!({ "artifactId": artifact_id, "schema": PROBE_SCHEMA })
                 } else {
                     let Some((_, spr)) = self.read_open_artifact_bytes(artifact_id)? else {
                         return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}")));
@@ -217,8 +259,8 @@ impl HeadlessWorkspace {
                 };
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             },
-            Some("history") => {
-                let body = self.resource_history(artifact_id)?;
+            Some(history) if history == "history" || history.starts_with("history/") => {
+                let body = self.resource_history(artifact_id, history.strip_prefix("history/"))?;
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             },
             Some(other) => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact sub-resource: {other}"))),

@@ -137,9 +137,16 @@ pub fn extension_manifest_json() -> String {
         version: env!("CARGO_PKG_VERSION"),
         registry: &neural_engine::ColdOwner::new(module_registry()),
         translations_json: include_str!("🌐️translations/🔣️.json"),
-        members: Default::default(),
+        members: flow_extension_sdk::FlowExtensionMembers { displays: displays(), ..Default::default() },
     })
     .expect("the extension's own translations file reads")
+}
+
+/// 🧾️ What a node output of this extension shows: quantities per story and per material as tables.
+fn displays() -> Vec<flow_extension_sdk::FlowDisplay> {
+    use flow_extension_sdk::{FlowDisplay, FlowDisplayKind};
+    let table = |operator: &str, channel: &str| FlowDisplay { kind: FlowDisplayKind::Table, operator: Some(operator.into()), channel: Some(channel.into()), value_type: None };
+    vec![table("bim.measure.storyAreas", "gross"), table("bim.measure.materials", "volumes")]
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.

@@ -47,15 +47,3 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
     }
 
 }
-
-/// 🗃️ Prints the parent pack and the child members of one generation-fenced document archive export.
-pub async fn document_archive<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static>(stores: &InstanceStores<A>, child_composition: &semio_plugin_instance_children::children_components::ChildComposition<M>) -> Result<protocol::DocumentArchivePack, Fault> {
-    let parent_generation = stores.store.generation_now();
-    let child_generation = child_composition.child_content_generation;
-    let parent = store::os_store::text_format::print_document_pack(stores.store.envelope()).await.map_err(|error| error.into_fault())?;
-    let members = child_composition.archive_member_entries().await?;
-    if stores.store.generation_now() != parent_generation || child_composition.child_content_generation != child_generation {
-        return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));
-    }
-    Ok(protocol::DocumentArchivePack { parent_pack: parent.pack, parent_spr: parent.spr, members })
-}

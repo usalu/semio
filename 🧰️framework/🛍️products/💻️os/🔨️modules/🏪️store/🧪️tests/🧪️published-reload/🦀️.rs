@@ -68,7 +68,14 @@ fn publish_queued_gesture(store: &mut DemoStore, operation: u64, items: usize, n
         }
     }
     assert!(publication.acknowledge(), "a queued publication acknowledges");
-    close_batch(|close| semio_os_store_testing_doubles::store::closed_with(close, |effect| publication.close_step(effect)));
+    close_batch(|close| {
+        if publication.holds_store_custody() {
+            return semio_os_store_testing_doubles::store::closed_with(close, |effect| {
+                store.prepare_apply_batch_close(&mut publication, effect).map(|progress| semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress.unwrap_or_default())).map_err(Into::into)
+            });
+        }
+        semio_os_store_testing_doubles::store::closed_with(close, |effect| publication.close_step(effect))
+    });
     assert!(publication.terminal_is_empty(), "a closed publication keeps nothing");
     for _ in 0..1_048_576 {
         let delivered = semio_framework_value::testing::fx(physical_test_close_grant(), |effect| store.advance_original_outbound(effect)).expect("the queued announcement delivers");

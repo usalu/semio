@@ -84,7 +84,8 @@ pub use semio_os_store_space::lifted_store::{create_member_store, install_unsche
 pub use semio_framework_diagnostic::{TextError, TextSpan};
 pub use semio_os_store_space_member::lifted_operation::{UnsupportedMemberFactoryOpen, UnsupportedMemberSnapshotOpen};
 pub use semio_framework_value::retirement::frame::admit_retirement_frame as admit_artifact_retirement;
-pub use semio_os_store_codec_factory::lifted_store::{artifact_codec, bare_artifact_codec, replay_envelopes_onto_pair};
+pub use semio_os_store_text_io::text_format::PairStage;
+pub use semio_os_store_codec_factory::lifted_store::{artifact_codec, bare_artifact_codec, replay_envelopes_onto_pair, store_from_pair};
 pub use semio_os_store_document::{create_document_envelope, create_document_envelope_from_genesis, empty_document_envelope_from_genesis_owners, persisted_document_hydration};
 pub use semio_os_store_codec_registry::sqlite_snapshot_native_decoding::decode_sqlite_snapshot_record_native;
 pub use semio_os_store_codec_registry::sqlite_snapshot_native_encoding::encode_sqlite_snapshot_record_native;

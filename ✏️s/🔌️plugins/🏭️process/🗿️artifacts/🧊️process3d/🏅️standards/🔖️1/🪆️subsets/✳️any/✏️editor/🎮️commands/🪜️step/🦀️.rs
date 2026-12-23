@@ -97,9 +97,9 @@ pub mod drop_step {
         pub drop_position: String,
     }
 
-    /// 🪂️ Drops a dragged step onto a free piece to re-parent it (`change-step-input`), or beside another step to reorder — only where the topological order of the timeline stays valid.
+    /// 🪂️ Drops a dragged step (a `document_id` names the document it was dragged from and must be this one; an agent call leaves it out) onto a free piece to re-parent it (`change-step-input`), or beside another step to reorder — only where the topological order of the timeline stays valid.
     pub fn handle(payload: &DropStep, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-        if doc.operation_optional().is_none_or(|operation| operation.parent_document_id != payload.document_id) || payload.step_id == payload.target_id {
+        if doc.operation_optional().is_none_or(|operation| !payload.document_id.is_empty() && operation.parent_document_id != payload.document_id) || payload.step_id == payload.target_id {
             return Ok(Emit::default());
         }
         let snapshot = doc.snapshot;

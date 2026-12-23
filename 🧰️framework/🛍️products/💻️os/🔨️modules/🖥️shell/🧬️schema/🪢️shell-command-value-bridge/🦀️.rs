@@ -293,6 +293,37 @@ impl dsl_core::ToValue for ShellCommand {
                     ("themeId".to_string(), dsl_core::ToValue::to_value(theme_id)),
                 ])
             }
+            Self::SetUiLayout { layout } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setUiLayout".to_string())),
+                    ("layout".to_string(), dsl_core::ToValue::to_value(layout)),
+                ])
+            }
+            Self::SetUiTerminology { terminology } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setUiTerminology".to_string())),
+                    ("terminology".to_string(), dsl_core::ToValue::to_value(terminology)),
+                ])
+            }
+            Self::SetOperationRevealDelay { delay_ms } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setOperationRevealDelay".to_string())),
+                    ("delayMs".to_string(), dsl_core::ToValue::to_value(delay_ms)),
+                ])
+            }
+            Self::SetKeybinding { control_id, keys } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("setKeybinding".to_string())),
+                    ("controlId".to_string(), dsl_core::ToValue::to_value(control_id)),
+                    ("keys".to_string(), dsl_core::ToValue::to_value(keys)),
+                ])
+            }
+            Self::ResetKeybinding { control_id } => {
+                dsl_core::DslValue::Object(vec![
+                    ("type".to_string(), dsl_core::DslValue::String("resetKeybinding".to_string())),
+                    ("controlId".to_string(), dsl_core::ToValue::to_value(control_id)),
+                ])
+            }
             Self::SetUiAppearance { appearance } => {
                 dsl_core::DslValue::Object(vec![
                     ("type".to_string(), dsl_core::DslValue::String("setUiAppearance".to_string())),
@@ -595,6 +626,27 @@ impl dsl_core::FromValue for ShellCommand {
                 "setUiThemeId" => {
                     let theme_id = match __entries.iter().find(|(k, _)| k == "themeId") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("themeId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `themeId`")) };
                     Ok(Self::SetUiThemeId { theme_id })
+                }
+                "setUiLayout" => {
+                    let layout = match __entries.iter().find(|(k, _)| k == "layout") { Some((_, v)) => <UiChromeLayout as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("layout"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `layout`")) };
+                    Ok(Self::SetUiLayout { layout })
+                }
+                "setUiTerminology" => {
+                    let terminology = match __entries.iter().find(|(k, _)| k == "terminology") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("terminology"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `terminology`")) };
+                    Ok(Self::SetUiTerminology { terminology })
+                }
+                "setOperationRevealDelay" => {
+                    let delay_ms = match __entries.iter().find(|(k, _)| k == "delayMs") { Some((_, v)) => <Option<u32> as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("delayMs"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `delayMs`")) };
+                    Ok(Self::SetOperationRevealDelay { delay_ms })
+                }
+                "setKeybinding" => {
+                    let control_id = match __entries.iter().find(|(k, _)| k == "controlId") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("controlId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `controlId`")) };
+                    let keys = match __entries.iter().find(|(k, _)| k == "keys") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("keys"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `keys`")) };
+                    Ok(Self::SetKeybinding { control_id, keys })
+                }
+                "resetKeybinding" => {
+                    let control_id = match __entries.iter().find(|(k, _)| k == "controlId") { Some((_, v)) => <String as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("controlId"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `controlId`")) };
+                    Ok(Self::ResetKeybinding { control_id })
                 }
                 "setUiAppearance" => {
                     let appearance = match __entries.iter().find(|(k, _)| k == "appearance") { Some((_, v)) => <UiAppearance as dsl_core::FromValue>::from_value(v.clone()).map_err(|e| e.under("appearance"))?, None => return Err(dsl_core::ValueError::new(dsl_core::ValueRefusalKind::InvalidValue, "missing field `appearance`")) };

@@ -72,6 +72,7 @@ pub use semio_framework_job::{begin_supersede, supersede_epoch, SpawnAck, SpawnR
 include!("🪝️mounts/🌱️wp1-foundation/🦀️.rs");
 include!("🪝️mounts/📜️wp2-declaration/🦀️.rs");
 pub use semio_plugin_interaction::interaction_topology::INTERACTION_HOVER_GROUP_GRANULARITY;
+pub use semio_plugin_interaction::tree_targets;
 include!("🪝️mounts/👥️wp3-owners/🦀️.rs");
 include!("🪝️mounts/⚛️wp4-reactor/🦀️.rs");
 include!("🪝️mounts/⏯️wp5-features/🦀️.rs");
@@ -317,7 +318,7 @@ pub use semio_ui_locale::LocalizedLabel;
 /// 🔀️ `dyn_enum_close!` for `PluginApp` resolves its captured dispatch macro through this root export.
 #[doc(hidden)]
 pub use semio_plugin_reactor_app::__semio_dispatch_PluginApp;
-pub use app::{FRAMEWORK_TOOL_RUN_BODY_KEY, OriginalToolRunJobPortRetirement, ToolRunJob, ToolRunJobPort, ToolRunJobPurpose, ToolRunJobRequest, ToolRunRetargetableJob, ToolRunTraceKeys, ToolRunView, ToolRunPollView, is_time_travel_action_id};
+pub use app::{FRAMEWORK_TOOL_RUN_BODY_KEY, OriginalToolRunJobPortRetirement, ToolRunJob, ToolRunJobPort, ToolRunJobPurpose, ToolRunJobRequest, ToolRunRetargetableJob, SharedWorkActorSlot, SharedWorkPortPoll, ToolRunTraceKeys, ToolRunView, ToolRunPollView, is_time_travel_action_id};
 pub use app::{AsyncTaskSource,AsyncTaskRun};
 pub use app::{reference_birth_fault,ReferenceArtifactAppBirth};
 pub use app::{activation_target, resolve_labels, row_action, row_target, selection_ids, tree_group, tree_item, tree_item_desc, tree_item_with_action, tree_item_with_action_draggable, LabelAxes};
@@ -352,8 +353,14 @@ pub use app::{
     infer_artifact,
     inference_child,
     inference_child_dependency,
+    inference_document_pack,
     inference_child_dependency_parts,
     require_inference_children,
+    retained_job_inference_service,
+    INFERENCE_PARTIAL_INTERVAL_US,
+    InferenceJobTurn,
+    RetainedInferenceJob,
+    SeededInferenceRequest,
     InferenceChildren,
     RequestChildren,
     list_artifact_inference_services,
@@ -382,6 +389,8 @@ pub use app::{
     CanvasRecordGroup,
     scene_surface_with_resources,
     PreparedScenePages,
+    EphemeralWrite,
+    EPHEMERAL_WRITE_MAXIMUM,
     surface_name,
     section_component_tree,
     selection_count_phrase,
@@ -432,8 +441,6 @@ pub use app::{
     ArtifactDefinitionError,
     ArtifactDefinitionRegistry,
     ArtifactDeserializer,
-    ArtifactDocumentPayload,
-    OriginalArtifactDocumentReceiving,
     OriginalArtifactEditorBirth,
     OriginalArtifactViewerBirth,
     NoConfigGenesisOwner,

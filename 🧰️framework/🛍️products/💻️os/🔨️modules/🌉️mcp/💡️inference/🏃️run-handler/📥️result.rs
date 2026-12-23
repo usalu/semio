@@ -29,7 +29,7 @@ pub(super) fn completed_guest_run(outcome: InferenceOutcome, source: Option<Gues
             "status": "FAILED",
             "complete": false,
             "inferenceSchema": outcome.inference_schema,
-            "payload": payload.filter(|payload| payload.len() <= semio_os_mcp_wire::paged_result::RESULT_INLINE_BYTES).and_then(inference_run_result_value),
+            "untrusted": payload.filter(|payload| payload.len() <= semio_os_mcp_wire::paged_result::RESULT_INLINE_BYTES).and_then(inference_run_result_value).map(|value| semio_os_mcp_schema::schema::untrusted_capability_output(value, None, None)),
             "payloadOmitted": payload.is_some_and(|payload| payload.len() > semio_os_mcp_wire::paged_result::RESULT_INLINE_BYTES),
             "payloadBytes": payload.map_or(0, <[u8]>::len),
         })))
@@ -76,9 +76,8 @@ mod tests {
             } else {
                 let error = result.unwrap_err();
                 assert_eq!(error.code, GatewayErrorCode::PreconditionFailed, "{name}");
-                for field in ["payload", "payloadBytes"] {
-                    assert_eq!(error.details[field], row[field], "{name}");
-                }
+                assert_eq!(error.details["untrusted"]["content"], row["payload"], "{name}");
+                assert_eq!(error.details["payloadBytes"], row["payloadBytes"], "{name}");
                 assert_eq!(error.details["inferenceSchema"], row["requested"], "{name}");
                 assert_eq!(error.details["complete"], false, "{name}");
                 assert_eq!(error.details["status"], row["outcome"], "{name}");

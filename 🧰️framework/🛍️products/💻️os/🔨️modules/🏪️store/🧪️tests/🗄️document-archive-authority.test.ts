@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+import { DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } from "../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
 import corpus from "./🧫️fixtures/🗄️document-archive-authority/🔣️.json";
 
 describe("document archive authority", () => {
@@ -15,6 +16,13 @@ describe("document archive authority", () => {
       expect(bytes.length).toBe(row.archiveBytes);
       expect(Buffer.from(decodeDocumentArchiveBytes(bytes).parent_spr).equals(Buffer.from(archive.parent_spr))).toBe(true);
     }
+  });
+
+  test("the hub lane limits are the ones of the corpus", () => {
+    expect(BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES).toBe(corpus.backboneMessageMaximumBytes);
+    expect(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES).toBe(corpus.backboneOperationMaximumPayloadBytes);
+    for (const row of corpus.backbone) expect(row.messageBytes <= corpus.backboneMessageMaximumBytes).toBe(row.accepted);
+    for (const row of corpus.operation) expect(row.payloadBytes <= corpus.backboneOperationMaximumPayloadBytes).toBe(row.accepted);
   });
 
   test("the saved cases fit the archive and the large rasters do not", () => {

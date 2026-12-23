@@ -149,5 +149,11 @@
       "title": "Funktionen",
       "summary": "Ruft die Funktion Sum auf"
     }
-  }
+  },
+  "requests": [
+    { "name": "a surface without a request stays where it is", "capabilities": "{\"annotations\":[]}", "path": null },
+    { "name": "a request names the path to a function", "capabilities": "{\"openLevel\":[\"twice\",\"inner\"]}", "path": ["twice", "inner"] },
+    { "name": "a request to the document's own level is the empty path", "capabilities": "{\"openLevel\":[]}", "path": [] },
+    { "name": "an unreadable request is none", "capabilities": "{\"openLevel\":[1]}", "path": null }
+  ]
 }

@@ -14,3 +14,5 @@ use semio_framework_value_testing_allocator as _;
 
 #[path = "📋️load-status/🦀️.rs"]
 pub mod load_status;
+#[path = "../🪓️chunked-read/🦀️.rs"]
+pub mod chunked_read;

@@ -51,3 +51,13 @@ fn a_stale_armed_tile_falls_back_to_the_documents_first_tile() {
     empty.tiles.clear();
     assert_eq!(wfc3d_active_tile_id(&armed, &empty), None, "an empty catalogue arms nothing rather than an id `pin-slot` would refuse");
 }
+
+#[test]
+fn a_view_change_touches_only_what_differs_and_warns_when_nothing_does() {
+    let base = Wfc3dConfig::default();
+    let deeper = ChangeView { view_mode: base.view_mode.clone(), neighbour_depth: 3 };
+    let outcome = Wfc3dConfigMutation::ChangeView(deeper).diff(&base);
+    assert_eq!((outcome.diff().view_mode.clone(), outcome.diff().neighbour_depth), (None, Some(3)));
+    let same = Wfc3dConfigMutation::ChangeView(ChangeView { view_mode: base.view_mode.clone(), neighbour_depth: base.neighbour_depth }).diff(&base);
+    assert!(same.messages().iter().any(|message| message.code.as_str() == "mutation.no-op"));
+}

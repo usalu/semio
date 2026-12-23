@@ -3,9 +3,10 @@
 
 use semio_os_mcp_capabilities::capability_declarations::history_capabilities;
 use semio_os_mcp_catalog::capability_tools::tool_from_capability;
+use semio_os_mcp_catalog::catalog::CapabilityDefinition;
 use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_foundation::handles::SessionHandle;
+use semio_os_mcp_foundation::handles::{SessionHandle, request_fingerprint};
 use semio_os_mcp_foundation::reports::RevisionStamp;
 use semio_os_mcp_port::channel_port::ActivationScope;
 use semio_os_mcp_port::policy::AgentPrincipal;
@@ -28,13 +29,42 @@ fn count(arguments: &Value, field: &str) -> Option<usize> {
 /// ⏳️ The arguments of one history verb: everything the input carries beyond the verb and its addressing.
 fn verb_arguments(arguments: &Value) -> Value {
     let mut args = arguments.as_object().cloned().unwrap_or_default();
-    for field in ["artifactRef", "verb", "expectedRevision"] {
+    for field in ["artifactRef", "verb", "expectedRevision", "idempotencyKey"] {
         args.remove(field);
     }
     Value::Object(args)
 }
 
-fn dispatch(workspace: &HeadlessWorkspace, caller: &HistoryCaller<'_>, tool: &str, arguments: &Value) -> Result<Value, GatewayError> {
+/// 🔑️ Runs a history verb once per idempotency key. A verb that leaves the head where it was cannot be caught by
+/// `expectedRevision`, so it names a key.
+fn apply_once(actions: &ActionAdapter, caller: &HistoryCaller<'_>, arguments: &Value, run: impl FnOnce() -> Result<Value, GatewayError>) -> Result<Value, GatewayError> {
+    let Some(key) = text(arguments, "idempotencyKey") else {
+        return match text(arguments, "verb") {
+            Some(verb @ ("commitCheckpoint" | "createAlternative")) => Err(GatewayError::new(GatewayErrorCode::InputInvalid, format!("history verb `{verb}` requires `idempotencyKey`")).with_details(json!({
+                "reason": "idempotencyKeyRequired",
+                "remedy": {
+                    "en": "Name an idempotencyKey of your own; repeat it only to retry this exact call.",
+                    "de": "Einen eigenen idempotencyKey angeben; nur wiederholen, um genau diesen Aufruf erneut zu versuchen.",
+                },
+            }))),
+            _ => run(),
+        };
+    };
+    actions.idempotency.run(&caller.principal.id, key, &request_fingerprint("history_apply", arguments), caller.now_ms, &active_request_cancel_requested, run).map(|(report, _)| report)
+}
+
+/// 📑️ Moves every oversized part of a history or state answer to pages this session reads.
+fn paged(session: &SessionHandle, mut report: Value) -> Value {
+    let results = semio_os_mcp_wire::paged_result::paged_results();
+    if let Some(facets) = report.pointer_mut("/untrusted/content/facets").and_then(Value::as_object_mut) {
+        facets.values_mut().for_each(|facet| results.page_members(&session.0, facet));
+    } else if let Some(content) = report.pointer_mut("/untrusted/content") {
+        results.page_members(&session.0, content);
+    }
+    report
+}
+
+fn dispatch(actions: &ActionAdapter, workspace: &HeadlessWorkspace, caller: &HistoryCaller<'_>, tool: &str, arguments: &Value) -> Result<Value, GatewayError> {
     let artifact_ref = text(arguments, "artifactRef").unwrap_or_default();
     let (cursor, limit) = (text(arguments, "cursor"), count(arguments, "limit"));
     match tool {
@@ -47,7 +77,7 @@ fn dispatch(workspace: &HeadlessWorkspace, caller: &HistoryCaller<'_>, tool: &st
         "history_get" => workspace.artifact_history(caller, artifact_ref, cursor, limit),
         "history_apply" => {
             let expected = arguments.get("expectedRevision").cloned().map(serde_json::from_value::<RevisionStamp>).transpose().map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, format!("expectedRevision: {error}")))?;
-            workspace.apply_artifact_history(caller, artifact_ref, text(arguments, "verb").unwrap_or_default(), verb_arguments(arguments), expected.as_ref())
+            apply_once(actions, caller, arguments, || workspace.apply_artifact_history(caller, artifact_ref, text(arguments, "verb").unwrap_or_default(), verb_arguments(arguments), expected.as_ref()))
         }
         _ => {
             let resolution = match (text(arguments, "conflictId"), text(arguments, "resolution")) {
@@ -59,6 +89,17 @@ fn dispatch(workspace: &HeadlessWorkspace, caller: &HistoryCaller<'_>, tool: &st
             workspace.resolve_artifact_conflict(caller, artifact_ref, resolution, policy)
         }
     }
+}
+
+fn without_workspace() -> GatewayError {
+    GatewayError::new(GatewayErrorCode::PluginUnavailable, "history and state need a workspace; start the gateway with --folder or --hub")
+}
+
+/// ⛩️ Holds the discard of one conflicting change behind a human approval bound to the artifact, conflict, resolution and
+/// merge policy of this call.
+pub fn approve_discard(actions: &ActionAdapter, principal: &AgentPrincipal, session: &SessionHandle, definition: &CapabilityDefinition, arguments: &Value, now_ms: u64) -> Result<(), GatewayError> {
+    let summary = json!({ "capabilityId": definition.id.to_string(), "artifactRef": arguments["artifactRef"], "conflictId": arguments["conflictId"], "resolution": arguments["resolution"], "mergePolicy": arguments["mergePolicy"] });
+    actions.require_human_approval(principal, session, definition, summary, text(arguments, "approvalHandle"), now_ms)
 }
 
 /// 🧰️ Registers the four history and state tools over the gateway's workspace.
@@ -77,18 +118,22 @@ pub fn register_history_tools(registry: &mut InMemoryToolRegistry, workspace: Op
                 let checked = compile_validator(&definition.input_schema)
                     .map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("compiling the {tool_name} schema: {error}")))
                     .and_then(|validator| validate(&validator, &arguments).map_err(|errors| GatewayError::new(GatewayErrorCode::InputInvalid, format!("{tool_name}: {errors:?}"))))
-                    .and_then(|()| actions.policy().authorize_scopes(&principal, &definition))
+                    .and_then(|_| actions.policy().authorize_scopes(&principal, &definition))
                     .and_then(|()| {
                         if !history_call_is_destructive(tool_name, &arguments) {
                             return Ok(());
                         }
-                        let summary = json!({ "capabilityId": definition.id.to_string(), "artifactRef": arguments["artifactRef"], "conflictId": arguments["conflictId"], "resolution": arguments["resolution"], "mergePolicy": arguments["mergePolicy"] });
-                        actions.require_human_approval(&principal, &session, &definition, summary, text(&arguments, "approvalHandle"), now_ms())
+                        let workspace = workspace.as_deref().ok_or_else(without_workspace)?;
+                        let scope = ActivationScope::detached().with_cancel_check(active_request_cancel_requested);
+                        let caller = HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
+                        let conflict_id = text(&arguments, "conflictId").ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "conflictId and resolution belong together"))?;
+                        workspace.check_conflict_resolution(&caller, text(&arguments, "artifactRef").unwrap_or_default(), Some(conflict_id), arguments.get("mergePolicy").is_some())?;
+                        approve_discard(&actions, &principal, &session, &definition, &arguments, now_ms())
                     })
                     .and_then(|()| {
-                        let workspace = workspace.as_deref().ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "history and state need a workspace; start the gateway with --folder or --hub"))?;
+                        let workspace = workspace.as_deref().ok_or_else(without_workspace)?;
                         let scope = ActivationScope::detached().with_cancel_check(active_request_cancel_requested);
-                        dispatch(workspace, &HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() }, tool_name, &arguments)
+                        dispatch(&actions, workspace, &HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() }, tool_name, &arguments).map(|report| paged(&session, report))
                     });
                 match checked {
                     Ok(report) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("{tool_name} of {}", report["artifactRef"].as_str().unwrap_or_default()) }], Some(report)),

@@ -61,6 +61,7 @@ pub enum ShellError {
     UnknownDialog { dialog_id: String },
     UnknownConflict { conflict_id: String },
     InvalidPanelSize { anchor: Anchor, size: f32 },
+    KeybindingConflict { keys: String, control_id: String },
 }
 
 impl std::fmt::Display for ShellError {
@@ -71,6 +72,7 @@ impl std::fmt::Display for ShellError {
             Self::UnknownDialog { dialog_id } => write!(formatter, "unknown dialog: {dialog_id}"),
             Self::UnknownConflict { conflict_id } => write!(formatter, "unknown conflict: {conflict_id}"),
             Self::InvalidPanelSize { anchor, size } => write!(formatter, "invalid panel size for {anchor:?}: {size}"),
+            Self::KeybindingConflict { keys, control_id } => write!(formatter, "keys `{keys}` are already bound to `{control_id}` — die Tasten `{keys}` sind bereits `{control_id}` zugewiesen"),
         }
     }
 }

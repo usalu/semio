@@ -406,6 +406,9 @@ pub struct CanvasLayerGroup {
 
 #[derive(Deserialize, Clone)]
 pub struct CanvasLayer {
+    /// 📌️ `x`/`y` and lengths are screen pixels from the surface's top left corner; no part of the content and never picked.
+    #[serde(default, rename = "viewportAnchored")]
+    pub viewport_anchored: bool,
     /// 🎭️ A mask matte, painted only through its mask scope or as a clip outline.
     #[serde(default)]
     pub matte: Option<bool>,

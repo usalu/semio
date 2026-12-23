@@ -425,6 +425,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         return Ok(pack_schema_hash);
     }
     let codec = store::os_store::serialization::ArtifactCodec {
+        original_query: None,
         schema: artifact_schema.to_string(),
         extension: "semio",
         native_identity: store::os_store::serialization::ArtifactNativeSnapshotIdentity::Guest { plugin_id: plugin_id.to_string(), package_hash: compiled.package_hash, schema: artifact_schema.to_string() },

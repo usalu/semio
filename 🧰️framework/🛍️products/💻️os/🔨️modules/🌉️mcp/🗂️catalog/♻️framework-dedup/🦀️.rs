@@ -112,6 +112,34 @@ pub(super) fn framework_capabilities(apps: &[&manifest::AppDefinition], locale: 
             capability
         });
     }
+    for command in manifest::clipboard_command_definitions() {
+        if let Some(capability) = map.get_mut(&format!("framework.{}", command.id)) {
+            carry_clipboard_payload(capability, &command.id, locale);
+        }
+    }
     map
+}
+
+/// 📋️ The typed clipboard payload a `copy` or `cut` answers and a `paste` takes — the one schema of both directions.
+pub const CLIPBOARD_FRAGMENT_SCHEMA: &str = include_str!("../../../../../../🔨️modules/🎠️kernel/📋️clipboard/🧬️schema/📋️fragment/🔣️.json");
+
+/// 📋️ Publishes a clipboard verb as the agent runs it: the fragment travels in the call, never through a person's
+/// clipboard, so the verb needs the document scope of what it does instead of `shell.clipboard`.
+fn carry_clipboard_payload(capability: &mut CapabilityDefinition, verb: &str, locale: Locale) {
+    let fragment: serde_json::Value = serde_json::from_str(CLIPBOARD_FRAGMENT_SCHEMA).expect("the clipboard fragment schema is JSON");
+    capability.policy.scopes = vec![kernel::CapabilityId(if verb == "copy" { "artifacts.read" } else { "artifacts.write" }.into())];
+    if verb == "paste" {
+        capability.input_schema["properties"]["fragment"] = fragment;
+        capability.input_schema["required"] = serde_json::json!(["fragment"]);
+    } else {
+        capability.output_schema["properties"] = serde_json::json!({ "clipboard": fragment });
+    }
+    let payload = match (verb == "paste", matches!(locale, Locale::De)) {
+        (false, false) => "Answers the copied fragment as `clipboard` in the result; no person's clipboard is read or written.",
+        (false, true) => "Liefert den kopierten Ausschnitt als `clipboard` im Ergebnis; keine Zwischenablage einer Person wird gelesen oder geschrieben.",
+        (true, false) => "Pass the fragment a copy or cut answered as `fragment`; no person's clipboard is read or written.",
+        (true, true) => "Den von Kopieren oder Ausschneiden gelieferten Ausschnitt als `fragment` übergeben; keine Zwischenablage einer Person wird gelesen oder geschrieben.",
+    };
+    capability.description = format!("{} {payload}", capability.description);
 }
 //#endregion 🔖️FrameworkDedup

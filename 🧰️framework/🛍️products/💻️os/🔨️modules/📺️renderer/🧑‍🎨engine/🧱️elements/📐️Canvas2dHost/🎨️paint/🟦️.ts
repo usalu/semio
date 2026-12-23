@@ -46,6 +46,8 @@ export type CanvasSceneNode = {
   readonly blendMode?: string;
   readonly fillRule?: string;
   readonly visible?: boolean;
+  /** 📌️ `x`/`y` and lengths are CSS px from the viewport's top left corner, whatever the camera shows. */
+  readonly viewportAnchored?: boolean;
   readonly text?: { readonly content?: string; readonly size?: number; readonly fontFamily: "Anta"|"Kelly Slab"|"Share Tech Mono"|"Noto Emoji" };
   /** `crop` is the shown part `[left, top, width, height]` of the image as fractions of its pixels. */
   readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number; readonly crop?: readonly [number, number, number, number] };
@@ -158,6 +160,13 @@ export function canvasImageSource(layer: CanvasSceneNode, rasterSources?: Readon
 }
 
 export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette): void {
+  if (layer.viewportAnchored) {
+    ctx.save();
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    drawSceneNode(ctx, { ...layer, viewportAnchored: false }, imageCache, pixelRatio, rasterSources, inks);
+    ctx.restore();
+    return;
+  }
   if (layer.visible === false) return;
   const clipRect = layer.clipRect;
   if (clipRect && (!clipRect.every(Number.isFinite) || clipRect[2] <= 0 || clipRect[3] <= 0)) return;
@@ -266,6 +275,7 @@ function luminanceToAlpha(ctx: CanvasRenderingContext2D): void {
 export function canvasContentBox(layers:readonly CanvasSceneNode[]):EffectBox|null{
   let box:EffectBox=[Infinity,Infinity,-Infinity,-Infinity];
   for(const layer of layers){
+    if(layer.viewportAnchored) continue;
     const image=layer.image as {width?:number;height?:number}|undefined,segments=layer.segments;
     if(layer.text||!segments?.length&&!(image?.width&&image.height)) return null;
     const[a,b,c,d,e,f]=(layer.transform??[1,0,0,1,0,0]) as readonly [number,number,number,number,number,number];

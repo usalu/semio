@@ -15,7 +15,7 @@ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
 import { relayMutationsToHub, sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
 import { opaqueEnvelopeFromWire, stampSession } from "../🌉️wire-bridge/🟦️.ts";
 import { captureFolderCoverage, discardUnsavedEdits, folderWorkUnacknowledged, persistFolderArchive, settleFolderArchive, takeFolderCoverage, trackSealingEdit } from "../📁️folder/✍️write/🟦️.ts";
-import { noteFolderImages } from "../📁️folder/🫧️images/🟦️.ts";
+import { noteArchiveImages } from "../📁️folder/🫧️images/🟦️.ts";
 import { setBlobUploadPaused } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
 /** 🌱️ A just-opened document's runtime state: nothing linked, nothing pending, no pair, no lease. The ONE constructor —
@@ -210,7 +210,7 @@ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActo
       }
 const folder = folderBinding(state.config);
       if (folder) {
-        noteFolderImages(state, [message.references]);
+        noteArchiveImages(state, message.references ?? []);
         await persistFolderArchive(state, folder, message.archive, takeFolderCoverage(state));
       }
       break;

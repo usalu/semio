@@ -1,5 +1,6 @@
 //! 🎯️ LAW: completed chrome hits remain candidates until the matching pixels are accepted.
 
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use super::*;
 use semio_renderer_wgpu_fixtures::shell::PointerFixtureTurns;
 

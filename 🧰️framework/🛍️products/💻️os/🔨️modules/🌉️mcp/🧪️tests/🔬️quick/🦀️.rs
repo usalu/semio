@@ -61,7 +61,7 @@ fn p1b_facet_re_exports_are_reachable_from_the_crate_root_too() {
 
 #[test]
 fn http_options_round_trip_without_a_credential_carrier() {
-    let options = HttpOptions { operation_policy:serde_json::from_value(serde_json::from_str::<serde_json::Value>(include_str!("../🧫️fixtures/host-operation-policy.json")).unwrap()).unwrap(), host_driver_policy: crate::test_host_driver_policy(), port: 7401, bind: "127.0.0.1".to_string(), folder: None, hub: None, principal: None, scopes: vec![], audit_dir: None, allow_origin: vec![], auto_approve: AutoApprovePolicy::Never };
+    let options = HttpOptions { operation_policy:serde_json::from_value(serde_json::from_str::<serde_json::Value>(include_str!("../🧫️fixtures/host-operation-policy.json")).unwrap()).unwrap(), host_driver_policy: crate::test_host_driver_policy(), port: 7401, bind: "127.0.0.1".to_string(), folder: None, hub: None, principal: None, scopes: vec![], audit_dir: None, allow_origin: vec![], auto_approve: AutoApprovePolicy::Never, allow_plaintext_remote: false };
     assert_eq!(options.port, 7401);
     assert_eq!(options.bind, "127.0.0.1");
 }
@@ -71,7 +71,7 @@ fn http_options_round_trip_without_a_credential_carrier() {
 fn tools_list_is_the_full_real_gateway_surface() {
     let server = fixture_server();
     let tools = server.tools.list();
-    assert_eq!(tools.len(), 29, "tools: {:?}", tools.iter().map(|tool| &tool.name).collect::<Vec<_>>());
+    assert_eq!(tools.len(), GATEWAY_TOOL_NAMES.len(), "tools: {:?}", tools.iter().map(|tool| &tool.name).collect::<Vec<_>>());
     for name in GATEWAY_TOOL_NAMES {
         assert!(tools.iter().any(|tool| tool.name == name), "missing tool {name}");
     }
@@ -81,12 +81,14 @@ fn tools_list_is_the_full_real_gateway_surface() {
 #[test]
 fn workspace_backed_tools_degrade_to_a_retryable_plugin_unavailable_without_a_binding() {
     let server = fixture_server_granting(&["workspace.read", "artifact.write", "ui.control"]);
-    for name in ["artifact_create", "artifact_open", "artifact_validate", "artifact_snapshot", "artifact_export", "inference_list", "inference_get", "ui_focus", "ui_reveal"] {
+    for name in ["artifact_create", "artifact_open", "artifact_validate", "artifact_snapshot", "artifact_export", "inference_list", "inference_get", "ui_reveal"] {
         let result = server.tools.call(name, serde_json::json!({})).unwrap_or_else(|error| panic!("{name} resolves: {error:?}"));
         assert!(result.is_error, "{name} must not fabricate a success");
         let structured = result.structured_content.as_ref().unwrap_or_else(|| panic!("{name} answers structurally"));
         assert!(structured["code"] == "PLUGIN_UNAVAILABLE" || structured["code"] == "INPUT_INVALID", "{name}: {structured}");
     }
+    let focus = server.tools.call("ui_focus", serde_json::json!({})).expect("ui_focus resolves");
+    assert!(!focus.is_error && focus.structured_content.as_ref().is_some_and(|answer| answer["shell"] == "headless"), "without a shell the answer must say it moved the headless state: {focus:?}");
 }
 
 #[test]
@@ -167,6 +169,33 @@ fn the_tool_census_matches_the_registry_exactly() {
 }
 
 
+/// 🔐️ A gateway started without `--scopes` hands out no document, history or shell content and runs no shell command.
+#[test]
+fn a_gateway_without_scopes_answers_no_document_history_or_shell_content() {
+    let server = fixture_server();
+    for uri in ["semio://workspace", "semio://workspace/artifacts", "semio://artifact/a", "semio://artifact/a/history", "semio://artifact/a/inference/any", "semio://window", "semio://ui/active-context", "semio://ui/selection", "semio://ui/agent-messages"] {
+        assert_eq!(server.resources.read(uri).expect_err(uri).code, GatewayErrorCode::PermissionDenied, "{uri}");
+    }
+    for (tool, arguments) in [("ui_state", serde_json::json!({})), ("ui_command", serde_json::json!({ "command": "ui.search.setOpen", "arguments": { "open": true } }))] {
+        let answer = server.tools.call(tool, arguments).expect("known tool name resolves");
+        assert_eq!(answer.structured_content.expect("typed error")["code"], "PERMISSION_DENIED", "{tool}");
+    }
+}
+
+/// 🔐️ `context_resolve` names the workspace's active artifact only to a principal that may read artifacts.
+#[tokio::test]
+async fn context_resolve_names_an_artifact_only_with_the_read_scope() {
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = std::sync::Arc::new(semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), fixture_catalog(), crate::test_host_driver_policy(), serde_json::from_str(include_str!("../🧫️fixtures/host-operation-policy.json")).expect("explicit host funding policy")).expect("opens"));
+    workspace.ensure_probe_artifact("probe-context", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    for (scopes, expected) in [(Vec::new(), serde_json::Value::Null), (vec!["artifacts.read".to_string()], serde_json::json!("probe-context"))] {
+        let principal = AgentPrincipal::from_scope_names("agent:test", "test", &scopes, None);
+        let server = crate::root::build_server_with_workspace(principal, std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), workspace.clone(), Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), GatewayRuntime::default());
+        let answer = server.tools.call("context_resolve", serde_json::json!({ "locale": "en" })).expect("known tool name resolves").structured_content.expect("summary");
+        assert_eq!(answer["activeArtifactId"], expected, "{scopes:?}");
+    }
+}
+
 /// 🎬️ action prepare tool call returns a prepared action report for a granted scope.
 #[test]
 fn action_prepare_tool_call_returns_a_prepared_action_report_for_a_granted_scope() {
@@ -203,6 +232,30 @@ fn action_invoke_tool_call_commits_a_prepared_capability_end_to_end() {
 }
 
 
+
+/// 🎬️ `action_cancel` and the three transaction tools answer each step as the fixture says.
+#[test]
+fn the_action_lifecycle_tools_follow_the_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎬️action-lifecycle.json")).expect("fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let principal = AgentPrincipal::from_scope_names("agent:demo", "demo", &["artifact.write".to_string()], None);
+        let server = build_server_from_catalog(fixture_catalog(), principal, std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), GatewayRuntime::default());
+        let prepared: Vec<serde_json::Value> = (0..case["prepare"].as_u64().expect("count")).map(|_| server.tools.call("action_prepare", fixture["action"].clone()).expect("action_prepare").structured_content.expect("report")["preparedHandle"].clone()).collect();
+        let mut transaction = serde_json::Value::Null;
+        for step in case["steps"].as_array().expect("steps") {
+            let arguments = match step["use"].as_str().expect("use") {
+                "prepared" => serde_json::json!({ "preparedActionHandle": prepared[0] }),
+                "preparedList" => serde_json::json!({ "preparedHandles": prepared }),
+                _ => serde_json::json!({ "transactionHandle": transaction }),
+            };
+            let answer = server.tools.call(step["tool"].as_str().expect("tool"), arguments).expect("tool registered");
+            assert_eq!(!answer.is_error, step["ok"] == true, "{} {step}: {:?}", case["name"], answer.structured_content);
+            if step["tool"] == "transaction_begin" {
+                transaction = answer.structured_content.expect("saga")["transactionHandle"].clone();
+            }
+        }
+    }
+}
 
 /// ⏳️ a hub open retries only what the hub marks retryable and always terminates.
 #[test]

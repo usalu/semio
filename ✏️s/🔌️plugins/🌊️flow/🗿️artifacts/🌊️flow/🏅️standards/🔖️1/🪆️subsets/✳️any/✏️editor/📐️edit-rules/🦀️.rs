@@ -3,7 +3,7 @@
 //! applied to a working copy of that content the next row of the same gesture reads. The `FlowHost` stays the oracle of port compatibility, id minting and layout; the leaves are
 //! built here from the payload and the content, never by differencing two contents.
 
-use crate::editor::flow::calls::retarget_calls;
+use crate::editor::flow::calls::{nested_functions, rename_functions};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
 use semio_s_artifact_stdio_semio_flow::schema::mutations::{insert_edge, insert_node, remove_edge, remove_node, set_edge_endpoints, set_node_label, set_node_param, set_node_position, SemioFlowMutation};
 use semio_framework_value::DslValue;
@@ -83,9 +83,17 @@ impl ContentEdit {
     pub fn replica_unique(&mut self, before: &SemioFlowSnapshot, seed: &str) {
         let mut nodes: Vec<(String, String)> = Vec::new();
         let mut edges: Vec<(String, String)> = Vec::new();
+        let held: Vec<String> = before.nodes.iter().flat_map(nested_functions).collect();
         for leaf in &self.leaves {
             match leaf {
-                SemioFlowMutation::InsertNode(row) if before.nodes.iter().all(|known| known.id != row.node.id) && nodes.iter().all(|(old, _)| *old != row.node.id) => nodes.push((row.node.id.clone(), replica_id(seed, &row.node.id))),
+                SemioFlowMutation::InsertNode(row) if before.nodes.iter().all(|known| known.id != row.node.id) && !held.contains(&row.node.id) => {
+                    for id in std::iter::once(row.node.id.clone()).chain(nested_functions(&row.node).into_iter().filter(|inner| !held.contains(inner))) {
+                        if nodes.iter().all(|(old, _)| *old != id) {
+                            let new = replica_id(seed, &id);
+                            nodes.push((id, new));
+                        }
+                    }
+                }
                 SemioFlowMutation::InsertEdge(row) if before.edges.iter().all(|known| known.id != row.edge.id) && edges.iter().all(|(old, _)| *old != row.edge.id) => edges.push((row.edge.id.clone(), replica_id(seed, &row.edge.id))),
                 _ => {}
             }
@@ -101,13 +109,12 @@ impl ContentEdit {
             rename(&nodes, &mut edge.to.node);
         };
         let added: Vec<String> = nodes.iter().map(|(old, _)| old.clone()).collect();
-        let retarget = |node: &mut FlowNode| node.params.iter_mut().for_each(|param| retarget_calls(&mut param.value, &nodes));
-        self.content.nodes.iter_mut().filter(|node| added.contains(&node.id)).for_each(retarget);
+        self.content.nodes.iter_mut().filter(|node| added.contains(&node.id)).for_each(|node| rename_functions(node, &nodes));
         for leaf in &mut self.leaves {
-            match leaf {
-                SemioFlowMutation::InsertNode(row) if added.contains(&row.node.id) => retarget(&mut row.node),
-                SemioFlowMutation::SetNodeParam(row) if added.contains(&row.id) => retarget_calls(&mut row.value, &nodes),
-                _ => {}
+            if let SemioFlowMutation::InsertNode(row) = leaf {
+                if added.contains(&row.node.id) {
+                    rename_functions(&mut row.node, &nodes);
+                }
             }
         }
         self.content.nodes.iter_mut().for_each(|node| rename(&nodes, &mut node.id));
@@ -200,13 +207,14 @@ impl ContentEdit {
         let target = at.unwrap_or((corner.0 + FLOW_PASTE_STEP, corner.1 + FLOW_PASTE_STEP));
         let offset = (target.0 - corner.0, target.1 - corner.1);
         let mut renamed: Vec<(String, String)> = Vec::with_capacity(fragment.nodes.len());
-        for node in &fragment.nodes {
-            let id = free_node_id(&node.id, |candidate| self.content.nodes.iter().any(|known| known.id == candidate) || renamed.iter().any(|(_, taken)| taken == candidate));
-            renamed.push((node.id.clone(), id));
+        let held: Vec<String> = self.content.nodes.iter().flat_map(nested_functions).collect();
+        for id in fragment.nodes.iter().map(|node| node.id.clone()).chain(fragment.nodes.iter().flat_map(nested_functions)) {
+            let new = free_node_id(&id, |candidate| self.content.nodes.iter().any(|known| known.id == candidate) || held.iter().any(|known| known == candidate) || renamed.iter().any(|(_, taken)| taken == candidate));
+            renamed.push((id, new));
         }
         for (node, (_, id)) in fragment.nodes.iter().zip(&renamed) {
             let mut copy = FlowNode { id: id.clone(), position: SemioPoint2 { x: node.position.x + offset.0, y: node.position.y + offset.1 }, ..node.clone() };
-            copy.params.iter_mut().for_each(|param| retarget_calls(&mut param.value, &renamed));
+            rename_functions(&mut copy, &renamed);
             self.insert_node(copy);
         }
         let port = |end: &PortRef| PortRef { node: renamed.iter().find(|(old, _)| *old == end.node).map_or_else(|| end.node.clone(), |(_, new)| new.clone()), port: end.port.clone() };
@@ -214,7 +222,7 @@ impl ContentEdit {
             let id = (1u64..).map(|serial| format!("s{serial}")).find(|candidate| self.content.edges.iter().all(|known| known.id != *candidate)).unwrap_or_default();
             self.connect(FlowEdge { id, from: port(&edge.from), to: port(&edge.to), kind: edge.kind.clone() });
         }
-        renamed.into_iter().map(|(_, new)| new).collect()
+        renamed.into_iter().take(fragment.nodes.len()).map(|(_, new)| new).collect()
     }
 
     /// 🔀️ Moves the ends of the wire `id`: `remove-edge` for every other wire entering the new target port, then one `set-edge-endpoints`. `false` when the wire is absent or already there.

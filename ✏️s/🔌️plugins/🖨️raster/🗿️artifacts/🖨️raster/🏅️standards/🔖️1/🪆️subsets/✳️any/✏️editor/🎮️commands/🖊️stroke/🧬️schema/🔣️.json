@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stroke Outline Commands",
+  "description": "`strokeSelection` paints the outline of the pixel selection of a layer; `strokeShape` outlines the shape of a shape layer. Colour, width, position and opacity are the session's.",
+  "definitions": {
+    "strokeSelection": { "type": "object", "additionalProperties": false, "required": ["layerId"], "properties": { "layerId": { "type": "string", "minLength": 1, "maxLength": 256 } } },
+    "strokeShape": { "type": "object", "additionalProperties": false, "required": ["layerId"], "properties": { "layerId": { "type": "string", "minLength": 1, "maxLength": 256 } } },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "position", "opacity"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "position": { "enum": ["inside", "center", "outside"] },
+        "opacity": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    }
+  },
+  "anyOf": [{ "$ref": "#/definitions/strokeSelection" }, { "$ref": "#/definitions/strokeShape" }]
+}

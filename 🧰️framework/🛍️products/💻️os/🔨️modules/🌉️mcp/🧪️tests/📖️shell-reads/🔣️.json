@@ -1,0 +1,36 @@
+{
+  "reads": [
+    { "name": "the document", "kind": "readArtifact", "answer": { "pack": [1, 2, 3], "spr": [4] }, "frame": { "kind": "artifact", "pack": "AQID", "spr": "BA==" } },
+    { "name": "the config store", "kind": "readConfigState", "answer": { "ops": "set", "pack": [5], "spr": [] }, "frame": { "kind": "state", "state": { "ops": "set", "pack": "BQ==", "spr": "" } } },
+    { "name": "the draft store", "kind": "readDraftState", "answer": { "ops": "", "pack": [], "spr": [6] }, "frame": { "kind": "state", "state": { "ops": "", "pack": "", "spr": "Bg==" } } },
+    { "name": "the window configs", "kind": "readWindowConfigState", "answer": { "windows": [{ "windowId": "main", "windowKindId": "editor", "envelope": [7, 8] }] }, "frame": { "kind": "state", "state": [{ "windowId": "main", "windowKindId": "editor", "envelope": "Bwg=" }] } },
+    { "name": "the child members", "kind": "readChildHeads", "answer": { "members": [{ "slot": "pages", "childId": "a", "pack": [9] }] }, "frame": { "kind": "childHeads", "members": [{ "key": "child:pages/a", "pack": "CQ==" }] } },
+    { "name": "one part of the state", "kind": "readDecodedState", "query": { "part": "document", "offset": 0 }, "answer": { "state": { "value": 1, "more": false } }, "frame": { "kind": "state", "state": { "value": 1, "more": false } } },
+    { "name": "a snapshot pack", "kind": "readSnapshotPack", "query": { "part": "pack" }, "answer": { "bytes": [10, 11] }, "frame": { "kind": "snapshotPack", "pack": "Cgs=" } }
+  ],
+  "commits": [
+    { "name": "a run that answers", "output": { "count": 2 }, "loadsDocument": false, "polls": [] },
+    { "name": "a run that answers nothing", "output": null, "loadsDocument": false, "polls": [] },
+    { "name": "a run that loads a document", "output": { "replacement": true }, "loadsDocument": true, "polls": [{ "state": "running" }, { "settle": "applied", "state": "applied" }] },
+    { "name": "a run whose load is refused", "output": null, "loadsDocument": true, "polls": [{ "state": "running" }, { "settle": "refused", "state": "refused" }] }
+  ],
+  "modes": {
+    "primary": 1,
+    "spawned": [2, 3],
+    "declared": ["edit", "review"],
+    "cases": [
+      { "name": "the primary session", "instance": 1, "mode": "review", "target": "primary" },
+      { "name": "a spawned session", "instance": 2, "mode": "review", "target": "spawned" },
+      { "name": "another spawned session", "instance": 3, "mode": "edit", "target": "spawned" },
+      { "name": "an undeclared mode", "instance": 2, "mode": "present", "target": null },
+      { "name": "an instance that is not open", "instance": 4, "mode": "review", "target": null }
+    ]
+  },
+  "heads": [
+    { "name": "the newest applied edit, not the verb that made it", "upserts": [{ "seq": 2, "editId": "edit-b", "actionId": "insert", "applied": true }, { "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": true }], "head": "edit-b" },
+    { "name": "an undone edit is not the head", "upserts": [{ "seq": 3, "actionId": "undo", "applied": false }, { "seq": 2, "editId": "edit-b", "actionId": "insert", "applied": false }, { "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": true }], "head": "edit-a" },
+    { "name": "a newer row without an edit does not move the head", "upserts": [{ "seq": 2, "actionId": "setTool", "applied": true }, { "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": true }], "head": "edit-a" },
+    { "name": "rows in any order", "upserts": [{ "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": true }, { "seq": 2, "editId": "edit-b", "actionId": "rename", "applied": true }], "head": "edit-b" },
+    { "name": "no applied edit", "upserts": [{ "seq": 1, "editId": "edit-a", "actionId": "insert", "applied": false }], "head": "" }
+  ]
+}

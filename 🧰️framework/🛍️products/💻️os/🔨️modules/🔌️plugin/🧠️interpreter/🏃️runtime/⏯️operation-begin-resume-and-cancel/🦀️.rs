@@ -18,7 +18,7 @@ fn owned_operation_resumes(state: &OwnedGuestInstance, operation: OwnedOperation
 /// 🧮️ Starts a scalar export with a resident receipt or borrowed view.
 pub(super) fn begin_owned_scalar_operation(state: &mut OwnedGuestInstance, operation: OwnedOperation, arguments: Vec<Value>) -> Result<(), TurnFault> {
     if owned_operation_resumes(state, operation)? {return Ok(())}
-    state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.begin(operation.export(), arguments).map_err(core_fault)?;
+    state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.begin(operation.export(), arguments).map_err(core_fault)?;
     state.pending = Some(OwnedPending { retained_input:None, operation, stage: OwnedStage::Call, fuel_used: 0 });
     Ok(())
 }
@@ -27,11 +27,11 @@ pub(super) fn begin_owned_operation(state: &mut OwnedGuestInstance, operation: O
     if owned_operation_resumes(state, operation)? {return Ok(())}
     let stage = match input {
         Some(input) => {
-            state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.begin(OwnedSemioExport::Allocate, vec![Value::I32(i32::try_from(input.len()).map_err(|_| TurnFault::Trapped("owned input exceeds wasm32 address space".to_string()))?)]).map_err(core_fault)?;
+            state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.begin(OwnedSemioExport::Allocate, vec![Value::I32(i32::try_from(input.len()).map_err(|_| TurnFault::Trapped("owned input exceeds wasm32 address space".to_string()))?)]).map_err(core_fault)?;
             OwnedStage::Allocate { input }
         }
         None => {
-            state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.begin(operation.export(), Vec::new()).map_err(core_fault)?;
+            state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.begin(operation.export(), Vec::new()).map_err(core_fault)?;
             OwnedStage::Call
         }
     };
@@ -91,7 +91,7 @@ pub(super) fn resume_owned_operation_bound(state: &mut OwnedGuestInstance, opera
         }
         let grant = remaining.min(OWNED_STEP_FUEL);
         let completed_fuel;
-        match state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.step(grant, StepControl::default()) {
+        match state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.step(grant, StepControl::default()) {
             CoreStepOutcome::Yield { fuel_used } => {
                 pending.fuel_used = pending.fuel_used.saturating_add(fuel_used);
                 remaining = remaining.saturating_sub(fuel_used);
@@ -105,7 +105,7 @@ pub(super) fn resume_owned_operation_bound(state: &mut OwnedGuestInstance, opera
                 pending.fuel_used = pending.fuel_used.saturating_add(fuel_used);
                 remaining = remaining.saturating_sub(fuel_used);
                 completed_fuel = pending.fuel_used;
-                let result=reply_owned_host(state,&call,receiver.as_deref_mut()).map_err(|error|TurnFault::Trapped(error.to_string())).and_then(|results|state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.resume_host(call.id,Ok(results)).map_err(core_fault));
+                let result=reply_owned_host(state,&call,receiver.as_deref_mut()).map_err(|error|TurnFault::Trapped(error.to_string())).and_then(|results|state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.resume_host(call.id,Ok(results)).map_err(core_fault));
                 state.pending=Some(pending);
                 result?;
             }
@@ -116,10 +116,10 @@ pub(super) fn resume_owned_operation_bound(state: &mut OwnedGuestInstance, opera
                 let result=(||->Result<Option<OwnedInvocation>,TurnFault>{match &mut pending.stage {
                     OwnedStage::Allocate { input } => {
                         let [Value::I32(pointer)] = values.as_slice() else { return Err(TurnFault::Trapped("owned allocator returned an invalid pointer".to_string())) };
-                        write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?,*pointer,input)?;
+                        write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?,*pointer,input)?;
                         let length=input.len()as i32;
                         if matches!(operation,OwnedOperation::SqliteExport|OwnedOperation::SqliteImport|OwnedOperation::SqliteRetirement|OwnedOperation::SqliteClose|OwnedOperation::SqliteTakeFile|OwnedOperation::SqliteTakePayload){pending.retained_input=Some(std::mem::take(input));}
-                        state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.begin(operation.export(),vec![Value::I32(*pointer),Value::I32(length)]).map_err(core_fault)?;
+                        state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.begin(operation.export(),vec![Value::I32(*pointer),Value::I32(length)]).map_err(core_fault)?;
                         pending.stage=OwnedStage::Call;
                         Ok(None)
                     }
@@ -128,10 +128,10 @@ pub(super) fn resume_owned_operation_bound(state: &mut OwnedGuestInstance, opera
                         let pair=*pair as u64;
                         match operation_authority::owned_result::decode(pair).map_err(identity_turn_fault)?{operation_authority::owned_result::OwnedReturn::Bytes{..}=>{},operation_authority::owned_result::OwnedReturn::Refusal(kind)=>return Err(identity_turn_fault(semio_framework_value::ValueError::literal(kind,"original guest operation returned scalar refusal"))),}
                         if let Some(receiver)=receiver.as_deref_mut(){receiver.receive_output((pair>>32)as u32 as usize).map_err(identity_turn_fault)?;}
-                        let output=state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.read_bytes_result(&values,OWNED_RESULT_LIMIT).map_err(core_fault)?;
+                        let output=state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.read_bytes_result(&values,OWNED_RESULT_LIMIT).map_err(core_fault)?;
                         if operation==OwnedOperation::BorrowJobOutput{return Ok(Some(OwnedInvocation{retained_input:pending.retained_input.take(),output,fuel_used:pending.fuel_used}))}
                         pending.stage=OwnedStage::Deallocate{output};
-                        state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.begin(OwnedSemioExport::Deallocate,vec![Value::I32(pair as u32 as i32),Value::I32((pair>>32)as u32 as i32)]).map_err(core_fault)?;
+                        state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.begin(OwnedSemioExport::Deallocate,vec![Value::I32(pair as u32 as i32),Value::I32((pair>>32)as u32 as i32)]).map_err(core_fault)?;
                         Ok(None)
                     }
                     OwnedStage::Deallocate { output } => Ok(Some(OwnedInvocation{retained_input:pending.retained_input.take(),output:std::mem::take(output),fuel_used:pending.fuel_used})),
@@ -177,10 +177,10 @@ fn owned_fault_text(state: &OwnedGuestInstance, error: &str) -> String {
 const OWNED_FAULT_DIAGNOSTICS_TAIL_CHARS: usize = 4_000;
 
 pub(super) fn cancel_owned_operation(state: &mut OwnedGuestInstance) -> Result<(), TurnFault> {
-    match state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.step(1, StepControl { cancelled: true }) {
+    match state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.step(1, StepControl { cancelled: true }) {
         CoreStepOutcome::HostCall { call, .. } => {
-            state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.resume_host(call.id, Err("owned operation cancelled".to_string())).map_err(core_fault)?;
-            if !matches!(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.step(1, StepControl { cancelled: true }), CoreStepOutcome::Cancelled { .. }) {
+            state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.resume_host(call.id, Err("owned operation cancelled".to_string())).map_err(core_fault)?;
+            if !matches!(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.step(1, StepControl { cancelled: true }), CoreStepOutcome::Cancelled { .. }) {
                 return Err(TurnFault::Trapped("owned interpreter did not acknowledge cancellation".to_string()));
             }
         }

@@ -1,5 +1,8 @@
 //! 🔗️ Widget graph editing actions 2550 to 2560: adding, ghosting, removing and moving widgets, insert between, make space, neuron params, connect, disconnect and undo. See [`super`].
 
+use semio_os_flow_host_edits::FlowHostGhostWidgets as _;
+use semio_os_flow_host_edits::FlowHostGumball as _;
+use semio_os_flow_host_edits::FlowHostPorts as _;
 use super::*;
 
 pub struct FlowAction2550 {

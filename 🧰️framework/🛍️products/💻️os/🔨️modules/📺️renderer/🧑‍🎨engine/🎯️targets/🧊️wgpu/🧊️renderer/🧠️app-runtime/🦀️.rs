@@ -1,4 +1,5 @@
 //! 🧠️ App runtime: native asset streams, runtime and interaction state implementations, world3d traces and the boot runtime.
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use super::*;
 
 //#region 📮️RuntimeMailbox

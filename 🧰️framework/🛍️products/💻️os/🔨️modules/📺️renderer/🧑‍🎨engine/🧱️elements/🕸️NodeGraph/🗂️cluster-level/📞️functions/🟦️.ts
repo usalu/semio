@@ -25,3 +25,13 @@ export function openedPath(functions: readonly DocumentFunction[], levelHostSnap
   const called = calledFunction(widgets.find((widget) => widget.id === nodeId));
   return functions.find((entry) => entry.id === called)?.path ?? [...path, nodeId];
 }
+
+/** 🚪️ The level the document asks this surface to step to, as the JSON text of its path; `null` without a request. */
+export function requestedLevel(capabilitiesJson: string | undefined): string | null {
+  try {
+    const path = (JSON.parse(capabilitiesJson ?? "") as { readonly openLevel?: unknown }).openLevel;
+    return Array.isArray(path) && path.every((id) => typeof id === "string") ? JSON.stringify(path) : null;
+  } catch {
+    return null;
+  }
+}

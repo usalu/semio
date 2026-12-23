@@ -81,3 +81,24 @@ fn a_click_selects_what_the_shared_pick_cases_name() {
     let plain = Value::Array(fixture["layers"].as_array().expect("layers")[1..].to_vec()).to_string();
     assert_eq!(canvas_pick_select(&plain, &Affine::IDENTITY, [2.0, 2.0]), None);
 }
+
+#[test]
+fn a_viewport_anchored_layer_keeps_its_screen_position_and_is_neither_content_nor_pickable() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../📐️Canvas2dHost/🧪️tests/📌️viewport-anchored/🔣️.json")).unwrap();
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    let layer = &fixture["layer"];
+    let baseline = [number(&layer["x"]), number(&layer["y"]) + number(&layer["text"]["size"])];
+    let screen = [number(&fixture["screen"][0]), number(&fixture["screen"][1])];
+    for camera in fixture["cameras"].as_array().unwrap() {
+        let matrix = std::array::from_fn(|index| number(&camera["matrix"][index]));
+        assert_eq!(crate::canvas2d_paint::layer_camera(true, Affine(matrix), 0.0, 0.0).apply(baseline), screen, "{}", camera["name"]);
+        assert_ne!(crate::canvas2d_paint::layer_camera(false, Affine(matrix), 0.0, 0.0).apply(baseline), screen, "{}", camera["name"]);
+    }
+    let page = serde_json::json!({ "id": "page", "kind": "rect", "x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0 });
+    let mut mark = serde_json::json!({ "id": "mark", "kind": "circle", "x": 100.0, "y": 100.0, "width": 8.0, "height": 8.0, "viewportAnchored": true });
+    let layers = |mark: &serde_json::Value| serde_json::json!([page, mark]).to_string();
+    assert_eq!(canvas_content_bounds(&layers(&mark), false), canvas_content_bounds(&serde_json::json!([page]).to_string(), false));
+    assert_eq!(canvas_context_target(&layers(&mark), &Affine::IDENTITY, [104.0, 104.0], 2.0).hit, None);
+    mark["viewportAnchored"] = false.into();
+    assert_eq!(canvas_context_target(&layers(&mark), &Affine::IDENTITY, [104.0, 104.0], 2.0).hit.as_deref(), Some("mark"));
+}

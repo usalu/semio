@@ -154,7 +154,7 @@ export async function performInvocation(client: AppChannelClient, instanceId: nu
     const carried = args && (appPaste ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
     const command = carried === args ? invocation : { ...invocationRecord, arguments: carried };
     const wire = hopTrace.time("encode", hopDetail, () => {
-      const capacityFault = () => new SemioFaultError({ origin: "renderer", code: COMMAND_INGRESS_CAPACITY_FAULT, severity: "error", message: "The command backing exceeds the mounted ingress capacity", retryable: false });
+      const capacityFault = () => new SemioFaultError({ origin: "renderer", code: COMMAND_INGRESS_CAPACITY_FAULT, severity: "error", message: "The command backing exceeds the mounted ingress capacity", scope: { instanceId: String(instanceId), ...(typeof owner?.pluginId === "string" && typeof owner.appId === "string" ? { pluginId: owner.pluginId, appId: owner.appId } : {}) }, retryable: false });
       if (carried && Object.values(carried).some(value => typeof value === "string" && value.length > ingress.maximum)) throw capacityFault();
       const packed = encodePackValue(command);
       if (packed.byteLength > ingress.maximum) throw capacityFault();

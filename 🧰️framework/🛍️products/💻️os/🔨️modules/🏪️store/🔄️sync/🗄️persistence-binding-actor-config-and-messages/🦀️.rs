@@ -156,9 +156,9 @@ pub enum ArtifactActorMsg {
     /// 🗃️ One exact versioned root plus recursive-owned-member archive for durable persistence.
     LocalDocumentArchive {
         archive: Vec<u8>,
-        /// 🖼️ The canonical line of the stored images the archive names; `None` for none.
+        /// 🖼️ The stored images the archive names, as canonical lines ([`crate::image_reference_lines`]); empty for none.
         #[value(default)]
-        references: Option<String>,
+        references: Vec<String>,
     },
     /// ⏯️ Pauses or resumes the upload of the images that waiting edits name; resuming also retries after a fault.
     BlobUploadPaused { paused: bool },

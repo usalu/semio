@@ -43,6 +43,12 @@ pub mod standards {
                             pub mod tests_pins_the_origin_cell_to_colour_1;
                         }
                         #[path = "."]
+                        pub mod restrict_pixels {
+                            #[cfg(test)]
+                            #[path = "../../../../../../🚧️restrict-pixels/🧪️tests/🚧️narrows/🦀️.rs"]
+                            pub mod tests_narrows_the_addressed_cells_only;
+                        }
+                        #[path = "."]
                         pub mod unpin_pixel {
                             #[cfg(test)]
                             #[path = "../../../../../../📍️unpin-pixel/🧪️tests/📍️releases/🦀️.rs"]

@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-pixels-colour"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Embedded ICC matrix/TRC and grey profiles of PNG, JPEG, TIFF and WebP converted to sRGB, and 16 to 8 bit reduction"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-colour"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-deflate = { path = "../../../../🗜️deflate/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

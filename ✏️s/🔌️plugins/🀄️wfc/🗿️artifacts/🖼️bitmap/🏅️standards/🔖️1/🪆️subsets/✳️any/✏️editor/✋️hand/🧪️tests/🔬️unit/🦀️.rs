@@ -29,12 +29,14 @@ fn every_hand_verb_writes_the_listed_mutations_and_undoes_in_one_step() {
         let base = document(case);
         let cells: Option<Vec<BitmapPixel>> = case["cells"].as_array().map(|cells| cells.iter().map(|cell| BitmapPixel { x: number(&cell[0]), y: number(&cell[1]) }).collect());
         let addressed = cells.clone().unwrap_or_default();
-        let mutations = match case["op"].as_str().unwrap() {
+        let outcome = match case["op"].as_str().unwrap() {
             "pin" => pin(&base, &addressed, number(&case["color"])),
-            "restrict" => restrict(&base, &addressed, &case["colors"].as_array().unwrap().iter().map(number).collect::<Vec<_>>()),
-            "release" => release(&base, &addressed),
+            "restrict" => Ok(restrict(&base, &addressed, &case["colors"].as_array().unwrap().iter().map(number).collect::<Vec<_>>())),
+            "release" => Ok(release(&base, &addressed)),
             _ => keep(&base, cells.as_deref(), &case["shown"].as_array().unwrap().iter().map(|color| color.as_u64().map(|color| color as u32)).collect::<Vec<_>>()),
         };
+        assert_eq!(outcome.as_ref().err().copied().unwrap_or_default() as u64, case["refused"].as_u64().unwrap_or_default(), "{}", case["id"]);
+        let mutations = outcome.unwrap_or_default();
         let kinds: Vec<&str> = mutations.iter().map(|mutation| mutation.semantics().kind).collect();
         assert_eq!(kinds, case["kinds"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap()).collect::<Vec<_>>(), "{}", case["id"]);
         let mut after = base.clone();

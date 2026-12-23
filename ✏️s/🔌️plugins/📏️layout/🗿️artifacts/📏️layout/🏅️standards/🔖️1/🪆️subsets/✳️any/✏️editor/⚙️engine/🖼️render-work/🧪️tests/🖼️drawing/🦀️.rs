@@ -117,3 +117,29 @@ fn drawing_retirement_quote_is_exact_for_every_drawing_fixture() {
         retire(work);
     }
 }
+
+/// 🪙️ A turn holding one Work unit still advances the page composition to its publication.
+#[test]
+fn live_page_drawing_advances_under_turns_of_one_work_unit() {
+    let corpus: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../⚙️engine/🎬️scene/🧵️drawing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    for page in &mut doc.pages { page.frames.clear(); page.layers.clear(); page.parent_page_id = None; }
+    doc.stories.clear();
+    doc.background_drawing = Some(member("live-document", "live-document-drawing"));
+    doc.pages[1].background_drawing = Some(member("live-page", "live-page-drawing"));
+    let document = FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(corpus["cases"][0]["content"].clone()).unwrap());
+    let page = FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(corpus["cases"][0]["content"].clone()).unwrap());
+    let reads = [
+        ChildAdmissionRead { source: erase_child_admission_source(document.borrow(), 0x4348494c), admitter: &DRAWING_ADMITTER, vector: &DRAWING_VECTOR_SOURCE },
+        ChildAdmissionRead { source: erase_child_admission_source(page.borrow(), 0x4348494c), admitter: &DRAWING_ADMITTER, vector: &DRAWING_VECTOR_SOURCE },
+    ];
+    let mut work = LayoutRenderWork::new();
+    work.prepare(&doc, CanvasRenderInput::preview(&doc.pages[1].id, [0.0, 0.0, 1.0])).unwrap();
+    let mut payer = caller();
+    let published = (0..4_000_000).any(|_| payer.turn(TURN, |cx| cx.with_original_work_loan(1, u64::MAX, |same| work.advance_from_source(&doc, None, same, Some(&reads)))).unwrap());
+    assert!(published, "phase {} stalled", work.phase);
+    payer.retire(STOCK);
+    let layers: Value = serde_json::from_str(&work.owners.output).unwrap();
+    assert_eq!(layers.as_array().unwrap().iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("layout.drawing.")) && layer["kind"] == "path").count(), 10);
+    retire(work);
+}

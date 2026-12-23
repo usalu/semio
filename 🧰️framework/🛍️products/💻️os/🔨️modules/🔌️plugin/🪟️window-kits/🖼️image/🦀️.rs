@@ -56,7 +56,7 @@ impl WindowKit for ImageWindowKit {
     }
 
     fn editable_window_kind() -> WindowKindDefinition {
-        window_kind_definition(Self::KIND_ID, "Image", "Bild", SurfaceKind::Canvas2d, "image", vec![ActionDefinition::bounded_catalog("set-pixel-region", LocalizedLabel::native("Set Pixel Region", "Pixelbereich setzen"), ActionKind::Mutation)])
+        window_kind_definition(Self::KIND_ID, "Image", "Bild", SurfaceKind::Canvas2d, "image", vec![ActionDefinition::bounded_catalog("set-pixel-region", LocalizedLabel::native("Set Pixel Region", "Pixelbereich setzen"), ActionKind::Mutation).describe(LocalizedLabel::native("Paints a rectangular pixel region of the image with the given color, overwriting the previous samples of that area.", "Füllt einen rechteckigen Pixelbereich des Bildes mit der angegebenen Farbe und überschreibt dabei die bisherigen Werte dieses Bereichs."))])
     }
 }
 

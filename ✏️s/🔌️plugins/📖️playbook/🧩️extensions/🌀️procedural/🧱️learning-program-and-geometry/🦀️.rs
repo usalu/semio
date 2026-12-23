@@ -1,5 +1,6 @@
 //! 🧱️ Learning program and geometry ownership of the procedural module: the authored program, the flow widget helpers and the geometry handle owner. See [`super`].
 
+use flow::FlowHostGumball as _;
 use super::*;
 use semio_ui_contract::text;
 

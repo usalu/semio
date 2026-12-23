@@ -121,7 +121,7 @@ impl FlowHost {
         self.current_channels.as_deref().or(self.previous_channels.as_deref()).into_iter().flat_map(|channels|channels.outputs.iter())
     }
 
-    pub(super) fn displace_dictionary(&mut self, value: Dictionary) {
+    pub fn displace_dictionary(&mut self, value: Dictionary) {
         let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4096 };
         let mut value = Some(value);
         let admitted = neural::retirement::cold_effect(grant, |effect| self.displaced.push_dictionary(&mut value, effect).result);
@@ -161,7 +161,8 @@ impl FlowHost {
     /// 🌊️ Moves the evaluator's original wave and remaining rows together with its channel authority.
     pub(in super::super) fn begin_work_publication(&mut self,output:semio_os_flow_host_source::work::FlowEvaluationCompletion)->Result<(),(ValueError,semio_os_flow_host_source::work::FlowEvaluationCompletion)>{
         if !self.baseline_publication_terminal_is_empty(){return Err((ValueError::literal(ValueRefusalKind::WorkLimit,"original Work publication is already pending"),output))}
-        let semio_os_flow_host_source::work::FlowEvaluationCompletion{snapshot,channels,remaining,pending_extensions,generation}=output;
+        let semio_os_flow_host_source::work::FlowEvaluationCompletion{snapshot,channels,remaining,pending_extensions,generation,levels}=output;
+        if let Some(levels)=levels{levels.retire_cold();}
         self.pending_baseline_publication=Some(FlowBaselinePublication{revision:self.evaluation_revision,display:Some(FlowDisplayCursor::new()),snapshot:Some(snapshot),channels:Some(channels),shared_snapshot:None,shared_channels:None,generation,converged:remaining.is_empty(),pending:pending_extensions,remaining});Ok(())
     }
     pub fn pending_evaluation_ids(&self)->&[String]{&self.pending_remaining}

@@ -62,11 +62,16 @@ pub(crate) fn blocked(policy:&Value,grant:&Value,now:Number)->bool{
         &&!grant.has("mandatoryMegabytes")&&!grant.has("lentSinceMs")&&!grant.yes("quiet")&&!grant.has("holder")&&grant.text("operation")!="graph-plan"&&grant.text("label")!="graph-farm"&&!grant.text("label").starts_with("unit-growth:")
 }
 
-/// ⛓️ Books every blocked grant outside the family of a stalled growth at what it holds: the break of a wait-for cycle.
+/// ⛓️ Books every blocked grant outside the family of a stalled growth at what it holds: the break of a wait-for cycle. Of the stalled parents that are blocked themselves one keeps its booking, the one whose growth is prioritised, else the oldest.
 /// @see ../🟦️.ts (`lendIdleToStalledGrowthV1`)
-fn growth_loan(policy:&Value,ledger:&[Value],stalled:&[(&str,&str)],now:Number)->Option<Vec<Value>>{
+fn growth_loan(policy:&Value,ledger:&[Value],waiters:&[Value],stalled:&[(&str,&str)],now:Number)->Option<Vec<Value>>{
     if stalled.is_empty(){return None;}
-    let parents:HashSet<_>=stalled.iter().map(|(parent,_)|*parent).collect();
+    let mut parents:HashSet<_>=stalled.iter().map(|(parent,_)|*parent).collect();
+    let keeper=stalled.iter().filter(|(parent,_)|ledger.iter().any(|grant|grant.text("id")==*parent&&blocked(policy,grant,now))).filter_map(|(parent,id)|{
+        let waiter=waiters.iter().find(|row|row["request"].text("id")==*id)?;
+        Some((waiter["request"].text("priority")!="top",waiter.number("arrivedAtMs"),*id,*parent))
+    }).min_by(|a,b|a.0.cmp(&b.0).then_with(||a.1.total_cmp(&b.1)).then_with(||a.2.cmp(b.2))).map(|row|row.3);
+    if let Some(keeper)=keeper{parents.retain(|parent|*parent==keeper||!ledger.iter().any(|grant|grant.text("id")==*parent&&blocked(policy,grant,now)));}
     let taken:HashMap<_,_>=ledger.iter().filter(|grant|!parents.contains(grant.text("id"))&&blocked(policy,grant,now)&&observed(grant).ceil()<reserved(grant)).map(|grant|(grant.text("id"),reserved(grant)-observed(grant).ceil())).collect();
     (!taken.is_empty()).then(||adjust(ledger,&taken))
 }
@@ -171,7 +176,7 @@ pub(super) fn evaluate(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value
     let plain=parent_view(policy,host,ledger,waiters,context)?;
     let stalled=stalled_growths(policy,ledger,waiters,now);
     let lent=idle_reservations(policy,ledger,waiters,now);
-    let Some(loaned)=growth_loan(policy,lent.as_deref().unwrap_or(ledger),&stalled,now).or(lent)else{return Some(plain);};
+    let Some(loaned)=growth_loan(policy,lent.as_deref().unwrap_or(ledger),waiters,&stalled,now).or(lent)else{return Some(plain);};
     let asking:HashSet<_>=waiters.iter().filter(|waiter|interactive(waiter)).map(|row|row["request"].text("id")).chain(stalled.iter().map(|(_,id)|*id)).collect();
     let plain_rows=plain["decisions"].as_array()?;
     if !plain_rows.iter().any(|row|asking.contains(row.text("id"))&&row.text("verdict")=="wait"){return Some(plain);}

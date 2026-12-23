@@ -211,7 +211,7 @@ impl<H: AppChannelHost, B: BlobStore + 'static> SpaceRunner<H, B> {
     /// `LoadConfig` and the admission of the node's whole-document load in one batched exchange; the
     /// load then runs to its acknowledged terminal one poll per exchange ([`Self::drive_document_load`]);
     /// then one `MediaIn` per resolved input and media export for each selected output,
-    /// `ReadDocument` and finally `ReadConfig` to persist whatever the imports mutated on either artifact
+    /// the chunked document read and finally `ReadConfig` to persist whatever the imports mutated on either artifact
     /// (see this file's header doc: "importing media is emitting operations") in a second batched
     /// exchange. A structured (`Document` wire) input closes its own import batch
     /// ([`Self::import_media_batch`]): a whole document of the node's schema loads as a stepped archive load
@@ -293,7 +293,7 @@ impl<H: AppChannelHost, B: BlobStore + 'static> SpaceRunner<H, B> {
         }
 
         let read_artifact_seq = next_seq();
-        commands.push(AppCommand::ReadDocument { seq: read_artifact_seq });
+        commands.push(document_piece(read_artifact_seq, 0));
 
         let read_config_seq = next_seq();
         commands.push(AppCommand::ReadConfig { seq: read_config_seq });
@@ -328,11 +328,7 @@ impl<H: AppChannelHost, B: BlobStore + 'static> SpaceRunner<H, B> {
             outputs.insert(port_id.clone(), (media, fingerprint));
         }
 
-        let mutated_document = match reply_to(read_artifact_seq)? {
-            AppFrame::Document { pack, spr, .. } => (pack.clone(), spr.clone()),
-            AppFrame::Error { fault, report, .. } => return Err(RunError::Host(dispatch_error_message(&node.app_id, "failed to read its document", fault, report))),
-            other => return Err(RunError::Host(format!("`{}` sent an unexpected frame reading its document: {other:?}", node.app_id))),
-        };
+        let first_piece = reply_to(read_artifact_seq)?.clone();
 
         let mutated_config = match reply_to(read_config_seq)? {
             AppFrame::Config { pack, spr, .. } => (pack.clone(), spr.clone()),
@@ -340,7 +336,43 @@ impl<H: AppChannelHost, B: BlobStore + 'static> SpaceRunner<H, B> {
             other => return Err(RunError::Host(format!("`{}` sent an unexpected frame reading its config: {other:?}", node.app_id))),
         };
 
+        let mutated_document = self.read_document(&ctx, handle, node, first_piece, &mut next_seq).await?;
+
         Ok((mutated_document, mutated_config, outputs))
+    }
+
+    /// 🪓️ Joins the node's document from bounded pieces, `first` being the answer the node's last batch carried, so a
+    /// document of any size crosses the channel. A document that changed underneath is read again. A cancelled run stops
+    /// between two pieces; the guest drops the value it kept once the read stays quiet.
+    async fn read_document(&mut self, ctx: &OperationContext, handle: u32, node: &WorkflowNode, first: AppFrame, next_seq: &mut impl FnMut() -> u64) -> Result<(Vec<u8>, Vec<u8>), RunError> {
+        let refused = |refusal: protocol::ChunkedReadRefusal| RunError::Host(format!("`{}` could not send its document: {refusal:?}", node.app_id));
+        let mut join = protocol::ChunkedReadJoin::default();
+        let mut restarts = 0;
+        let mut frame = first;
+        loop {
+            let state = match frame {
+                AppFrame::State { state, .. } => state,
+                AppFrame::Error { fault, report, .. } => return Err(RunError::Host(dispatch_error_message(&node.app_id, "failed to read its document", &fault, &report))),
+                other => return Err(RunError::Host(format!("`{}` sent an unexpected frame reading its document: {other:?}", node.app_id))),
+            };
+            match join.push(&state) {
+                Ok(true) => break,
+                Ok(false) => {}
+                Err(protocol::ChunkedReadRefusal::Changed) if restarts < DOCUMENT_READ_RESTARTS => {
+                    restarts += 1;
+                    join = protocol::ChunkedReadJoin::default();
+                }
+                Err(refusal) => return Err(refused(refusal)),
+            }
+            if ctx.cancel.is_cancelled().await {
+                return Err(RunError::Cancelled);
+            }
+            let seq = next_seq();
+            let frames = self.host.exchange(ctx, handle, vec![document_piece(seq, join.offset())]).await?;
+            refuse_unsolicited(&node.app_id, &frames)?;
+            frame = node_reply(&frames, &node.app_id, seq)?.clone();
+        }
+        join.finish().and_then(|value| protocol::decode_document_files(&value)).map_err(refused)
     }
 
     /// 🗃️ Drives one node's whole-document load, admitted in [`Self::compute_node`]'s first batch, to its acknowledged terminal
@@ -508,3 +540,11 @@ impl<H: AppChannelHost, B: BlobStore + 'static> SpaceRunner<H, B> {
     }
 }
 //#endregion 🔖️SpaceRunner
+
+/// 🔁️ How often a document read that keeps changing underneath starts again.
+const DOCUMENT_READ_RESTARTS: u32 = 3;
+
+/// 🧩️ The command reading the piece of a node's document that starts at `offset`.
+fn document_piece(seq: u64, offset: u64) -> AppCommand {
+    AppCommand::ReadState { seq, query: format!(r#"{{"part":"files","offset":{offset},"length":{}}}"#, protocol::CHUNKED_READ_BYTES).into_bytes() }
+}

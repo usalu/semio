@@ -127,6 +127,11 @@ impl TreeSnapshot {
     pub fn tree_source(&self)->&Tree{&self.tree}
     pub fn seed_source(&self)->&HistoryFoldIndex<String,Dictionary>{&self.seeds}
 }
+/// 📞️ Whether `neuron` is a call or holds one, so that it depends on definitions no wire leads to.
+fn calls_a_function(neuron: &Neuron) -> bool {
+    neuron.kind == CALL_KIND || neuron.tree.as_deref().is_some_and(|body| body.neurons.iter().any(calls_a_function))
+}
+
 /// 🧭️ Diagnoses original structural, wiring, seed, removal, and downstream changes synchronously, in one pass over both trees.
 pub fn compute_dirty_set(previous:Option<&TreeSnapshot>,current:&TreeSnapshot)->HashSet<String>{
     let Some(previous)=previous else{return current.tree.neurons.iter().map(|node|node.id.clone()).collect()};
@@ -144,6 +149,8 @@ pub fn compute_dirty_set(previous:Option<&TreeSnapshot>,current:&TreeSnapshot)->
         if changed||previous.seed_source().get(&node.id)!=current.seed_source().get(&node.id){direct.push(id);}
     }
     for edge in &previous.tree.synapses{if originals.contains_key(edge.from.as_str())&&!present.contains(edge.from.as_str())&&present.contains(edge.to.as_str()){direct.push(edge.to.as_str());}}
+    let redefined=current.tree.neurons.iter().any(|node|node.tree.is_some()&&originals.get(node.id.as_str()).is_none_or(|old|neuron_key_hash(old)!=neuron_key_hash(node)))||previous.tree.neurons.iter().any(|node|node.tree.is_some()&&!present.contains(node.id.as_str()));
+    if redefined{direct.extend(current.tree.neurons.iter().filter(|node|calls_a_function(node)).map(|node|node.id.as_str()));}
     let mut dirty:HashSet<&str>=HashSet::new();
     let mut queue:VecDeque<&str>=direct.into_iter().collect();
     while let Some(id)=queue.pop_front(){if !dirty.insert(id){continue}for &to in outgoing.get(id).into_iter().flatten(){if !dirty.contains(to){queue.push_back(to);}}}

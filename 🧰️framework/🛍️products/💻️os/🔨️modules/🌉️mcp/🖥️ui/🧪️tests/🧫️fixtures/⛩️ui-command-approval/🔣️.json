@@ -1,6 +1,37 @@
 {
   "cases": [
     {
+      "name": "plugin.register",
+      "id": "plugin.register",
+      "setup": [],
+      "arguments": {
+        "plugin": {
+          "pluginId": "approval-g",
+          "moduleUrl": "",
+          "label": null
+        }
+      },
+      "otherArguments": {
+        "plugin": {
+          "pluginId": "approval-h",
+          "moduleUrl": "",
+          "label": null
+        }
+      },
+      "command": {
+        "type": "registerLoadedPlugin",
+        "plugin": {
+          "pluginId": "approval-g",
+          "moduleUrl": "",
+          "label": null
+        }
+      },
+      "expect": {
+        "/loadedPlugins/0/pluginId": "approval-g"
+      },
+      "absent": []
+    },
+    {
       "name": "plugin.unregister",
       "id": "plugin.unregister",
       "setup": [
@@ -39,6 +70,34 @@
       "absent": [
         "/pluginStatusById/approval-a"
       ]
+    },
+    {
+      "name": "plugin.setStatus",
+      "id": "plugin.setStatus",
+      "setup": [],
+      "arguments": {
+        "pluginId": "approval-i",
+        "status": {
+          "kind": "open"
+        }
+      },
+      "otherArguments": {
+        "pluginId": "approval-j",
+        "status": {
+          "kind": "open"
+        }
+      },
+      "command": {
+        "type": "setPluginStatus",
+        "pluginId": "approval-i",
+        "status": {
+          "kind": "open"
+        }
+      },
+      "expect": {
+        "/pluginStatusById/approval-i/kind": "open"
+      },
+      "absent": []
     },
     {
       "name": "plugin.setSupervisorState",
@@ -101,6 +160,25 @@
       },
       "expect": {
         "/activeExampleId": "approval-one"
+      },
+      "absent": []
+    },
+    {
+      "name": "sync.setBackboneUri",
+      "id": "sync.setBackboneUri",
+      "setup": [],
+      "arguments": {
+        "uri": "actor://approval-one"
+      },
+      "otherArguments": {
+        "uri": "actor://approval-two"
+      },
+      "command": {
+        "type": "setSyncBackboneUri",
+        "uri": "actor://approval-one"
+      },
+      "expect": {
+        "/syncBackboneUri": "actor://approval-one"
       },
       "absent": []
     },

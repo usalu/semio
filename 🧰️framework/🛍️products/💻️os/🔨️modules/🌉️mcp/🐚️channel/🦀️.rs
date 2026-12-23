@@ -9,7 +9,7 @@ use std::time::Duration;
 use std::time::Instant;
 use semio_os_mcp_bridge::session::{BridgeHandle, ShellConnectionId};
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection};
-use semio_os_mcp_bridge_codec::bridge::{BridgeInstanceRef, GatewayToShell};
+use semio_os_mcp_bridge_codec::bridge::{BridgeInstanceRef, GatewayToShell, ShellToGateway};
 use semio_os_mcp_catalog::catalog::{CapabilityOwner, Catalog};
 use semio_os_mcp_foundation::base64_codec::{BASE64_ALPHABET, encode_base64};
 use semio_os_mcp_foundation::reports::RevisionStamp;
@@ -99,6 +99,7 @@ pub fn encode_app_command(command: &AppCommand) -> serde_json::Value {
         AppCommand::ReadConfigState => serde_json::json!({ "kind": "readConfigState" }),
         AppCommand::ReadDraftState => serde_json::json!({ "kind": "readDraftState" }),
         AppCommand::ReadDecodedState { query } => serde_json::json!({ "kind": "readDecodedState", "query": query }),
+        AppCommand::ReadSnapshotPack { query } => serde_json::json!({ "kind": "readSnapshotPack", "query": query }),
         AppCommand::ReadWindowConfigState => serde_json::json!({ "kind": "readWindowConfigState" }),
         AppCommand::ReadConflictState => serde_json::json!({ "kind": "readConflictState" }),
         AppCommand::ResolveConflict { conflict_id, resolution } => serde_json::json!({ "kind": "resolveConflict", "conflictId": conflict_id, "resolution": resolution }),
@@ -111,20 +112,93 @@ pub fn encode_app_command(command: &AppCommand) -> serde_json::Value {
     payload
 }
 
-pub(crate) fn encode_addressed_app_command(command: &AppCommand, target: Option<&ActionTarget>) -> serde_json::Value {
+pub(crate) fn encode_addressed_app_command(command: &AppCommand, owner: Option<&WindowOwner>) -> serde_json::Value {
     let mut payload = encode_app_command(command);
-    if let (
-        AppCommand::PureCommand { .. } | AppCommand::ReadHistory | AppCommand::ReadArtifact,
-        Some(ActionTarget { plugin_id: Some(plugin_id), window_id: Some(window_id), artifact_ref, .. }),
-    ) = (command, target) {
-        payload["ownerPluginId"] = serde_json::json!(plugin_id);
-        payload["ownerWindowId"] = serde_json::json!(window_id);
-        if let Some(artifact_ref) = artifact_ref {
-            payload["ownerArtifactRef"] = serde_json::json!(artifact_ref);
-        }
+    if let Some(owner) = owner {
+        owner.address(&mut payload);
     }
     payload
 }
+
+//#region 🪪️WindowOwner
+
+/// 🪟️ What the shell has published about the windows of one instance, and what the call asks for.
+#[derive(Debug, Default)]
+pub struct OwnerWindows<'a> {
+    pub listed: Vec<&'a str>,
+    pub observed: Vec<(&'a str, &'a str)>,
+    pub active: Option<&'a str>,
+    pub kind: Option<&'a str>,
+    pub named: Option<&'a str>,
+}
+
+/// 🚷️ Why a shell instance offers no window for an owner-bound call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OwnerRefusal {
+    NoWindow,
+    ForeignWindow,
+}
+
+impl OwnerRefusal {
+    /// 🗣️ The refusal in English and German.
+    pub fn message(self, instance_id: &str) -> String {
+        match self {
+            OwnerRefusal::NoWindow => format!("instance `{instance_id}` has no open window in the attached shell — open one and repeat the call — Die Instanz `{instance_id}` hat in der verbundenen Shell kein offenes Fenster — öffne eines und wiederhole den Aufruf"),
+            OwnerRefusal::ForeignWindow => format!("the named window does not belong to instance `{instance_id}` — name one of its windows or none — Das genannte Fenster gehört nicht zur Instanz `{instance_id}` — nenne eines ihrer Fenster oder keines"),
+        }
+    }
+}
+
+/// 🧭️ The one rule that picks a window: the named one if the instance owns it; otherwise, among the windows of the
+/// capability's window kind (all of them when none is known to be of that kind), the focused one, else the first mounted
+/// (observed) one, else the first listed.
+pub fn resolve_owner_window<'a>(windows: &OwnerWindows<'a>) -> Result<&'a str, OwnerRefusal> {
+    if let Some(named) = windows.named {
+        return windows.listed.iter().find(|window| **window == named).copied().ok_or(OwnerRefusal::ForeignWindow);
+    }
+    let of_kind: Vec<&str> = match windows.kind {
+        Some(kind) => windows.listed.iter().filter(|window| **window == kind || windows.observed.iter().any(|(id, observed)| id == *window && *observed == kind)).copied().collect(),
+        None => Vec::new(),
+    };
+    let candidates = if of_kind.is_empty() { &windows.listed } else { &of_kind };
+    let mounted = |window: &&&str| windows.observed.iter().any(|(id, _)| id == *window);
+    candidates.iter().find(|window| Some(**window) == windows.active).or_else(|| candidates.iter().find(mounted)).or_else(|| candidates.first()).copied().ok_or(OwnerRefusal::NoWindow)
+}
+
+/// 🪪️ The plugin, window and artifact every owner-bound call names, so the shell refuses it unless all three are still its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WindowOwner {
+    pub plugin_id: String,
+    pub window_id: String,
+    pub artifact_ref: String,
+}
+
+impl WindowOwner {
+    fn address(&self, payload: &mut serde_json::Value) {
+        payload["ownerPluginId"] = serde_json::json!(self.plugin_id);
+        payload["ownerWindowId"] = serde_json::json!(self.window_id);
+        payload["ownerArtifactRef"] = serde_json::json!(self.artifact_ref);
+    }
+}
+
+/// 🔭️ Resolves the owner of one instance from the census and `ShellState` the attached shell published.
+pub fn shell_window_owner(handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, kind: Option<&str>, named: Option<&str>) -> Result<WindowOwner, String> {
+    let entry = handle.last_instances(connection).unwrap_or_default().into_iter().find(|entry| entry.instance_id == instance_id).ok_or_else(|| format!("the attached shell publishes no open instance `{instance_id}` — Die verbundene Shell veröffentlicht keine offene Instanz `{instance_id}`"))?;
+    let state = match handle.last_shell_state(connection) {
+        Some(ShellToGateway::ShellState { state, .. }) => serde_json::from_slice::<serde_json::Value>(&state).unwrap_or_default(),
+        _ => serde_json::Value::Null,
+    };
+    let mut listed: Vec<&str> = entry.window_ids.iter().map(String::as_str).collect();
+    if let Some(routes) = state["selectionRoutesByWindow"].as_object() {
+        listed.extend(routes.iter().filter(|(window, route)| route["instanceId"] == instance_id && !entry.window_ids.contains(window)).map(|(window, _)| window.as_str()));
+    }
+    let observed = state["observedWindows"].as_array().into_iter().flatten().filter_map(|window| Some((window["windowId"].as_str()?, window["kind"].as_str()?))).collect();
+    let windows = OwnerWindows { listed, observed, active: state["activeWindowId"].as_str(), kind, named };
+    let window_id = resolve_owner_window(&windows).map_err(|refusal| refusal.message(instance_id))?.to_string();
+    Ok(WindowOwner { plugin_id: entry.plugin_id.clone(), window_id, artifact_ref: entry.artifact_ref.clone() })
+}
+
+//#endregion 🪪️WindowOwner
 
 fn encode_prepared_ops(ops: &PreparedOps) -> serde_json::Value {
     serde_json::json!({
@@ -166,13 +240,15 @@ pub fn decode_app_frame(value: &serde_json::Value) -> Result<AppFrame, String> {
             Ok(AppFrame::Emit { ops: PreparedOps { document: decode_lane(ops.get("document"))?, config: decode_lane(ops.get("config"))?, draft: decode_lane(ops.get("draft"))?, children: Vec::new() }, warnings, output: value.get("output").cloned() })
         }
         "transactionPrepared" => Ok(AppFrame::TransactionPrepared { txn_id: field_str(value, "txnId")? }),
-        "transactionCommitted" => Ok(AppFrame::TransactionCommitted { txn_id: field_str(value, "txnId")?, edit_id: field_str(value, "editId")?, relay: None, output: value.get("output").cloned() }),
+        "transactionCommitted" => Ok(AppFrame::TransactionCommitted { txn_id: field_str(value, "txnId")?, edit_id: field_str(value, "editId")?, relay: None, output: value.get("output").cloned(), follow_up: value.get("followUp").and_then(serde_json::Value::as_bool).unwrap_or(false) }),
         "transactionRolledBack" => Ok(AppFrame::TransactionRolledBack { txn_id: field_str(value, "txnId")? }),
         "transactionUndone" => Ok(AppFrame::TransactionUndone { group_id: field_str(value, "groupId")? }),
         "transactionRedone" => Ok(AppFrame::TransactionRedone { group_id: field_str(value, "groupId")? }),
         "artifact" => Ok(AppFrame::Artifact { pack: field_bytes(value, "pack")?, spr: field_bytes(value, "spr")? }),
+        "childHeads" => Ok(AppFrame::ChildHeads(value.get("members").and_then(serde_json::Value::as_array).ok_or_else(|| "childHeads payload has no `members`".to_string())?.iter().map(|member| Ok((field_str(member, "key")?, field_bytes(member, "pack")?))).collect::<Result<Vec<_>, String>>()?)),
         "exported" => Ok(AppFrame::Exported { port: field_str(value, "port")?, descriptor: field_bytes(value, "descriptor")?, data: field_bytes(value, "data")? }),
         "state" => Ok(AppFrame::State(value.get("state").cloned().ok_or_else(|| "state payload has no `state`".to_string())?)),
+        "snapshotPack" => Ok(AppFrame::SnapshotPack(field_bytes(value, "pack")?)),
         "error" => Ok(AppFrame::Error(Fault { code: field_str(value, "code")?, message: field_str(value, "message")? })),
         other => Err(format!("shell AppFrame payload declares unknown kind `{other}`")),
     }
@@ -276,14 +352,12 @@ fn next_app_command_seq() -> u64 {
     SHELL_APP_COMMAND_SEQ.fetch_add(1, Ordering::Relaxed)
 }
 
-/// 🎯️ Reads one addressed shell instance's bounded local interaction capture.
-pub fn read_shell_local_interaction(handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, observed_owner: Option<(&str, &str)>) -> Result<serde_json::Value, String> {
+/// 🎯️ Reads one addressed shell instance's bounded local interaction capture through its `window`, or the resolved one.
+pub fn read_shell_local_interaction(handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, window: Option<&str>) -> Result<serde_json::Value, String> {
+    let owner = shell_window_owner(handle, connection, instance_id, None, window)?;
     let seq = next_app_command_seq();
     let mut request = serde_json::json!({"version": SHELL_CHANNEL_PAYLOAD_VERSION, "kind": "readLocalInteraction"});
-    if let Some((plugin_id, window_id)) = observed_owner {
-        request["ownerPluginId"] = serde_json::json!(plugin_id);
-        request["ownerWindowId"] = serde_json::json!(window_id);
-    }
+    owner.address(&mut request);
     let command = serde_json::to_vec(&request).map_err(|error| error.to_string())?;
     let mut waiter = handle.register_app_frames(connection, seq, instance_id).ok_or("shell reply capacity unavailable")?;
     if !handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command }) { return Err("shell connection closed".into()); }
@@ -506,6 +580,21 @@ impl ShellArtifactChannel {
         shell_app_request(handle, connection, instance_id, payload, self.timeout, scope)
     }
 
+    pub(crate) fn owner_of(&self, handle: &BridgeHandle, connection: ShellConnectionId, instance: u32, instance_id: &str, command: &AppCommand) -> Result<Option<WindowOwner>, Fault> {
+        let context = match command {
+            AppCommand::PureCommand { view_state, .. } => view_state.as_ref().and_then(|view| view.window_id.as_deref()),
+            AppCommand::ReadHistory | AppCommand::ReadArtifact => None,
+            _ => return Ok(None),
+        };
+        let target = self.targets.lock().expect("shell target lock poisoned").get(&instance).cloned();
+        let named = target.as_ref().and_then(|target| target.window_id.as_deref()).or(context);
+        let kind = match Self::capability_of(command).and_then(|id| self.catalog.get(id)).map(|capability| &capability.owner) {
+            Some(CapabilityOwner::Plugin { window_kind_id, .. }) => window_kind_id.as_deref(),
+            _ => None,
+        };
+        shell_window_owner(handle, connection, instance_id, kind, named).map(Some).map_err(|message| fault("plugin.unavailable", message))
+    }
+
     /// 📤️ Dispatches a shell-owned export through its correlated command and cancellation lane.
     pub fn exchange_scoped(&mut self, instance: u32, command: AppCommand, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
         scope.checkpoint()?;
@@ -522,8 +611,8 @@ impl ShellArtifactChannel {
             ));
         };
         let instance_id = self.resolve_instance_id(&handle, connection, instance, &command)?;
-        let target = self.targets.lock().expect("shell target lock poisoned").get(&instance).cloned();
-        let payload = encode_addressed_app_command(&command, target.as_ref());
+        let owner = self.owner_of(&handle, connection, instance, &instance_id, &command)?;
+        let payload = encode_addressed_app_command(&command, owner.as_ref());
         self.round_trip(&handle, connection, &instance_id, payload, scope)
     }
 }

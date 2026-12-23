@@ -317,7 +317,7 @@ async fn artifact_store_one_item_digest_helper_matches_validation_and_rejects_fo
     let mut publication = store
         .begin_apply_batch(semio_framework_job::OperationId(11), generation, revision, "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 12 })], HistoryLane::Document, Some(&forged), None)
         .expect("Store-minted immutable authority admits the domain owner");
-    let grant = ArtifactStoreOneItemGrant { maximum_items: 1,maximum_copy_bytes: PREPARATION_TURN_COPY_BYTES,maximum_capacity_bytes: 4096,maximum_release_bytes: 262144,maximum_depth: 4096 };
+    let grant = batch_turn_grant();
     while publication.preparation.as_ref().and_then(|owner| owner.prepared()).is_none() {
         assert!(matches!(receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)), Ok(ArtifactStoreOneItemAdvance::Progress(_) | ArtifactStoreOneItemAdvance::PreparationProgress(..))));
     }
@@ -391,10 +391,12 @@ async fn artifact_store_stamped_publication_clock_is_admitted_ahead_and_refused_
     let mut publication = store
         .begin_apply_batch(semio_framework_job::OperationId(11), generation, revision, "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 5 })], HistoryLane::Document, Some(&ahead), None)
         .expect("a stamped clock strictly ahead of the Store clock admits");
-    let grant = ArtifactStoreOneItemGrant { maximum_items: 1,maximum_copy_bytes: PREPARATION_TURN_COPY_BYTES,maximum_capacity_bytes: 4096,maximum_release_bytes: 262144,maximum_depth: 4096 };
+    let grant = batch_turn_grant();
     let receipt = loop {
-        if let ArtifactStoreOneItemAdvance::Published(receipt, _) = receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded stamped step") {
-            break receipt;
+        match receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded stamped step") {
+            ArtifactStoreOneItemAdvance::Published(receipt, _) => break receipt,
+            ArtifactStoreOneItemAdvance::PreparationRefused => panic!("preparation refused: {:?}", publication.fault()),
+            _ => {}
         }
     };
     assert_eq!(receipt, LaneItemReceipt { generation_before: generation, generation_after: generation + 1 });
@@ -419,8 +421,10 @@ async fn artifact_store_stamped_publication_clock_is_admitted_ahead_and_refused_
         .begin_apply_batch(semio_framework_job::OperationId(13), store.generation_now(), store.content_revision_now(), "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 7 })], HistoryLane::Document, Some(&tied), None)
         .expect("a second approval in the same millisecond carries the next logical tick and admits");
     let tied_receipt = loop {
-        if let ArtifactStoreOneItemAdvance::Published(receipt, _) = receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut tied_publication, 4096, grant,receiving)).expect("one bounded same-millisecond step") {
-            break receipt;
+        match receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut tied_publication, 4096, grant,receiving)).expect("one bounded same-millisecond step") {
+            ArtifactStoreOneItemAdvance::Published(receipt, _) => break receipt,
+            ArtifactStoreOneItemAdvance::PreparationRefused => panic!("preparation refused: {:?}", publication.fault()),
+            _ => {}
         }
     };
     assert_eq!(tied_receipt, LaneItemReceipt { generation_before: generation + 1, generation_after: generation + 2 });
@@ -447,10 +451,12 @@ async fn artifact_store_stamped_publication_clock_admits_a_genesis_document_behi
     let mut publication = store
         .begin_apply_batch(semio_framework_job::OperationId(21), generation, store.content_revision_now(), "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 3 })], HistoryLane::Document, Some(&genesis), None)
         .expect("a genesis document is after nothing, so the minted stamp admits");
-    let grant = ArtifactStoreOneItemGrant { maximum_items: 1,maximum_copy_bytes: PREPARATION_TURN_COPY_BYTES,maximum_capacity_bytes: 4096,maximum_release_bytes: 262144,maximum_depth: 4096 };
+    let grant = batch_turn_grant();
     loop {
-        if let ArtifactStoreOneItemAdvance::Published(_, _) = receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded genesis step") {
-            break;
+        match receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded genesis step") {
+            ArtifactStoreOneItemAdvance::Published(_, _) => break,
+            ArtifactStoreOneItemAdvance::PreparationRefused => panic!("preparation refused: {:?}", publication.fault()),
+            _ => {}
         }
     }
     assert_eq!(store.log.clock, stamp, "the committed clock is the stamp, never the construction seed");
@@ -481,7 +487,7 @@ async fn artifact_store_stamped_publication_carries_its_committed_identity_into_
     let mut store = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "stamped-identity", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
     store.install_document_store_owners_exact(demo_closable_store_owners()).unwrap_or_else(|(error,_)|panic!("funded complete test catalog install refused: {error}"));
     let generation = store.generation_now();
-    let grant = ArtifactStoreOneItemGrant { maximum_items: 1,maximum_copy_bytes: PREPARATION_TURN_COPY_BYTES,maximum_capacity_bytes: 4096,maximum_release_bytes: 262144,maximum_depth: 4096 };
+    let grant = batch_turn_grant();
 
     let approval = "7d6bd4f3246ae47f074ed7a02011c0cf";
     let stamp = HybridLogicalTimestamp { actor: 1, physical_ms: 1_004, logical: 0 };
@@ -490,8 +496,10 @@ async fn artifact_store_stamped_publication_carries_its_committed_identity_into_
         .begin_apply_batch(semio_framework_job::OperationId(31), generation, store.content_revision_now(), "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 5 })], HistoryLane::Document, Some(&stamped), None)
         .expect("a stamped identity admits with its stamped clock");
     loop {
-        if let ArtifactStoreOneItemAdvance::Published(_, _) = receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded stamped-identity step") {
-            break;
+        match receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded stamped-identity step") {
+            ArtifactStoreOneItemAdvance::Published(_, _) => break,
+            ArtifactStoreOneItemAdvance::PreparationRefused => panic!("preparation refused: {:?}", publication.fault()),
+            _ => {}
         }
     }
     let published = store.log.envelope.vcs.edits.last().expect("one published stamped edit");
@@ -506,8 +514,10 @@ async fn artifact_store_stamped_publication_carries_its_committed_identity_into_
         .begin_apply_batch(semio_framework_job::OperationId(32), store.generation_now(), store.content_revision_now(), "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 6 })], HistoryLane::Document, Some(&local), None)
         .expect("an unstamped local gesture admits unchanged");
     loop {
-        if let ArtifactStoreOneItemAdvance::Published(_, _) = receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut gesture, 4096, grant,receiving)).expect("one bounded unstamped step") {
-            break;
+        match receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut gesture, 4096, grant,receiving)).expect("one bounded unstamped step") {
+            ArtifactStoreOneItemAdvance::Published(_, _) => break,
+            ArtifactStoreOneItemAdvance::PreparationRefused => panic!("preparation refused: {:?}", gesture.fault()),
+            _ => {}
         }
     }
     let gestured = store.log.envelope.vcs.edits.last().expect("one published local edit");

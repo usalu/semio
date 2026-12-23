@@ -193,7 +193,7 @@ fn wal_writer_file_lock_excludes_independent_instances_and_processes() {
     let mut first = WalFileWriterGuard::try_acquire(&path).unwrap();
     assert!(matches!(WalFileWriterGuard::try_acquire(&path), Err(DbError::Conflict(_))));
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["db_storage::writer::tests::wal_writer_file_lock_excludes_independent_instances_and_processes", "--exact", "--test-threads=1"])
+        .args(["tests::wal_writer_file_lock_excludes_independent_instances_and_processes", "--exact", "--test-threads=1"])
         .env("SEMIO_WAL_WRITER_CHILD_PATH", &path)
         .env("SEMIO_WAL_WRITER_CHILD_SENTINEL", &sentinel)
         .stdout(std::process::Stdio::null())

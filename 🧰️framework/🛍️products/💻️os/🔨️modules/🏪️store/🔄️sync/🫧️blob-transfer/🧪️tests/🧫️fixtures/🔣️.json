@@ -1,0 +1,104 @@
+{
+  "comment": "One 600×300 image whose pixel (x, y) is (x mod 256, y mod 256, x/128 + 5·(y/128), 255): fifteen distinct tiles, one node, one root.",
+  "image": {
+    "width": 600,
+    "height": 300
+  },
+  "blobs": 17,
+  "window": 8,
+  "upload": {
+    "cold": {
+      "puts": 17
+    },
+    "resumed": {
+      "connectionLostAfterPuts": 5,
+      "puts": 17
+    },
+    "corrupted": {
+      "flippedPut": 3,
+      "code": "sync.blob-mismatch",
+      "heldAfterRetry": 17
+    },
+    "partlyHeld": {
+      "heldBefore": 6,
+      "puts": 11
+    },
+    "missingLocally": {
+      "code": "blob.missing"
+    }
+  },
+  "download": {
+    "cold": {
+      "fetched": 17
+    },
+    "resumed": {
+      "connectionLostAfterReplies": 4,
+      "fetched": 17
+    },
+    "corrupted": {
+      "flippedReply": 2,
+      "code": "blob.hash-mismatch"
+    }
+  },
+  "frames": {
+    "client": [
+      {
+        "blob": {
+          "Query": {
+            "request": 7,
+            "hashes": [
+              "abababababababababababababababababababababababababababababababab"
+            ]
+          }
+        },
+        "hex": "0008000701abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "blob": {
+          "Put": {
+            "hash": "abababababababababababababababababababababababababababababababab",
+            "encoding": "raw",
+            "bytes": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "hex": "000801abababababababababababababababababababababababababababababababab0003010203"
+      },
+      {
+        "blob": {
+          "Get": {
+            "hashes": [
+              "abababababababababababababababababababababababababababababababab"
+            ]
+          }
+        },
+        "hex": "00080201abababababababababababababababababababababababababababababababab"
+      }
+    ],
+    "server": [
+      {
+        "kind": "Missing",
+        "hex": "000d000701abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "kind": "Ack",
+        "hex": "000d01abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "kind": "Refused",
+        "hex": "000d02abababababababababababababababababababababababababababababababab0e73796e632e626c6f622d73697a65"
+      },
+      {
+        "kind": "Data",
+        "hex": "000d03abababababababababababababababababababababababababababababababab01020300"
+      },
+      {
+        "kind": "Absent",
+        "hex": "000d04abababababababababababababababababababababababababababababababab"
+      }
+    ]
+  }
+}

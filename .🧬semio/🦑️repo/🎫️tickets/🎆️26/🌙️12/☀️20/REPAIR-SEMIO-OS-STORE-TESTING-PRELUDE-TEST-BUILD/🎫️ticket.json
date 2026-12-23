@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Os Store Testing Prelude Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-os-store-testing-prelude` (Cargo.toml) no longer compiles its tests check at revision tree-20261220T0000: E0432 unresolved import `semio_framework_value_native_decoding_continuation` (🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/📦️packages/🦀️rust/../../🦀️.rs:5). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-store-durable-group-testing -p semio-os-store-durable-group-tests -p semio-os-store-member-open-store -p semio-os-store-member-open -p semio-os-store-member-open-tests -p semio-os-store-testing-doubles -p semio-os-store-testing-fixtures -p semio-os-store-testing-prelude -p semio-os-store-tests-05 -p semio-os-store-tests-02 -p semio-os-store-tests-03 -p semio-os-store-tests-04 -p semio-os-store-tests-07 -p semio-os-store-tests-06 -p semio-os-store-tests-08 -p semio-os-store-tests-09 -p semio-os-store-tests-10 -p semio-os-store-tests-01 -p semio-os-store-original-batch-abort-tests -p semio-os-store-space-schema -p semio-os-store-snapshot-clone -p semio-os-store-cursor -p semio-os-store-test-support -p semio-os-store-canonical-json`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-os-store-testing-prelude` compiles its tests check again at revision tree-20261223T0000 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
       "prompt": "`semio-os-store-testing-prelude` (Cargo.toml) no longer compiles its tests check at revision tree-20261220T0000: E0432 unresolved import `semio_framework_value_native_decoding_continuation` (🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/📦️packages/🦀️rust/../../🦀️.rs:5). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-store-durable-group-testing -p semio-os-store-durable-group-tests -p semio-os-store-member-open-store -p semio-os-store-member-open -p semio-os-store-member-open-tests -p semio-os-store-testing-doubles -p semio-os-store-testing-fixtures -p semio-os-store-testing-prelude -p semio-os-store-tests-05 -p semio-os-store-tests-02 -p semio-os-store-tests-03 -p semio-os-store-tests-04 -p semio-os-store-tests-07 -p semio-os-store-tests-06 -p semio-os-store-tests-08 -p semio-os-store-tests-09 -p semio-os-store-tests-10 -p semio-os-store-tests-01 -p semio-os-store-original-batch-abort-tests -p semio-os-store-space-schema -p semio-os-store-snapshot-clone -p semio-os-store-cursor -p semio-os-store-test-support -p semio-os-store-canonical-json`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-23 06:51:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "fc3819f4fcdd1faa4973d001ba5c1bd93b6db80f",
+      "summary": "`semio-os-store-testing-prelude` compiles its tests check again at revision tree-20261223T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/REPAIR-SEMIO-OS-STORE-TESTING-PRELUDE-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

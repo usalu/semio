@@ -247,20 +247,30 @@ fn create_generation3d_app_part_2(builder: semio_plugin::app::EditorBuilder) -> 
                 .action_interactive_job("knifeMeshSelection", InteractiveJobClassification::Migrated)
                 .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
                 .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
+                .command_args("removeWidget", vec![semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required().hidden()])
                 .action_interactive_job("removeWidget", InteractiveJobClassification::Migrated)
                 .action_interactive_job("addWidget", InteractiveJobClassification::Migrated)
+                .command_args("patchFlowWidgets", vec![semio_plugin::ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widgets", "Elemente")).required().hidden(), semio_plugin::ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required().hidden(), semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
                 .action_interactive_job("patchFlowWidgets", InteractiveJobClassification::Migrated)
                 .action_interactive_job("setWidgetInput", InteractiveJobClassification::Migrated)
                 .action_interactive_job("reorganize", InteractiveJobClassification::Migrated)
+                .action_args("translateSelection", vec![semio_plugin::ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), semio_plugin::ActionArgDef::number("dx", LocalizedLabel::native("Move X", "Verschieben X")).hidden(), semio_plugin::ActionArgDef::number("dy", LocalizedLabel::native("Move Y", "Verschieben Y")).hidden(), semio_plugin::ActionArgDef::number("dz", LocalizedLabel::native("Move Z", "Verschieben Z")).hidden()])
                 .action_interactive_job("translateSelection", InteractiveJobClassification::Migrated)
+                .action_args("rotateSelection", vec![semio_plugin::ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), semio_plugin::ActionArgDef::number("ax", LocalizedLabel::native("Axis X", "Achse X")).hidden(), semio_plugin::ActionArgDef::number("ay", LocalizedLabel::native("Axis Y", "Achse Y")).hidden(), semio_plugin::ActionArgDef::number("az", LocalizedLabel::native("Axis Z", "Achse Z")).hidden(), semio_plugin::ActionArgDef::number("angle", LocalizedLabel::native("Angle (rad)", "Winkel (rad)")).required().hidden()])
                 .action_interactive_job("rotateSelection", InteractiveJobClassification::Migrated)
+                .action_args("scaleSelection", vec![semio_plugin::ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), semio_plugin::ActionArgDef::number("sx", LocalizedLabel::native("Scale X", "Skalierung X")).hidden(), semio_plugin::ActionArgDef::number("sy", LocalizedLabel::native("Scale Y", "Skalierung Y")).hidden(), semio_plugin::ActionArgDef::number("sz", LocalizedLabel::native("Scale Z", "Skalierung Z")).hidden()])
                 .action_interactive_job("scaleSelection", InteractiveJobClassification::Migrated)
                 .action_interactive_job("addGeneration", InteractiveJobClassification::Migrated)
+                .command_args("removeGeneration", vec![semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required().hidden()])
                 .action_interactive_job("removeGeneration", InteractiveJobClassification::Migrated)
+                .command_args("renameGeneration", vec![semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required().hidden(), semio_plugin::ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required().hidden()])
                 .action_interactive_job("renameGeneration", InteractiveJobClassification::Migrated)
+                .command_args("updateGenerationValues", vec![semio_plugin::ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")).hidden(), semio_plugin::ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required().hidden(), semio_plugin::ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field index", "Feldindex")).hidden(), semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
                 .action_interactive_job("updateGenerationValues", InteractiveJobClassification::Migrated)
                 .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
+                .action_args("setLodMode", vec![semio_plugin::ActionArgDef::select("value", LocalizedLabel::native("Value", "Wert"), vec![semio_plugin::ActionArgOption::new("coarse", LocalizedLabel::native("Coarse", "Grob")), semio_plugin::ActionArgOption::new("medium", LocalizedLabel::native("Medium", "Mittel")), semio_plugin::ActionArgOption::new("fine", LocalizedLabel::native("Fine", "Fein"))]).required().hidden()])
                 .action_interactive_job("setLodMode", InteractiveJobClassification::Migrated)
+                .action_args("setShowMode", vec![semio_plugin::ActionArgDef::select("value", LocalizedLabel::native("Value", "Wert"), vec![semio_plugin::ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert")), semio_plugin::ActionArgOption::new("shaded+edges", LocalizedLabel::native("Shaded + edges", "Schattiert + Kanten")), semio_plugin::ActionArgOption::new("wireframe", LocalizedLabel::native("Wireframe", "Drahtgitter")), semio_plugin::ActionArgOption::new("points", LocalizedLabel::native("Points", "Punkte"))]).required().hidden()])
                 .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
                 .action_interactive_job("cycleShowMode", InteractiveJobClassification::Migrated)
                 .action_interactive_job("cycleLodMode", InteractiveJobClassification::Migrated)
@@ -270,17 +280,23 @@ fn create_generation3d_app_part_2(builder: semio_plugin::app::EditorBuilder) -> 
                 .action_interactive_job("selectDownstreamNode", InteractiveJobClassification::Migrated)
                 .action_interactive_job("activateSelection", InteractiveJobClassification::Migrated)
                 .action_interactive_job("toggleSun", InteractiveJobClassification::Migrated)
+                .action_args("setSunAzimuth", vec![semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
                 .action_interactive_job("setSunAzimuth", InteractiveJobClassification::Migrated)
+                .action_args("setSunElevation", vec![semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
                 .action_interactive_job("setSunElevation", InteractiveJobClassification::Migrated)
+                .action_args("setSunIntensity", vec![semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
                 .action_interactive_job("setSunIntensity", InteractiveJobClassification::Migrated)
                 .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
+                .command_args("selectGeneration", vec![semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).hidden()])
                 .action_interactive_job("selectGeneration", InteractiveJobClassification::Migrated)
                 .action_interactive_job("flowEvalTick", InteractiveJobClassification::Migrated)
                 .action_interactive_job("flowEvalResolve", InteractiveJobClassification::Migrated)
                 .action_interactive_job("flowTessellateResolve", InteractiveJobClassification::Migrated)
                 .action_interactive_job("flowTessellateCancelResolve", InteractiveJobClassification::Migrated)
                 .action_interactive_job("setContributions", InteractiveJobClassification::Migrated)
+                .command_args("importDocumentRequest", vec![semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).hidden(), semio_plugin::ActionArgDef::text("channel", LocalizedLabel::native("Input", "Eingabe")).hidden(), semio_plugin::ActionArgDef::text("textureId", LocalizedLabel::native("Texture", "Textur")).hidden()])
                 .action_interactive_job("importDocumentRequest", InteractiveJobClassification::Migrated)
+                .command_args("importDocument", vec![semio_plugin::ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required().hidden(), semio_plugin::ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")).required().hidden(), semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).hidden(), semio_plugin::ActionArgDef::text("channel", LocalizedLabel::native("Input", "Eingabe")).hidden(), semio_plugin::ActionArgDef::text("textureId", LocalizedLabel::native("Texture", "Textur")).hidden()])
                 .action_interactive_job("importDocument", InteractiveJobClassification::Migrated)
                 
 }
@@ -344,6 +360,11 @@ fn create_generation3d_app_part_3(builder: semio_plugin::app::EditorBuilder) -> 
                     ActionArgDef::text("neuronKind", LocalizedLabel::native("Operator", "Operator")),
                     ActionArgDef::text("format", LocalizedLabel::native("Export Format", "Exportformat")),
                     ActionArgDef::text("action", LocalizedLabel::native("Action", "Aktion")),
+                    semio_plugin::ActionArgDef::number("x", LocalizedLabel::native("X", "X")).hidden(),
+                    semio_plugin::ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).hidden(),
+                    semio_plugin::ActionArgDef::text("sourceWidget", LocalizedLabel::native("Source widget", "Quellelement")).hidden(),
+                    semio_plugin::ActionArgDef::text("sourcePort", LocalizedLabel::native("Source port", "Quellanschluss")).hidden(),
+                    semio_plugin::ActionArgDef::text("targetPort", LocalizedLabel::native("Target port", "Zielanschluss")).hidden(),
                 ])
                 .command_args("setWidgetInput", vec![
                     ActionArgDef::select("facet", LocalizedLabel::native("Widget field", "Elementfeld"), vec![ActionArgOption::new("port", LocalizedLabel::native("Operator input", "Operatoreingang")), ActionArgOption::new("variableName", LocalizedLabel::native("Variable name", "Variablenname")), ActionArgOption::new("variableSchema", LocalizedLabel::native("Variable type", "Variablentyp")), ActionArgOption::new("exportFormat", LocalizedLabel::native("Export format", "Exportformat")), ActionArgOption::new("meshSource", LocalizedLabel::native("Mesh source", "Netzquelle"))]),
@@ -489,6 +510,7 @@ fn create_generation3d_app_part_5(builder: semio_plugin::app::EditorBuilder) -> 
                 .action_describe("setShowMode", LocalizedLabel::native("Sets what the editor shows, such as the generator graph or the generated result; only the view changes.", "Legt fest, was der Editor zeigt, etwa den Generatorgraphen oder das erzeugte Ergebnis; nur die Ansicht ändert sich."))
                 .action_describe("editMeshSelection", LocalizedLabel::native("Edits the faces, edges, or vertices selected in the preview by inserting an adjustable mesh widget; downstream geometry and analysis follow the edit.", "Bearbeitet die in der Vorschau ausgewählten Flächen, Kanten oder Eckpunkte mit einem einstellbaren Netz-Widget; nachgelagerte Geometrie und Analyse folgen der Änderung."))
                 .action_describe("knifeMeshSelection", LocalizedLabel::native("Cuts one selected mesh face along the line through two points. The cut remains editable and downstream measurements update.", "Schneidet eine ausgewählte Netzfläche entlang der Geraden durch zwei Punkte. Der Schnitt bleibt einstellbar und nachgelagerte Messungen werden aktualisiert."))
+                .action_describe("setWidgetInput", LocalizedLabel::native("Sets the value of one input of a widget in the generator graph, which regenerates the dependent geometry.", "Setzt den Wert eines Eingangs eines Elements im Generatorgraphen, wodurch die abhängige Geometrie neu erzeugt wird."))
                 .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole 3D generator with one of the plugin's bundled examples, by example id.", "Ersetzt den gesamten 3D-Generator durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
                 .action_describe("setLodMode", LocalizedLabel::native("Sets the level of detail the 3D preview draws the generated result with; only the view changes.", "Legt die Detailstufe fest, mit der die 3D-Vorschau das erzeugte Ergebnis zeichnet; nur die Ansicht ändert sich."))
                 .action_describe("selectNextNode", LocalizedLabel::native("Moves the graph selection to the next widget in the generator graph.", "Bewegt die Auswahl im Generatorgraphen zum nächsten Widget."))
@@ -505,6 +527,7 @@ fn create_generation3d_app_part_5(builder: semio_plugin::app::EditorBuilder) -> 
                 .action_describe("scaleSelection", LocalizedLabel::native("Scales the given or selected generated objects by per-axis factors through a scale transform in the generator graph.", "Skaliert die angegebenen oder ausgewählten erzeugten Objekte über eine Skalier-Transformation im Generatorgraphen um Faktoren je Achse."))
                 .action_describe("deleteSelection", LocalizedLabel::native("Deletes every selected widget from the generator graph together with its connections.", "Löscht alle ausgewählten Widgets samt ihrer Verbindungen aus dem Generatorgraphen."))
                 .action_describe("patchFlowWidgets", LocalizedLabel::native("Sets one numeric field (such as a slider value) on several widgets at once; one drag of the control is one undo step.", "Setzt ein Zahlenfeld (etwa einen Schiebereglerwert) auf mehreren Widgets zugleich; ein Zug des Bedienelements ist ein Rückgängig-Schritt."))
+                .action_destructive("importDocumentRequest")
                 .action_describe("importDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a 3D artifact file; the chosen file is then imported as the generator document.", "Öffnet die Dateiauswahl des Hosts für eine 3D-Artefaktdatei; die gewählte Datei wird dann als Generatordokument importiert."))
                 .action_describe("exportDocument", LocalizedLabel::native("Writes the generated 3D result in the chosen format to a downloaded file on the user's machine.", "Schreibt das erzeugte 3D-Ergebnis im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
                 .action_describe("importDocument", LocalizedLabel::native("Replaces the generator document with one read from an imported 3D artifact file.", "Ersetzt das Generatordokument durch eines aus einer importierten 3D-Artefaktdatei."))

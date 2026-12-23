@@ -15,8 +15,6 @@ mod selection_hover_and_preview_toggles;
 #[path = "📝️dag-sync-widget-properties-and-canvas-settings/🦀️.rs"]
 mod dag_sync_widget_properties_and_canvas_settings;
 
-#[path = "🗜️clusters/🦀️.rs"]
-mod clusters;
 
 #[path = "⏪️undo-redo-history/🦀️.rs"]
 mod undo_redo_history;

@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework::kernel::{Effect, Event};
-use semio_os_mcp_port::channel_port::{ViewModel, ViewReply, action_input_arguments};
+use semio_os_mcp_port::channel_port::{OwnedViewModel, REPLACEMENT_APPROVAL_FAULT_CODE, ViewReply, action_input_arguments};
 
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
@@ -17,7 +17,7 @@ impl PluginArtifactChannel {
     }
 
     /// ▶️ Runs one declared action or command statefully in the guest under the session's view state, then settles the work it deferred.
-    pub(crate) fn run_view_verb(&mut self, instance: u32, capability_id: &str, input: &serde_json::Value, mut view: ViewModel, scope: &ActivationScope) -> Result<ViewReply, Fault> {
+    pub(crate) fn run_view_verb(&mut self, instance: u32, capability_id: &str, input: &serde_json::Value, mut view: OwnedViewModel, scope: &ActivationScope) -> Result<ViewReply, Fault> {
         let arguments = action_input_arguments(input).map_err(|detail| Self::not_wired("view_apply", detail))?;
         let invocation = match self.addressed_command_invocation(capability_id, arguments.clone()) {
             Some(command) => semio_framework_value::ToValue::to_value(&command),
@@ -36,6 +36,7 @@ impl PluginArtifactChannel {
             }
         };
         let command = store::pack_rt::encode_wire_value(&invocation);
+        self.unapplied_load = false;
         let view_state = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&view));
         let reply = match self.exchange_one_real_scoped(instance, store::AppCommand::Command { seq: 0, command, view_state }, scope)? {
             store::AppFrame::Invocation { output, diagnostics, mutations, .. } => {
@@ -56,6 +57,10 @@ impl PluginArtifactChannel {
             other => return Err(Self::not_wired("view_apply", format!("the guest answered the stateful command with {}", app_frame_tag(&other)))),
         };
         self.settle_view_turns(instance, scope)?;
+        let restored = !self.take_restored_documents().is_empty();
+        if std::mem::take(&mut self.unapplied_load) || restored {
+            return Err(Fault { code: REPLACEMENT_APPROVAL_FAULT_CODE.to_string(), message: format!("`{capability_id}` would replace the whole document; nothing was loaded. Run it with action_invoke, which asks a human — `{capability_id}` würde das ganze Dokument ersetzen; nichts wurde geladen. Mit action_invoke ausführen, das einen Menschen fragt") });
+        }
         Ok(reply)
     }
 
@@ -64,18 +69,22 @@ impl PluginArtifactChannel {
         let deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
         let mut owed: Vec<Event> = Vec::new();
         loop {
-            scope.checkpoint()?;
-            if std::time::Instant::now() >= deadline {
-                return Err(Self::budget_fault("the view session's deferred work did not settle within"));
+            if self.spawned_jobs.is_empty() {
+                scope.checkpoint()?;
+                if std::time::Instant::now() >= deadline {
+                    return Err(Self::budget_fault("the view session's deferred work did not settle within"));
+                }
             }
             let invocations = self.take_deferred_invocations();
             owed.extend(self.settle_invocations(instance, &invocations, scope)?);
+            let job_scope = self.owe_spawned_jobs(instance, &mut owed, scope)?;
             if owed.is_empty() {
                 owed.push(Event::Wake);
             }
-            let (idle, admitted) = self.with_native_turn_scoped_disposition(instance, &owed[..1], scope, |channel, turn| {
+            let (idle, admitted) = self.with_native_turn_scoped_disposition(instance, &owed[..1], job_scope.as_ref().unwrap_or(scope), |channel, turn| {
                 for effect in &turn.effects {
                     channel.note_deferred(effect);
+                    channel.capture_job_refusal(instance, effect);
                     channel.capture_local_interaction(instance, effect);
                 }
                 Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
@@ -83,7 +92,8 @@ impl PluginArtifactChannel {
             if admitted {
                 owed.remove(0);
             }
-            if idle && admitted && owed.is_empty() && invocations.is_empty() {
+            self.settle_spawned_jobs(&owed, idle && admitted)?;
+            if idle && admitted && owed.is_empty() && invocations.is_empty() && self.spawned_jobs.is_empty() {
                 return Ok(());
             }
         }

@@ -13,7 +13,7 @@
  * @see ./🦀️.rs
  */
 import { OsConfigSchemaError, parseUiLocale } from "@semio-tech/framework/config/schema";
-import type { ActiveSession, Anchor, AppRole, ArtifactSyncStatus, ByAnchor, CapabilityText, Conflict, DialogState, DockSkeleton, DockTab, DockUiState, ExtraWindowInstance, IconName, InferencePortStatus, LayoutNode, LoadedPlugin, MergePolicy, NoticeKind, PluginPanelStatus, PluginSupervisorState, ShellCapability, ShellCommand, ShellError, ShellEvent, ShellScope, ShellState, SplitOrientation, SyncCardKind, TransientNotice } from "@semio-tech/framework/shell/generated";
+import type { ActiveSession, Anchor, AppRole, ArtifactSyncStatus, ByAnchor, CapabilityText, Conflict, DialogState, DockSkeleton, DockTab, DockUiState, ExtraWindowInstance, IconName, InferencePortStatus, LayoutNode, LoadedPlugin, MergePolicy, NoticeKind, ObservedKeybinding, ObservedWindow, PluginPanelStatus, PluginSupervisorState, SelectionRoute, ShellCapability, ShellCommand, ShellError, ShellEvent, ShellScope, ShellState, SplitOrientation, SyncCardKind, TransientNotice } from "@semio-tech/framework/shell/generated";
 import schemaDocument from "./🔣️.json" with { type: "json" };
 
 export { OsConfigSchemaError, parseUiAppearance, parseUiChromeLayout, parseUiDriver, parseUiLocale, parseUiPreferences, parseUiTheme } from "@semio-tech/framework/config/schema";
@@ -170,6 +170,15 @@ export const parseDockUiState = defineParser<DockUiState>("DockUiState");
 
 /** 🧬️ Validates an untrusted value against `#/$defs/ExtraWindowInstance`. */
 export const parseExtraWindowInstance = defineParser<ExtraWindowInstance>("ExtraWindowInstance");
+
+/** 🧬️ Validates an untrusted value against `#/$defs/ObservedKeybinding`. */
+export const parseObservedKeybinding = defineParser<ObservedKeybinding>("ObservedKeybinding");
+
+/** 🧬️ Validates an untrusted value against `#/$defs/ObservedWindow`. */
+export const parseObservedWindow = defineParser<ObservedWindow>("ObservedWindow");
+
+/** 🧬️ Validates an untrusted value against `#/$defs/SelectionRoute`. */
+export const parseSelectionRoute = defineParser<SelectionRoute>("SelectionRoute");
 
 /** 🧬️ Validates an untrusted value against `#/$defs/IconName`. */
 export const parseIconName = defineParser<IconName>("IconName");

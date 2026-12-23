@@ -103,7 +103,7 @@ impl OriginalRound {
                 return spend(cx, demand, 0, 0);
             }
             semio_framework_job::close_original_effect_step(cx, demand, |effect| {
-                let result = receiver.close_step(effect).map_err(Into::into);
+                let result = receiver.close_step(effect);
                 RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
             })?;
         } else if let Some(retiring) = self.retiring_reply.as_mut() {

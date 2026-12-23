@@ -1,5 +1,9 @@
 {
   "schema": "s.flow.cluster-level.laws",
+  "provisional": [
+    { "channels": { "cluster_1/sum": { "provisional": true }, "cluster_1/gain": {}, "cluster_1/@": { "loading": false } }, "path": ["cluster_1"], "nodes": ["sum"] },
+    { "channels": { "cluster_1/sum": {}, "cluster_1/inner/deep": { "provisional": true } }, "path": ["cluster_1"], "nodes": [] }
+  ],
   "selection": [
     { "document": ["note", "cluster_1::sum", "cluster_1::inner::deep"], "path": [], "level": ["note"] },
     { "document": ["note", "cluster_1::sum", "cluster_1::gain", "cluster_1::inner::deep"], "path": ["cluster_1"], "level": ["sum", "gain"] },

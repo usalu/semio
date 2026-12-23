@@ -23,7 +23,7 @@ mod tests{
   let policy=raster_mounted_owner_policy();
   let n=|value:&serde_json::Value,key:&str|value[key].as_u64().unwrap()as usize;
   assert_eq!(semio_framework_pixels::editing::MAX_IMAGE_PIXELS,n(&law,"maximumPixels"));
-  for (grant,bounds) in [(policy.preparation,&law["preparation"]),(policy.maintenance,&law["maintenanceAndClose"]),(policy.close,&law["maintenanceAndClose"])]{
+  for (grant,bounds) in [(policy.preparation,&law["preparation"]),(policy.maintenance,&law["maintenance"]),(policy.close,&law["close"])]{
    assert_eq!(grant.maximum_items,n(bounds,"maximumItems"));
    assert_eq!(grant.maximum_copy_bytes,n(bounds,"maximumCopyBytes"));
    assert_eq!(grant.maximum_capacity_bytes,n(&law,"maximumCapacityBytes"));

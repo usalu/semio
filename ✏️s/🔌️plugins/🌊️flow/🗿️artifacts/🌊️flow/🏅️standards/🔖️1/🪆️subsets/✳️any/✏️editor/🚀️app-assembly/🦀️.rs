@@ -37,6 +37,9 @@ pub fn create_flow_app() -> AppDefinition {
         .panel_tab_def(catalogue_panel::definition())
         .panel_tab_def(inspection_panel::definition())
         .mutation("addWidget", LocalizedLabel::native("Add Widget", "Widget hinzufügen"))
+        .mutation("addComment", LocalizedLabel::native("Add Comment", "Kommentar hinzufügen"))
+        .mutation("addFrame", LocalizedLabel::native("Add Frame", "Rahmen hinzufügen"))
+        .mutation("addTemplate", LocalizedLabel::native("Insert Template", "Vorlage einfügen"))
         .mutation_command("removeWidget", LocalizedLabel::native("Remove Widget", "Widget entfernen"), "document")
         .action_destructive("removeWidget")
         .mutation_command("duplicateWidget", LocalizedLabel::native("Duplicate Widget", "Widget duplizieren"), "document")
@@ -86,12 +89,19 @@ pub fn create_flow_app() -> AppDefinition {
             ActionArgOption::new("artifact.create", LocalizedLabel::native("Create Artifact", "Artefakt erstellen")),
             ActionArgOption::new("artifact.update", LocalizedLabel::native("Update Artifact", "Artefakt ändern")),
             ActionArgOption::new("neuron", LocalizedLabel::native("Operator", "Operator")),
+            ActionArgOption::new("call", LocalizedLabel::native("Function call", "Funktionsaufruf")),
         ])
         .default_value(&"inputSlider"),
             ActionArgDef::text("neuronKind", LocalizedLabel::native("Operator Kind", "Operatorart")),
+            ActionArgDef::number("x", LocalizedLabel::native("X", "X")),
+            ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")),
+            ActionArgDef::text("label", LocalizedLabel::native("Label", "Beschriftung")),
             ActionArgDef::select("action", LocalizedLabel::native("Action", "Aktion"), flow::artifact_nodes::outputs::catalogue().actions.iter().map(|action| ActionArgOption::new(action.id.as_str(), LocalizedLabel::native(&action.label.en, &action.label.de))).collect()),
             ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), flow::artifact_nodes::outputs::catalogue().formats.iter().map(|format| ActionArgOption::new(format.id.as_str(), LocalizedLabel::native(&format.label.en, &format.label.de))).collect()),
         ])
+        .action_args("addComment", vec![ActionArgDef::text("text", LocalizedLabel::native("Text", "Text"))])
+        .action_args("addFrame", vec![ActionArgDef::text("text", LocalizedLabel::native("Title", "Titel"))])
+        .action_args("addTemplate", vec![ActionArgDef::text("templateId", LocalizedLabel::native("Template Id", "Vorlagen-ID"))])
         .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
         .command_args("duplicateWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
         .command_args("disconnect", vec![ActionArgDef::text("synapseId", LocalizedLabel::native("Synapse Id", "Synapsen-ID"))])
@@ -108,13 +118,16 @@ pub fn create_flow_app() -> AppDefinition {
         .command_args("patchFlowWidgets",
             vec![
                 ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widget Ids", "Widget-IDs")),
-                ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Slider Value", "Reglerwert")), ActionArgOption::new("label", LocalizedLabel::native("Label", "Beschriftung")), ActionArgOption::new("min", LocalizedLabel::native("Minimum", "Minimum")), ActionArgOption::new("max", LocalizedLabel::native("Maximum", "Maximum")), ActionArgOption::new("step", LocalizedLabel::native("Step", "Schrittweite")), ActionArgOption::new("text", LocalizedLabel::native("Note Text", "Notiztext")), ActionArgOption::new("src", LocalizedLabel::native("Image Source", "Bildquelle")), ActionArgOption::new("name", LocalizedLabel::native("Variable Name", "Variablenname")), ActionArgOption::new("schema", LocalizedLabel::native("Variable Schema", "Variablenschema")), ActionArgOption::new("format", LocalizedLabel::native("Export Format", "Exportformat")), ActionArgOption::new("action", LocalizedLabel::native("Action", "Aktion")), ActionArgOption::new("mode", LocalizedLabel::native("Function Mode (once, each, filter, fold, repeat)", "Funktionsmodus (once, each, filter, fold, repeat)")), ActionArgOption::new("maximum", LocalizedLabel::native("Maximum Rounds", "Höchstzahl der Runden"))]),
+                ActionArgDef::with_schema("field", LocalizedLabel::native("Field", "Feld"), ArgSchema::String { options: Vec::new(), option_source: None, min_len: None, max_len: None, pattern: Some(patch_flow_widgets::FIELD_PATTERN.to_string()), format: None }).describe(LocalizedLabel::native("A field of the widgets: value, label, min, max, step, text, color, src, name, schema, format, action, mode, maximum, function, a cluster port change port:<add|rename|type|move|remove>:<input|output>[:<channel>], or param:<type>:<name>.", "Ein Feld der Widgets: value, label, min, max, step, text, color, src, name, schema, format, action, mode, maximum, function, eine Cluster-Anschlussänderung port:<add|rename|type|move|remove>:<input|output>[:<Kanal>] oder param:<Typ>:<Name>.")),
                 ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")),
             ],
         )
         .command_args("renameFlowWidget", vec![ActionArgDef::text("oldId", LocalizedLabel::native("Widget Id", "Widget-ID")), ActionArgDef::text("value", LocalizedLabel::native("New Id", "Neue ID"))])
         .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, LocalizedLabel::native("Demo", "Demo"))])])
         .action_interactive_job("addWidget", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("addComment", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("addFrame", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("addTemplate", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("removeWidget", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("duplicateWidget", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("deleteSelection", semio_plugin::InteractiveJobClassification::Migrated)
@@ -183,6 +196,9 @@ pub fn create_flow_app() -> AppDefinition {
         })
         .window_kind_interactions(FLOW_PLAY_WINDOW_MAIN, vec![InteractionRef::new(FLOW_INTERACTION_GRAPH)])
         .config(FlowPlayApp::config_spec())
+        .action_describe("addComment", LocalizedLabel::native("Puts a comment with the given text at the centre of the view.", "Setzt einen Kommentar mit dem angegebenen Text in die Mitte der Ansicht."))
+        .action_describe("addFrame", LocalizedLabel::native("Puts a titled frame at the centre of the view.", "Setzt einen Rahmen mit Titel in die Mitte der Ansicht."))
+        .action_describe("addTemplate", LocalizedLabel::native("Puts the ready-made graph of an installed extension, named by its template id, at the centre of the view.", "Setzt den fertigen Graphen einer installierten Erweiterung, benannt durch seine Vorlagen-ID, in die Mitte der Ansicht."))
         .action_describe("addWidget", LocalizedLabel::native("Adds a new widget of the given kind (slider, note, image, variable, preview, action, export, contract port, artifact operator, or any operator by its operator kind) to the flow canvas at x, y.", "Fügt der Flow-Fläche an x, y ein neues Widget der angegebenen Art hinzu (Schieberegler, Notiz, Bild, Variable, Vorschau, Aktion, Export, Vertragsanschluss, Artefaktoperator oder ein beliebiger Operator über seine Operatorart)."))
         .action_describe("removeWidget", LocalizedLabel::native("Removes one widget by id from the flow graph together with every synapse attached to it.", "Entfernt ein Widget anhand seiner Id samt aller angeschlossenen Synapsen aus dem Flow-Graphen."))
         .action_describe("duplicateWidget", LocalizedLabel::native("Copies one widget by id into a new widget next to it, connected from the original, as one undoable edit; an unknown id is refused.", "Kopiert ein Widget anhand seiner Id in ein neues, vom Original aus verbundenes Widget daneben, als eine rückgängig machbare Änderung; eine unbekannte Id wird abgelehnt."))

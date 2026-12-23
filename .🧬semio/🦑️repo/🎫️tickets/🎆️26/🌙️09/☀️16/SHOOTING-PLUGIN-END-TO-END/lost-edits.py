@@ -1,4 +1,4 @@
-"""🕵️ Lists files published here whose added lines are missing now although a peer published after us. Usage: lost-edits.py [days]"""
+"""🕵️ Lists files published here whose added lines are missing now although a peer published after us. Usage: lost-edits.py [days] [part of a path whose missing lines are printed]"""
 import collections, hashlib, json, os, sys, time
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 7))
@@ -50,3 +50,5 @@ for path, rows in sorted(history.items()):
     gone = added - now
     if gone:
         print(f"{len(gone)}/{len(added)}", rows[-1]["hlc"][21:], time.strftime("%d %H:%M", time.localtime(int(rows[-1]["hlc"][:13]) / 1000)), path)
+        if len(sys.argv) > 2 and sys.argv[2] in path:
+            print(*(f"    {line}" for line in sorted(gone)), sep="\n")

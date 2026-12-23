@@ -27,7 +27,7 @@ fn window_identity_is_the_shared_contract() {
     assert_eq!(definition.id, WFC_GRAPH_WINDOW);
     assert_eq!(definition.body_key, WFC_GRAPH_BODY);
     assert!(definition.actions.is_empty(), "the graph verbs are whole-artifact commands");
-    assert_eq!(commands().len(), 9);
+    assert_eq!(commands().len(), 10);
 }
 
 /// 🚦️ Every verb is `Migrated`: a `BatchOnly` verb never reaches interactive dispatch and would be

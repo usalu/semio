@@ -1,5 +1,32 @@
 //! 🔁️ Replay ops and document parsing: the replay of the ops over an envelope, the parsed envelope settlement and discard and the document text and pack parse. See [`super`].
 
+use std::{convert::Infallible, ops::ControlFlow};
+use semio_os_store_replay::ReplayStep;
+
+/// 🍰️ Operations one observed replay slice folds before it reports.
+pub const PAIR_REPLAY_SLICE: usize = 64;
+
+/// 🪜️ The stages of opening an authoritative pair, in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PairStage {
+    /// 📜️ Decoding the history records; counted in bytes.
+    History,
+    /// ✍️ Decoding the operations of every edit; counted in edits.
+    Edits,
+    /// ⏯️ Replaying the applied operations over the genesis; counted in operations.
+    Replay,
+    /// 🌱️ Seeding the live replica; one step.
+    Seeding,
+}
+
+/// 📶️ How far opening a pair has come inside its current stage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PairProgress {
+    pub stage: PairStage,
+    pub done: usize,
+    pub total: usize,
+}
+
 use super::*;
 
 /// 📥️ Parses the explicit `.ops` records against an already-obtained initial snapshot.
@@ -141,6 +168,14 @@ where
                 envelope.observed = observed.map(MutationId);
                 transitions.push(envelope);
             }
+            OpsHeaderLine::Load { id: transition_id, actor, clock, after, redo, head, edits: applied, bytes, archive } => {
+                let archive = semio_framework_io_base64::base64_standard_decode(&archive).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("load archive: {error}"), TextSpan::at(line_no, 1)))?;
+                let load = semio_os_spr::HistoryLoad { redo, head, edits: applied, archive_bytes: bytes, archive };
+                transitions.push(
+                    transition_from_ops_line(&id, transition_id, actor, &clock, after, semio_os_spr::HistoryTransition::Load(load))
+                        .map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, TextSpan::at(line_no, 1)))?,
+                );
+            }
             OpsHeaderLine::Inverse { edit, ops } => {
                 let mut inverse = Vec::with_capacity(ops.len());
                 for operation in &ops {
@@ -228,7 +263,20 @@ where
 /// 🧮️ Finishes a load: folds the parsed event log into every derived position and fact,
 /// validates the result and materializes the live snapshot by replaying the applied edits over the
 /// genesis. A refused document is discarded through [`discard_parsed_envelope`], never dropped.
-pub async fn settle_parsed_envelope<P, Mutation>(mut envelope: ArtifactEnvelope<P, Mutation>) -> Result<ParsedDocumentText<P, Mutation>, TextError>
+pub async fn settle_parsed_envelope<P, Mutation>(envelope: ArtifactEnvelope<P, Mutation>) -> Result<ParsedDocumentText<P, Mutation>, TextError>
+where
+    P: Clone + 'static,
+    Mutation: super::Mutation<P> + semio_os_spr::ColdMutation<P> + OpBinary + 'static,
+{
+    match settle_parsed_envelope_observed(envelope, &mut |_| ControlFlow::<Infallible>::Continue(())).await? {
+        ControlFlow::Continue(parsed) => Ok(parsed),
+        ControlFlow::Break(never) => match never {},
+    }
+}
+
+/// 🔭️ [`settle_parsed_envelope`] that replays in slices of [`PAIR_REPLAY_SLICE`] operations, reports each and discards the
+/// document when `observe` breaks.
+pub async fn settle_parsed_envelope_observed<P, Mutation, B>(mut envelope: ArtifactEnvelope<P, Mutation>, observe: &mut impl FnMut(PairProgress) -> ControlFlow<B>) -> Result<ControlFlow<B, ParsedDocumentText<P, Mutation>>, TextError>
 where
     P: Clone + 'static,
     Mutation: super::Mutation<P> + semio_os_spr::ColdMutation<P> + OpBinary + 'static,
@@ -237,15 +285,35 @@ where
         Ok(supersessions) => validate_durable_history(&envelope).await.map(|()| supersessions),
         Err(error) => Err(error),
     };
-    let snapshot = match settled {
-        Ok(supersessions) => {
-            let applied_edit_ids = envelope.cursor.as_ref().map(|cursor| cursor.applied_edit_ids.clone()).unwrap_or_default();
-            replay_loaded_history(&mut envelope, &applied_edit_ids, supersessions)
+    let replayed = settled.and_then(|supersessions| {
+        let applied = envelope.cursor.as_ref().map(|cursor| cursor.applied_edit_ids.clone()).unwrap_or_default();
+        let mut replay = loaded_history_replay(&envelope, &applied, supersessions)?;
+        let outcome = loop {
+            match replay.step_operations(&envelope.vcs.edits, PAIR_REPLAY_SLICE, &mut || false) {
+                Ok(ReplayStep::Pending(progress)) => {
+                    if let ControlFlow::Break(reason) = observe(PairProgress { stage: PairStage::Replay, done: progress.done as usize, total: progress.total as usize }) {
+                        break Ok(ControlFlow::Break(reason));
+                    }
+                }
+                Ok(ReplayStep::Finished(_)) => break replay.finish().map(ControlFlow::Continue),
+                Err(error) => break Err(error),
+            }
+        };
+        if !matches!(outcome, Ok(ControlFlow::Continue(_))) {
+            let _ = replay.retire_unscheduled();
+        }
+        outcome
+    });
+    let snapshot = match replayed {
+        Ok(ControlFlow::Continue(result)) => adopt_loaded_replay(&mut envelope, result),
+        Ok(ControlFlow::Break(reason)) => {
+            discard_parsed_envelope(envelope);
+            return Ok(ControlFlow::Break(reason));
         }
         Err(error) => Err(error),
     };
     match snapshot {
-        Ok(snapshot) => Ok(ParsedDocumentText { envelope, snapshot }),
+        Ok(snapshot) => Ok(ControlFlow::Continue(ParsedDocumentText { envelope, snapshot })),
         Err(error) => {
             discard_parsed_envelope(envelope);
             Err(TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(1, 1)))

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    { "name": "a short call answers itself", "delayMs": 0, "waitMs": 2000, "answer": "ok", "cancel": false, "jobStatus": null },
+    { "name": "a long call becomes a job that keeps its data", "delayMs": 400, "waitMs": 50, "answer": "ok", "cancel": false, "jobStatus": "succeeded" },
+    { "name": "a long call that fails leaves its typed error on the job", "delayMs": 400, "waitMs": 50, "answer": "error", "cancel": false, "jobStatus": "failed" },
+    { "name": "cancelling the job stops the running call", "delayMs": 8000, "waitMs": 50, "answer": "ok", "cancel": true, "jobStatus": "cancelled" }
+  ]
+}

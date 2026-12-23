@@ -1,0 +1,31 @@
+{
+  "sizes": [
+    { "canvas": [800, 600], "request": {}, "size": null },
+    { "canvas": [800, 600], "request": { "percent": 100 }, "size": null },
+    { "canvas": [800, 600], "request": { "percent": 50 }, "size": [400, 300] },
+    { "canvas": [801, 601], "request": { "percent": 50 }, "size": [401, 301] },
+    { "canvas": [800, 600], "request": { "percent": 250 }, "size": [2000, 1500] },
+    { "canvas": [800, 600], "request": { "width": 400 }, "size": [400, 300] },
+    { "canvas": [801, 601], "request": { "width": 100 }, "size": [100, 75] },
+    { "canvas": [800, 600], "request": { "height": 900 }, "size": [1200, 900] },
+    { "canvas": [800, 600], "request": { "width": 400, "height": 400 }, "size": [400, 300] },
+    { "canvas": [600, 800], "request": { "width": 400, "height": 400 }, "size": [300, 400] },
+    { "canvas": [800, 600], "request": { "percent": 0 }, "error": "raster.export.scale-invalid" },
+    { "canvas": [800, 600], "request": { "percent": 50, "width": 100 }, "error": "raster.export.scale-invalid" },
+    { "canvas": [800, 600], "request": { "width": 0 }, "error": "raster.export.scale-invalid" },
+    { "canvas": [100, 10000], "request": { "width": 16384 }, "error": "raster.export.scale-too-large" },
+    { "canvas": [8000, 6000], "request": { "percent": 200 }, "error": "raster.export.scale-too-large" },
+    { "canvas": [8000, 6000], "request": { "width": 100 }, "error": "raster.export.scale-too-small" }
+  ],
+  "resizes": [
+    { "from": [301, 700], "to": [97, 225], "filter": "lanczos3" },
+    { "from": [301, 700], "to": [97, 225], "filter": "nearest" },
+    { "from": [64, 600], "to": [160, 1500], "filter": "lanczos3" },
+    { "from": [64, 600], "to": [64, 600], "filter": "lanczos3" },
+    { "from": [640, 1280], "to": [10, 20], "filter": "bilinear" }
+  ],
+  "oracle": [
+    { "from": [320, 240], "to": [160, 120], "tolerance": 3 },
+    { "from": [160, 120], "to": [400, 300], "tolerance": 3 }
+  ]
+}

@@ -56,7 +56,7 @@
             "severity": "error",
             "message": "the fill run is busy",
             "scope": {},
-            "retryable": false
+            "retryable": false, "retainedProgress": { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 0, "releasedBytes": 0 }
           }
         }
       ],
@@ -87,7 +87,7 @@
             "params": {
               "path": "/rows/2/name"
             },
-            "retryable": false
+            "retryable": false, "retainedProgress": { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 0, "releasedBytes": 0 }
           }
         }
       ],
@@ -117,6 +117,38 @@
       "cancelled": true,
       "script": [
         "complete"
+      ],
+      "verdict": {
+        "fault": {
+          "code": "interactive-job.cancelled"
+        }
+      }
+    },
+    {
+      "name": "a reducer that refuses the command answers its own typed refusal",
+      "clockMicrosPerRead": 1,
+      "script": [
+        "progress",
+        {
+          "refusal": {
+            "code": "note.block.unknown",
+            "message": "no block has this id"
+          }
+        }
+      ],
+      "verdict": {
+        "fault": {
+          "code": "note.block.unknown",
+          "message": "no block has this id"
+        }
+      }
+    },
+    {
+      "name": "a preview cancelled while its job runs is refused as cancelled",
+      "clockMicrosPerRead": 1,
+      "cancelAfterTurns": 8,
+      "script": [
+        "progress"
       ],
       "verdict": {
         "fault": {

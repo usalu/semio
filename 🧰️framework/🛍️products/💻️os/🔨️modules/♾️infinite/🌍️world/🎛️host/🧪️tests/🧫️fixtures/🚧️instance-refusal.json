@@ -1,0 +1,53 @@
+{
+  "capacity": 1024,
+  "cases": [
+    {
+      "instances": 0,
+      "en": null,
+      "de": null
+    },
+    {
+      "instances": 1,
+      "en": null,
+      "de": null
+    },
+    {
+      "instances": 1024,
+      "en": null,
+      "de": null
+    },
+    {
+      "instances": 1025,
+      "en": [
+        "Too many objects to draw: 1025 (limit 1024).",
+        "This view is not up to date."
+      ],
+      "de": [
+        "Zu viele Objekte zum Zeichnen: 1025 (höchstens 1024).",
+        "Diese Ansicht ist nicht aktuell."
+      ]
+    },
+    {
+      "instances": 4096,
+      "en": [
+        "Too many objects to draw: 4096 (limit 1024).",
+        "This view is not up to date."
+      ],
+      "de": [
+        "Zu viele Objekte zum Zeichnen: 4096 (höchstens 1024).",
+        "Diese Ansicht ist nicht aktuell."
+      ]
+    },
+    {
+      "instances": 262144,
+      "en": [
+        "Too many objects to draw: 262144 (limit 1024).",
+        "This view is not up to date."
+      ],
+      "de": [
+        "Zu viele Objekte zum Zeichnen: 262144 (höchstens 1024).",
+        "Diese Ansicht ist nicht aktuell."
+      ]
+    }
+  ]
+}

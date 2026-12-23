@@ -172,6 +172,15 @@ pub async fn decode_document_archive_bytes(bytes: &[u8]) -> Result<DocumentArchi
     Ok(archive)
 }
 
+/// 🧳️ The document archive a `LoadDocument` pair names: an edit-free `spr` beside an archive `pack` is that archive, members
+/// included, and every other pair is a root document without members.
+pub async fn document_archive_of_pair(pack: Vec<u8>, spr: Vec<u8>) -> Result<DocumentArchivePack, protocol::ProtocolError> {
+    if spr.is_empty() && pack.first() == Some(&DOCUMENT_ARCHIVE_VERSION) {
+        return decode_document_archive_bytes(&pack).await;
+    }
+    Ok(DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() })
+}
+
 /// 🪟️ Writes the exact concrete-window config pack roster.
 pub(super) async fn write_vec_window_config_pack(out: &mut Vec<u8>, entries: &[WindowConfigPackEntry]) {
     protocol::write_varint_u64(out, entries.len() as u64);

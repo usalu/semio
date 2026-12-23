@@ -349,18 +349,39 @@ pub(super) fn install_watcher(watch_path: &Path, pool: Arc<semio_framework_async
 
 impl ArtifactActor {
     //#region 🔖️Images
-    /// 🚪️ Remembers the images that operations this replica authored name, so that a folder binding runs
-    /// [`Self::secure_images`] before its log names them.
-    pub(super) fn remember_images(&mut self, envelopes: &[MutationEnvelope]) {
+    /// 🚪️ Admits operations this replica authored: the images they name are remembered, so that a folder binding runs
+    /// [`Self::secure_images`] before its log names them. A batch whose reference line cannot be read is refused and
+    /// withdrawn: nothing of it is written or sent.
+    pub(super) async fn admit_authored_images(&mut self, envelopes: &[MutationEnvelope]) -> bool {
+        let Some(images) = envelopes.iter().map(MutationEnvelope::image_references).collect::<Option<Vec<_>>>() else {
+            self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, "the change names images that cannot be read", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), ..CommandRejectionDetail::default() }));
+            if let Some(refusal) = self.withdraw_refused(envelopes, "local.backbone-malformed").await {
+                self.emit(ArtifactEvent::Conflict(refusal));
+            }
+            return false;
+        };
         if self.folder.is_some() {
-            self.unsecured_images.extend(envelopes.iter().flat_map(|envelope| envelope.image_references().unwrap_or_default()));
+            self.unsecured_images.extend(images.into_iter().flatten());
         }
+        true
     }
 
-    /// 🗃️ Remembers the images a whole document archive names, given as their canonical reference line.
-    pub(super) fn remember_archive_images(&mut self, references: Option<&str>) {
-        if self.folder.is_some() {
-            self.unsecured_images.extend(references.and_then(semio_framework_replication_mutation::ImageReference::parse).unwrap_or_default());
+    /// 🗃️ Remembers the images a whole document archive names. A line that cannot be read is reported and answers
+    /// `false`: that archive is not written.
+    pub(super) async fn remember_archive_images(&mut self, lines: &[String]) -> bool {
+        match parse_image_reference_lines(lines) {
+            Ok(images) => {
+                if self.folder.is_some() {
+                    self.unsecured_images.extend(images);
+                }
+                true
+            }
+            Err(fault) => {
+                self.folder_write_failures = self.folder_write_failures.saturating_add(1);
+                self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, fault.code(), "the archive names images that cannot be read; it is not written"));
+                self.emit_status_if_changed().await;
+                false
+            }
         }
     }
 

@@ -3,9 +3,21 @@
 use super::*;
 
 // #region GumballEditing
-impl FlowHost {
+/// 🧲️ Inserting a widget between two others, making space and the neuron parameters.
+pub trait FlowHostGumball {
     /// 🔀️ Splices `mid_id` between `anchor_id` and its downstream consumers on `anchor_out_port`.
-    pub fn insert_between(&mut self, anchor_id: &str, anchor_out_port: &str, mid_id: &str, mid_in_port: &str, mid_out_port: &str) -> Result<(), FlowCoreError> {
+    fn insert_between(&mut self, anchor_id: &str, anchor_out_port: &str, mid_id: &str, mid_in_port: &str, mid_out_port: &str) -> Result<(), FlowCoreError>;
+
+    /// ↔ Shifts widgets to the right of `anchor_id` to open layout space for inserted nodes.
+    fn make_space(&mut self, anchor_id: &str, dx: f64, dy: f64) -> Result<(), FlowCoreError>;
+
+    /// 🧬️ Merges JSON params into a neuron widget for compact transform values.
+    fn set_neuron_params(&mut self, widget_id: &str, params_json: &str) -> Result<(), FlowCoreError>;
+}
+
+impl FlowHostGumball for FlowHost {
+    /// 🔀️ Splices `mid_id` between `anchor_id` and its downstream consumers on `anchor_out_port`.
+    fn insert_between(&mut self, anchor_id: &str, anchor_out_port: &str, mid_id: &str, mid_in_port: &str, mid_out_port: &str) -> Result<(), FlowCoreError> {
         self.begin_change();
         if !self.host_snapshot.widgets.iter().any(|widget| widget_id_for(widget) == anchor_id) {
             return Err(FlowCoreError::UnknownWidget(anchor_id.to_string()));
@@ -57,7 +69,7 @@ impl FlowHost {
     }
 
     /// ↔ Shifts widgets to the right of `anchor_id` to open layout space for inserted nodes.
-    pub fn make_space(&mut self, anchor_id: &str, dx: f64, dy: f64) -> Result<(), FlowCoreError> {
+    fn make_space(&mut self, anchor_id: &str, dx: f64, dy: f64) -> Result<(), FlowCoreError> {
         self.begin_change();
         let anchor_x = self.host_snapshot.layout.get(anchor_id).map(|layout| layout.x).ok_or_else(|| FlowCoreError::UnknownWidgetLayout(anchor_id.to_string()))?;
         let previous = std::mem::take(&mut self.host_snapshot.layout);
@@ -82,7 +94,7 @@ impl FlowHost {
     }
 
     /// 🧬️ Merges JSON params into a neuron widget for compact transform values.
-    pub fn set_neuron_params(&mut self, widget_id: &str, params_json: &str) -> Result<(), FlowCoreError> {
+    fn set_neuron_params(&mut self, widget_id: &str, params_json: &str) -> Result<(), FlowCoreError> {
         self.begin_change();
         let patch: Dictionary = semio_framework_pack_json::from_json_str(params_json, semio_framework_pack_json::JsonMemberPolicy::Reject)?;
         let merged = match self.host_snapshot.widgets.iter_mut().find(|widget| widget_id_for(widget) == widget_id) {

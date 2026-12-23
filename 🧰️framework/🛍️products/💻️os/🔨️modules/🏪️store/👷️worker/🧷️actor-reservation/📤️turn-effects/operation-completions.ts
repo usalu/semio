@@ -25,7 +25,8 @@ export class OperationCompletionRegistry {
     this.births.set(id, { child, owner: { scope: { ...scope }, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence }, started: { ...started }, posted: false, confirmed: false, emitted: false });
   }
 
-  observe(child: object, token: TypedOperationToken, acknowledgement: object, fault?: string): boolean {
+  observe(child: object, token: TypedOperationToken, acknowledgement: object, guestFault?: string): boolean {
+    const fault = guestFault === undefined ? undefined : Array.from(guestFault).slice(0, 4096).join("");
     const birth = this.births.get(key(token.operation.toString(), token.generation.toString()));
     if (!birth || birth.child !== child || birth.owner.instanceId !== token.receiver) return false;
     const identity = `${token.receiver}:${token.operation}:${token.generation}:${token.sequence}:${token.attempt}`;

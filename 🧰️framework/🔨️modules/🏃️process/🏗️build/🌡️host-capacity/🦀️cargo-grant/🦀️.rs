@@ -261,11 +261,10 @@ pub fn reduced_start(lineage:&[String])->u64 {
     POLICY["orchestration"]["floorMegabytes"].as_u64().expect("Cargo orchestration floor")+unit_megabytes(lineage)
 }
 
-/// 🎯 The peak a Cargo selection is priced at: the dependency-closure peak hint, never more than the peak the exact selection class measured over its own runs plus the estimate margin; the closure hint alone while the class is unmeasured.
-/// @see ../📐️estimates/🟦️.ts (`measuredHostPeakV1`)
-/// @see ./🟦️.ts (`cargoSelectionPeakHintV1`)
-pub fn selection_peak_hint(hint:Option<u64>,measured:Option<u64>)->Option<u64> {
-    match (hint,measured) {(Some(hint),Some(measured))=>Some(hint.min(measured)),(hint,_)=>hint}
+/// 🎯 The run peak a Cargo selection is priced at: only a subcommand that compiles no unit (`unitlessSubcommands`) has one, the peak its class measured; a compiling run asks for its first unit and every further unit asks for its own peak when it is due.
+/// @see ./🟦️.ts (`cargoUnitlessPeakV1`)
+pub fn unitless_peak(measured:Option<u64>,subcommand:Option<&str>)->Option<u64> {
+    measured.filter(|_|POLICY["peakHints"]["unitlessSubcommands"].as_array().expect("Cargo unitless subcommands").iter().any(|name|name.as_str()==subcommand))
 }
 
 /// 🧱 Bounds requested compiler jobs against the largest registered units first.
@@ -544,16 +543,6 @@ mod tests {
         }
         for row in cases["admitted"].as_array().unwrap() {
             assert_eq!(grant_check_floor(row["carried"].as_str(),row["grant"].as_str(),row["current"].as_u64().unwrap(),row["fixed"].as_u64().unwrap()),row["check"].as_u64().unwrap(),"{}",row["name"]);
-        }
-    }
-
-    /// 🎯 A measured selection class caps the closure hint; an unmeasured one keeps it (vector shared with the TypeScript twin and the Python oracle).
-    /// @see ../🧪️tests/🦀️cargo-grant/🐍️oracle/selection-peak.py
-    #[test]
-    fn a_measured_selection_class_caps_the_closure_hint() {
-        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🦀️cargo-grant/🧫️fixtures/selection-peak.json")).unwrap();
-        for row in fixture["cases"].as_array().unwrap() {
-            assert_eq!(selection_peak_hint(row["hint"].as_u64(), row["measured"].as_u64()), row["expected"].as_u64(), "{}", row["name"]);
         }
     }
 }

@@ -54,6 +54,7 @@ export function createPluginRuntimeSupport(dependencies: PluginRuntimeDependenci
       readLocalInteraction: async (instanceId) => fakeLocalInteraction(instanceId),
       subscribeOperationDiagnostics: () => () => {},
       subscribeOperationFaults: () => () => {},
+      subscribeOperationTerminals: () => () => {},
       subscribeOperationCompletions: () => () => {},
       subscribeOperationProgress: () => () => {},
       readWindowConfigPacks: async () => [],

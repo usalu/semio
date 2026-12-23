@@ -12,7 +12,7 @@ while [ -z "$slot" ]; do
     if [ -n "$p" ] && kill -0 $p 2>/dev/null && ! ps -o stat= -p $p | grep -q Z; then continue; fi
     if [ "$(disk)" -ge $MIN_DISK_GIB ] && [ "$(mem)" -ge $MIN_MEM_PCT ]; then echo $$ > $f; slot=$f; break; fi
   done
-  [ -z "$slot" ] && { echo "[DEBUG] guard waiting: disk $(disk) GiB, mem $(mem)% free, slots busy or limits unmet"; sleep 60; }
+  [ -z "$slot" ] && { echo "[DEBUG] guard waiting: disk $(disk) GiB, mem $(mem)% free, slots busy or limits unmet"; sleep 10; }
 done
 echo "[DEBUG] guard admitted $slot: disk $(disk) GiB, mem $(mem)% free"
 export CARGO_INCREMENTAL=0

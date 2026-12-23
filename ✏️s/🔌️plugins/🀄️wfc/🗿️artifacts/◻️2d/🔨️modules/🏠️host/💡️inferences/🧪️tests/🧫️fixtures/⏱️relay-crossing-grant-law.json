@@ -1,0 +1,6 @@
+{
+  "id": "wfc2d-solve-spends-the-crossing-grant",
+  "title": "Under a grant that covers the whole solve, the wfc2d job returns to the host a bounded number of times",
+  "workload": { "columns": 32, "rows": 32, "relation": "next", "tiles": ["ink", "void"] },
+  "wholeSolveGrant": { "fuel": 6000000000000, "maxCrossings": 48, "maxWallRatioToHeadlessNative": 2.0 }
+}

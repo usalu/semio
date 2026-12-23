@@ -125,7 +125,7 @@ fn panel_path_memory_keys_do_not_clobber_each_other() {
 #[test]
 fn shell_capabilities_declaration_order_matches_enum() {
     let caps = shell_capabilities();
-    assert_eq!(caps.len(), 60);
+    assert_eq!(caps.len(), 65);
     let mut ids: Vec<&str> = caps.iter().map(|c| c.id.as_str()).collect();
     let unique_before = ids.len();
     ids.sort();
@@ -176,7 +176,7 @@ fn constructed_cases_match_committed_fixtures() {
         error: &'a ShellError,
     }
 
-    let dir: PathBuf = fixture_path!("..").join("..").join("🧫️fixtures");
+    let dir: PathBuf = fixture_path!("..").join("..").join("🧪️tests").join("🧫️fixtures");
     let mut fixtures = HashMap::new();
     for entry in fs::read_dir(&dir).expect("read fixtures dir") {
         let entry = entry.expect("dir entry");
@@ -186,7 +186,7 @@ fn constructed_cases_match_committed_fixtures() {
             assert!(fixtures.insert(name, fixture).is_none(), "duplicate fixture identity");
         }
     }
-    assert_eq!(fixtures.len(), 75);
+    assert_eq!(fixtures.len(), 81);
     let compared = std::cell::RefCell::new(std::collections::HashSet::new());
 
     let assert_ok = |name: &str, state: ShellState, command: ShellCommand| {
@@ -359,6 +359,20 @@ fn constructed_cases_match_committed_fixtures() {
         assert_ok("mode-tool-exclusion-utility-clears-tool", s, ShellCommand::SetActiveUtility { window_id: "w1".to_string(), utility_id: Some("inspect".to_string()) });
     }
 
+    assert_ok("set-ui-layout", base.clone(), ShellCommand::SetUiLayout { layout: UiChromeLayout::Tablet });
+    assert_ok("set-ui-terminology", base.clone(), ShellCommand::SetUiTerminology { terminology: "native".to_string() });
+    assert_ok("set-operation-reveal-delay", base.clone(), ShellCommand::SetOperationRevealDelay { delay_ms: Some(500) });
+    {
+        let mut s = base.clone();
+        s.observed_keybindings = vec![ObservedKeybinding { control_id: "os.openCommandPalette".to_string(), keys: "mod+k".to_string() }, ObservedKeybinding { control_id: "os.undo".to_string(), keys: "mod+z".to_string() }];
+        assert_ok("set-keybinding", s.clone(), ShellCommand::SetKeybinding { control_id: "os.undo".to_string(), keys: "ctrl+alt+z".to_string() });
+        assert_err("error-set-keybinding-conflict", s, ShellCommand::SetKeybinding { control_id: "os.undo".to_string(), keys: "K+MOD".to_string() });
+    }
+    {
+        let mut s = base.clone();
+        s.keybinding_overrides.insert("os.undo".to_string(), "ctrl+alt+z".to_string());
+        assert_ok("reset-keybinding", s, ShellCommand::ResetKeybinding { control_id: "os.undo".to_string() });
+    }
     assert_err("error-unregister-unknown-plugin", base.clone(), ShellCommand::UnregisterLoadedPlugin { plugin_id: "missing".to_string() });
     assert_err("error-close-dialog-empty-stack", base.clone(), ShellCommand::CloseDialog { dialog_id: None });
     assert_err("error-close-dialog-unknown-id", base.clone(), ShellCommand::CloseDialog { dialog_id: Some("missing".to_string()) });
@@ -387,7 +401,7 @@ fn fixtures_produce_expected_output() {
         expected: serde_json::Value,
     }
 
-    let dir: PathBuf = fixture_path!("..").join("..").join("🧫️fixtures");
+    let dir: PathBuf = fixture_path!("..").join("..").join("🧪️tests").join("🧫️fixtures");
     let entries: Vec<PathBuf> = fs::read_dir(&dir).expect("committed fixtures dir must exist").filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json")).collect();
     assert!(!entries.is_empty(), "no fixtures found in {}", dir.display());
 
@@ -414,11 +428,13 @@ fn fixtures_produce_expected_output() {
         }
         checked += 1;
     }
-    assert!(checked >= 60, "expected at least one fixture per ShellCommand variant (60), found {checked}");
+    assert!(checked >= 65, "expected at least one fixture per ShellCommand variant (65), found {checked}");
 }
 
+/// ⛩️ A command marked destructive waits for a human: it drops something with no way back, loads plugin code or redirects
+/// where documents synchronize.
 #[test]
-fn exactly_the_commands_without_a_way_back_are_destructive() {
+fn exactly_the_commands_that_need_a_human_are_marked() {
     let destructive: Vec<String> = shell_capabilities().into_iter().filter(|capability| capability.destructive).map(|capability| capability.id).collect();
-    assert_eq!(destructive, ["plugin.unregister", "plugin.setSupervisorState", "ui.example.setActive", "inference.clearDocumentPort", "merge.resolveConflict"]);
+    assert_eq!(destructive, ["plugin.register", "plugin.unregister", "plugin.setStatus", "plugin.setSupervisorState", "ui.example.setActive", "sync.setBackboneUri", "inference.clearDocumentPort", "merge.resolveConflict"]);
 }

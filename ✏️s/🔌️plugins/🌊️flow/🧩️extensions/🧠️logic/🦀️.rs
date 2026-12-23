@@ -458,9 +458,18 @@ pub fn extension_manifest_json() -> String {
         version: env!("CARGO_PKG_VERSION"),
         registry: &neural_engine::ColdOwner::new(module_registry()),
         translations_json: include_str!("🌐️translations/🔣️.json"),
-        members: Default::default(),
+        members: flow_extension_sdk::FlowExtensionMembers { templates: templates(), ..Default::default() },
     })
     .expect("the extension's own translations file reads")
+}
+
+/// 🧩️ The ready-made graphs this extension offers beside its operators.
+fn templates() -> Vec<flow_extension_sdk::FlowTemplate> {
+    let step = |id: &str, kind: &str| neural_engine::Neuron::with_kind(id, kind, Dictionary::new());
+    vec![flow_extension_sdk::FlowTemplate {
+        id: "logic.template.rangeChoice".into(),
+        tree: neural_engine::Tree { neurons: vec![step("between", "logic.between"), step("select", "logic.select")], synapses: vec![neural_engine::Synapse { id: "s1".into(), from: "between".into(), to: "select".into(), from_port: "boolean".into(), to_port: "condition".into() }] },
+    }]
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.

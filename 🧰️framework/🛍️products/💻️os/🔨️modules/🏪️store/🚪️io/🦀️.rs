@@ -70,6 +70,8 @@ pub trait OriginalSnapshotPackProjection<P>: Send {
 /// 🏪️ Explicit OS application capabilities authored independently of snapshot encoding.
 pub trait ArtifactStoreSnapshot {
     fn paged_snapshot_birth_demand() -> Result<semio_framework_value::RetirementDemand, ValueError> where Self: Sized { Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "snapshot has no declared paged original receiver")) }
+    /// 🎈️ Bytes of memory the decoded snapshot takes per byte of its Pack, at most.
+    fn paged_snapshot_expansion() -> usize where Self: Sized { 4 }
     /// 📥 Selects the typed receiver for its authored canonical Pack borrowed from fixed pages.
     fn admit_paged_snapshot(
         _source: &dyn protocol::RetainedWireByteSource,
@@ -242,6 +244,9 @@ impl ArtifactNativeSnapshotIdentity {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArtifactOriginalQueryResult { Missing, Available([u8; 32]) }
 
+/// 🧷️ How a linked kind resolves one authored original link: `(pack, spr, document id, link id)`.
+pub type ArtifactOriginalQueryFn = for<'a> fn(&'a [u8], &'a [u8], &'a str, &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<ArtifactOriginalQueryResult>, VcsError>> + Send + 'a>>;
+
 #[derive(Clone)]
 pub struct ArtifactCodec {
     pub schema: String,
@@ -259,6 +264,8 @@ pub struct ArtifactCodec {
     pub pack_schema_hash: [u8; 32],
     /// 🧊️ Explicit whole-value reference operations are separate from original retained application jobs.
     pub reference: Option<ArtifactCodecReference>,
+    /// 🧷️ `None` for a kind that holds no authored originals.
+    pub original_query: Option<ArtifactOriginalQueryFn>,
 }
 
 /// 🧊️ Whole-value operations exist only for a vocabulary that explicitly supplies its cold capabilities.
@@ -293,6 +300,16 @@ pub struct ArtifactCodecReference {
 }
 
 impl ArtifactCodec {
+    /// 🔎️ Resolves an authored original link in the document this pair holds; `None` when the kind resolves none. A pair
+    /// larger than `maximum_pair_bytes` is refused before the kind reads it.
+    pub async fn query_original_from_pair(&self, pack: &[u8], spr: &[u8], document_id: &str, link_id: &str, maximum_pair_bytes: u64) -> Result<Option<ArtifactOriginalQueryResult>, VcsError> {
+        let Some(query) = self.original_query else { return Ok(None) };
+        if (pack.len() as u64).checked_add(spr.len() as u64).is_none_or(|bytes| bytes > maximum_pair_bytes) {
+            return Err(VcsError::ValidationFailed("original query pair exceeds its byte budget".into()));
+        }
+        query(pack, spr, document_id, link_id).await
+    }
+
     /// 🧊️ Requires the declared reference capability; mounted native jobs retain their own original caller.
     pub fn reference(&self)->Result<&ArtifactCodecReference,VcsError>{self.reference.as_ref().ok_or_else(||VcsError::ValidationFailed("artifact codec requires an original retained application job".into()))}
 }

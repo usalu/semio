@@ -796,6 +796,9 @@ impl Grid2dFillRunJob {
         let reason = self.stopped.unwrap_or(if contradiction { FillReason::Contradiction } else { FillReason::Collapsed });
         let decided = ToolRunStepArg::Unsigned(self.last_payload.decided_count() as u64);
         self.stage = FillStage::Complete;
+        if let Some(stopped) = self.stopped {
+            let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), stopped.code(), None, &[]);
+        }
         let run = self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
         if matches!(self.settled, Some(FillSettled::Complete)) && !self.committed {
             self.port.dispatch(commit_effect(&self.snapshot, &self.last_payload.as_commit(), self.identity.base_revision));

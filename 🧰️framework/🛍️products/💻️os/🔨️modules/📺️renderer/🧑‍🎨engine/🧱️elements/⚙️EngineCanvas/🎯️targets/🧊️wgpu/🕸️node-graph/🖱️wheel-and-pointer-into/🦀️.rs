@@ -1,5 +1,6 @@
 //! 🖱️ Wheel and pointer into: the wheel, pointer down, move, up and cancel writers, the bounded publish, the graph edit planning, the interaction snapshot and the connection cursor. See [`super`].
 
+use flow::FlowHostScreenPointer as _;
 use super::*;
 
 //#region NodeGraph
@@ -96,6 +97,9 @@ pub fn node_graph_pointer_down_into(
     let sx = (x - inner.x) as f64;
     let sy = (y - inner.y) as f64;
     let intent = flow::dag::DagPointerIntent { phase: flow::dag::DagPointerPhase::Down, x: sx, y: sy, button: button.max(0) as u8, shift, ctrl_or_meta: ctrl, alt, pan };
+    if button == 0 && !pan && !shift && !ctrl && annotation_press_at(surface_id, (f64::from(inner.w), f64::from(inner.h)), (sx, sy)) {
+        return Ok(true);
+    }
     if node_graph_gesture_is_screen_path(surface_id, Some((sx, sy))) {
         return node_graph_screen_pointer_into(surface_id, controller_id, intent, input);
     }
@@ -110,6 +114,9 @@ pub fn node_graph_pointer_move_into(surface_id: &str, controller_id: &str, inner
     let sx = (x - inner.x) as f64;
     let sy = (y - inner.y) as f64;
     let intent = flow::dag::DagPointerIntent { phase: flow::dag::DagPointerPhase::Move, x: sx, y: sy, button: 0, shift, ctrl_or_meta: ctrl, alt, pan: false };
+    if annotation_drag(surface_id, (sx, sy)) {
+        return Ok(true);
+    }
     if node_graph_gesture_is_screen_path(surface_id, Some((sx, sy))) {
         return node_graph_screen_pointer_into(surface_id, controller_id, intent, input);
     }
@@ -160,6 +167,9 @@ pub fn node_graph_pointer_up_into(surface_id: &str, controller_id: &str, inner: 
     let sx = (x - inner.x) as f64;
     let sy = (y - inner.y) as f64;
     let intent = flow::dag::DagPointerIntent { phase: flow::dag::DagPointerPhase::Up, x: sx, y: sy, button: 0, shift, ctrl_or_meta: ctrl, alt, pan: false };
+    if annotation_release_into(surface_id, controller_id, (sx, sy), input)? {
+        return Ok(true);
+    }
     if node_graph_gesture_is_screen_path(surface_id, Some((sx, sy))) {
         return node_graph_screen_pointer_into(surface_id, controller_id, intent, input);
     }
@@ -171,6 +181,7 @@ pub fn node_graph_pointer_up_into(surface_id: &str, controller_id: &str, inner: 
 }
 
 pub fn node_graph_pointer_cancel_into(surface_id: &str) -> bool {
+    annotation_cancel(surface_id);
     ENGINE_SURFACES.with(|cell| {
         let mut map = cell.borrow_mut();
         let Some(entry) = map.get_mut(surface_id) else { return false };

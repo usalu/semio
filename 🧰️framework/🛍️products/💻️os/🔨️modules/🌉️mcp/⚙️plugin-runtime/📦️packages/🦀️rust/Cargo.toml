@@ -26,6 +26,7 @@ doctest = false
 testkit = ["semio-os-mcp-compiled-components/testkit"]
 
 [dependencies]
+serde_json = { workspace = true }
 semio-os-mcp-compiled-components = { path = "../../../🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust" }
 semio-os-mcp-guest-document-codec = { path = "../../../🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
@@ -58,6 +59,5 @@ semio-plugin-host-poll-events = { path = "../../../../🔌️plugin/🖥️host/
 semio-plugin-host-poll-session = { path = "../../../../🔌️plugin/🖥️host/🔁️poll/🎛️session/📦️packages/🦀️rust" }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-value-testing-allocator = { path = "../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

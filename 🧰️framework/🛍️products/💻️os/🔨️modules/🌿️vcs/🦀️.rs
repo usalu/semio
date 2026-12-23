@@ -66,6 +66,9 @@ pub mod io {
 
         pub use semio_os_vcs_entity_identity as entity_identity;
 
+        #[path="🌊️edit-identity/🦀️.rs"]
+        pub mod edit_identity;
+
         #[path="🌱️genesis/🦀️.rs"]
         pub mod genesis;
     }

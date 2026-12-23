@@ -98,6 +98,7 @@ impl<PA: PluginApp> Plugin<PA> {
     pub fn new(plugin_id: impl Into<String>, label: LocalizedLabel, version: impl Into<String>) -> Self {
         Self {
             manifest: PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: plugin_id.into(),
                 label,
                 version: version.into(),

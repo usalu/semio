@@ -60,7 +60,8 @@ pub(super) fn flow_direct_store_emit(command: &FlowCommand, config: &FlowMainWin
         }
         _ => return Err(Fault::from("flow-retained-direct-route-mismatch")),
     }
-    Ok(Emit { window_config_mutations: main::config::addressed(view, &config, next)?, ..Default::default() })
+    let addressed = if matches!(command, FlowCommand::SetClusterView(_)) { main::config::addressed_to_main } else { main::config::addressed };
+    Ok(Emit { window_config_mutations: addressed(view, &config, next)?, ..Default::default() })
 }
 
 pub(super) fn duplicate_widget_id(source: &str, suffix: u64) -> String {

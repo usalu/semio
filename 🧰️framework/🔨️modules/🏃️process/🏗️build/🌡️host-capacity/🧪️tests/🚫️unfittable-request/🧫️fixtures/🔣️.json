@@ -11,7 +11,7 @@
   "cases": [
     {
       "name": "a cargo build whose learned reservation exceeds everything the host can give out starts with what is free",
-      "minimumMegabytes": 5975,
+      "minimumMegabytes": 2112,
       "floorMegabytes": 2112,
       "expected": {
         "verdict": "admit",
@@ -22,7 +22,7 @@
     },
     {
       "name": "the same build with a little more room, still below the learned reservation",
-      "minimumMegabytes": 5975,
+      "minimumMegabytes": 2112,
       "floorMegabytes": 2112,
       "expected": {
         "verdict": "admit",
@@ -41,7 +41,7 @@
     },
     {
       "name": "a reduced start that the host cannot give either waits and is refused by the gate",
-      "minimumMegabytes": 5975,
+      "minimumMegabytes": 2112,
       "floorMegabytes": 2112,
       "expected": {
         "verdict": "wait",

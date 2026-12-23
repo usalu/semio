@@ -162,6 +162,22 @@ export function moveOperation(ids: readonly string[], dx: number, dy: number, ge
   return { operation: "move", gestureId, nodeIds: ids, dx, dy };
 }
 
+/** 🖼️ A frame's move names the frame alone: the guest takes along what it encloses, so one row holds any number of members. */
+export function frameMoveOperation(id: string, dx: number, dy: number, gestureId: string): AnnotationOperation {
+  return { operation: "moveFrame", gestureId, nodeId: id, dx, dy };
+}
+
+/** 🚚️ The row that moves `target` by hand: a frame takes its members, a comment goes alone. */
+export function annotationMoveOperation(target: Annotation, dx: number, dy: number, gestureId: string): AnnotationOperation {
+  return target.kind === "canvasFrame" ? frameMoveOperation(target.id, dx, dy, gestureId) : moveOperation([target.id], dx, dy, gestureId);
+}
+
+/** 🧲️ What copy, cut and duplicate on an annotation take: all its members, or only the annotation and the members selected beside it when some are, or when Alt is held. */
+export function annotationScope(target: string, members: readonly string[], selected: readonly string[], alt: boolean): readonly string[] {
+  const picked = members.filter((id) => id !== target && selected.includes(id));
+  return alt || picked.length > 0 ? [target, ...picked] : members;
+}
+
 export function paramOperation(id: string, key: "text" | "width" | "height" | "color", value: string | number): AnnotationOperation {
   return { operation: "setNodeParam", nodeId: id, key, value };
 }
@@ -174,25 +190,27 @@ export function duplicateOperation(ids: readonly string[]): AnnotationOperation 
   return { operation: "duplicate", nodeIds: ids };
 }
 
-export type AnnotationKey = { readonly key: string; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean };
-export type AnnotationIntent = { readonly type: "edit" } | { readonly type: "copy" } | { readonly type: "rows"; readonly operations: readonly AnnotationOperation[] };
+export type AnnotationKey = { readonly key: string; readonly code?: string; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean };
+export type AnnotationIntent = { readonly type: "edit" } | { readonly type: "copy" | "cut"; readonly ids: readonly string[] } | { readonly type: "rows"; readonly operations: readonly AnnotationOperation[] };
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 export const ANNOTATION_KEY_STEP = 10;
 
 /** ⌨️ What a key on a focused annotation asks for; `null` leaves the key to the graph. */
-export function annotationKeyIntent(event: AnnotationKey, target: Annotation, members: readonly string[], gestureId: string): AnnotationIntent | null {
+export function annotationKeyIntent(event: AnnotationKey, target: Annotation, members: readonly string[], gestureId: string, selected: readonly string[] = []): AnnotationIntent | null {
   const command = Boolean(event.ctrlKey || event.metaKey);
-  const key = event.key.toLowerCase();
-  if (command && key === "d") return { type: "rows", operations: [duplicateOperation(members)] };
-  if (command && key === "c") return { type: "copy" };
+  const key = (event.altKey && event.code?.startsWith("Key") ? event.code.slice(3) : event.key).toLowerCase();
+  if (command && (key === "c" || key === "x" || key === "d")) {
+    const ids = annotationScope(target.id, members, selected, Boolean(event.altKey));
+    return key === "d" ? { type: "rows", operations: [duplicateOperation(ids)] } : { type: key === "c" ? "copy" : "cut", ids };
+  }
   if (command || event.altKey) return null;
   if (event.key === "Enter" || event.key === "F2") return { type: "edit" };
   if (event.key === "Delete" || event.key === "Backspace") return { type: "rows", operations: [deleteOperation(target.id)] };
   const arrow = ARROWS[event.key];
   if (!arrow) return null;
   const [dx, dy] = [arrow[0] * ANNOTATION_KEY_STEP, arrow[1] * ANNOTATION_KEY_STEP];
-  if (!event.shiftKey) return { type: "rows", operations: [moveOperation(members, dx, dy, gestureId)] };
+  if (!event.shiftKey) return { type: "rows", operations: [annotationMoveOperation(target, dx, dy, gestureId)] };
   return { type: "rows", operations: [dx !== 0 ? paramOperation(target.id, "width", clampAnnotationSize(target.width + dx)) : paramOperation(target.id, "height", clampAnnotationSize(target.height + dy))] };
 }
 

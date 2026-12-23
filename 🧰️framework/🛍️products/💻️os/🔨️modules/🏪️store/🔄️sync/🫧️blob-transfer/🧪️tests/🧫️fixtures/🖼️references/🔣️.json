@@ -1,0 +1,51 @@
+{
+  "comment": "Image i (0-based) of `images` is the 1×1 RGBA8 image with the pixel (i mod 256, i div 256, 7, 255). `lines` canonical reference lines name all of them; `digest` is the BLAKE3 of those lines joined by a line feed. Every broken list refuses as a whole.",
+  "images": 5000,
+  "perLine": 94,
+  "lines": 54,
+  "digest": "c039b250aca2a07d7c499a0d7d6f3a1018424a08c034fe5a307211e030619038",
+  "broken": [
+    {
+      "name": "an upper case address",
+      "lines": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:1x1"
+      ]
+    },
+    {
+      "name": "an extent of zero",
+      "lines": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0x1"
+      ]
+    },
+    {
+      "name": "an empty line",
+      "lines": [
+        ""
+      ]
+    },
+    {
+      "name": "a line out of order",
+      "lines": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:1x1,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1"
+      ]
+    },
+    {
+      "name": "a repeated reference",
+      "lines": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1"
+      ]
+    },
+    {
+      "name": "a cut off line",
+      "lines": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    {
+      "name": "all references in one line",
+      "joined": true
+    }
+  ]
+}

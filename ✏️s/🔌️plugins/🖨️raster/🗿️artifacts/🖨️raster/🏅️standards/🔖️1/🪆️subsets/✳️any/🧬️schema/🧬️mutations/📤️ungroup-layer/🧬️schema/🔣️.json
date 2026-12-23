@@ -2,6 +2,9 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/ungroup-layer/schema.json",
   "title": "UngroupLayer",
+  "x-semio-inverse-rows": {
+    "bounded": 4096
+  },
   "type": "object",
   "additionalProperties": false,
   "required": ["mutation", "layerId"],

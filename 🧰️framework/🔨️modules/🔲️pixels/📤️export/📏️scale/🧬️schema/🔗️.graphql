@@ -1,0 +1,7 @@
+"""📏️ How large an image export is."""
+input ScaleRequest {
+  percent: Int
+  width: Int
+  height: Int
+  pixelated: Boolean
+}

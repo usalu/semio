@@ -11,6 +11,7 @@
     "https://json.schemas.assets.semio-tech.com/s/flow/flow/mutations.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/flow/flow/snapshot.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/flow/flow/window-transient.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🫧️transient/🧬️schema/🔣️.json",
+    "s.flow.annotations": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗒️annotations/🔣️.json",
     "semio:flow:brep:channel-contract": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧬️schema/🪪️channels/🔣️.json"
   }
 }

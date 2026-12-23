@@ -10,6 +10,9 @@ pub const FLOW_FRAME_KIND: &str = "canvasFrame";
 pub const FLOW_ANNOTATION_COLORS: [&str; 7] = ["neutral", "red", "orange", "yellow", "green", "blue", "purple"];
 const SIZE_RANGE: std::ops::RangeInclusive<f64> = 40.0..=20000.0;
 
+#[path = "🧹️tidy/🦀️.rs"]
+pub mod tidy;
+
 /// 🔎️ Whether `node` is a comment or a frame rather than part of the graph.
 pub fn is_annotation_node(node: &FlowNode) -> bool {
     node.kind == FLOW_COMMENT_KIND || node.kind == FLOW_FRAME_KIND
@@ -24,6 +27,13 @@ pub fn annotation_param_admits(key: &str, value: &str) -> bool {
     }
 }
 
+/// 📐️ The width and height of the annotation `node`: its own where it holds admitted ones, else the default of its kind.
+pub fn annotation_size(node: &FlowNode) -> (f64, f64) {
+    let size = |key: &str, fallback: f64| node.params.iter().find(|param| param.key == key && annotation_param_admits(key, &param.value)).and_then(|param| param.value.parse::<f64>().ok()).unwrap_or(fallback);
+    let (width, height) = if node.kind == FLOW_FRAME_KIND { (320.0, 200.0) } else { (240.0, 80.0) };
+    (size("width", width), size("height", height))
+}
+
 /// 📤️ The comments and frames of `content` in document order, as the JSON array every renderer draws.
 pub fn annotations_json(content: &SemioFlowSnapshot) -> String {
     let text = |value: &str| semio_framework_pack_json::to_json_string(&value.to_string());
@@ -34,22 +44,52 @@ pub fn annotations_json(content: &SemioFlowSnapshot) -> String {
         .filter(|node| is_annotation_node(node))
         .map(|node| {
             let held = |key: &str| node.params.iter().find(|param| param.key == key && annotation_param_admits(key, &param.value)).map(|param| param.value.as_str());
-            let (width, height) = if node.kind == FLOW_FRAME_KIND { (320.0, 200.0) } else { (240.0, 80.0) };
-            let size = |key: &str, fallback: f64| held(key).and_then(|value| value.parse::<f64>().ok()).unwrap_or(fallback);
+            let (width, height) = annotation_size(node);
             format!(
                 "{{\"id\":{},\"kind\":{},\"x\":{},\"y\":{},\"width\":{},\"height\":{},\"text\":{},\"color\":{}}}",
                 text(&node.id),
                 text(&node.kind),
                 finite(node.position.x),
                 finite(node.position.y),
-                size("width", width),
-                size("height", height),
+                width,
+                height,
                 text(&node.label),
                 text(held("color").unwrap_or(FLOW_ANNOTATION_COLORS[0])),
             )
         })
         .collect();
     format!("[{}]", rows.join(","))
+}
+
+/// 🧲️ What moving the frame `frame_id` carries: itself, the nodes and comments whose centre it holds and the frames
+/// wholly inside it, the rule of the canvases' `annotationMembers`; nothing when `frame_id` names no frame.
+pub fn frame_members(content: &SemioFlowSnapshot, frame_id: &str) -> Vec<String> {
+    let Some(frame) = content.nodes.iter().find(|node| node.id == frame_id && node.kind == FLOW_FRAME_KIND) else { return Vec::new() };
+    let (width, height) = annotation_size(frame);
+    let (left, top) = (frame.position.x, frame.position.y);
+    let holds = |x: f64, y: f64| x >= left && x <= left + width && y >= top && y <= top + height;
+    let inside = |node: &FlowNode| {
+        let (x, y) = (node.position.x, node.position.y);
+        if node.kind == FLOW_COMMENT_KIND {
+            let size = annotation_size(node);
+            holds(x + size.0 / 2.0, y + size.1 / 2.0)
+        } else if node.kind == FLOW_FRAME_KIND {
+            let size = annotation_size(node);
+            holds(x, y) && holds(x + size.0, y + size.1) && size.0 * size.1 < width * height
+        } else {
+            holds(x, y)
+        }
+    };
+    let others = content.nodes.iter().filter(|node| node.id != frame_id && inside(node));
+    std::iter::once(frame).chain(others.clone().filter(|node| !is_annotation_node(node))).chain(others.filter(|node| is_annotation_node(node))).map(|node| node.id.clone()).collect()
+}
+
+/// 📎️ `capabilities` also carrying the document's comments and frames.
+pub fn with_annotations(capabilities: String, annotations: &str) -> String {
+    match capabilities.strip_suffix('}') {
+        Some(open) if annotations != "[]" => format!(r#"{open},"annotations":{annotations}}}"#),
+        _ => capabilities,
+    }
 }
 
 #[cfg(test)]
@@ -66,6 +106,15 @@ mod tests {
         assert_eq!(serde_json::json!(ids), cases["widgetIds"]);
         for row in cases["params"].as_array().unwrap() {
             assert_eq!(annotation_param_admits(row["key"].as_str().unwrap(), row["value"].as_str().unwrap()), row["admitted"].as_bool().unwrap(), "{row}");
+        }
+    }
+
+    #[test]
+    fn a_frame_moves_what_the_shared_cases_say() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️cases.json")).unwrap();
+        let content: SemioFlowSnapshot = semio_framework_pack_json::from_json_str(&cases["content"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for (frame, members) in cases["members"].as_object().unwrap() {
+            assert_eq!(serde_json::json!(frame_members(&content, frame)), *members, "{frame}");
         }
     }
 

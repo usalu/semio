@@ -140,6 +140,18 @@ impl PatternSet {
         None
     }
 
+    /// 🎭️ Lowest set bit at or after `from`, the resumable form of [`PatternSet::iter_ones`].
+    #[inline]
+    pub fn next_set(&self, from: usize) -> Option<PatternId> {
+        let mut index = from / 64;
+        let mut word = *self.words.get(index)? & (u64::MAX << (from % 64));
+        while word == 0 {
+            index += 1;
+            word = *self.words.get(index)?;
+        }
+        Some(PatternId::from_index(index * 64 + word.trailing_zeros() as usize))
+    }
+
     /// 🎭️ Iterates set bits in ascending order, skipping whole zero words at a time.
     pub fn iter_ones(&self) -> impl Iterator<Item = PatternId> + '_ {
         self.words.iter().enumerate().flat_map(|(word_idx, &word)| {

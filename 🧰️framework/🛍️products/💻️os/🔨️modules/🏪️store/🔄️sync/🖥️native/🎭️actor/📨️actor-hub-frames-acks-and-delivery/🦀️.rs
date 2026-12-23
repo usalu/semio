@@ -79,7 +79,7 @@ impl ArtifactActor {
                 let fresh = admit_remote_envelopes(&mut self.applied_op_ids, envelopes.into_iter().filter(|envelope| !persisted.contains(&envelope.mutation_id.0)));
                 if !fresh.is_empty() {
                     self.persist_operations(&fresh).await;
-                    self.fetch.add(envelope_image_links(&fresh));
+                    self.fetch_images(&fresh);
                     if !self.deliver_remote_operations(fresh).await {
                         self.fail_artifact_bootstrap("artifact tail could not be installed").await;
                         return;

@@ -1,0 +1,109 @@
+{
+ "operators": [
+  {
+   "id": "test.echo",
+   "behaviour": "echo",
+   "inputs": []
+  }
+ ],
+ "cases": [
+  {
+   "id": "a-cluster-of-a-thousand",
+   "clusters": {
+    "c": {
+     "operators": 1000
+    },
+    "rest": 3
+   },
+   "runs": [
+    {
+     "open": [],
+     "evaluated": 1003,
+     "recorded": {}
+    },
+    {
+     "open": [
+      "c"
+     ],
+     "evaluated": 1000,
+     "recorded": {
+      "c": 1000
+     }
+    },
+    {
+     "open": [
+      "c"
+     ],
+     "evaluated": 0,
+     "recorded": {
+      "c": 1000
+     }
+    },
+    {
+     "open": [],
+     "evaluated": 0,
+     "recorded": {}
+    }
+   ]
+  },
+  {
+   "id": "a-cluster-inside-a-cluster",
+   "clusters": {
+    "c": {
+     "operators": 10,
+     "d": {
+      "operators": 5
+     }
+    },
+    "rest": 3
+   },
+   "runs": [
+    {
+     "open": [],
+     "evaluated": 18,
+     "recorded": {}
+    },
+    {
+     "open": [
+      "c"
+     ],
+     "evaluated": 15,
+     "recorded": {
+      "c": 10
+     }
+    },
+    {
+     "open": [
+      "c",
+      "d"
+     ],
+     "evaluated": 5,
+     "recorded": {
+      "c": 10,
+      "c/d": 5
+     }
+    },
+    {
+     "open": [
+      "c"
+     ],
+     "evaluated": 0,
+     "recorded": {
+      "c": 10
+     }
+    },
+    {
+     "open": [
+      "c",
+      "d"
+     ],
+     "evaluated": 5,
+     "recorded": {
+      "c": 10,
+      "c/d": 5
+     }
+    }
+   ]
+  }
+ ]
+}

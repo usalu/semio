@@ -6,7 +6,6 @@ use crate::{fault, RasterConfig, RasterConfigMutation, RasterMutation, RasterSna
 use semio_framework_pixels::editing::validate_extent;
 use semio_framework_pixels::RasterImage;
 use semio_framework_pixels_resample::{bounds, drop_floating, Filter, Matrix, Rect, SampleKind, TransformJob};
-use semio_framework_value::{FromValue as _, ToValue as _};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_s_artifact_raster_raster_diff::{canvas, released, reshaped, Canvas, Refusal};
@@ -172,9 +171,10 @@ pub struct SelectionEdit {
 }
 
 impl SelectionEdit {
-    /// 🎚️ The config edit that moves the selection.
-    pub fn config_mutation(&self) -> RasterConfigMutation {
-        RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection: self.selection.clone() })
+    /// 🎚️ Splits the edit into its document mutations and the config edit that takes over the moved selection; packed
+    /// selection pages are handed on, never copied and dropped.
+    pub fn into_parts(self) -> (Vec<RasterMutation>, RasterConfigMutation) {
+        (self.mutations, RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection: self.selection }))
     }
 }
 
@@ -235,7 +235,7 @@ impl SelectionTransform {
         let spans = coverage_spans(&coverage);
         let selection = match spans.is_empty() {
             true => None,
-            false => Some(RasterPixelSelection { layer_id: self.layer_id.clone(), target: self.target.clone(), width: whole.width, height: whole.height, spans: RasterSelectionSpans::from_value(spans.to_value()).map_err(|_| "raster.selection.empty")? }),
+            false => Some(RasterPixelSelection { layer_id: self.layer_id.clone(), target: self.target.clone(), width: whole.width, height: whole.height, spans: RasterSelectionSpans::from_rows(spans.into_iter()).map_err(|_| "raster.selection.empty")? }),
         };
         if canvas.mask.is_some() {
             pixels.chunks_exact_mut(4).for_each(|pixel| pixel[..3].fill(255));

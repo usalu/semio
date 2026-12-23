@@ -98,6 +98,15 @@ export class SpawnedWorkspaceStoreV1 {
     return this.replace(binding, generation, layout, instanceId, workspace.nextWindowOrdinal + 1);
   }
 
+  /** 🔁️ Hands a program's layout, mode and active window to the instance that replaces the bound one. */
+  rekey(binding: SpawnedWorkspaceBindingV1, instanceId: number): boolean {
+    const entry = this.#entries.get(binding.id);
+    if (!entry || !sameBinding(entry.snapshot.binding, binding)) return false;
+    const snapshot = freezeDeep({ ...entry.snapshot, binding: { ...binding, instanceId }, generation: entry.snapshot.generation + 1 });
+    this.#entries.set(binding.id, { snapshot, kinds: entry.kinds });
+    return true;
+  }
+
   retire(binding: SpawnedWorkspaceBindingV1): boolean {
     const entry = this.#entries.get(binding.id);
     return !!entry && sameBinding(entry.snapshot.binding, binding) && this.#entries.delete(binding.id);

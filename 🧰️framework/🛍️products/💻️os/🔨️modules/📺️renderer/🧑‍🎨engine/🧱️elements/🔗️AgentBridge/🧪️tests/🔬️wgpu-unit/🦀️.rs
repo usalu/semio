@@ -14,9 +14,9 @@ const CANCELLATION_FIXTURE: &str = include_str!("../🧫️fixtures/🛑️cance
 const HANDSHAKE_FIXTURE: &str = include_str!("../🧫️fixtures/🤝️handshake/🔣️.json");
 const APP_COMMAND_REFUSAL_FIXTURE: &str = include_str!("../🧫️fixtures/🗿️app-command-refusal/🔣️.json");
 
-/// 📨️ Shell→Gateway variants this shell deliberately does not model — the three snapshot-carrying
+/// 📨️ Shell→Gateway variants this shell deliberately does not model — the two snapshot-carrying
 /// frames that only a `ShellState`-mirroring shell produces (see [`ShellToGateway`]'s own doc).
-const UNMODELLED_SHELL_TO_GATEWAY: [&str; 3] = ["ShellState", "ShellStatePatch", "Instances"];
+const UNMODELLED_SHELL_TO_GATEWAY: [&str; 2] = ["ShellState", "ShellStatePatch"];
 
 fn decode_hex(hex: &str) -> Vec<u8> {
     assert!(hex.len() % 2 == 0, "fixture hex must be byte-aligned: {hex}");
@@ -76,7 +76,7 @@ fn every_modelled_shell_to_gateway_fixture_round_trips_through_this_codec() {
         assert_eq!(encode_hex(&frame.encode()), hex, "{variant} re-encoded to different bytes");
         seen.push(variant);
     }
-    assert_eq!(distinct_variants(&seen), 8, "the eleven SSOT variants minus the three unmodelled snapshot frames, saw {seen:?}");
+    assert_eq!(distinct_variants(&seen), 9, "the eleven SSOT variants minus the two unmodelled snapshot frames, saw {seen:?}");
 }
 
 #[test]
@@ -244,7 +244,7 @@ fn a_socket_open_announces_this_shell_kind() {
 #[test]
 fn an_inbound_shell_command_is_refused_rather_than_silently_dropped() {
     let mut state = AgentBridgeState::default();
-    state.apply_frame(GatewayToShell::ShellCommand { seq: 7, command: vec![1, 2] }, 0.0);
+    state.apply_frame(GatewayToShell::ShellCommand { seq: 7, command: vec![1, 2], approved: false }, 0.0);
     let frames = state.take_outbox();
     match &frames[0] {
         ShellToGateway::ShellCommandResult { in_reply_to, ok, fault } => {
@@ -618,7 +618,7 @@ fn every_handshake_scenario_ends_where_reacts_hook_ends() {
 #[test]
 fn every_schema_shell_command_is_queued_typed_for_the_host() {
     let mut state = AgentBridgeState::default();
-    let frame = |seq: u64, json: &str| GatewayToShell::ShellCommand { seq, command: json.as_bytes().to_vec() };
+    let frame = |seq: u64, json: &str| GatewayToShell::ShellCommand { seq, command: json.as_bytes().to_vec(), approved: false };
     state.apply_frame(frame(1, r#"{"type":"focusWindow","windowId":"note-composite"}"#), 0.0);
     state.apply_frame(frame(2, r#"{"type":"setStorageScope","scope":"memory"}"#), 0.0);
     assert!(state.take_outbox().is_empty(), "nothing is answered before the host applies it");
@@ -636,7 +636,7 @@ fn every_schema_shell_command_is_queued_typed_for_the_host() {
 #[test]
 fn a_malformed_shell_command_payload_is_refused_with_its_reason() {
     for payload in [&b"not json"[..], br#"{"anchor":"top-left"}"#, br#"{"type":"noSuchCommand"}"#] {
-        assert!(decode_inbound_shell_command(1, payload).expect_err("refused").starts_with("malformed ShellCommand: "));
+        assert!(decode_inbound_shell_command(1, payload, false).expect_err("refused").starts_with("malformed ShellCommand: "));
     }
 }
 //#endregion 🔖️InboundShellCommands

@@ -16,7 +16,7 @@ pub use semio_os_mcp_inference_hub::hub_wire::{InferenceExecutionSiteV1, Inferen
 use semio_os_mcp_inference_hub::hub_wire::{HubInferenceApprovalRequestV1, HubInferenceJobBindingV1, HubInferenceSubjectV1, HubInferenceSubmitRequestV1, INFERENCE_JOB_EVENT_PAGE_MAX_ITEMS, INFERENCE_JOB_MAX_LIFETIME_MS, INFERENCE_REQUEST_ID_HEX_LENGTH, InferenceJobPageV1, InferenceJobStateV1, InferenceProposalV1, inference_operation_label, inflight_registry};
 use semio_os_mcp_plugin_runtime::plugin_binding_and_activation::WorkspaceOrigin;
 use semio_os_mcp_port::channel_port::{ActivationScope, ArtifactDocumentBinding, InferCommand, InferenceCancel, InvokeRequest};
-use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine};
+use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine, authorize_capability_scopes};
 use semio_os_mcp_probe_document::probe_document::PROBE_SCHEMA;
 use semio_os_mcp_wire::job_registry::job_registry;
 use semio_os_mcp_wire::tool_paging::page_window;

@@ -14,7 +14,7 @@ use semio_os_mcp_catalog::capability_tools::tool_from_capability;
 use semio_os_mcp_catalog::catalog::{ALL_AUDIENCES, Catalog, CatalogSource, compile_with_audiences};
 use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_foundation::handles::SessionHandle;
+use semio_os_mcp_foundation::handles::{SessionHandle, request_fingerprint};
 use semio_os_mcp_port::channel_port::{ActionTarget, ActivationScope, AppCommand, AppFrame, InvokeRequest, OwnedViewModel, ViewReply, ViewRequest};
 use semio_os_mcp_port::policy::AgentPrincipal;
 use semio_os_mcp_schema::schema::{VIEW_FACETS, VIEW_VERB_PAGE, compile_validator, untrusted_capability_output, validate, view_apply_input_schema, view_get_input_schema};
@@ -54,7 +54,7 @@ fn view_model(view: &Value) -> Result<OwnedViewModel, GatewayError> {
 }
 
 /// 🗃️ Every verb one app declares or the framework injects into it, with its audience, localized title and argument schema.
-fn verb_rows(descriptor: &PackageDescriptor, app: &AppDefinition, catalog: &Catalog, locale: &Value, terminology: &Value) -> Result<Vec<Value>, GatewayError> {
+pub(crate) fn verb_rows(descriptor: &PackageDescriptor, app: &AppDefinition, catalog: &Catalog, locale: &Value, terminology: &Value) -> Result<Vec<Value>, GatewayError> {
     let locale = serde_json::from_value(locale.clone()).map_err(internal)?;
     let terminology = serde_json::from_value(terminology.clone()).map_err(internal)?;
     let plugin_id = descriptor.manifest.plugin_id.as_str();
@@ -73,9 +73,7 @@ fn verb_rows(descriptor: &PackageDescriptor, app: &AppDefinition, catalog: &Cata
             }
         };
         let mut row = json!({ "verbId": verb_id, "kind": kind, "audience": audience, "title": title, "framework": declared.is_none(), "windowKindId": window_kind, "modeId": mode, "inputSchema": input_schema });
-        if declared.is_none() {
-            row["actionKind"] = verb_kind;
-        }
+        row["actionKind"] = verb_kind;
         rows.push(row);
     };
     let scoped = app.window_kinds.iter().flat_map(|window| window.actions.iter().map(move |action| (action, Some(window.id.as_str())))).chain(app.actions.iter().map(|action| (action, None)));
@@ -131,7 +129,7 @@ fn open_editor(workspace: &HeadlessWorkspace, actions: &ActionAdapter, principal
     let terminology = requested_terminology(arguments);
     let routing = verbs.iter().find(|verb| verb["framework"] == false).and_then(|verb| verb["verbId"].as_str()).ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("app `{}` declares no action or command", binding.app_id)))?;
     let target = ActionTarget { instance_id: None, plugin_id: Some(binding.plugin_id.clone()), app_id: Some(binding.app_id.clone()), artifact_ref: Some(artifact_ref.clone()), window_id: None, mode_id: None };
-    let instance = actions.target_instance(&catalog, principal, routing, &target)?;
+    let instance = actions.view_target_instance(&catalog, routing, &target)?;
     let mut view = match actions.view_session(instance) {
         Some(view) => serde_json::to_value(view).map_err(internal)?,
         None => default_view(&app_json, locale.as_str().unwrap_or_default(), terminology.as_str().unwrap_or_default()),
@@ -181,6 +179,17 @@ fn find_verb<'verbs>(verbs: &'verbs [Value], app_id: &str, id: &str) -> Result<&
     verbs.iter().find(|verb| verb["verbId"] == id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("app `{app_id}` has no verb `{id}`; view_get lists them in `verbs`")))
 }
 
+/// 🎞️ A verb that changes view state or host state only: it runs in the artifact's view session, where `action_invoke` commits no transaction.
+fn runs_in_view_session(verb: &Value) -> bool {
+    ["view", "shell", "interaction"].contains(&verb["actionKind"].as_str().unwrap_or_default())
+}
+
+/// ⛩️ Every verb that runs in the view session passes [`require_view_verb`] first: a framework verb and a declared view,
+/// shell or interaction verb alike, so none of them skips the scope and approval gate `action_invoke` would apply.
+pub(crate) fn needs_view_gate(verb: &Value) -> bool {
+    verb["framework"] != false || runs_in_view_session(verb)
+}
+
 /// 🚦️ A verb that runs statefully, outside `action_invoke`, is a view verb the principal is scoped for and that needs no
 /// human approval.
 fn require_view_verb(actions: &ActionAdapter, principal: &AgentPrincipal, catalog: &Catalog, verb: &Value, capability_id: &str) -> Result<(), GatewayError> {
@@ -190,7 +199,7 @@ fn require_view_verb(actions: &ActionAdapter, principal: &AgentPrincipal, catalo
             return Err(GatewayError::new(GatewayErrorCode::ApprovalRequired, format!("`{capability_id}` needs a human approval; invoke it with action_invoke")));
         }
     }
-    if ["view", "shell", "interaction"].contains(&verb["actionKind"].as_str().unwrap_or_default()) {
+    if runs_in_view_session(verb) {
         return Ok(());
     }
     Err(invalid(format!("`{capability_id}` changes the document outside a transaction; use history_undo, history_redo or action_invoke")))
@@ -203,7 +212,7 @@ fn invoke_verb(actions: &ActionAdapter, catalog: &Catalog, principal: &AgentPrin
         capability_id: Some(capability_id),
         input: Some(input),
         expected_revision: arguments.get("expectedRevision").cloned().map(serde_json::from_value).transpose().map_err(|error| invalid(format!("invalid expectedRevision: {error}")))?,
-        idempotency_key: arguments["idempotencyKey"].as_str().map(str::to_string),
+        idempotency_key: None,
         approval_handle: arguments["approvalHandle"].as_str().map(str::to_string),
         context,
     };
@@ -241,12 +250,29 @@ fn view_get(workspace: &HeadlessWorkspace, actions: &ActionAdapter, principal: &
         AppFrame::HistorySnapshot(revision) => revision,
         other => return Err(internal(format!("unexpected frame from ReadHistory: {other:?}"))),
     };
+    if let Some(positional) = positional_ids(&editor.app, &json!(revision)) {
+        content.insert("positional".to_string(), positional);
+    }
     report["untrusted"] = untrusted_capability_output(Value::Object(content), Some(&revision), Some(&editor.artifact_kind));
     Ok(report)
 }
 
+/// 📍️ Says which interaction domains have ids that are row positions, with the revision those read here are valid for;
+/// `None` when the app has none. A `uiTree` domain addresses a row by its place in the tree.
+pub(crate) fn positional_ids(app: &Value, revision: &Value) -> Option<Value> {
+    let domains: Vec<&Value> = app["interactions"].as_array().into_iter().flatten().filter(|domain| domain["hierarchy"]["kind"] == "uiTree").map(|domain| &domain["id"]).collect();
+    (!domains.is_empty()).then(|| {
+        json!({
+            "domainIds": domains,
+            "expectedRevision": revision,
+            "en": "The ids of these domains are row positions, valid only for this revision: read them again after an edit, and pass `expectedRevision` to view_apply so that a pick on a moved row is refused.",
+            "de": "Die Ids dieser Bereiche sind Zeilenpositionen und gelten nur für diesen Stand: nach einer Änderung neu lesen und `expectedRevision` an view_apply übergeben, damit eine Auswahl auf einer verschobenen Zeile abgelehnt wird.",
+        })
+    })
+}
+
 /// 🧰️ Folds the framework's tool and utility verbs into the host-owned change they stand for.
-fn host_change(arguments: &Value) -> (Value, Option<&str>) {
+fn host_change(arguments: &Value) -> Result<(Value, Option<&str>), GatewayError> {
     let mut change = serde_json::Map::new();
     for key in ["mode", "window", "tool", "utility"] {
         if let Some(value) = arguments.get(key) {
@@ -259,37 +285,109 @@ fn host_change(arguments: &Value) -> (Value, Option<&str>) {
         Some("setActiveUtility") => Some(("utility", "utilityId")),
         _ => None,
     };
-    let Some((key, argument)) = folded else { return (Value::Object(change), verb) };
-    change.insert(key.to_string(), arguments["input"][argument].clone());
+    let Some((key, argument)) = folded else { return Ok((Value::Object(change), verb)) };
+    let chosen = arguments["input"].get(argument).filter(|value| value.is_string() || value.is_null()).ok_or_else(|| invalid(format!("`{}` needs `input.{argument}`: an id, or null to clear it", verb.unwrap_or_default())))?;
+    change.insert(key.to_string(), chosen.clone());
     if let Some(window) = arguments["input"]["windowKindId"].as_str() {
         change.insert("window".to_string(), json!(window));
     }
-    (Value::Object(change), None)
+    Ok((Value::Object(change), None))
+}
+
+/// 📌️ Refuses a call decided on a head that has moved.
+fn require_expected_revision(arguments: &Value, current: impl FnOnce() -> Result<AppFrame, GatewayError>) -> Result<(), GatewayError> {
+    let Some(expected) = arguments.get("expectedRevision") else { return Ok(()) };
+    let actual = match current()? {
+        AppFrame::HistorySnapshot(revision) => serde_json::to_value(revision).map_err(internal)?,
+        other => return Err(internal(format!("unexpected frame from ReadHistory: {other:?}"))),
+    };
+    if actual == *expected {
+        return Ok(());
+    }
+    Err(GatewayError::new(GatewayErrorCode::RevisionConflict, "the artifact's head moved; read it again and retry").with_details(json!({ "expected": expected, "actual": actual })))
+}
+
+/// 🔑️ Runs one `view_apply` once per idempotency key.
+fn apply_once(actions: &ActionAdapter, principal: &AgentPrincipal, arguments: &Value, run: impl FnOnce() -> Result<Value, GatewayError>) -> Result<Value, GatewayError> {
+    let Some(key) = arguments["idempotencyKey"].as_str() else { return run() };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX));
+    actions.idempotency.run(&principal.id, key, &request_fingerprint("view_apply", arguments), now, &active_request_cancel_requested, run).map(|(report, _)| report)
 }
 
 fn view_apply(workspace: &HeadlessWorkspace, actions: &ActionAdapter, principal: &AgentPrincipal, session: &SessionHandle, arguments: &Value) -> Result<Value, GatewayError> {
     let editor = open_editor(workspace, actions, principal, arguments)?;
-    let (change, verb_id) = host_change(arguments);
+    let (change, verb_id) = host_change(arguments)?;
     let verb = verb_id.map(|id| find_verb(&editor.verbs, &editor.app_id, id)).transpose()?;
+    if let Some(verb) = verb.filter(|verb| needs_view_gate(verb)) {
+        require_view_verb(actions, principal, &editor.catalog, verb, verb["verbId"].as_str().unwrap_or_default())?;
+    }
+    require_expected_revision(arguments, || actions.view_exchange(editor.instance, AppCommand::ReadHistory, &scope()))?;
     let (view, changed) = apply_view_change(&editor.app, &editor.view, &change).map_err(invalid)?;
     let model = view_model(&view)?;
-    actions.store_view_session(editor.instance, model.clone());
     let mut report = json!({ "artifactRef": editor.artifact_ref, "session": "headless", "view": view, "changed": changed, "audience": null, "invocation": null });
-    let Some(verb) = verb else { return Ok(report) };
+    let Some(verb) = verb else {
+        actions.store_view_session(editor.instance, model);
+        return Ok(report);
+    };
     report["audience"] = verb["audience"].clone();
     let capability_id = verb["verbId"].as_str().unwrap_or_default().to_string();
     let input = arguments.get("input").cloned().unwrap_or_else(|| json!({}));
-    report["invocation"] = if verb["framework"] == false {
-        invoke_verb(actions, &editor.catalog, principal, session, editor.instance, capability_id, input, Some(model), arguments)?
+    report["invocation"] = if verb["framework"] == false && !runs_in_view_session(verb) {
+        invoke_verb(actions, &editor.catalog, principal, session, editor.instance, capability_id, input, Some(model.clone()), arguments)?
     } else {
-        require_view_verb(actions, principal, &editor.catalog, verb, &capability_id)?;
-        let command = AppCommand::View(ViewRequest::Run { capability_id: capability_id.clone(), input, view_state: model });
+        let command = AppCommand::View(ViewRequest::Run { capability_id: capability_id.clone(), input, view_state: model.clone() });
         match actions.view_exchange(editor.instance, command, &scope())? {
-            AppFrame::View(ViewReply::Ran { output, mutations, diagnostics }) => json!({ "capabilityId": capability_id, "status": "SUCCEEDED", "mutations": mutations, "untrusted": untrusted_capability_output(json!({ "output": output, "diagnostics": diagnostics }), None, Some(&editor.artifact_kind)) }),
+            AppFrame::View(ViewReply::Ran { output, mutations, diagnostics }) => {
+                if capability_id == PICK_VERB {
+                    match actions.view_exchange(editor.instance, AppCommand::View(ViewRequest::ReadSelection), &scope())? {
+                        AppFrame::View(ViewReply::Selection(selection)) => require_kept_pick(&arguments["input"], &selection)?,
+                        other => return Err(internal(format!("unexpected frame from a selection read: {other:?}"))),
+                    }
+                }
+                json!({ "capabilityId": capability_id, "status": "SUCCEEDED", "mutations": mutations, "untrusted": untrusted_capability_output(json!({ "output": output, "diagnostics": diagnostics }), None, Some(&editor.artifact_kind)) })
+            }
             other => return Err(internal(format!("unexpected frame from the view session: {other:?}"))),
         }
     };
+    actions.store_view_session(editor.instance, model);
     Ok(report)
+}
+
+const PICK_VERB: &str = "framework.interactionSelect";
+
+/// 🎯️ Refuses a pick the editor did not keep: the guest drops an id its domain does not contain while its own reply still
+/// lists it, and `view_get` and every later action would then work on another selection than the one reported.
+pub(crate) fn require_kept_pick(input: &Value, selection: &Value) -> Result<(), GatewayError> {
+    if !matches!(input["merge"].as_str().unwrap_or("replace"), "replace" | "additive" | "range") {
+        return Ok(());
+    }
+    let targets = match &input["targets"] {
+        Value::String(encoded) => serde_json::from_str(encoded).unwrap_or(Value::Null),
+        targets => targets.clone(),
+    };
+    let domain = input["domainId"].as_str().unwrap_or_default();
+    let kept = &selection["state"]["selection"][domain]["ids"];
+    let held = |id: &str| kept.as_array().is_some_and(|ids| ids.iter().any(|kept| kept == id));
+    let picked: Vec<&str> = targets.as_array().into_iter().flatten().filter_map(|target| target["id"].as_str()).collect();
+    let dropped: Vec<&str> = picked.iter().copied().filter(|id| !held(id)).collect();
+    let single = selection["state"]["activeMode"][domain] == "single";
+    if dropped.is_empty() || (single && dropped.len() < picked.len()) {
+        return Ok(());
+    }
+    Err(GatewayError::new(GatewayErrorCode::NotFound, format!("domain `{domain}` does not contain `{}`; `targets` take the ids the editor's tree and canvas use, which may differ from document ids — `framework.selectAll` (it replaces the selection) followed by view_get's `selection` lists them", dropped.join("`, `"))).with_details(json!({ "domainId": domain, "dropped": dropped, "selected": if kept.is_array() { kept.clone() } else { json!([]) } })))
+}
+
+/// 🔐️ The person's live session one call may touch: reading it needs `shell.observe` and changing it `shell.control`.
+/// Without that scope the call works on the gateway's own headless view session, and naming a live instance is refused.
+pub fn attached_session(bridge: Option<&BridgeSlot>, principal: &AgentPrincipal, applies: bool, arguments: &Value) -> Result<Option<live::LiveSession>, GatewayError> {
+    let scope = semio_framework::manifest::kernel::CapabilityId(if applies { "shell.control" } else { "shell.observe" }.to_string());
+    if !principal.grants(&scope) {
+        if arguments.get("instanceId").is_some() {
+            return Err(GatewayError::new(GatewayErrorCode::PermissionDenied, format!("principal {} lacks required scope {}", principal.id, scope.0)));
+        }
+        return Ok(None);
+    }
+    Ok(live_session(bridge, arguments)?.filter(|_| !applies || principal.delegated_by.is_none() || arguments.get("verbId").is_none()))
 }
 
 fn answer(name: &str, schema: Value, arguments: &Value, run: impl FnOnce() -> Result<Value, GatewayError>) -> CallToolResult {
@@ -313,15 +411,27 @@ pub fn register_view_tools(registry: &mut InMemoryToolRegistry, bridge: Option<B
                 answer(tool_name, schema, &arguments, || {
                     actions.policy().authorize_scopes(&principal, &definition)?;
                     let workspace = workspace.as_deref().ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "the view session needs a workspace; start the gateway with --folder or --hub"))?;
-                    let live = live_session(bridge.as_ref(), &arguments)?.filter(|_| !applies || principal.delegated_by.is_none() || arguments.get("verbId").is_none());
+                    let live = attached_session(bridge.as_ref(), &principal, applies, &arguments)?;
                     match (live, applies) {
-                        (Some(live), true) => live.view_apply(workspace, &actions, &principal, &session, &arguments),
+                        (Some(live), true) => apply_once(&actions, &principal, &arguments, || live.view_apply(workspace, &actions, &principal, &session, &arguments)),
                         (Some(live), false) => live.view_get(workspace, &arguments),
-                        (None, true) => view_apply(workspace, &actions, &principal, &session, &arguments),
+                        (None, true) => apply_once(&actions, &principal, &arguments, || view_apply(workspace, &actions, &principal, &session, &arguments)),
                         (None, false) => view_get(workspace, &actions, &principal, &arguments),
                     }
                 })
             })
             .expect("view tool names are valid");
+    }
+}
+
+#[cfg(test)]
+mod host_change_laws {
+    #[test]
+    fn a_tool_verb_names_its_tool_or_clears_it_explicitly() {
+        let verb = |input: serde_json::Value| serde_json::json!({ "verbId": "framework.setActiveTool", "input": input });
+        assert!(super::host_change(&verb(serde_json::json!({}))).is_err());
+        assert!(super::host_change(&serde_json::json!({ "verbId": "framework.setActiveTool" })).is_err());
+        assert_eq!(super::host_change(&verb(serde_json::json!({ "toolId": null }))).unwrap().0, serde_json::json!({ "tool": null }));
+        assert_eq!(super::host_change(&verb(serde_json::json!({ "toolId": "pen" }))).unwrap().0, serde_json::json!({ "tool": "pen" }));
     }
 }

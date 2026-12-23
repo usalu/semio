@@ -35,7 +35,7 @@ impl<Op> MutationKind<Wfc2dSnapshot, Op> for RestrictSlot
 where
     Op: protocol::Mutation<Wfc2dSnapshot, Diff = Wfc2dDiff> + From<RestrictSlot>,
 {
-    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "slot", kind: "restrict-slot", record: "RestrictedSlot" };
+    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "slot", kind: "restrict-slot", record: "SetSlot" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
         semio_ui_locale::LocalizedLabel::native("Restrict Slot", "Slot einschränken")

@@ -36,6 +36,12 @@ impl ProbeMutationReceiving{
   if !self.parser.terminal_is_empty(){return self.parser.close_demands(body)}
   Ok(fixed(size_of::<bool>()))
  }
+ /// ⛽️ One close turn performs its own unit and then the unit its live child quotes.
+ fn close_work(&self,body:usize)->Result<u64,ValueError>{
+  if self.closed||!self.closing{return Ok(1)}
+  let child=if !self.output.terminal_is_empty(){self.output.close_work_demand(body)?}else if !self.parser.terminal_is_empty(){self.parser.close_work_demand(body)?}else{0};
+  child.checked_add(1).ok_or_else(||invalid("probe mutation close work overflow"))
+ }
  fn close(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
   let g=effect.grant();let settle=|effect:&RetainedAllocationEffect<'_>,result:Result<RetainedCloneStep,ValueError>|RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(OriginalRetirementFailure::from),work:effect.performed_work()});
   let d=match self.close_demand(g.maximum_copy_bytes){Ok(d)=>d,Err(error)=>return settle(effect,Err(error))};
@@ -114,7 +120,7 @@ impl RetirementCursor for ProbeReceivingRetirement{
   if effect.invocation().is_none(){return Err(invalid("probe mutation close requires its original producer invocation"))}
   Ok(match erased_cursor_turn(self.0.close(effect)){RetirementStep::Failure(error,_)=>reply.complete(Err(error)),step=>reply.complete(Ok(step))})
  }
- fn next_computational_work(&self,_body:usize)->Result<u64,ValueError>{Ok(1)}
+ fn next_computational_work(&self,body:usize)->Result<u64,ValueError>{self.0.close_work(body)}
  fn terminal_is_empty(&self)->bool{self.0.terminal_is_empty()}
  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.0.close_demand(usize::MAX)?.depth)}
  fn next_work_byte_demand(&self)->Result<usize,ValueError>{Ok(self.0.close_demand(usize::MAX)?.copy_bytes)}

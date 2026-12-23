@@ -1,12 +1,12 @@
 {
   "defaults": {
-    "workUnits": 9007199254740991,
-    "maximumElapsedMilliseconds": 9007199254740991,
+    "workUnits": 4294967296,
+    "maximumElapsedMilliseconds": 1800000,
     "retainedPolicy": { "maximumItems": 4294967295, "maximumCopyBytes": 4294967295, "maximumCapacityBytes": 4294967295, "maximumReleaseBytes": 4294967295, "maximumDepth": 64 }
   },
   "maximums": {
-    "workUnits": 9007199254740991,
-    "maximumElapsedMilliseconds": 9007199254740991,
+    "workUnits": 1099511627776,
+    "maximumElapsedMilliseconds": 86400000,
     "retainedPolicy": { "maximumItems": 4294967295, "maximumCopyBytes": 4294967295, "maximumCapacityBytes": 4294967295, "maximumReleaseBytes": 4294967295, "maximumDepth": 128 }
   },
   "revisions": [
@@ -16,11 +16,11 @@
     { "contentSha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "revision": 2806421961344199 }
   ],
   "requests": [
-    { "name": "nothing named", "arguments": {}, "admitted": { "revision": 41, "documentGeneration": 0, "cancellationId": "job_derived", "workUnits": 9007199254740991, "maximumElapsedMilliseconds": 9007199254740991, "maximumDepth": 64 } },
+    { "name": "nothing named", "arguments": {}, "admitted": { "revision": 41, "documentGeneration": 0, "cancellationId": "job_derived", "workUnits": 4294967296, "maximumElapsedMilliseconds": 1800000, "maximumDepth": 64 } },
     { "name": "every value named", "arguments": { "revision": 7, "documentGeneration": 3, "cancellationId": "mine", "workUnits": 11, "maximumElapsedMilliseconds": 13, "retainedPolicy": { "maximumItems": 1, "maximumCopyBytes": 3, "maximumCapacityBytes": 524288, "maximumReleaseBytes": 1048576, "maximumDepth": 128 } }, "admitted": { "revision": 7, "documentGeneration": 3, "cancellationId": "mine", "workUnits": 11, "maximumElapsedMilliseconds": 13, "maximumDepth": 128 } },
-    { "name": "one value named", "arguments": { "workUnits": 9007199254740991 }, "admitted": { "revision": 41, "documentGeneration": 0, "cancellationId": "job_derived", "workUnits": 9007199254740991, "maximumElapsedMilliseconds": 9007199254740991, "maximumDepth": 64 } },
-    { "name": "work above the cap", "arguments": { "workUnits": 9007199254740992 }, "refusedField": "workUnits" },
-    { "name": "time above the cap", "arguments": { "maximumElapsedMilliseconds": 9007199254740992 }, "refusedField": "maximumElapsedMilliseconds" },
+    { "name": "one value named", "arguments": { "workUnits": 1099511627776 }, "admitted": { "revision": 41, "documentGeneration": 0, "cancellationId": "job_derived", "workUnits": 1099511627776, "maximumElapsedMilliseconds": 1800000, "maximumDepth": 64 } },
+    { "name": "work above the cap", "arguments": { "workUnits": 1099511627777 }, "refusedField": "workUnits" },
+    { "name": "time above the cap", "arguments": { "maximumElapsedMilliseconds": 86400001 }, "refusedField": "maximumElapsedMilliseconds" },
     { "name": "depth above the cap", "arguments": { "retainedPolicy": { "maximumItems": 1, "maximumCopyBytes": 1, "maximumCapacityBytes": 1, "maximumReleaseBytes": 1, "maximumDepth": 129 } }, "refusedField": "retainedPolicy" },
     { "name": "partial policy", "arguments": { "retainedPolicy": { "maximumItems": 1 } }, "refusedField": "retainedPolicy" },
     { "name": "empty cancellation", "arguments": { "cancellationId": "" }, "refusedField": "cancellationId" },

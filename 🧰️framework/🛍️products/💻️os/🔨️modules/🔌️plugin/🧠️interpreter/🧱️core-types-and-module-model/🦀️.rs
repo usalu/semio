@@ -154,6 +154,11 @@ impl CoreModule {
         ModuleParser::parse(bytes)
     }
 
+    /// 🛑️ [`Self::parse`] that stops with an error once `keep_going` answers `false`.
+    pub fn parse_observed(bytes: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<Self, CoreError> {
+        ModuleParser::parse_observed(bytes, keep_going)
+    }
+
     pub fn function_type(&self, index: u32) -> Result<&FunctionType, CoreError> {
         let declaration = self.functions.get(index as usize).ok_or_else(|| CoreError::Validation(format!("function index {index} is out of bounds")))?;
         self.types.get(declaration.type_index() as usize).ok_or_else(|| CoreError::Validation(format!("function {index} has an invalid type index")))

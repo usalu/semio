@@ -7,6 +7,7 @@ case $1 in
     built=$(grep -a 'Executable' "$3" | tail -1 | sed 's/.*(//; s/).*//')
     cp "$built" "$2" && echo "kept $2 from $built" ;;
   compare)
+    [ -x "$2" ] && [ -x "$3" ] || { echo "missing binary" >&2; exit 1; }
     : > "$4"
     for round in 1 2 3 4 5; do
       for case in $(python3 -I -c 'import json,sys

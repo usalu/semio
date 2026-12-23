@@ -7098,6 +7098,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-plugin-mounted-owner",
@@ -14064,6 +14065,8 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-dxf",
  "semio-s-artifact-stdio-png",

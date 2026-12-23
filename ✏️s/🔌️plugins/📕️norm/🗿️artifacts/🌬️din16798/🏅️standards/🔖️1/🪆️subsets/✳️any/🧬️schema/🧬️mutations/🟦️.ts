@@ -1,10 +1,7 @@
 /** 🧺️ `Din16798Mutation` wire twin: the mutation aggregate, branch for branch as `./🔣️.json` spells it, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireExternal, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
-import { type ChangeEnvelopePressureTest, parseChangeEnvelopePressureTest } from "./📐️change-envelope-pressure-test/🧬️schema/🟦️.ts";
-import { type ChangeSiteWind, parseChangeSiteWind } from "./💨️change-site-wind/🧬️schema/🟦️.ts";
-import { type ChangeSteadyPressure, parseChangeSteadyPressure } from "./🌀️change-steady-pressure/🧬️schema/🟦️.ts";
+import { normWireExternal, normWireObject, normWireRequired, normWireNullable, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 import { type ChangeVentFanRunHours, parseChangeVentFanRunHours } from "./⏱️change-vent-fan-run-hours/🧬️schema/🟦️.ts";
 import { type ChangeZoneTOpSummer, parseChangeZoneTOpSummer } from "./☀️change-zone-t-op-summer/🧬️schema/🟦️.ts";
 import { type ChangeVentHeatRecovery, parseChangeVentHeatRecovery } from "./♻️change-vent-heat-recovery/🧬️schema/🟦️.ts";
@@ -66,10 +63,18 @@ import { type ChangeZoneComfortCategory, parseChangeZoneComfortCategory } from "
 import { type ChangeZoneId, parseChangeZoneId } from "./🆔️change-zone-id/🧬️schema/🟦️.ts";
 import { type InsertVentSystem, parseInsertVentSystem } from "./🆕️insert-vent-system/🧬️schema/🟦️.ts";
 
+import { type ChangeZoneVentilationEffectiveness, parseChangeZoneVentilationEffectiveness } from "./🌡️change-zone-ventilation-effectiveness/🧬️schema/🟦️.ts";
+import { type ClearZoneVentilationEffectiveness, parseClearZoneVentilationEffectiveness } from "./🌡️clear-zone-ventilation-effectiveness/🧬️schema/🟦️.ts";
+import { type ChangeZoneVentilationEffectivenessReference, parseChangeZoneVentilationEffectivenessReference } from "./📎️change-zone-ventilation-effectiveness-reference/🧬️schema/🟦️.ts";
+import { type ClearZoneVentilationEffectivenessReference, parseClearZoneVentilationEffectivenessReference } from "./📎️clear-zone-ventilation-effectiveness-reference/🧬️schema/🟦️.ts";
+
+import { type ChangeEnvelopePressureTest, parseChangeEnvelopePressureTest } from "./📐️change-envelope-pressure-test/🧬️schema/🟦️.ts";
+import { type ChangeSiteWind, parseChangeSiteWind } from "./💨️change-site-wind/🧬️schema/🟦️.ts";
+import { type ChangeSteadyPressure, parseChangeSteadyPressure } from "./🌀️change-steady-pressure/🧬️schema/🟦️.ts";
 export type Din16798Mutation =
-  | { ChangeEnvelopePressureTest: ChangeEnvelopePressureTest }
-  | { ChangeSiteWind: ChangeSiteWind }
-  | { ChangeSteadyPressure: ChangeSteadyPressure }
+  | {ChangeSteadyPressure: ChangeSteadyPressure}
+  | {ChangeEnvelopePressureTest: ChangeEnvelopePressureTest}
+  | {ChangeSiteWind: ChangeSiteWind}
   | { ChangeAnnex: ChangeAnnex }
   | { ChangeThetaRm: ChangeThetaRm }
   | { ChangeOutdoorCo2: ChangeOutdoorCo2 }
@@ -129,12 +134,16 @@ export type Din16798Mutation =
   | { ChangeVentInspectionEvidence: ChangeVentInspectionEvidence }
   | { ClearVentInspectionEvidence: ClearVentInspectionEvidence }
   | { ChangeZoneUnoccupiedVentilation: ChangeZoneUnoccupiedVentilation }
-  | { ClearZoneUnoccupiedVentilation: ClearZoneUnoccupiedVentilation };
+  | { ClearZoneUnoccupiedVentilation: ClearZoneUnoccupiedVentilation }
+  | { ChangeZoneVentilationEffectiveness: ChangeZoneVentilationEffectiveness }
+  | { ClearZoneVentilationEffectiveness: ClearZoneVentilationEffectiveness }
+  | { ChangeZoneVentilationEffectivenessReference: ChangeZoneVentilationEffectivenessReference }
+  | { ClearZoneVentilationEffectivenessReference: ClearZoneVentilationEffectivenessReference };
 
 export const parseDin16798Mutation: NormWireReader<Din16798Mutation> = normWireExternal<Din16798Mutation>({
-  ChangeEnvelopePressureTest: parseChangeEnvelopePressureTest,
-  ChangeSiteWind: parseChangeSiteWind,
-  ChangeSteadyPressure: parseChangeSteadyPressure,
+  ChangeSteadyPressure:parseChangeSteadyPressure,
+  ChangeEnvelopePressureTest:parseChangeEnvelopePressureTest,
+  ChangeSiteWind:parseChangeSiteWind,
   ChangeAnnex: parseChangeAnnex,
   ChangeThetaRm: parseChangeThetaRm,
   ChangeOutdoorCo2: parseChangeOutdoorCo2,
@@ -195,4 +204,8 @@ export const parseDin16798Mutation: NormWireReader<Din16798Mutation> = normWireE
   ClearVentInspectionEvidence: parseClearVentInspectionEvidence,
   ChangeZoneUnoccupiedVentilation: parseChangeZoneUnoccupiedVentilation,
   ClearZoneUnoccupiedVentilation: parseClearZoneUnoccupiedVentilation,
+  ChangeZoneVentilationEffectiveness: parseChangeZoneVentilationEffectiveness,
+  ClearZoneVentilationEffectiveness: parseClearZoneVentilationEffectiveness,
+  ChangeZoneVentilationEffectivenessReference: parseChangeZoneVentilationEffectivenessReference,
+  ClearZoneVentilationEffectivenessReference: parseClearZoneVentilationEffectivenessReference,
 });

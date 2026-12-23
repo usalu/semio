@@ -7,6 +7,12 @@ pub use evaluation::{graph_evaluation, GraphEvaluation, GraphEvaluationPhase};
 #[path = "✋️provisional/🦀️.rs"]
 mod provisional;
 pub use provisional::{provisional_marks, provisional_nodes, ProvisionalMark, ProvisionalShape};
+#[path = "🗒️annotations/🦀️.rs"]
+mod annotations;
+#[path = "📺️displays/🦀️.rs"]
+mod displays;
+pub use displays::{catalogue_displays, display_places, display_values, DisplayContent, DisplayDeclaration, DisplayPlace};
+pub use annotations::{annotation_create_row, annotation_follow_rows, annotation_hue, annotation_key_intent, annotation_look, annotation_members, annotation_move_row, annotation_press, annotation_scope, AnnotationIntent, annotation_rows, clamp_annotation_size, parse_annotations, AnnotationBoxIndex, AnnotationLevel, AnnotationLook, AnnotationPart, AnnotationRect, CanvasAnnotation, ANNOTATION_TINT};
 pub use semio_os_infinite::board::ports::directed_dag as dag;
 
 use dag::{dag_screen_to_world, fit_node_size, DagHost};

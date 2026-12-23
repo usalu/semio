@@ -4,7 +4,7 @@ import { SemioFaultError, type FaultNoticeDefinition } from "@semio-tech/framewo
 import { syncShellLabelLocale } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { dispatchFaultNoticeV1, settledFaultNoticeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧪️tests/🧫️fixtures/🔔️typed-operation-fault-notices.json";
-import { consumeTypedOperationEffects, operationFaultFanouts, operationFaultSettlers, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
+import { consumeTypedOperationEffects, operationFaultFanouts, operationFaultSettlers, operationTerminalFanouts, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
 import Ajv2020 from "ajv";
 import { diagnosticControlledSchema as faultSchema } from "@semio-tech/framework-diagnostic-ts/testing/fixtures";
@@ -215,6 +215,23 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
     expect(call.takeFault()).toBeNull();
     call.close();
   });
+  for (const [name, lane, ends] of [["terminal", fixture.terminalLane, 1], ["fault", fixture.faultLane, 1], ["result", 7, 0]] as const) {
+    test(`a ${name} page ${ends ? "tells" : "does not tell"} the terminal subscribers the exact token, also when a foreign call observes it`, async () => {
+      const ended: unknown[] = [];
+      const listeners = new OperationDiagnosticObservers<ReturnType<typeof token>>(4, () => {});
+      const unsubscribe = listeners.subscribe((seen) => ended.push(seen));
+      operationTerminalFanouts.set(fixture.receiver, listeners);
+      try {
+        const router = new TypedOperationRouter(() => {}, () => {}, () => true, () => true);
+        router.open("owner").observe(token(0));
+        await router.open("observer", false).accept([page(lane, JSON.stringify(fixture.cases[0]!.page), 3)] as never);
+        expect(ended).toEqual(ends ? [token(3)] : []);
+        unsubscribe();
+        await router.open("later", false).accept([page(lane, "{}", 4)] as never);
+        expect(ended).toHaveLength(ends);
+      } finally { operationTerminalFanouts.delete(fixture.receiver); }
+    });
+  }
   test("a successful operation raises and publishes nothing", () => {
     const published: SemioFaultError[] = [];
     const call = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }).open("fixture");

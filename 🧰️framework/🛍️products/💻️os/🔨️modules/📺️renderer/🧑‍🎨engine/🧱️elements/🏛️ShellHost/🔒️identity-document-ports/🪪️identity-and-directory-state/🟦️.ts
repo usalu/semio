@@ -19,7 +19,7 @@ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/
 import { reduceArtifactCreationProgressUiV1, type ArtifactCreationProgressUiStateV1 } from "../../🌱️artifact-creation/🟦️.tsx";
 import { closeDirectoryHomeOwnerV1, type DirectoryBootstrapUiState, type DirectoryHomeOwnerV1 } from "../../📇️directory-bootstrap/🟦️.tsx";
 import { useAgentBridge, type AgentBridgeOfferScopeV1 } from "../../../🔗️AgentBridge/🟦️.tsx";
-import { type AgentAppCommandHandler, type AgentShellPortV1 } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
+import { followAgentShellPortV1, type AgentAppCommandHandler, type AgentShellPortV1 } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import { shellAppFault } from "@semio-tech/framework/mcp/channel";
 import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
 import { LOCAL_SESSION_RECLAIM_INTERVAL_MS } from "../../🎚️shell-model/🟦️.tsx";
@@ -103,8 +103,8 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
     shellSessionId: shellSessionIdRef.current,
     offerScope: useCallback((signal: AbortSignal) => agentBridgeOfferScopeRef.current(signal), []),
     instances: agentBridgeInstances,
-    shellPort: useMemo<AgentShellPortV1>(() => ({ observe: () => applyAgentShellCommandRef.current.observe(), execute: (command) => applyAgentShellCommandRef.current.execute(command) }), []),
-    onAppCommand: useCallback<AgentAppCommandHandler>((request) => agentArtifactRouteRef.current(request), []),
+    shellPort: useMemo(() => followAgentShellPortV1(applyAgentShellCommandRef), []),
+    onAppCommand: useCallback<AgentAppCommandHandler>((request, notice) => agentArtifactRouteRef.current(request, notice), []),
   });
   /** 🪪️ §C3 identity bootstrap — `null` until `DirectoryClient.me()`/`mintSession` resolves (or forever,
    * with no hub env). Mirrored into {@link shellActorIdRef}/`setPluginRuntimeActor` by the effect below,

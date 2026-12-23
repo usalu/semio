@@ -119,7 +119,7 @@ function settle(sends: any[], answers: any[]) {
   return settlement;
 }
 
-function refuseCycles(wires: string[][], reads: any[], writes: any[]): string[] {
+function refuseCycles(wires: string[][], reads: any[], writes: any[], own = ""): string[] {
   const edges = [...wires, ...writes.flatMap(write => reads.filter(read => read.artifactId === write.artifactId).map(read => [write.node, read.node]))];
   const reaches = (from: string, goal: string) => {
     const seen = new Set<string>();
@@ -134,7 +134,7 @@ function refuseCycles(wires: string[][], reads: any[], writes: any[]): string[] 
     }
     return false;
   };
-  return [...new Set(writes.map(write => write.node as string).filter(node => reaches(node, node)))].sort();
+  return [...new Set(writes.filter(write => write.artifactId === own || reaches(write.node, write.node)).map(write => write.node as string))].sort();
 }
 
 const fixed = (id: string, direction: string, type: string, required: boolean, en: string, de: string) => ({ id, direction, type, required, label: { en, de } });
@@ -266,7 +266,7 @@ for (const scenario of cases.reconcile) test(scenario.name, () => {
 });
 
 for (const scenario of cases.settle as any[]) test(scenario.name, () => expect(settle(scenario.sends, scenario.answers)).toEqual(scenario.settlement));
-for (const scenario of cases.cycles) test(scenario.name, () => expect(refuseCycles(scenario.wires, scenario.reads, scenario.writes)).toEqual(scenario.refused));
+for (const scenario of cases.cycles) test(scenario.name, () => expect(refuseCycles(scenario.wires, scenario.reads, scenario.writes, scenario.document)).toEqual(scenario.refused));
 for (const scenario of cases.ports as any[]) test(scenario.name, () => expect(ports(scenario.node, scenario.descriptor, scenario.mutation, scenario.opened)).toEqual(scenario.ports));
 const positions = (vertices: ArrayLike<number>, corners: ArrayLike<number>) => Array.from({ length: corners.length / 3 }, (_, face) => [0, 1, 2].map(at => [0, 1, 2].map(axis => vertices[corners[face * 3 + at]! * 3 + axis]!)));
 for (const scenario of cases.outputs as any[]) test(scenario.name, async () => {
@@ -372,7 +372,9 @@ function controlRows(node: string, kind: string, facts: any) {
     return [entry(`${arg.type === "number" ? "number" : "field"}:${arg.id}`, arg.label.en, arg.label.de, field, params[arg.id])];
   });
   const picks = kind === "artifact.create"
-    ? (kinds as string[]).map(entry => choose(`kind:${entry}`, `New artifact of kind ${entry}`, `Neues Artefakt der Art ${entry}`, "kind", entry, entry === params["@kind"]))
+    ? kinds.length === 0
+      ? [choose("kinds:none", "No artifact kind can be created yet — load again", "Noch keine Artefaktart erstellbar — erneut laden", "list", "")]
+      : (kinds as string[]).map(entry => choose(`kind:${entry}`, `New artifact of kind ${entry}`, `Neues Artefakt der Art ${entry}`, "kind", entry, entry === params["@kind"]))
     : listing.filter(entry => kind !== "artifact.update" || entry.writable !== false).map(entry => choose(`artifact:${entry.artifact.artifactId}`, `${entry.name} · ${entry.artifact.kind}`, `${entry.name} · ${entry.artifact.kind}`, "artifact", entry.artifact, entry.artifact.artifactId === params["@artifact"]?.artifactId));
   const live = params["@apply"] === "live";
   const name = kind === "artifact.create" ? [{ ...row("name", "Name", "Name", "flowArtifactChoose", { widgetId: node, field: "name" }), input: params["@name"] ?? "" }] : [];

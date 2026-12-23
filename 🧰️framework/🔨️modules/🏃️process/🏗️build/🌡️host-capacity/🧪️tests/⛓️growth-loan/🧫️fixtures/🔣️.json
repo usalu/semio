@@ -447,5 +447,10 @@
     ]
    }
   }
+ ],
+ "rivals": [
+  {"name": "two runs that both wait only for their growth: the prioritised one keeps its booking, the other is booked at what it holds", "runs": [{"id": "first000", "reserved": 2179, "observed": 380, "lowSeconds": 300, "growthMegabytes": 2833, "waitedSeconds": 400, "priority": "batch"}, {"id": "second00", "reserved": 1784, "observed": 360, "lowSeconds": 300, "growthMegabytes": 2556, "waitedSeconds": 250, "priority": "top"}], "expected": {"lent": ["first000"]}},
+  {"name": "without a priority the oldest growth keeps its booking", "runs": [{"id": "first000", "reserved": 2179, "observed": 380, "lowSeconds": 300, "growthMegabytes": 2833, "waitedSeconds": 400, "priority": "batch"}, {"id": "second00", "reserved": 1784, "observed": 360, "lowSeconds": 300, "growthMegabytes": 2556, "waitedSeconds": 250, "priority": "batch"}], "expected": {"lent": ["second00"]}},
+  {"name": "a run that still compiles beside its waiting unit is never booked down, and the only waiting run keeps its booking", "runs": [{"id": "first000", "reserved": 2179, "observed": 1900, "lowSeconds": null, "growthMegabytes": 2833, "waitedSeconds": 400, "priority": "batch"}, {"id": "second00", "reserved": 1784, "observed": 360, "lowSeconds": 300, "growthMegabytes": 2556, "waitedSeconds": 250, "priority": "batch"}], "expected": {"lent": []}}
  ]
 }

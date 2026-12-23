@@ -1,5 +1,5 @@
 use super::*;
-use neural_engine::{ColdOwner, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
+use neural_engine::{ColdOwner, ColdRetire, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
 use semio_framework_job::{close_original_source_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_pack_json::{self as json, Value as Json};
 use semio_framework_value::{FromValue, RetainedCloneGrant as Grant, RetirementDemand, ToValue};
@@ -88,7 +88,12 @@ fn every_operator_has_cases_translations_icon_types_and_unique_names() {
     let cases = cases();
     let operators: Vec<&OperatorInfo> = registry.operator_infos().collect();
     assert_eq!(operators.len(), 39);
-    assert_eq!(translations.as_object().unwrap().len(), operators.len());
+    assert_eq!(translations.as_object().unwrap().len(), operators.len() + templates().len());
+    for template in templates() {
+        assert!(["name", "summary"].iter().all(|key| translations.get(&template.id).and_then(|entry| entry.get(key)).is_some_and(|text| ["en", "de"].iter().all(|language| text.get(language).and_then(Json::as_str).is_some()))), "{}", template.id);
+        assert!(template.tree.neurons.iter().all(|neuron| registry.operator(&neuron.kind).is_some()), "{}", template.id);
+        template.tree.retire_cold();
+    }
     for info in operators {
         let id = info.id.as_str();
         for answered in [true, false] {

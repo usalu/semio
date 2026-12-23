@@ -1,3 +1,4 @@
+import {casStoredV1} from "../🗜️packed/🟦️.ts";
 import {appendFile,lstat,mkdir,open,readdir,rename,unlink,writeFile} from "node:fs/promises";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -67,7 +68,7 @@ export async function casPinnedBytesSinceV1(root:string,policy:Pick<CasPolicyV1,
  }
  let bytes=0;
  for(const digest of digests){
-  try{bytes+=(await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)))).size;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return limit;}
+  try{bytes+=(await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))))?.size??0;}catch{return limit;}
   if(bytes>=limit)return limit;
  }
  return bytes;

@@ -288,12 +288,30 @@ pub fn probe_store_owners() -> store::os_store::document_store_owners::DocumentS
     store::os_store::document_store_owners::funded_bounded_artifact_store_owners::<ProbeSnapshot, ProbeMutation>().expect("Probe first-party store retirement catalog")
 }
 
+/// 📸️ The snapshot pack of the probe store's head.
+pub fn probe_head_pack(probe: &ProbeStore) -> Vec<u8> {
+    <ProbeSnapshot as pack::snapshot::ArtifactPack>::encode_pack(probe.snapshot_ref())
+}
+
+const PROBE_STORE_GRANT: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 134_217_728, maximum_release_bytes: 134_217_728, maximum_depth: 256 };
+
+/// ♻️ Releases the states an edit replaced, so a long run of edits never fills the store's fixed retirement table.
+pub fn release_replaced_probe_states(probe: &mut ProbeStore) -> Result<(), semio_framework_value::ValueError> {
+    while probe.has_pending_maintenance_retirements() {
+        if matches!(probe.maintenance_retirements_step_cold(PROBE_STORE_GRANT)?, semio_framework_value::RetainedCloneStep::Progress(progress) if progress == Default::default()) {
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
 /// 🚪️ Drains one `ProbeStore` to `ArtifactStore::drop`'s exact terminal-empty witness before [Design notes](README.md#source-notes-271).
 pub fn close_probe_store_to_terminal(mut probe_store: ProbeStore) {
-    const PROBE_STORE_CLOSE_MAXIMUM_TURNS: usize = 20_000;
+    const PROBE_STORE_CLOSE_MAXIMUM_STALLED_TURNS: usize = 20_000;
     const PROBE_STORE_CLOSE_BLOCKED_BACKOFF: std::time::Duration = std::time::Duration::from_millis(1);
-    for _ in 0..PROBE_STORE_CLOSE_MAXIMUM_TURNS {
-        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 134_217_728, maximum_release_bytes: 134_217_728, maximum_depth: 256 };
+    let mut stalled = 0;
+    while stalled < PROBE_STORE_CLOSE_MAXIMUM_STALLED_TURNS {
+        let grant = PROBE_STORE_GRANT;
         match probe_store.close_owned_step_cold(grant) {
             Ok(semio_framework_value::RetainedCloneStep::Complete(progress)) => {
                 assert!(progress.fits(grant), "Probe store close exceeded the original caller turn");
@@ -302,7 +320,12 @@ pub fn close_probe_store_to_terminal(mut probe_store: ProbeStore) {
             }
             Ok(semio_framework_value::RetainedCloneStep::Progress(progress)) => {
                 assert!(progress.fits(grant), "Probe store close exceeded the original caller turn");
-                if progress == semio_framework_value::RetainedCloneProgress::default() { std::thread::sleep(PROBE_STORE_CLOSE_BLOCKED_BACKOFF); }
+                if progress == semio_framework_value::RetainedCloneProgress::default() {
+                    stalled += 1;
+                    std::thread::sleep(PROBE_STORE_CLOSE_BLOCKED_BACKOFF);
+                } else {
+                    stalled = 0;
+                }
             },
             Err(error) => {
                 eprintln!("[probe-store-close] cannot reach terminal-empty: {error}");
@@ -310,7 +333,7 @@ pub fn close_probe_store_to_terminal(mut probe_store: ProbeStore) {
             }
         }
     }
-    eprintln!("[probe-store-close] did not reach terminal-empty within its bounded turn budget");
+    eprintln!("[probe-store-close] did not reach terminal-empty within its bounded stalled turns");
 }
 
 //#endregion 🔖️ProbeDocument

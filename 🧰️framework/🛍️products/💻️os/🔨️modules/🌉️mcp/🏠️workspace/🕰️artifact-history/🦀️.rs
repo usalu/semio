@@ -7,7 +7,7 @@ use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::reports::RevisionStamp;
 use semio_os_mcp_foundation::handles::{HandleKind, SessionHandle, mint_id};
-use semio_os_mcp_port::channel_port::{ActivationScope, AppCommand, AppFrame, MutationOrigin, PreparedOps};
+use semio_os_mcp_port::channel_port::{ActivationScope, AppCommand, AppFrame, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, MutationOrigin, PreparedOps, unacknowledged_relay_error};
 use semio_os_mcp_port::policy::AgentPrincipal;
 use semio_os_mcp_probe_document::probe_document::{PROBE_SCHEMA, ProbeMutation};
 use semio_os_mcp_schema::schema::{ARTIFACT_STATE_FACETS, UntrustedSource, untrusted_content};
@@ -122,11 +122,11 @@ pub fn page(items: &[Value], cursor: Option<&str>, limit: Option<usize>) -> Resu
 
 impl HeadlessWorkspace {
     /// 🎫️ The workspace's own principal and session, for a read no tool call carries them into, such as a resource.
-    pub fn resource_history(&self, artifact_id: &str) -> Result<Value, GatewayError> {
+    pub fn resource_history(&self, artifact_id: &str, cursor: Option<&str>) -> Result<Value, GatewayError> {
         let principal = self.agent_principal();
         let session = SessionHandle(self.session_id.clone());
         let caller = HistoryCaller { principal: &principal, session: &session, scope: &ActivationScope::detached(), now_ms: semio_os_mcp_foundation::clock::now_ms() };
-        self.artifact_history(&caller, artifact_id, None, Some(usize::MAX))
+        self.artifact_history(&caller, artifact_id, cursor, None)
     }
 
     fn history_adapter(&self) -> Result<Arc<ActionAdapter>, GatewayError> {
@@ -195,7 +195,7 @@ impl HeadlessWorkspace {
             Subject::Probe => None,
         };
         let pair = match subject {
-            Subject::Guest => self.read_artifact_bytes(artifact_id)?,
+            Subject::Guest => self.read_history_bytes(artifact_id)?,
             Subject::Probe => self.read_open_artifact_bytes(artifact_id)?,
         };
         let (pack, spr) = pair.ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}")))?;
@@ -282,7 +282,9 @@ impl HeadlessWorkspace {
     }
 
     fn history_body(&self, artifact_id: &str, read: &HistoryRead, cursor: Option<&str>, limit: Option<usize>) -> Result<Value, GatewayError> {
-        let (entries, next) = page(&read.entries, cursor, limit)?;
+        let (mut entries, next) = page_entries(&read.entries, cursor, limit)?;
+        entries.iter_mut().for_each(name_entry_seq);
+        let once = |rows: &[Value]| if cursor.is_none() { rows.to_vec() } else { Vec::new() };
         let provenance = self.untrusted_artifact_provenance(artifact_id, UntrustedSource::ArtifactBody, &[&read.pack, &read.spr])?;
         let mut body = json!({
             "artifactRef": artifact_id,
@@ -290,13 +292,14 @@ impl HeadlessWorkspace {
             "revision": read.revision,
             "totalEntries": read.entries.len(),
             "nextCursor": next,
-            "untrusted": untrusted_content(&provenance, json!({ "entries": entries, "checkpoints": read.checkpoints, "alternatives": read.alternatives, "transitions": read.transitions })),
+            "untrusted": untrusted_content(&provenance, json!({ "entries": entries, "checkpoints": once(&read.checkpoints), "alternatives": once(&read.alternatives), "transitions": once(&read.transitions) })),
         });
         merge(&mut body, &read.head);
         Ok(body)
     }
 
-    /// 📜️ The artifact's history: a page of entries, every checkpoint and alternative, and the head.
+    /// 📜️ The artifact's history: a page of entries newest first and the head; the first page also carries every
+    /// checkpoint, alternative and transition.
     pub fn artifact_history(&self, caller: &HistoryCaller<'_>, artifact_id: &str, cursor: Option<&str>, limit: Option<usize>) -> Result<Value, GatewayError> {
         let subject = self.history_subject(artifact_id)?;
         let read = self.read_history(caller, artifact_id, subject)?;
@@ -304,8 +307,14 @@ impl HeadlessWorkspace {
     }
 
     /// ⏳️ Applies one history verb, persisting through the same path as an action, and reports the head before and after.
+    /// Every verb that changes the history names the head it was decided on as `expected`, so a repeated call is refused.
     pub fn apply_artifact_history(&self, caller: &HistoryCaller<'_>, artifact_id: &str, verb: &str, args: Value, expected: Option<&RevisionStamp>) -> Result<Value, GatewayError> {
         validate_history_verb(verb, &args)?;
+        if expected.is_none() && verb != "setHistoryCommandFilter" {
+            return Err(revision_required(verb));
+        }
+        static WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _writes = WRITES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let subject = self.history_subject(artifact_id)?;
         let before = self.read_history(caller, artifact_id, subject)?;
         if expected.is_some_and(|expected| *expected != before.revision) {
@@ -316,7 +325,7 @@ impl HeadlessWorkspace {
         let refused = match subject {
             _ if verb == "restore" => self.restore_entry(caller, artifact_id, subject, &before, args.get("editId").and_then(Value::as_str).unwrap_or_default())?,
             Subject::Guest => {
-                self.history_frame(caller, artifact_id, AppCommand::HistoryVerb { verb: verb.to_string(), args })?;
+                self.history_frame(caller, artifact_id, AppCommand::HistoryVerb { verb: verb.to_string(), args }).map_err(unacknowledged_outcome)?;
                 None
             }
             Subject::Probe => self.apply_probe_history(artifact_id, verb, &args, &before)?,
@@ -346,6 +355,11 @@ impl HeadlessWorkspace {
         let Some(operations) = edit.ops.iter().map(|op| op.binary.clone()).collect::<Option<Vec<_>>>().filter(|operations| !operations.is_empty()) else {
             return Ok(Some(typed_reason("entry-without-operations", "The log keeps no replayable operations for this edit.", "Das Protokoll hält für diese Änderung keine wiederholbaren Operationen.")));
         };
+        let applied = log.fold().map_err(|error| internal("folding the history log", error))?.applied;
+        let restored = log.edits.iter().skip_while(|later| later.id != edit.id).skip(1).any(|later| applied.iter().any(|id| *id == later.id) && later.ops.iter().map(|op| op.binary.as_ref()).eq(operations.iter().map(Some)));
+        if restored {
+            return Ok(Some(typed_reason("entry-already-restored", "A later applied edit already brings these operations back.", "Eine spätere angewendete Änderung hat diese Operationen bereits zurückgeholt.")));
+        }
         match subject {
             Subject::Probe => {
                 let mutations = operations.iter().map(|operation| <ProbeMutation as store::OpBinary>::decode_op(operation)).collect::<Result<Vec<_>, _>>().map_err(|error| internal("decoding a recorded operation", error))?;
@@ -357,9 +371,19 @@ impl HeadlessWorkspace {
                 let txn_id = mint_id(HandleKind::Transaction, caller.now_ms);
                 let ops = PreparedOps { document: operations, ..PreparedOps::default() };
                 exchange(AppCommand::TransactionPrepare { txn_id: txn_id.clone(), ops, origin: MutationOrigin::Agent { principal: caller.principal.id.clone(), invocation_id: txn_id.clone() } })?;
-                if let Err(error) = exchange(AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
-                    let _ = exchange(AppCommand::TransactionRollback { txn_id });
-                    return Err(error);
+                match exchange(AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
+                    Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
+                        let refusal = unacknowledged_relay_error(&edit_id, &relay);
+                        return Err(match exchange(AppCommand::TransactionUndo { group_id: txn_id }) {
+                            Ok(_) => refusal,
+                            Err(_) => unacknowledged_outcome(refusal),
+                        });
+                    }
+                    Ok(_) => {}
+                    Err(error) => {
+                        let _ = exchange(AppCommand::TransactionRollback { txn_id });
+                        return Err(error);
+                    }
                 }
             }
         }
@@ -410,8 +434,26 @@ impl HeadlessWorkspace {
             };
             values.insert(facet.to_string(), value);
         }
-        let provenance = self.untrusted_artifact_provenance(artifact_id, UntrustedSource::ArtifactBody, &[&read.pack, &read.spr])?;
-        Ok(json!({ "artifactRef": artifact_id, "contentStamp": read.content_stamp, "nextCursor": next, "untrusted": untrusted_content(&provenance, json!({ "facets": values })) }))
+        let mut provenance = self.untrusted_artifact_provenance(artifact_id, UntrustedSource::ArtifactBody, &[&read.pack, &read.spr])?;
+        let mut body = json!({ "artifactRef": artifact_id, "contentStamp": read.content_stamp, "nextCursor": next });
+        if let Some(at) = at {
+            let past = serde_json::to_vec(&values).map_err(|error| internal("encoding the past state", error))?;
+            provenance.revision.content_sha256 = semio_os_mcp_schema::schema::untrusted_content_sha256(&[&past]);
+            provenance.revision.head_edit_id = self.edit_at(at, &read)?;
+            provenance.revision.commit_seq = None;
+            body["contentStamp"]["contentSha256"] = json!(provenance.revision.content_sha256);
+            body["at"] = at.clone();
+        }
+        body["untrusted"] = untrusted_content(&provenance, json!({ "facets": values }));
+        Ok(body)
+    }
+
+    /// 📍️ The edit that is the head at a past edit ordinal; a checkpoint names no single edit.
+    fn edit_at(&self, at: &Value, read: &HistoryRead) -> Result<Option<String>, GatewayError> {
+        let Some(ordinal) = at.get("editOrdinal").and_then(Value::as_u64).and_then(|ordinal| usize::try_from(ordinal).ok()) else { return Ok(None) };
+        let log = semio_framework_async::block_on(store::os_spr::decode_history(&read.spr, &store::os_spr::DecodeOptions::default())).map_err(|error| internal("decoding the history log", error))?;
+        let fold = log.fold().map_err(|error| internal("folding the history log", error))?;
+        Ok(ordinal.checked_sub(1).and_then(|index| fold.applied.get(index)).map(ToString::to_string))
     }
 
     /// 🔬️ One decoded part of a plugin artifact from its own guest, or why the guest refused.
@@ -419,7 +461,7 @@ impl HeadlessWorkspace {
         match self.history_frame(caller, artifact_id, AppCommand::ReadDecodedState { query }) {
             Ok(value) => Ok(Ok(value)),
             Err(error) if matches!(error.code, GatewayErrorCode::Cancelled) => Err(error),
-            Err(error) => Ok(Err(typed_reason("guest-refused", &error.message, &error.message))),
+            Err(error) => Ok(Err(typed_reason("guest-refused", &format!("The editor refused: {}", error.message), &format!("Der Editor hat abgelehnt: {}", error.message)))),
         }
     }
 
@@ -540,14 +582,26 @@ impl HeadlessWorkspace {
         Ok(unavailable("no-guest-runtime", "This runtime runs no plugin guest.", "Diese Laufzeit führt kein Plugin aus."))
     }
 
-    /// 🤝️ Resolves one conflict and, when named, pins the merge policy; answers the open conflicts afterwards.
-    pub fn resolve_artifact_conflict(&self, caller: &HistoryCaller<'_>, artifact_id: &str, resolution: Option<(&str, u8)>, policy: Option<u8>) -> Result<Value, GatewayError> {
-        if resolution.is_none() && policy.is_none() {
+    /// 🔎️ Whether a resolution can be carried out at all: it names something to do, the document holds conflicts and a
+    /// named one is open. Judged before a human is asked about it.
+    pub fn check_conflict_resolution(&self, caller: &HistoryCaller<'_>, artifact_id: &str, conflict_id: Option<&str>, sets_policy: bool) -> Result<(), GatewayError> {
+        if conflict_id.is_none() && !sets_policy {
             return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "name a conflictId with its resolution, a mergePolicy, or both"));
         }
         if self.history_subject(artifact_id)? == Subject::Probe {
             return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, "a probe document holds no conflicts"));
         }
+        let Some(conflict_id) = conflict_id else { return Ok(()) };
+        let conflicts = self.history_frame(caller, artifact_id, AppCommand::ReadConflictState)?;
+        if conflicts.as_array().is_some_and(|conflicts| conflicts.iter().any(|conflict| conflict["id"] == conflict_id && conflict["status"] == "open")) {
+            return Ok(());
+        }
+        Err(GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` holds no open conflict `{conflict_id}`; read artifact_state with the facet `conflicts`")).with_details(json!({ "conflictId": conflict_id })))
+    }
+
+    /// 🤝️ Resolves one conflict and, when named, pins the merge policy; answers the open conflicts afterwards.
+    pub fn resolve_artifact_conflict(&self, caller: &HistoryCaller<'_>, artifact_id: &str, resolution: Option<(&str, u8)>, policy: Option<u8>) -> Result<Value, GatewayError> {
+        self.check_conflict_resolution(caller, artifact_id, resolution.map(|(conflict_id, _)| conflict_id), policy.is_some())?;
         let mut conflicts = Value::Null;
         if let Some(policy) = policy {
             conflicts = self.history_frame(caller, artifact_id, AppCommand::SetMergePolicy { policy })?;
@@ -572,6 +626,48 @@ pub fn presence_value(peers: Option<Vec<store::os_spr::PresencePeer>>, own_actor
     }
 }
 
+/// 📌️ The refusal of a history change that names no head it was decided on.
+fn revision_required(verb: &str) -> GatewayError {
+    GatewayError::new(GatewayErrorCode::InputInvalid, format!("history verb `{verb}` requires `expectedRevision`")).with_details(json!({
+        "reason": "expectedRevisionRequired",
+        "remedy": {
+            "en": "Read history_get and pass its `revision` as `expectedRevision`.",
+            "de": "history_get lesen und dessen `revision` als `expectedRevision` übergeben.",
+        },
+    }))
+}
+
+/// 📮️ A history move the hub did not acknowledge stays in this session, so its effect is unknown and it must not be
+/// repeated blindly.
+fn unacknowledged_outcome(mut error: GatewayError) -> GatewayError {
+    if error.details["faultCode"] != HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE {
+        return error;
+    }
+    error.retryable = false;
+    error.with_context(json!({ "outcome": "unknown", "acknowledged": false }))
+}
+
+/// 📄️ The entries older than the `cursor` entry, newest first. A cursor names the last entry answered, so edits that
+/// arrive between two pages neither repeat nor skip a row.
+pub fn page_entries(entries: &[Value], cursor: Option<&str>, limit: Option<usize>) -> Result<(Vec<Value>, Option<String>), GatewayError> {
+    let below = cursor.map(|text| text.parse::<u64>().map_err(|_| GatewayError::new(GatewayErrorCode::InputInvalid, "cursor is not one this tool returned"))).transpose()?;
+    let seq = |entry: &Value| entry["seq"].as_u64().unwrap_or_default();
+    let mut rows: Vec<&Value> = entries.iter().filter(|entry| below.is_none_or(|below| seq(entry) < below)).collect();
+    rows.sort_by_key(|entry| std::cmp::Reverse(seq(entry)));
+    let limit = limit.unwrap_or(HISTORY_PAGE_DEFAULT).max(1);
+    let next = (rows.len() > limit).then(|| seq(rows[limit - 1]).to_string());
+    Ok((rows.into_iter().take(limit).cloned().collect(), next))
+}
+
+/// 🔖️ Answers an entry's sequence under the name `history_apply` takes it by.
+fn name_entry_seq(entry: &mut Value) {
+    if let Some(entry) = entry.as_object_mut() {
+        if let Some(seq) = entry.remove("seq") {
+            entry.insert("entrySeq".to_string(), seq);
+        }
+    }
+}
+
 /// 🔭️ Refuses a checkpoint or alternative the history does not hold, before anything runs.
 fn known_history_target(verb: &str, args: &Value, before: &HistoryRead) -> Result<(), GatewayError> {
     let (argument, known) = match verb {
@@ -592,7 +688,7 @@ type ProbeHistoryCommand = store::os_store::store_schema::ArtifactCommand<ProbeM
 fn unchanged_reason(verb: &str, before: &HistoryRead) -> Value {
     match verb {
         "undo" | "revertToCommand" if before.head["canUndo"] != true => typed_reason("nothing-to-undo", "There is nothing to undo.", "Es gibt nichts rückgängig zu machen."),
-        "undo" | "revertToCommand" => typed_reason("foreign-author", "Undo withdraws only this agent's own edits; withdraw another author's edit through the history-edit actions.", "Rückgängig nimmt nur eigene Änderungen dieses Agenten zurück; Änderungen anderer über die Verlaufsbearbeitung zurückziehen."),
+        "undo" | "revertToCommand" if before.entries.iter().find(|entry| entry["applied"] == true).is_some_and(|entry| entry["revertible"] == false) => typed_reason("foreign-author", "Undo withdraws only this agent's own edits; withdraw another author's edit through the history-edit actions.", "Rückgängig nimmt nur eigene Änderungen dieses Agenten zurück; Änderungen anderer über die Verlaufsbearbeitung zurückziehen."),
         "redo" => typed_reason("nothing-to-redo", "There is nothing to redo.", "Es gibt nichts wiederherzustellen."),
         _ => typed_reason("unchanged", "The history already was in this state.", "Der Verlauf war bereits in diesem Zustand."),
     }

@@ -9,7 +9,7 @@ import { exactWireEnvelope, opaqueEnvelopeFromWire, nextWireTimestamp, toWireEnv
 import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
 import type { DurableWriter } from "./🗄️durable/🟦️.ts";
 import { nextHubBatch, type HubBatchRow } from "./✂️batch-cut/🟦️.ts";
-import { atomicHubRows, flushPendingAtomicHubGroup, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+import { atomicHubBarrier, atomicHubRows, flushPendingAtomicHubGroup, madeOrder, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 import { hubImagesHeld } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
 const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
@@ -85,8 +85,9 @@ const HUB_OUTBOX_BATCH_BYTES = 131_072;
 
 /** 📨️ The outbox as batch rows, each stamped for the wire only when the cut reaches it. */
 function* outboxRows(state: ArtifactState, waiting: ReadonlySet<string>): Generator<HubBatchRow & { envelope: MutationEnvelope; wire: ExactWireMutationEnvelope }> {
+  const madeAt = madeOrder(state), barrier = atomicHubBarrier(state, madeAt);
   for (const envelope of state.outbox) {
-    const held = (state.exactLocalEnvelopes.get(envelope)?.envelope.dependencies ?? envelope.deps ?? []).some((dependency) => waiting.has(dependency));
+    const held = madeAt(envelope) > barrier || (state.exactLocalEnvelopes.get(envelope)?.envelope.dependencies ?? envelope.deps ?? []).some((dependency) => waiting.has(dependency));
     const wire = hubWireEnvelope(state, envelope);
     const bytes = wire.mutation_id.length + wire.document_id.length + wire.actor.length + wire.diff.schema.length + wire.diff.payload.length + wire.inverse.schema.length + wire.inverse.payload.length + wire.dependencies.reduce((sum, dependency) => sum + dependency.length, 0) + wire.target.reduce((sum, segment) => sum + segment.length, 0);
     yield { envelope, wire, edit: wire.transaction?.id ?? null, bytes, alone: restoredEnvelopes.has(envelope), held };

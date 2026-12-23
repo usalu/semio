@@ -16,7 +16,7 @@ import vectors from"./floor.json"with{type:"json"};
 const signal=new AbortController().signal,cut={"g1-m01":{segment:2,bytes:50}};
 const floor=vectors.floor,request=(extra:object={})=>({version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:"tools setup",arguments:{targets:["all"]}},target:{kind:"worker" as const,name:"g1-m04"},cut,language:"en" as const,budget:{seconds:600,memoryMegabytes:512},...extra});
 const directories:string[]=[];
-const workerOf=(implementation?:Parameters<typeof createRemoteOperationsV1>[0]["implementation"])=>{const directory=mkdtempSync(join(tmpdir(),"floor-"));directories.push(directory);return createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"d"},repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["tools"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory,...implementation===undefined?{}:{implementation}});};
+const workerOf=(implementation?:Parameters<typeof createRemoteOperationsV1>[0]["implementation"],local=cut)=>{const directory=mkdtempSync(join(tmpdir(),"floor-"));directories.push(directory);return createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>local,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"d"},repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["tools"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory,...implementation===undefined?{}:{implementation}});};
 const fault=(result:{kind:string;message?:string}):string=>remoteFaultOfLineV1(result.message??"")?.code??result.kind;
 
 test("the floor test equals the independent Python oracle on every world",()=>{
@@ -40,14 +40,16 @@ test("the request schema accepts a floor, refuses a malformed one, and the polic
 });
 
 test("a worker at the floor executes without promoting, one below promotes once and then executes, one that stays below refuses and executes nothing",async()=>{
+ const asked:string[]=[],ahead=Object.fromEntries(Object.entries(cut).map(([origin,cursor])=>[origin,{...cursor,bytes:cursor.bytes+7}]));
  let promotions=0,have:{digest:string;promotedAtMs:number}|undefined={digest:vectors.other,promotedAtMs:floor.promotedAtMs};
  const at=workerOf({current:()=>have,promote:async()=>{promotions++;return{ready:true,detail:""};}});
  expect((await at.begin(request({implementationFloor:floor}) as never,signal)).kind).toBe("run");
  expect(promotions).toBe(0);
  have={digest:vectors.other,promotedAtMs:floor.promotedAtMs-1};
- const promoting=workerOf({current:()=>have,promote:async()=>{promotions++;have={digest:vectors.other,promotedAtMs:floor.promotedAtMs+5};return{ready:true,detail:""};}});
+ const promoting=workerOf({current:()=>have,promote:async cut=>{asked.push(cut);promotions++;have={digest:vectors.other,promotedAtMs:floor.promotedAtMs+5};return{ready:true,detail:""};}},ahead as typeof cut);
  expect((await promoting.begin(request({implementationFloor:floor}) as never,signal)).kind).toBe("run");
  expect(promotions).toBe(1);
+ expect(asked,"the promotion is asked for the cut of this replica, not for the request's").toEqual([JSON.stringify(ahead)]);
  have={digest:vectors.other,promotedAtMs:0};
  const stale=await workerOf({current:()=>have,promote:async()=>{promotions++;return{ready:false,detail:"the tree is blocked"};}}).begin(request({implementationFloor:floor}) as never,signal);
  expect(stale.kind).toBe("refuse");expect(fault(stale as never)).toBe("implementation-stale");

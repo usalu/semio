@@ -296,6 +296,7 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
             .action_interactive_job("importSvg", semio_plugin::InteractiveJobClassification::Migrated)
             .command(semio_plugin::CommandDefinition { in_palette:false, ..semio_plugin::CommandDefinition::bounded_catalog("importImage", LocalizedLabel::native("Import PNG Image","PNG-Bild importieren"), "transfer", ActionKind::Mutation).with_args(semio_plugin::ActionArgDef::media_clipboard(&["image/png","image/jpeg","image/svg+xml"], 67_108_864)) })
             .action_interactive_job("importImage", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_describe("importImage", LocalizedLabel::native("Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker.", "Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl."))
             .command(
                 semio_plugin::CommandDefinition::bounded_catalog("combineBoolean", LocalizedLabel::native("Combine Boolean", "Boolean kombinieren"), "document", ActionKind::Mutation)
                     .describe(LocalizedLabel::native(
@@ -619,6 +620,7 @@ fn create_drawing_app_part_3(builder: semio_plugin::app::EditorBuilder) -> semio
                     .with_args([drawing_optional_layer_id_arg(), drawing_optional_layer_kind_arg(), drawing_target_row_arg(), drawing_drop_position_arg()]),
             )
             .action_interactive_job("dropOnLayerTree", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_audience("dropOnLayerTree", semio_plugin::CapabilityAudience::Input)
             .command(
                 drawing_internal_command("deleteLayer", LocalizedLabel::native("Delete Layer", "Ebene löschen"), "document", ActionKind::Mutation)
                     .describe(LocalizedLabel::native("Removes one layer from the drawing by id.", "Entfernt eine Ebene anhand ihrer Id aus der Zeichnung."))
@@ -785,6 +787,7 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_destructive("commitDocument")
             .action_destructive("exportDocument")
             .action_destructive("importSvg")
+            .action_destructive("deleteSelection")
             .utility(UtilityDefinition { keys: Some("v".into()), ..drawing_utility("selectMarquee", LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), "square-dashed", "Select", UtilityCategory::Selection) })
             .utility(drawing_utility("selectLasso", LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso", "Select", UtilityCategory::Selection))
             .utility(UtilityDefinition { keys: Some("a".into()), ..drawing_utility("selectDirect", LocalizedLabel::native("Direct Select", "Direktauswahl"), "mouse-pointer-2", "Select", UtilityCategory::Selection) })

@@ -1,16 +1,32 @@
-// SEMIO_WGPU_MCP_URL and SEMIO_WGPU_MCP_TOKEN: the running gateway a WGPU shell is attached to
+// SEMIO_WGPU_BINARY: the native `semio-wgpu-native` shell, started here; it finds the gateway's offer by itself
+// SEMIO_LIVE_FOLDER: an empty workspace folder for the gateway; SEMIO_GATEWAY: a gateway binary instead of `.mcp.json`
+// SEMIO_PLUGIN_CATALOG, SEMIO_PLUGIN_FILTER, SEMIO_PLUGIN_MODULES: handed to the shell
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createWriteStream, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { setTimeout as delay } from 'node:timers/promises'
+import { openSemio } from './mcp-client.mjs'
 import { runCapabilities } from './ui-live-common.mjs'
 
-const { SEMIO_WGPU_MCP_URL: endpoint, SEMIO_WGPU_MCP_TOKEN: token } = process.env
-assert.ok(endpoint && token, 'Set SEMIO_WGPU_MCP_URL and SEMIO_WGPU_MCP_TOKEN')
-const client = new Client({ name: 'ui-live-wgpu', version: '1' })
-await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }))
+const required = name => { assert.ok(process.env[name], `Set ${name}`); return process.env[name] }
+const folder = required('SEMIO_LIVE_FOLDER')
+mkdirSync(folder, { recursive: true })
+const { client, close } = await openSemio(folder, join(folder, 'gateway.log'), { gateway: process.env.SEMIO_GATEWAY })
+const shell = spawn(required('SEMIO_WGPU_BINARY'), [], { env: { ...process.env, S_AGENT_BRIDGE_DIR: join(folder, 'bridge') }, stdio: ['ignore', 'pipe', 'pipe'] })
+const log = createWriteStream(join(folder, 'shell.log'))
+shell.stdout.pipe(log)
+shell.stderr.pipe(log)
 try {
-  await runCapabilities(client, 'wgpu', join(import.meta.dirname, '🗑️generated', 'C'))
+  for (const deadline = Date.now() + 180000; ;) {
+    const answer = (await client.callTool({ name: 'ui_state', arguments: {} })).structuredContent
+    if (answer.shell === 'attached') break
+    assert.ok(shell.exitCode === null, `The native shell exited with ${shell.exitCode}; see shell.log`)
+    assert.ok(Date.now() < deadline, 'The native shell did not attach to /bridge')
+    await delay(500)
+  }
+  await runCapabilities(client, 'wgpu', join(import.meta.dirname, '🗑️generated', 'shells'))
 } finally {
-  await client.close()
+  shell.kill()
+  await close()
 }

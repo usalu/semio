@@ -73,8 +73,7 @@
           "priority": "batch",
           "rampMilliseconds": 300000,
           "rampSlot": false,
-          "minimumMegabytes": 3584,
-          "floorMegabytes": 2112,
+          "minimumMegabytes": 2112,
           "unitPeakMegabytes": 1088
         },
         "one": {
@@ -268,8 +267,7 @@
           "priority": "batch",
           "rampMilliseconds": 300000,
           "rampSlot": false,
-          "minimumMegabytes": 3584,
-          "floorMegabytes": 2112,
+          "minimumMegabytes": 2112,
           "unitPeakMegabytes": 1088
         },
         "one": {
@@ -366,8 +364,7 @@
           "priority": "batch",
           "rampMilliseconds": 300000,
           "rampSlot": false,
-          "minimumMegabytes": 3584,
-          "floorMegabytes": 1664,
+          "minimumMegabytes": 1664,
           "unitPeakMegabytes": 640
         },
         "one": {
@@ -465,8 +462,7 @@
           "priority": "batch",
           "rampMilliseconds": 300000,
           "rampSlot": false,
-          "minimumMegabytes": 3584,
-          "floorMegabytes": 2112,
+          "minimumMegabytes": 2112,
           "unitPeakMegabytes": 1088
         },
         "one": {
@@ -861,8 +857,7 @@
           "priority": "batch",
           "rampMilliseconds": 60000,
           "rampSlot": false,
-          "minimumMegabytes": 6553,
-          "floorMegabytes": 2112,
+          "minimumMegabytes": 2112,
           "unitPeakMegabytes": 1088
         },
         "one": {
@@ -979,8 +974,7 @@
           "priority": "batch",
           "rampMilliseconds": 154167,
           "rampSlot": true,
-          "minimumMegabytes": 2588,
-          "floorMegabytes": 2112,
+          "minimumMegabytes": 2112,
           "unitPeakMegabytes": 1088
         },
         "one": {

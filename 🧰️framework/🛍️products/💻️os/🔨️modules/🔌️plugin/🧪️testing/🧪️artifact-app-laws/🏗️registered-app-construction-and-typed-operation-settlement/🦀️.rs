@@ -609,6 +609,11 @@ pub fn fixture_close_grant(mounted_policy: semio_plugin_mounted_owner::MountedOw
 
 /// 🧹️ Closes one registered fixture through the retained app close state machine, with a renewed caller turn for every step.
 pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1,cx:&mut semio_framework_job::StepContext<'_>) -> Result<Vec<TypedOperationFixtureOwnershipReceipt>,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    close_registered_fixture_app_within(app, mounted_policy, cx, OriginalFixtureCaller::maximum_close_turns())
+}
+
+/// ⏳️ [`close_registered_fixture_app`] bounded by `maximum_turns`, so a ladder rung that never ends fails by its name.
+pub fn close_registered_fixture_app_within<A: PluginApp>(app: &mut A, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1,cx:&mut semio_framework_job::StepContext<'_>,maximum_turns:usize) -> Result<Vec<TypedOperationFixtureOwnershipReceipt>,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     fixture_end_turn(cx)?;
     let close_stock=OriginalFixtureCaller::event_stock();
     if semio_framework_job::testkit::return_budget_is_bound(cx){fixture_succeed_event_stock(cx,close_stock)?;}else{semio_framework_job::testkit::issue_initiating_event(cx,close_stock)?;}
@@ -617,7 +622,6 @@ pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: s
     let mut pending_authority = None;
     let mut last_quote = None;
     let mut close_turn = 0usize;
-    let maximum_turns = OriginalFixtureCaller::maximum_close_turns();
     let maximum_idle_turns = OriginalFixtureCaller::maximum_idle_turns();
     let mut active_turns = 0usize;
     let mut idle_streak = 0usize;

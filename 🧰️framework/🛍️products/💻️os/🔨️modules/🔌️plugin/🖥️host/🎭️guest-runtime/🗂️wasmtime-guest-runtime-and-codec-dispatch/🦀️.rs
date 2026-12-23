@@ -24,6 +24,14 @@ impl GuestRuntimes {
         }
     }
 
+    /// 🛑️ [`GuestRuntime::compile`] that the owned runtime abandons once `keep_going` answers `false`.
+    pub async fn compile_observed(&self, package: &PackageRef, bytes: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<CompiledHandle, PluginHostError> {
+        match self {
+            Self::Owned(runtime) => Ok(CompiledHandle { package_hash: package.hash.0, component: None, owned: Some(runtime.compile_component_observed(bytes, keep_going)?) }),
+            _ => self.compile(package, bytes).await,
+        }
+    }
+
     /// 📈️ Verifies a schema with the owned caller's progress and cancellation.
     pub async fn codec_pack_schema_hash_observed(&self, compiled: &CompiledHandle, schema: &str, budget: Budget, progress: impl FnMut(u64, std::time::Duration), cancellation: &GuestCallCancellation) -> Result<[u8; 32], TurnFault> {
         self.observed_owned()?.codec_pack_schema_hash_observed(owned_compiled(compiled)?, schema, budget, progress, cancellation).await
@@ -193,7 +201,7 @@ impl GuestRuntime for WasmtimeRuntime {
         arm_store_fuel(&mut store, self.fuel_metering, budget.fuel).map_err(|error| PluginHostError::Wasmtime(error.to_string()))?;
         let deadline = Arc::new(EpochDeadlineCell(std::sync::atomic::AtomicU64::new(u64::MAX),std::sync::atomic::AtomicU64::new(u64::MAX),Some(self.original_clock)));
         self.epoch.install(&mut store, Arc::clone(&deadline));
-        let remaining=remaining_original_deadline_us((self.original_clock)(),budget.deadline_us).map_err(|error|PluginHostError::NativeIo(semio_framework_value::ValueError::literal(match error{OriginalDeadlineError::MissingClock=>semio_framework_value::ValueRefusalKind::UnsupportedOwner,OriginalDeadlineError::Expired=>semio_framework_value::ValueRefusalKind::WorkLimit},"original guest admission requires its live caller deadline")))?;
+        let remaining=remaining_original_deadline_us((self.original_clock)(),budget.deadline_us).map_err(|error|PluginHostError::native_io(semio_framework_value::ValueError::literal(match error{OriginalDeadlineError::MissingClock=>semio_framework_value::ValueRefusalKind::UnsupportedOwner,OriginalDeadlineError::Expired=>semio_framework_value::ValueRefusalKind::WorkLimit},"original guest admission requires its live caller deadline")))?;
         let _epoch = self.epoch.arm(&mut store, &deadline, remaining.div_ceil(1_000));
         deadline.1.store(budget.deadline_us,std::sync::atomic::Ordering::Release);
         let bindings = semio_plugin_host_wit::actor_bindings::Actor::instantiate_async(&mut store, component, &self.linker).await.map_err(|error| PluginHostError::Wasmtime(error.to_string()))?;

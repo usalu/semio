@@ -1,4 +1,5 @@
 //! 🗂️ History stream verification, whole-file encoding and incremental hydration.
+use std::{convert::Infallible, ops::ControlFlow};
 use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 pub use semio_os_history_schema::*;
 pub use semio_os_history_codec::*;
@@ -705,7 +706,7 @@ pub async fn encode_history(log: &HistoryLog, options: &EncodeOptions) -> Result
     Ok(writer.into_sink().await)
 }
 
-async fn decode_history_from(trusted: &[u8], options: &DecodeOptions) -> Result<HistoryLog, ProtocolError> {
+async fn decode_history_from<B>(trusted: &[u8], options: &DecodeOptions, observe: &mut impl FnMut(usize, usize) -> ControlFlow<B>) -> Result<ControlFlow<B, HistoryLog>, ProtocolError> {
     let mut dict = DictReader::new();
     let mut edit_ids: Vec<String> = Vec::new();
     let mut log = HistoryLog::default();
@@ -717,6 +718,9 @@ async fn decode_history_from(trusted: &[u8], options: &DecodeOptions) -> Result<
     let mut saw_conflicts = false;
 
     while let Some(frame) = cursor.next_frame().await? {
+        if let ControlFlow::Break(reason) = observe(frame.offset as usize, trusted.len()) {
+            return Ok(ControlFlow::Break(reason));
+        }
         if full && frame.kind != protocol::REC_COMMIT {
             let frame_bytes = &trusted[frame.offset as usize..(frame.offset + frame.frame_len().await) as usize];
             pending_digests.push(hasher.hash(frame_bytes));
@@ -766,11 +770,24 @@ async fn decode_history_from(trusted: &[u8], options: &DecodeOptions) -> Result<
             _ => {}
         }
     }
-    Ok(log)
+    Ok(ControlFlow::Continue(log))
 }
 
 pub async fn decode_history(bytes: &[u8], options: &DecodeOptions) -> Result<HistoryLog, ProtocolError> {
     HistoryReader::open(bytes, options).await?.log().await
+}
+
+/// 🔭️ [`decode_history`] that reports the bytes it has passed before every record and stops when `observe` breaks.
+pub async fn decode_history_observed<B>(bytes: &[u8], options: &DecodeOptions, observe: &mut impl FnMut(usize, usize) -> ControlFlow<B>) -> Result<ControlFlow<B, HistoryLog>, ProtocolError> {
+    let reader = HistoryReader::open(bytes, options).await?;
+    decode_history_from(reader.trusted, &reader.options, observe).await
+}
+
+fn uninterrupted(decoded: Result<ControlFlow<Infallible, HistoryLog>, ProtocolError>) -> Result<HistoryLog, ProtocolError> {
+    decoded.map(|flow| match flow {
+        ControlFlow::Continue(log) => log,
+        ControlFlow::Break(never) => match never {},
+    })
 }
 //#endregion 🔖️Codec
 
@@ -863,7 +880,7 @@ impl<'a> HistoryReader<'a> {
     }
 
     pub async fn log(&self) -> Result<HistoryLog, ProtocolError> {
-        decode_history_from(self.trusted, &self.options).await
+        uninterrupted(decode_history_from(self.trusted, &self.options, &mut |_, _| ControlFlow::<Infallible>::Continue(())).await)
     }
 
     pub async fn edits(&self) -> EditIter<'a> {

@@ -245,3 +245,51 @@
         caller.retire(fuel).expect("caller retirement");
         result
     }
+
+    /// ⏪️ A load over a composed document keeps parent and member: undo brings both back, and a checkpoint from before the
+    /// load is still there to check out, which drags the member back to its pinned state.
+    #[semio_framework_async_macros::async_test]
+    async fn an_undone_load_restores_member_and_checkpoints_of_a_composed_document() {
+        let law: Value = serde_json::from_str(include_str!("🔣️.json")).expect("composed load-undo law");
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
+        let mut app = contract_composed_app(mounted_policy, &mut identity).await;
+        let other = app.child_composition.document_archive(&app.stores).await.expect("the childless document to load later");
+
+        register_test_child(&mut app, "child-1").await;
+        let member = |key: &str| i32::try_from(law[key]["member"].as_i64().expect("member count")).expect("member count fits");
+        app.dispatch_typed(TestCommand::Increment, &meta(), &mut identity, cx).await.expect("parent edit");
+        app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: member("atCheckpoint") }, &meta(), &mut identity, cx).await.expect("member edit");
+        let parent_at_checkpoint = app.snapshot().expect("projection").count;
+        app.dispatch_action("commitCheckpoint", Some(&dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx).await.expect("checkpoint");
+        let checkpoint = app.stores.test_store().await.current_checkpoint_id().map(str::to_string).expect("parent checkpoint exists");
+
+        app.dispatch_typed(TestCommand::Increment, &meta(), &mut identity, cx).await.expect("second parent edit");
+        app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: member("beforeLoad") }, &meta(), &mut identity, cx).await.expect("second member edit");
+        let parent_before_load = app.snapshot().expect("projection").count;
+        assert_ne!(parent_before_load, parent_at_checkpoint);
+
+        let load = semio_framework::kernel::Effect::LoadDocument { pack: other.parent_pack.clone(), spr: other.parent_spr.clone() };
+        let kept = app.child_composition.keep_load_effect(&app.stores, load).await.expect("the load keeps the replaced document");
+        assert_eq!(artifact_app_laws::load_published_documents(&mut *app, std::slice::from_ref(&kept), &mut identity, cx).await.expect("load"), 1);
+        assert_eq!(app.child_composition.archive_member_entries().await.expect("members").len(), 0, "the loaded document has no member");
+
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "undo", None, &meta(), &mut identity, cx, mounted_policy.maintenance).await.expect("undo admission");
+        let mut settled = artifact_app_laws::settle_framework_reserved_admission(&mut *app, admitted, cx).await.expect("undo commit");
+        let receipt = artifact_app_laws::settle_registered_typed_operation(&mut *app, meta().instance_id, artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect("undo publication");
+        settled.requested_effects.extend(receipt.effects);
+        assert_eq!(artifact_app_laws::load_published_documents(&mut *app, &settled.requested_effects, &mut identity, cx).await.expect("restore"), 1, "undo publishes one whole-document load");
+        assert_eq!(app.snapshot().expect("projection").count, parent_before_load, "undo restores the parent");
+        assert_eq!(reads_child_count(&app).await, member("beforeLoad"), "undo restores the member");
+
+        app.dispatch_action("checkoutCheckpoint", Some(&dv(serde_json::json!({ "checkpointId": checkpoint }))), &meta(), &mut identity, cx).await.expect("checkout of a checkpoint from before the load");
+        assert_eq!(app.snapshot().expect("projection").count, parent_at_checkpoint, "checkout moves the parent");
+        assert_eq!(reads_child_count(&app).await, member("atCheckpoint"), "checkout cascades to the member");
+
+        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }

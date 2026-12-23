@@ -63,7 +63,8 @@ fn the_definition_binds_the_framework_artifact_tab_first_in_the_workbench() {
 #[test]
 fn the_tree_lists_palette_colours_and_pins_under_one_select_binding() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let snapshot = crate::examples::rooms_16::snapshot();
+    let mut snapshot = crate::examples::rooms_16::snapshot();
+    snapshot.pinned = vec![BitmapPinnedPixel { x: 1, y: 1, color: 0 }];
     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
     assert_eq!(extent(find(&tree, WFC_BITMAP_TREE_COLORS)).0 as usize, snapshot.input.palette.len());
     assert_eq!(extent(find(&tree, WFC_BITMAP_TREE_PINS)).0 as usize, snapshot.pinned.len());

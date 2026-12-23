@@ -119,19 +119,22 @@ fn release(snapshot: &Grid3dSnapshot, (x, y, z): Cell, batch: &mut Vec<Grid3dMut
     }
 }
 
-fn pin(snapshot: &Grid3dSnapshot, cell @ (x, y, z): Cell, tile_id: &str, batch: &mut Vec<Grid3dMutation>) {
-    if masked(snapshot, cell) || pinned_index(snapshot, x, y, z).is_some_and(|index| snapshot.pinned[index].tile_id == tile_id) {
-        return;
-    }
-    release(snapshot, cell, batch, false, true);
-    batch.push(pin_cell(Grid3dPinnedCell { x, y, z, tile_id: tile_id.to_string() }));
+/// 🚷️ Whether the cell's restriction rules the tile out.
+pub fn excludes(snapshot: &Grid3dSnapshot, (x, y, z): Cell, tile_id: &str) -> bool {
+    restricted_index(snapshot, x, y, z).is_some_and(|index| !snapshot.restricted[index].tile_ids.iter().any(|allowed| allowed == tile_id))
 }
 
-/// 📌️ Fixes every unmasked cell to one tile, lifting its restriction first.
-pub fn pin_batch(snapshot: &Grid3dSnapshot, cells: &[Cell], tile_id: &str) -> Vec<Grid3dMutation> {
-    let mut batch = Vec::new();
-    cells.iter().for_each(|&cell| pin(snapshot, cell, tile_id, &mut batch));
-    batch
+/// 📌️ Fixes every unmasked cell to one tile, leaving restrictions alone; when any of them rules the tile out, nothing is pinned and the number of such cells is the refusal.
+pub fn pin_batch(snapshot: &Grid3dSnapshot, cells: &[Cell], tile_id: &str) -> Result<Vec<Grid3dMutation>, usize> {
+    let open = || cells.iter().copied().filter(|&cell| !masked(snapshot, cell));
+    let excluded = open().filter(|&cell| excludes(snapshot, cell, tile_id)).count();
+    if excluded > 0 {
+        return Err(excluded);
+    }
+    Ok(open()
+        .filter(|&(x, y, z)| pinned_index(snapshot, x, y, z).is_none_or(|index| snapshot.pinned[index].tile_id != tile_id))
+        .map(|(x, y, z)| pin_cell(Grid3dPinnedCell { x, y, z, tile_id: tile_id.to_string() }))
+        .collect())
 }
 
 /// 🎚️ Keeps only the named tiles as candidates of every unmasked cell, releasing its pin first.

@@ -3,7 +3,7 @@
     "operation": 1,
     "generation": 1,
     "turnFuel": 10000000,
-    "operationFuel": 1000000000,
+    "operationFuel": 40000000000,
     "turnExecutionFuel": 10000000,
     "operationExecutionFuel": 1000000000,
     "maximumTurnMicroseconds": 1000000,
@@ -34,10 +34,10 @@
     "maximumDepth": 256
   },
   "operation": {
-    "maximumItems": 1000000,
-    "maximumCopyBytes": 1073741824,
-    "maximumCapacityBytes": 1073741824,
-    "maximumReleaseBytes": 1073741824,
+    "maximumItems": 480000000,
+    "maximumCopyBytes": 30000000000,
+    "maximumCapacityBytes": 4294967296,
+    "maximumReleaseBytes": 4294967296,
     "maximumDepth": 256
   }
 }

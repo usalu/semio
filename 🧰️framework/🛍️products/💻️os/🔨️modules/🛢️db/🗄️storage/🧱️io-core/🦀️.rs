@@ -40,6 +40,13 @@ pub use driver_reservation_artifact_id_and_external_bytes::{DbIoArtifactId, DbIo
 mod pages_text_and_u64_list;
 pub use pages_text_and_u64_list::{DbIoPageReader, DbIoPages, DbIoText, DbIoU64List, DB_IO_LIST_ITEMS, DB_IO_TEXT_BYTES};
 
+#[path = "📦️payload-source/🦀️.rs"]
+mod payload_source;
+pub use payload_source::{
+    db_io_payload_page_length, db_io_payload_source_read_step, db_io_payload_source_release_pending, DbIoPayloadSource, DbIoPayloadSourceKey, DbIoPayloadSourceRelease,
+    DbIoPayloadSourceTable, DB_IO_PAYLOAD_SOURCES, DB_IO_PAYLOAD_SOURCE_STATIC_BACKING_BYTES,
+};
+
 #[path = "📨️tasks-results-and-census/🦀️.rs"]
 mod tasks_results_and_census;
 pub use tasks_results_and_census::{DbIoBackendControl, DbIoLeaseResult, DbIoResult, DbIoTask, DbIoTaskKind, DbIoTaskPhase, LeaseInfo, WalSegmentState};
@@ -98,5 +105,5 @@ pub mod claimed_backend;
 
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit {
-    pub use super::{credit_limits_and_operation_ledger::*, page_arena_and_lease::*, page_writer::*, driver_reservation_artifact_id_and_external_bytes::*, pages_text_and_u64_list::*, tasks_results_and_census::*, executor_driver_and_faults::*, task_slots_lost_owners_and_admission::*, storage_capabilities_and_traits::*, wal_writer_permit_and_admission::*, wal_writer_signals_release_and_controllers::*, claimed_backend::*};
+    pub use super::{credit_limits_and_operation_ledger::*, page_arena_and_lease::*, page_writer::*, driver_reservation_artifact_id_and_external_bytes::*, pages_text_and_u64_list::*, tasks_results_and_census::*, executor_driver_and_faults::*, task_slots_lost_owners_and_admission::*, payload_source::*, storage_capabilities_and_traits::*, wal_writer_permit_and_admission::*, wal_writer_signals_release_and_controllers::*, claimed_backend::*};
 }

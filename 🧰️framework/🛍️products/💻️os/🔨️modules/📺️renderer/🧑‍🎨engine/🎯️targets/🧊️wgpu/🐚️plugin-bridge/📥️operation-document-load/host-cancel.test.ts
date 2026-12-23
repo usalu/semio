@@ -23,7 +23,7 @@ describe("WGPU host cancellation custody", () => {
 test("bridge preserves exact cancelled identity into the archive door", async () => {
   const { pluginHandleForBridge } = await import("../🟦️.ts");
   const adopted: unknown[][] = [];
-  const handle = { createApp: async () => 7, destroyApp: async () => {}, adoptHostDocumentEffect: (...args: unknown[]) => adopted.push(args), loadAppDocumentArchive: async () => { throw new Error("should not load"); }, acknowledgeHostDocumentOutcome: async () => true, takeAttributedDocumentEffect: () => ({ pack: Uint8Array.of(1), spr: Uint8Array.of(2), origin: { ...token, operation: String(token.operation), generation: String(token.generation) } }) };
+  const handle = { pluginId: "fixture", createApp: async () => 7, destroyApp: async () => {}, adoptHostDocumentEffect: (...args: unknown[]) => adopted.push(args), loadAppDocumentArchive: async () => { throw new Error("should not load"); }, acknowledgeHostDocumentOutcome: async () => true, takeAttributedDocumentEffect: () => ({ pack: Uint8Array.of(1), spr: Uint8Array.of(2), origin: { ...token, operation: String(token.operation), generation: String(token.generation) } }) };
   const bridge = pluginHandleForBridge(handle as never); await bridge.createApp("a");
   try {
     expect(wgpuCancellationAdmissions.get(7)!(encodeHostCancel(token))).toBe(true);
@@ -45,7 +45,7 @@ test("late cancellation for each terminal outcome does not reserve a new pending
 
 test("archive progress forwards exact token without awaiting delivery", async () => {
   const { pluginHandleForBridge } = await import("../🟦️.ts"), seen: unknown[] = [];
-  const handle = { createApp: async () => 8, destroyApp: async () => {}, adoptHostDocumentEffect() {}, loadAppDocumentArchive: async (_id: number, _archive: Uint8Array, _signal: AbortSignal, progress: (status: { completed: number }) => void) => { progress({ completed: 12 }); progress({ completed: 19 }); }, notifyHostDocumentProgress: (_id: number, bytes: Uint8Array) => { seen.push(decodeHostProgress(bytes)); return new Promise(() => {}); } };
+  const handle = { pluginId: "fixture", createApp: async () => 8, destroyApp: async () => {}, adoptHostDocumentEffect() {}, loadAppDocumentArchive: async (_id: number, _archive: Uint8Array, _signal: AbortSignal, progress: (status: { completed: number }) => void) => { progress({ completed: 12 }); progress({ completed: 19 }); }, notifyHostDocumentProgress: (_id: number, bytes: Uint8Array) => { seen.push(decodeHostProgress(bytes)); return new Promise(() => {}); } };
   const bridge = pluginHandleForBridge(handle as never); await bridge.createApp("a");
   try { await bridge.loadAppDocumentArchive(8, new Uint8Array(), String(token.operation), String(token.generation), token.sequence, token.attempt); expect(seen).toEqual([{ token: { ...token, receiver: 8 }, completed: 12n }, { token: { ...token, receiver: 8 }, completed: 19n }]); }
   finally { await bridge.destroyApp(8); }
@@ -54,7 +54,7 @@ test("archive progress forwards exact token without awaiting delivery", async ()
 test("archive door refuses partial effect identity without inventing a token", async () => {
   const { pluginHandleForBridge } = await import("../🟦️.ts");
   let loads = 0, adoptions = 0;
-  const handle = { createApp: async () => 11, destroyApp: async () => {}, adoptHostDocumentEffect: () => { adoptions++; }, loadAppDocumentArchive: async () => { loads++; } };
+  const handle = { pluginId: "fixture", createApp: async () => 11, destroyApp: async () => {}, adoptHostDocumentEffect: () => { adoptions++; }, loadAppDocumentArchive: async () => { loads++; } };
   const bridge = pluginHandleForBridge(handle as never); await bridge.createApp("a");
   try {
     await expect(bridge.loadAppDocumentArchive(11, new Uint8Array(), String(token.operation), String(token.generation))).rejects.toThrow("wgpu-document-load.identity");

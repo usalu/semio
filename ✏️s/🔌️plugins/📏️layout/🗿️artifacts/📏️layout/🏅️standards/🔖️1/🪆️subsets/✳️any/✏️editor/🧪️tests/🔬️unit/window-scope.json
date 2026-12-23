@@ -215,6 +215,14 @@
       "none": "accepted"
     },
     {
+      "verb": "createPageDrawing",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
       "verb": "clearPageDrawing",
       "class": "authoring",
       "blueprint": "accepted",

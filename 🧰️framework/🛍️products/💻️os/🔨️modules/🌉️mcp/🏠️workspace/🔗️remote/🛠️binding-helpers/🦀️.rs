@@ -184,7 +184,7 @@ pub(crate) fn canonical_checkpoint_resource_text(
         },
         "pack": { "byteLength": pack.len(), "sha256": framework_hash::sha256_hex(pack) },
         "spr": { "byteLength": spr.len(), "sha256": framework_hash::sha256_hex(spr) },
-        "untrusted": untrusted_content(&provenance, serde_json::json!({ "packBase64": pack_base64, "sprBase64": spr_base64 }))
+        "untrusted": untrusted_content(&provenance, serde_json::json!({ "historyBasePackBase64": pack_base64, "sprBase64": spr_base64 }))
     });
     let text = serde_json::to_string(&value).map_err(|_| CanonicalPairMountError::InvalidResponse("canonical checkpoint resource serialization failed"))?;
     if text.len() > CANONICAL_CHECKPOINT_RESOURCE_MAX_TEXT_BYTES {

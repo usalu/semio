@@ -6,12 +6,26 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ToolOwnerWitness {
     owner_type_id: std::any::TypeId,
-    pub owner_type_name: &'static str,
+    owner_type_name: &'static str,
 }
+
+/// 🎭️ The identity no registered app owns: the type of a fixture witness that only copies a name.
+struct UnownedToolIdentity;
 
 impl ToolOwnerWitness {
     pub fn of<A: 'static>() -> Self {
         Self { owner_type_id: std::any::TypeId::of::<A>(), owner_type_name: std::any::type_name::<A>() }
+    }
+
+    /// 🏷️ The owner's concrete type name, for diagnostics; it never decides identity.
+    pub fn owner_type_name(&self) -> &'static str {
+        self.owner_type_name
+    }
+
+    /// 🧪️ A witness that carries `owner_type_name` and owns nothing, so a law can prove that equal names are not equal owners.
+    #[doc(hidden)]
+    pub fn test_with_name(owner_type_name: &'static str) -> Self {
+        Self { owner_type_id: std::any::TypeId::of::<UnownedToolIdentity>(), owner_type_name }
     }
 }
 

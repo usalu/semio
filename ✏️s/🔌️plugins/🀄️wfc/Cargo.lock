@@ -2691,6 +2691,7 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -3282,6 +3283,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-io",
@@ -4512,6 +4514,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",

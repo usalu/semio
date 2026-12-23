@@ -251,11 +251,60 @@ impl UiPipelines {
         let Some(instance_buffer) = frame_buffers.world_instances.upload(device, queue, std::slice::from_ref(&gpu_instance), gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, "prepared_world_instance") else {
             return Err("prepared world instance buffer admission failed");
         };
+        self.draw_prepared_world_instances(encoder, color_view, depth_view, (vertex_buffer, index_buffer, mesh.index_count), (instance_buffer, 1), pass_owner, instance.material.section, translucent, scissor, width, height);
+        Ok(true)
+    }
+
+    /// 🧱️ Encodes a whole retained batch of one mesh with one instanced draw call, answering whether the mesh is resident.
+    #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
+    pub fn encode_prepared_world_batch(
+        &mut self,
+        device: &gpu_device::Device,
+        queue: &gpu_device::Queue,
+        encoder: &mut gpu_device::CommandEncoder,
+        color_view: &gpu_device::TextureView,
+        depth_view: &gpu_device::TextureView,
+        mesh_store: &MeshGpuTable,
+        pass_owner: &ScenePass3d,
+        mesh_key: &str,
+        mesh_version: u64,
+        batch: &RetainedInstanceBuffer,
+        translucent: bool,
+        scissor: ScissorRect,
+        width: f32,
+        height: f32,
+    ) -> Result<bool, &'static str> {
+        let Some(mesh) = mesh_store.get_versioned(mesh_key, mesh_version) else { return Ok(false) };
+        let (Some(vertex_buffer), Some(index_buffer)) = (&mesh.vertex_buffer, &mesh.index_buffer) else { return Ok(true) };
+        let Some(instances) = batch.drawable() else { return Ok(true) };
+        let globals = self.world_globals(pass_owner);
+        self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
+        self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
+        self.draw_prepared_world_instances(encoder, color_view, depth_view, (vertex_buffer, index_buffer, mesh.index_count), instances, pass_owner, Default::default(), translucent, scissor, width, height);
+        Ok(true)
+    }
+
+    /// 🖌️ The one world render pass over the instance records `instances` names, shared by the single-instance and the batch path.
+    #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
+    fn draw_prepared_world_instances(
+        &self,
+        encoder: &mut gpu_device::CommandEncoder,
+        color_view: &gpu_device::TextureView,
+        depth_view: &gpu_device::TextureView,
+        (vertex_buffer, index_buffer, index_count): (&gpu_device::Buffer, &gpu_device::Buffer, u32),
+        (instance_buffer, instance_count): (gpu_device::BufferSlice<'_>, u32),
+        pass_owner: &ScenePass3d,
+        section: crate::kernel_3d_scene::SceneSectionRole3d,
+        translucent: bool,
+        scissor: ScissorRect,
+        width: f32,
+        height: f32,
+    ) {
         let scale = self.resources.surface_scale;
         let viewport = pass_owner.viewport;
         let scene_scissor = self.physical_scissor(scissor);
         if scene_scissor.w == 0 || scene_scissor.h == 0 {
-            return Ok(true);
+            return;
         }
         let mut pass = encoder.begin_render_pass(&gpu_device::RenderPassDescriptor {
             label: Some("prepared_world_instance"),
@@ -267,7 +316,7 @@ impl UiPipelines {
         });
         pass.set_viewport(viewport[0] * scale, viewport[1] * scale, viewport[2] * scale, viewport[3] * scale, 0.0, 1.0);
         pass.set_scissor_rect(scene_scissor.x, scene_scissor.y, scene_scissor.w, scene_scissor.h);
-        match instance.material.section {
+        match section {
             crate::kernel_3d_scene::SceneSectionRole3d::StencilToggle => pass.set_pipeline(&self.resources.world_section_stencil_pipeline),
             crate::kernel_3d_scene::SceneSectionRole3d::Cap => {
                 pass.set_pipeline(&self.resources.world_section_cap_pipeline);
@@ -280,9 +329,8 @@ impl UiPipelines {
         pass.set_vertex_buffer(0, vertex_buffer.slice(..));
         pass.set_vertex_buffer(1, instance_buffer);
         pass.set_index_buffer(index_buffer.slice(..), gpu_device::IndexFormat::Uint32);
-        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+        pass.draw_indexed(0..index_count, 0, 0..instance_count);
         pass.set_viewport(0.0, 0.0, width * scale, height * scale, 0.0, 1.0);
-        Ok(true)
     }
 
 }

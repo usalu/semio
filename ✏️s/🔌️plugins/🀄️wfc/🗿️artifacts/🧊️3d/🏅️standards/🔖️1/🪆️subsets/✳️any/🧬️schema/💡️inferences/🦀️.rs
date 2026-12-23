@@ -34,15 +34,12 @@ pub(crate) const MAX_WFC3D_OUTPUT_BYTES: usize = 1 << 23;
 /// session bookkeeping rather than in the solver; the fuel is raised so one step does as much work as
 /// its wall budget admits.
 ///
-/// 📄️ Raising the fuel is only sound because every stage that admits a payload page ENDS its step —
-/// see `encode_one`. A `StepContext` grants ONE page per step, and a stage that loops over pages
-/// inside a multi-unit step is refused, then cannot even admit its own fault detail, so the job dies
-/// as a `StepOutcome::Fault` carrying an empty page.
+/// 📄️ A `StepContext` grants ONE payload page per step; the encode loop (`encode_turn`) stops as soon as a part makes no progress and continues in the next step.
 ///
 /// ⏱️ The wall budget is deliberately far above `semio_framework_trace`'s shared
 /// `INTERACTIVE_STEP_CEILING_US` (8 ms), against which every step is measured whatever budget its
 /// config asked for; four consecutive over-ceiling steps quarantine the session. That is safe here
-/// because a step is bounded by the preview cadence and by the one-page-per-step encode, not by this
+/// because a step is bounded by its fuel and by the one-page-per-step encode, not by this
 /// deadline — the deadline only stops a solve that would otherwise spin.
 pub(crate) const HEADLESS_FUEL_PER_STEP: u64 = 1 << 16;
 pub(crate) const HEADLESS_STEP_BUDGET_US: u64 = 250_000;

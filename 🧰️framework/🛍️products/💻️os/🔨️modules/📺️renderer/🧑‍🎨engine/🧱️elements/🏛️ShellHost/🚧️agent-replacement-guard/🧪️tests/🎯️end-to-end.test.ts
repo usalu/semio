@@ -8,7 +8,7 @@ import { createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/�
 import { useApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
 import { dispatchProgramAction } from "../../🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
 import { createInputLedgerV1, type ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
-import { claimShellInputSequenceBaseV1, noteShellInputCauseV1 } from "../🟦️";
+import { claimShellInputSequenceBaseV1, issueShellInputV1 } from "../🟦️";
 
 const load = (operation: bigint) => ({ loadDocument: { pack: [1], spr: [2] }, operationOrigin: { receiver: 2, operation, generation: 1n } });
 
@@ -39,7 +39,7 @@ function shell(options: { readonly operation: bigint; readonly immediate?: boole
     openDocumentSessionsRef: { current: new Map() }, contributorInstancesRef: { current: new Map() },
     documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: controller.signal, progress() {}, finish() {} }), notifyDocumentTransfer() {} } },
     documentLoadGateRef: { current: { markCancelling() {}, cancelling: () => false } },
-    operationDocumentLoads: { begin: () => ({ signal: controller.signal, finish() {} }) },
+    operationDocumentLoads: { begin: () => ({ signal: controller.signal, progress() {}, markCancelling() {}, finish() {} }) },
     focusedExampleProgramRef: { current: null }, exampleBeforePickByProgramRef: { current: new Map() }, committedExamplesByProgramRef: { current: new Map() },
     applyHostEffectsRef: { current: null }, spawnedAppsRef: { current: [] }, sessionRef: { current: session }, dispatch() {},
     showTransientNoticeRef: { current: (text: string) => notices.push(text) }, showTransientNotice() {}, localSourceOwnerRef: { current: null },
@@ -49,8 +49,7 @@ function shell(options: { readonly operation: bigint; readonly immediate?: boole
 
   const ledger = createInputLedgerV1({ seqBase: claimShellInputSequenceBaseV1() });
   const onAction = async (requested: ShellInputActionV1) => {
-    const entry = ledger.issue(requested, { windowId: "editor", origin: requested.provenance?.origin ?? "user" });
-    noteShellInputCauseV1(entry.provenance, requested.args);
+    const entry = issueShellInputV1(ledger, requested, { windowId: "editor", origin: requested.provenance?.origin ?? "user" });
     const inputSeq = entry.provenance.inputSeq;
     return dispatchProgramAction({
       sessionWorkRef: { current: { begin: () => () => {} } }, isCurrentEffectOwner: () => true, applyHistoryPatch() {}, applyLeftoverInteractionView() {},
@@ -66,11 +65,12 @@ function shell(options: { readonly operation: bigint; readonly immediate?: boole
   const route = createAgentArtifactRouteV1({
     agentDeferredPlansRef: { current: new Map() }, sessionRef: { current: session }, spawnedAppsRef: { current: [] },
     loadedPluginsRef: { current: [{ manifest: { apps: [app], commands: [] }, handle: plugin }] }, onActionRef: { current: onAction }, activeWindowIdRef: { current: "editor" },
+    ownsWindow: (instanceId: string, pluginId: string, windowId: string) => instanceId === "2" && pluginId === "note" && windowId === "editor",
   } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
   let seq = 0n;
   const send = async (command: unknown): Promise<any> => (await route({ seq: ++seq, instanceId: "2", command } as Parameters<typeof route>[0]))[0];
   const prepare = async (txnId: string) => {
-    const preview = await send({ kind: "pureCommand", capabilityId: "note.note.loadExample", input: {} });
+    const preview = await send({ kind: "pureCommand", capabilityId: "note.note.loadExample", input: {}, ownerPluginId: "note", ownerWindowId: "editor", ownerArtifactRef: "note:note:2" });
     expect(preview.kind).toBe("emit");
     expect((await send({ kind: "transactionPrepare", txnId, ops: preview.ops })).kind).toBe("transactionPrepared");
     return preview;
@@ -83,10 +83,13 @@ describe("agent replacement guard end to end", () => {
   test("an unapproved agent run holds a load that arrives after its reply", async () => {
     const world = shell({ operation: 101n });
     await world.prepare("late");
-    expect((await world.send({ kind: "transactionCommit", txnId: "late" })).kind).toBe("transactionCommitted");
+    expect(await world.send({ kind: "transactionCommit", txnId: "late" })).toMatchObject({ kind: "transactionCommitted", followUp: true });
+    const follow = async () => (await world.send({ kind: "readDecodedState", query: { followUp: "late" } })).state.state;
+    expect(await follow()).toBe("running");
     await world.arriveLate();
     expect(world.loads).toEqual([]);
     expect(world.notices.join(" ")).toContain("Not loaded");
+    expect(await follow()).toBe("held");
   });
 
   test("a load inside the dispatch is refused as approval required, and approval lets it through", async () => {

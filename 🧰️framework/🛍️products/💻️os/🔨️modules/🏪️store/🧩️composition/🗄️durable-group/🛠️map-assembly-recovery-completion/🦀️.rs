@@ -285,7 +285,11 @@ where
             return Err(DurableOwnedGroupDecisionError::InvalidOwner);
         }
     }
-    let frontiers = [recovery_frontier(&parent_store.parts_ref(), &decision.parent, &decision.decision_sha256)?, recovery_frontier(&drawing_store.parts_ref(), &decision.drawing, &decision.decision_sha256)?, recovery_frontier(&value_store.parts_ref(), &decision.value, &decision.decision_sha256)?];
+    let parent_frontier = recovery_frontier(&parent_store.parts_ref(), &decision.parent, &decision.decision_sha256);
+    if matches!(parent_frontier, Err(DurableOwnedGroupDecisionError::InvalidFrontier)) && history_holds_member_edit(&parent_store.parts_ref(), &decision.parent)? {
+        return Ok(DurableOwnedThreeStoreRecoveryV1::AlreadyApplied);
+    }
+    let frontiers = [parent_frontier?, recovery_frontier(&drawing_store.parts_ref(), &decision.drawing, &decision.decision_sha256)?, recovery_frontier(&value_store.parts_ref(), &decision.value, &decision.decision_sha256)?];
     if frontiers.iter().all(|frontier| *frontier == DurableMemberRecoveryFrontier::Post) {
         return Ok(DurableOwnedThreeStoreRecoveryV1::AlreadyApplied);
     }

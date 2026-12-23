@@ -213,13 +213,22 @@ fn choice(document: &Wfc2dSnapshot, locale: Locale, ids: &[String], tile: &Wfc2d
     let (allowed, next) = toggled_restriction(document, ids, &tile.id);
     let mut children = vec![
         fact(&format!("tile.{}.weight", tile.id), word(locale, "Weight", "Gewicht"), format!("{} · {}", tile.weight, crate::editor::wfc2d::panels::artifact::media_text(locale, &tile.media)))?,
-        button(&format!("tile.{}.pin", tile.id), word(locale, "Pin to this tile", "An diese Kachel anheften"), "pin-slots", vec![("ids", list(ids)?), ("tileId", text(&tile.id)?)])?,
     ];
+    let barring = document.slots.iter().filter(|slot| ids.contains(&slot.id) && slot.excludes(&tile.id)).count();
+    if barring == 0 {
+        children.push(button(&format!("tile.{}.pin", tile.id), word(locale, "Pin to this tile", "An diese Kachel anheften"), "pin-slots", vec![("ids", list(ids)?), ("tileId", text(&tile.id)?)])?);
+    } else {
+        children.push(fact(&format!("tile.{}.unavailable", tile.id), word(locale, "Unavailable", "Nicht verfügbar"), format!("{} {barring}", word(locale, "Excluded by restriction on slots:", "Durch Einschränkung ausgeschlossen auf Slots:")))?);
+    }
     if !next.is_empty() {
         let caption = if allowed { word(locale, "Exclude", "Ausschließen") } else { word(locale, "Allow", "Zulassen") };
         children.push(button(&format!("tile.{}.toggle", tile.id), caption, "restrict-slots", vec![("ids", list(ids)?), ("tileIds", list(&next)?)])?);
     }
-    let sign = if possible { "●" } else { "○" };
+    let sign = match (barring, possible) {
+        (0, true) => "●",
+        (0, false) => "○",
+        _ => "✕",
+    };
     group(&format!("tile.{}", tile.id), &format!("{sign} {}", tile_name(document, &tile.id)), children)
 }
 
@@ -260,7 +269,7 @@ fn slots_panel(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, locale: Local
         panel = panel.section(format!("{ROOT}.slots"), Some(label(format!("{} {}", states.len(), word(locale, "slots", "Slots")))?), true, fixed(rows)?)?;
     }
     panel = panel.section(format!("{ROOT}.actions"), Some(label(word(locale, "Actions", "Aktionen"))?), true, fixed(slot_actions(locale, ids)?)?)?;
-    panel = panel.window_section(windows, &format!("{ROOT}.tiles"), Some(label(word(locale, "Tiles (● still possible)", "Kacheln (● noch möglich)"))?), true, &document.tiles, |tile| choice(document, locale, ids, tile, possible.contains(tile.id.as_str())))?;
+    panel = panel.window_section(windows, &format!("{ROOT}.tiles"), Some(label(word(locale, "Tiles (● still possible, ✕ excluded)", "Kacheln (● noch möglich, ✕ ausgeschlossen)"))?), true, &document.tiles, |tile| choice(document, locale, ids, tile, possible.contains(tile.id.as_str())))?;
     if let [state] = states[..] {
         let slot = document.slots.iter().find(|slot| slot.id == state.id).ok_or_else(full)?;
         let mine = if state.candidates.is_empty() { authored_candidates(document, slot) } else { state.candidates.clone() };

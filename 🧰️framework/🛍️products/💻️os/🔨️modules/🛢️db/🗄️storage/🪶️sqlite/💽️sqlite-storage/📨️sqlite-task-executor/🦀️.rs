@@ -14,6 +14,9 @@ impl DbIoTaskExecutor for LogDbIoExecutor {
     }
 
     fn writer_release_step(&self, _context: &mut std::task::Context<'_>) -> Result<DbIoWriterReleaseStep, DbError> {
+        if self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).reclaim_step() {
+            return Ok(DbIoWriterReleaseStep::More);
+        }
         self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_deref_mut().map_or(Ok(DbIoWriterReleaseStep::Idle), WalWriterTable::release_requested_step)
     }
 
@@ -170,7 +173,32 @@ impl DbIoTaskExecutor for LogDbIoExecutor {
                 self.read_stage_step(operation, output)
             }
             DbIoTask::PayloadDelete { hash, .. } => {
+                let mut sources = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                sources.reclaim();
+                if sources.pins(|pinned| pinned == hash) {
+                    return Err(DbError::Unavailable("log payload is pinned by an open source".to_string()));
+                }
                 Self::commit::<()>(&store, |_| Ok((vec![Event::remove(PAYLOAD_TABLE, &hash.0)], ())))?;
+                done(DbIoResult::Unit)
+            }
+            DbIoTask::PayloadSourceOpen { backend, hash } => {
+                let mut sources = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                let entry = store.view(none, |view| Ok(view.entry(PAYLOAD_TABLE, &hash.0))).map_err(log_err)?.ok_or_else(|| DbError::NotFound(format!("payload {hash} not found")))?;
+                done(DbIoResult::PayloadSource(sources.open(*backend, entry.len, *hash)?))
+            }
+            DbIoTask::PayloadSourceRead { source, offset, length, output, .. } => {
+                let (total, hash) = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(*source).map(|(total, hash)| (total, *hash))?;
+                db_io_core::db_io_payload_source_read_step(output, total, *offset, *length, |position, fragment| {
+                    let bytes = store.view(none, |view| view.read(PAYLOAD_TABLE, &hash.0, position, fragment.len() as u64)).map_err(log_err)?;
+                    if bytes.len() != fragment.len() {
+                        return Err(DbError::Corrupt("log payload is shorter than its admitted source".to_string()));
+                    }
+                    fragment.copy_from_slice(&bytes);
+                    Ok(())
+                })
+            }
+            DbIoTask::PayloadSourceClose { source, .. } => {
+                self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).close(*source)?;
                 done(DbIoResult::Unit)
             }
             DbIoTask::CatalogRead { output, .. } => {
@@ -321,6 +349,7 @@ impl DbIoTaskExecutor for LogDbIoExecutor {
                 return Ok(false);
             }
         }
+        self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
         let cursor = self.backend_close_cursor.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
         if cursor < self.payload_hashes.len() {
             self.payload_hashes[cursor].lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
@@ -341,6 +370,7 @@ impl DbIoTaskExecutor for LogDbIoExecutor {
 
     fn backend_terminal_is_empty(&self) -> bool {
         self.backend_terminal.load(std::sync::atomic::Ordering::Acquire)
+            && self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty()
             && self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none()
             && self.store.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none()
             && self.stages().is_empty()

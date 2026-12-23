@@ -30,6 +30,40 @@ fn dsl_err(err: String) -> DbError {
     DbError::InvalidArgument(format!("db_artifact dsl error: {err}"))
 }
 
+/// 🫂️ The immutable envelopes of one batch, shared instead of copied.
+#[derive(Clone, Debug)]
+pub struct SharedEnvelopes(std::sync::Arc<Vec<protocol::MutationEnvelope>>);
+
+impl SharedEnvelopes {
+    /// 📤️ The owned envelopes; copies only while another handle is alive.
+    pub fn into_vec(self) -> Vec<protocol::MutationEnvelope> {
+        std::sync::Arc::unwrap_or_clone(self.0)
+    }
+}
+
+impl From<Vec<protocol::MutationEnvelope>> for SharedEnvelopes {
+    fn from(envelopes: Vec<protocol::MutationEnvelope>) -> Self {
+        Self(std::sync::Arc::new(envelopes))
+    }
+}
+
+impl std::ops::Deref for SharedEnvelopes {
+    type Target = Vec<protocol::MutationEnvelope>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<'a> IntoIterator for &'a SharedEnvelopes {
+    type Item = &'a protocol::MutationEnvelope;
+    type IntoIter = std::slice::Iter<'a, protocol::MutationEnvelope>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
 //#region 🔖️Command
 /// 📦️ One atomically-submitted group of causally-related operations against a single
 /// document — the unit `ArtifactEngine::submit` accepts. Every envelope must target the same
@@ -37,7 +71,7 @@ fn dsl_err(err: String) -> DbError {
 /// time); the batch's `command_id` (for dedupe/the returned `CommandReceipt`) is its LAST
 /// envelope's `mutation_id`, since `MutationEnvelope` has no separate batch-level id of its own.
 pub struct CommandBatch {
-    pub envelopes: Vec<protocol::MutationEnvelope>,
+    pub envelopes: SharedEnvelopes,
     atomic_edit: Option<protocol::atomic_hub::AtomicWalEdit>,
 }
 
@@ -53,7 +87,7 @@ impl CommandBatch {
         if envelopes.iter().any(|row| row.transaction.as_ref().is_some_and(|tx| protocol::atomic_group::is_atomic_backbone_tool(&tx.tool))) {
             return Err(DbError::InvalidArgument("original media rows require authenticated atomic admission".into()));
         }
-        Ok(CommandBatch { envelopes, atomic_edit: None })
+        Ok(CommandBatch { envelopes: envelopes.into(), atomic_edit: None })
     }
 
     /// 🔐️ Preserves the authored Store identity when the authenticated Hub maps the document key.
@@ -64,14 +98,20 @@ impl CommandBatch {
             return Err(DbError::InvalidArgument("sealed original media grouping changed".into()));
         }
         for row in &mut envelopes { row.document_id = internal_document.clone(); }
-        Ok(Self { envelopes, atomic_edit: Some(atomic_edit) })
+        Ok(Self { envelopes: envelopes.into(), atomic_edit: Some(atomic_edit) })
+    }
+
+    /// 🪢️ Another handle on this batch's envelopes, for a caller that relays them after the engine took the batch: nothing is
+    /// copied unless the engine still holds them when the handle is turned back into a `Vec`.
+    pub fn share_envelopes(&self) -> SharedEnvelopes {
+        self.envelopes.clone()
     }
 
     pub fn atomic_edit(&self) -> Option<&protocol::atomic_hub::AtomicWalEdit> { self.atomic_edit.as_ref() }
 
     #[doc(hidden)]
     pub fn unadmitted_envelopes_for_law(envelopes: Vec<protocol::MutationEnvelope>) -> Self {
-        Self { envelopes, atomic_edit: None }
+        Self { envelopes: envelopes.into(), atomic_edit: None }
     }
 }
 

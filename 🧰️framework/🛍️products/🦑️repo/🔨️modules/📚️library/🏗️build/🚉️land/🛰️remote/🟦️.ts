@@ -1,4 +1,6 @@
 import {checkoutTestMemoRootV1,offloadCheckoutTestV1,type CheckoutTestOutcomeV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
+import type {CheckoutTestRequestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
+import {fleetCheckoutReplicaV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts";
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landPauseV1} from "../🪟️overlay/🟦️.ts";
@@ -12,10 +14,10 @@ export type LandRemoteGateV1=Readonly<{kind:"typecheck"|"tests";paths:readonly s
 export type LandRemoteOutcomeV1=Readonly<{kind:"verdict";worker:string;seconds:number;passed:boolean;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[]}>|Readonly<{kind:"unavailable";reason:string;detail:string}>;
 
 /** 🔌️ Runs one gate of a changeset on idle fleet workers; never throws. `notice` receives the progress lines of a wait for a worker. */
-export type LandRemotePortV1=(request:Readonly<{gate:LandRemoteGateV1;changeset:LandChangesetV1;language:LandLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal}>)=>Promise<LandRemoteOutcomeV1>;
+export type LandRemotePortV1=(request:Readonly<{gate:LandRemoteGateV1;changeset:LandChangesetV1;language:LandLanguageV1;measurement?:boolean;notice?:(line:string)=>void;signal?:AbortSignal}>)=>Promise<LandRemoteOutcomeV1>;
 
 /** 🔌️ The seams of the fleet port: the offload, the clock and the sleep (cancelled by the signal); tests replace them. */
-export type LandRemoteSeamsV1=Readonly<{offload?:typeof offloadCheckoutTestV1;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>;
+export type LandRemoteSeamsV1=Readonly<{offload?:typeof offloadCheckoutTestV1;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;cut?:()=>Promise<CheckoutTestRequestV1["cut"]|undefined>}>;
 
 const testNeedV1=async(paths:readonly string[]):Promise<number|undefined>=>{
  const table=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts");
@@ -27,18 +29,20 @@ const BUSY:ReadonlySet<string>=new Set(["no-idle-machine","queue-timeout"]);
  * @see ../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧬️schema/🔣️.json */
 export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,ports:LandRemoteSeamsV1={},limits:LandPolicyV1=readLandPolicyV1()):LandRemotePortV1{
  const claim=new Set<string>(),rule=limits.gates.remote,unavailable=(reason:string,detail=""):LandRemoteOutcomeV1=>({kind:"unavailable",reason,detail:detail.slice(0,rule.detailCharacters)}),now=ports.now??Date.now,sleep=ports.sleep??landPauseV1,fleet={...environment,SEMIO_WORKSPACE_ROOT:environment.SEMIO_WORKSPACE_ROOT||root};
- const attempt=async(request:Parameters<LandRemotePortV1>[0],paths:readonly string[],signal:AbortSignal|undefined):Promise<CheckoutTestOutcomeV1>=>{
+ const attempt=async(request:Parameters<LandRemotePortV1>[0],paths:readonly string[],signal:AbortSignal|undefined,cut?:CheckoutTestRequestV1["cut"]):Promise<CheckoutTestOutcomeV1>=>{
   const entries:CheckoutTestOverlayEntryV1[]=request.changeset.entries.map(row=>({path:row.path,op:row.op,...row.base?{base:row.base}:{},...row.after?{after:row.after}:{}})),bytes=new Map<string,Uint8Array>();
   for(const row of request.changeset.entries)if(row.after&&request.changeset.bytes.has(row.path))bytes.set(row.after,request.changeset.bytes.get(row.path)!);
   const need=request.gate.kind==="tests"?await testNeedV1(paths):undefined;
-  return (ports.offload??offloadCheckoutTestV1)({root,memoRoot:checkoutTestMemoRootV1(root),environment:fleet,file:paths[0]!,...need===undefined?{}:{needMegabytes:need},...entries.length?{overlay:{value:{entries,gate:{kind:request.gate.kind,paths}},bytes}}:{},budgetSeconds:request.gate.kind==="typecheck"?rule.typecheckSeconds:rule.testSeconds,language:request.language,claim,...signal?{signal}:{}});
+  return (ports.offload??offloadCheckoutTestV1)({root,memoRoot:checkoutTestMemoRootV1(root),environment:fleet,file:paths[0]!,...need===undefined?{}:{needMegabytes:need},...entries.length?{overlay:{value:{entries,gate:{kind:request.gate.kind,paths}},bytes}}:{},budgetSeconds:request.gate.kind==="typecheck"?rule.typecheckSeconds:rule.testSeconds,language:request.language,claim,...cut===undefined?{}:{cut},...signal?{signal}:{}});
  };
+ const readCut=ports.cut??(async()=>await fleetCheckoutReplicaV1(root)?.cut());
  return async request=>{
   if(environment[rule.variable]==="never")return unavailable("disabled",rule.variable+"=never");
   const begin=now(),until=begin+rule.waitSeconds*1000;let said=-Infinity;
+  const cut=request.measurement===true?await readCut().catch(()=>undefined):undefined;
   const run=async(paths:readonly string[],signal:AbortSignal|undefined):Promise<CheckoutTestOutcomeV1>=>{
    for(;;){
-    const done=await attempt(request,paths,signal);
+    const done=await attempt(request,paths,signal,cut);
     if(done.kind!=="local"||!BUSY.has(done.reason)||signal?.aborted)return done;
     const at=now(),predicted=done.retryAfterMilliseconds,step=Math.max(1000,Math.min(rule.pollSeconds*1000,predicted??0));
     if(predicted===undefined||at+predicted>until)return done;
@@ -59,6 +63,7 @@ export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,port
     for(let file=queue.shift();file!==undefined&&refused===undefined;file=queue.shift()){
      const done=await run([file],signal);
      if(done.kind==="local"){refused??=unavailable(done.reason,done.detail);own.abort();return;}
+     if(done.kind==="unmet"&&request.measurement===true&&done.missingTool!==undefined){verdicts.push({kind:"verdict",worker:done.origin,seconds:0,passed:false,lines:[],failures:[],notVerified:[{file,missing:"tool "+done.missingTool}],expired:[]});continue;}
      if(done.kind==="unmet"){refused??=unavailable("no-capable-worker",done.detail);own.abort();return;}
      const rows=landTestRowsV1(done.result,limits);
      verdicts.push({kind:"verdict",worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&rows.failures.length===0,lines:rows.lines,failures:rows.failures,notVerified:rows.notVerified,expired:rows.expired});

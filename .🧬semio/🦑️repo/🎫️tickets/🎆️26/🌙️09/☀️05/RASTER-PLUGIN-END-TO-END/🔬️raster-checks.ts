@@ -604,7 +604,7 @@ check("stroke-persistence", "a long stroke and 100 strokes survive save, reload 
 //#endregion 🔖️Persistence
 
 //#region 🔖️Keyboard
-const TOOL_KEYS = [["v", "selectLayers"], ["m", "selectMarquee"], ["l", "selectLasso"], ["w", "selectWand"], ["b", "paintBrush"], ["e", "paintEraser"], ["g", "paintBucket"], ["i", "sampleColor"]] as const;
+const TOOL_KEYS = [["v", "selectLayers"], ["m", "selectMarquee"], ["l", "selectLasso"], ["w", "selectWand"], ["b", "paintBrush"], ["e", "paintEraser"], ["g", "paintBucket"], ["i", "sampleColor"], ["o", "selectEllipse"], ["p", "paintPencil"], ["Shift+G", "paintGradient"], ["s", "retouchClone"], ["j", "retouchHeal"], ["r", "retouchSmudge"], ["k", "retouchDodge"], ["Shift+K", "retouchBurn"], ["u", "addShape"], ["t", "addText"], ["q", "transformMove"], ["c", "transformCrop"], ["Shift+T", "transformFree"], ["b", "paintBrush"]] as const;
 
 async function keyboard(context: CheckContext, locale: app.Locale) {
   const table = JSON.parse(await readFile(new URL(`${SUBSET}/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json`, import.meta.url), "utf8")) as { shortcuts: { keys: string; action: string; en: string; de: string }[] };

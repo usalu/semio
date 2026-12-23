@@ -1,0 +1,7 @@
+[
+  { "code": "interactive-job.agent-lane-view-only", "viewSession": true },
+  { "code": "app.command.no-effect", "viewSession": true },
+  { "code": "interactive-job.agent-lane-uncarried", "viewSession": false },
+  { "code": "interactive-job.preview-budget", "viewSession": false },
+  { "code": "guest.refused", "viewSession": false }
+]

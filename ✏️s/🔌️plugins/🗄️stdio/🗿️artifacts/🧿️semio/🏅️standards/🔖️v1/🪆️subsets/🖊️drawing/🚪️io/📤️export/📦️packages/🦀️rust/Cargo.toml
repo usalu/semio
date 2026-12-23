@@ -29,8 +29,8 @@ semio-s-artifact-stdio-semio-drawing-svg-export = { path = "../../🧵️seriali
 # 🧩️ Capability Dependencies
 semio-s-artifact-stdio-dwg-geometry = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
-semio-s-artifact-stdio-dwg-snapshot-objects = { workspace = true }
-semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot-objects = { path = "../../../../../../../../../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-dwg-snapshot-objects-entities = { path = "../../../../../../../../../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📐️entities/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-dwg-write = { workspace = true }
 semio-s-artifact-stdio-dxf = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }

@@ -352,11 +352,10 @@ where
         let actor = edit_actor_from_meta(&mutation_meta).await;
 
         store_log.edit_sequence += 1;
-        let forwards_fingerprint = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*forwards,control))?.into_bytes();
         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
         let edit_id = match transaction.requested_edit_id() {
             Some(requested) => requested,
-            None => identity.encode(|control|mint_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards_fingerprint, control))?,
+            None => identity.encode(|control|mint_list_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards, control))?.0,
         };
         let edit = Edit {
             id: edit_id.clone(),

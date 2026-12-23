@@ -437,6 +437,11 @@ pub fn render_world_3d(
             ctx.draw.pop_scissor();
         }
     }
+    if let Some(lines) = state.overlay.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(state.session.modelling_locale, count)) {
+        ctx.draw.push_scissor(inner);
+        paint_world3d_instance_refusal(ctx, inner, &lines);
+        ctx.draw.pop_scissor();
+    }
     if state.session.presentation.interactive {
         if let Some(points) = world_marquee_overlay_points(&state.selection, &state.authority) {
         let lasso = state.selection.selection_method == "lasso";

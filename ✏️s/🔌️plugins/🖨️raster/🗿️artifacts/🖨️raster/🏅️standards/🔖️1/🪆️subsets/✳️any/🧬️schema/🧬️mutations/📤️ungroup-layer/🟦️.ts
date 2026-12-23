@@ -36,11 +36,14 @@ function place(group: UngroupTransform, child: UngroupNode): UngroupNode {
   return { ...child, transform: releasedTransform(group, child.transform), mask };
 }
 
-/** 🫧️ Replays the mutation on whatever the group holds now; `undefined` is the refusal for a group that no longer exists. */
+/** 🐘️ The most layers one ungroup releases, matching the leaf schema's `x-semio-inverse-rows` bound. */
+export const UNGROUP_MAXIMUM_CHILDREN = 1365;
+
+/** 🫧️ Replays the mutation on whatever the group holds now; `undefined` is the refusal for a group that no longer exists or is too large. */
 export function ungroupLayer(layers: readonly UngroupNode[], { layerId }: UngroupLayer): UngroupNode[] | undefined {
   const at = layers.findIndex(layer => layer.id === layerId);
   const found = layers[at];
-  if (found) return found.kind === "group" ? layers.toSpliced(at, 1, ...found.children!.map(child => place(found.transform!, child))) : undefined;
+  if (found) return found.kind === "group" && found.children!.length <= UNGROUP_MAXIMUM_CHILDREN ? layers.toSpliced(at, 1, ...found.children!.map(child => place(found.transform!, child))) : undefined;
   for (const [index, layer] of layers.entries()) {
     const children = layer.children && ungroupLayer(layer.children, { layerId });
     if (children) return layers.toSpliced(index, 1, { ...layer, children });

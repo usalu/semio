@@ -110,7 +110,7 @@
     "slotId": "c",
     "tileId": "sand",
     "discarded": true
-   }
+   }, { "slotId": "d", "tileId": "water", "discarded": false }
   ],
   "open": {
    "c": {

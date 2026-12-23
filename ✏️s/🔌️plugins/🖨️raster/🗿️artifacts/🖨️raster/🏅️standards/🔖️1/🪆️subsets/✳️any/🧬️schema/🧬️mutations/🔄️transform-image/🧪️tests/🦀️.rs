@@ -90,7 +90,7 @@ fn quintet(before: &RasterSnapshot, mutation: &RasterMutation) -> [(&'static str
 }
 
 fn fixture_root() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧫️fixtures/🧬️mutations/🔄️transform-image")
+    semio_framework_test_fixtures::repo_root!().join("✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔄️transform-image")
 }
 
 /// 🍃️ Regenerates the committed quintets from this leaf. Ignored by default: it WRITES into the source tree, which is
@@ -98,30 +98,31 @@ fn fixture_root() -> std::path::PathBuf {
 #[test]
 #[ignore]
 fn emit_committed_fixtures() {
-    for (case, before, mutation) in cases() {
-        for (file, value) in quintet(&before, &mutation) {
+    crate::for_pixel_cases(cases(), |case, before, mutation| {
+        for (file, value) in quintet(before, mutation) {
             let path = fixture_root().join(case).join(file);
             std::fs::create_dir_all(path.parent().expect("a fixture file has a parent")).expect("fixture directory");
             std::fs::write(&path, serde_json::to_string_pretty(&value).expect("fixture JSON") + "\n").expect("fixture write");
         }
-        retire(before);
-    }
+    });
 }
 
-/// 🧾️ Every committed quintet is exactly what this leaf computes from its committed before-document and mutation.
+/// 🧾️ Every committed quintet is exactly what this leaf computes from its table before-document, which prints as the committed
+/// one, and its committed mutation: a decoded snapshot names its image assets but holds none of their pixels.
 #[test]
 fn the_committed_quintets_are_a_print_of_the_leaf() {
-    for (case, before, mutation) in cases() {
+    crate::for_pixel_cases(cases(), |case, before, mutation| {
         let committed_before: RasterSnapshot = semio_framework_pack_json::from_json_str(&std::fs::read_to_string(fixture_root().join(case).join("📸️snapshot/⬅️before/🔣️.json")).expect("the committed before exists"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the committed before decodes");
-        let committed_mutation: RasterMutation = semio_framework_pack_json::from_json_str(&std::fs::read_to_string(fixture_root().join(case).join("🦠️mutation/🔣️.json")).expect("the committed mutation exists"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the committed mutation decodes");
-        assert_eq!(committed_mutation, mutation, "{case}: the committed mutation is the table's");
-        for (file, value) in quintet(&committed_before, &committed_mutation) {
+        let committed_mutation = crate::mutation_fixture(&std::fs::read_to_string(fixture_root().join(case).join("🦠️mutation/🔣️.json")).expect("the committed mutation exists"));
+        assert_eq!(&committed_mutation, mutation, "{case}: the committed mutation is the table's");
+        assert_eq!(json(&committed_before), json(before), "{case}: the committed before is the table's");
+        for (file, value) in quintet(before, &committed_mutation) {
             let committed: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_root().join(case).join(file)).expect("the committed file exists")).expect("the committed file is JSON");
             assert_eq!(value, committed, "{case}/{file}");
         }
+        crate::retire_fixture(committed_mutation);
         retire(committed_before);
-        retire(before);
-    }
+    });
 }
 //#endregion 🧫️Cases
 
@@ -185,6 +186,7 @@ fn the_inverse_restores_the_exact_prior_image_extent_and_placement() {
         for undo in inverse_raster_mutation(&before, &mutation).expect("valid retained mutation inverse fixture") {
             let next = apply_raster_mutation(&restored, &undo).expect("every undo step applies");
             retire(std::mem::replace(&mut restored, next));
+            crate::retire_fixture(undo);
         }
         assert_eq!(restored, before, "undoing {mutation:?} lands on the walled document");
         retire(transformed);
@@ -284,10 +286,7 @@ fn the_case_table_names_every_scenario_of_the_leaf() {
     let table: serde_json::Value = serde_json::from_str(include_str!("🔣️.cases.json")).expect("the case table is JSON");
     let mut listed: Vec<&str> = table["cases"].as_array().expect("the case table lists cases").iter().map(|case| case.as_str().expect("a case is a directory name")).collect();
     let mut printed = Vec::new();
-    for (case, before, _mutation) in cases() {
-        printed.push(case);
-        retire(before);
-    }
+    crate::for_pixel_cases(cases(), |case, _, _| printed.push(case));
     listed.sort_unstable();
     printed.sort_unstable();
     assert_eq!(listed, printed);

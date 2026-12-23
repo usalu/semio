@@ -1,0 +1,78 @@
+{
+ "schema": "semio.plugin.lane-chunks/v1",
+ "capacity": 16797,
+ "nodes": 2000,
+ "wires": 4000,
+ "edit": {
+  "node": 1000,
+  "value": 12345
+ },
+ "cases": [
+  {
+   "name": "an empty lane",
+   "capacity": 64,
+   "payload": "",
+   "keys": [
+    "kcbf29ce484222325"
+   ]
+  },
+  {
+   "name": "a record array",
+   "capacity": 64,
+   "payload": "[{\"id\":\"n0\",\"value\":0},{\"id\":\"n1\",\"value\":1},{\"id\":\"n2\",\"value\":2},{\"id\":\"n3\",\"value\":3},{\"id\":\"n4\",\"value\":4},{\"id\":\"n5\",\"value\":5},{\"id\":\"n6\",\"value\":6},{\"id\":\"n7\",\"value\":7},{\"id\":\"n8\",\"value\":8},{\"id\":\"n9\",\"value\":9},{\"id\":\"n10\",\"value\":10},{\"id\":\"n11\",\"value\":11}]",
+   "keys": [
+    "ke29b724bd68bd640",
+    "kdafc5eed405bb721",
+    "kb16a1e59ef65c7b7",
+    "k4681bc2f5c7e7a69",
+    "k0846d91ea50dfe2b",
+    "k50f27c899a3ef4c9",
+    "k033c683e4abf1fef",
+    "kb19fb2020ef8d421",
+    "k671ab4a93882ed8b",
+    "kf0cde0baa55b5b61",
+    "kfe8e7461bbb9b759",
+    "kaa52e70e5bab2459",
+    "kaf64104c860244e8"
+   ]
+  },
+  {
+   "name": "a text without record ends",
+   "capacity": 16,
+   "payload": "ääääääääääääääääääääääääääääääääääääääää",
+   "keys": [
+    "k8e5ec4c7c518e4e5",
+    "k8e5ec4c7c518e4e5.1",
+    "k8e5ec4c7c518e4e5.2",
+    "k8e5ec4c7c518e4e5.3",
+    "k8e5ec4c7c518e4e5.4"
+   ]
+  },
+  {
+   "name": "repeated records",
+   "capacity": 32,
+   "payload": "[{\"id\":\"same\"},{\"id\":\"same\"},{\"id\":\"same\"},{\"id\":\"same\"},{\"id\":\"same\"},{\"id\":\"same\"},{\"id\":\"same\"},{\"id\":\"same\"}]",
+   "keys": [
+    "k79a3b641550276d3",
+    "k86dd28c4cf3b53e0",
+    "k86dd28c4cf3b53e0.1",
+    "k86dd28c4cf3b53e0.2",
+    "k86dd28c4cf3b53e0.3",
+    "k86dd28c4cf3b53e0.4",
+    "k86dd28c4cf3b53e0.5",
+    "k86dd28c4cf3b53e0.6",
+    "kaf64104c860244e8"
+   ]
+  }
+ ],
+ "expect": {
+  "nodes": {
+   "total": 87781,
+   "chunks": 16,
+   "resent": {
+    "chunks": 1,
+    "bytes": 12047
+   }
+  }
+ }
+}

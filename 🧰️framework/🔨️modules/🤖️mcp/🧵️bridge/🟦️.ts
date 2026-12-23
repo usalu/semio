@@ -355,7 +355,7 @@ export function decodeShellToGateway(bytes: Uint8Array): ShellToGateway {
 //#region 🔖️GatewayToShell
 export type GatewayToShell =
   | { variant: "welcome"; bridgeVersion: number; connection: string; principal: string }
-  | { variant: "shellCommand"; seq: bigint; command: Uint8Array }
+  | { variant: "shellCommand"; seq: bigint; command: Uint8Array; approved: boolean }
   | { variant: "appCommand"; seq: bigint; instanceId: string; command: Uint8Array }
   | { variant: "approvalRequested"; approvalId: string; summary: string }
   | { variant: "approvalResolved"; approvalId: string; decision: ApprovalDecision }
@@ -386,6 +386,7 @@ export function encodeGatewayToShell(frame: GatewayToShell): Uint8Array {
       writer.u8(1);
       writer.u64(frame.seq);
       writer.bytes(frame.command);
+      writer.bool(frame.approved);
       break;
     case "appCommand":
       writer.u8(2);
@@ -459,7 +460,7 @@ export function decodeGatewayToShell(bytes: Uint8Array): GatewayToShell {
       frame = { variant: "welcome", bridgeVersion: reader.u16(), connection: reader.string(), principal: reader.string() };
       break;
     case 1:
-      frame = { variant: "shellCommand", seq: reader.u64(), command: reader.bytes() };
+      frame = { variant: "shellCommand", seq: reader.u64(), command: reader.bytes(), approved: reader.bool() };
       break;
     case 2:
       frame = { variant: "appCommand", seq: reader.u64(), instanceId: reader.string(), command: reader.bytes() };

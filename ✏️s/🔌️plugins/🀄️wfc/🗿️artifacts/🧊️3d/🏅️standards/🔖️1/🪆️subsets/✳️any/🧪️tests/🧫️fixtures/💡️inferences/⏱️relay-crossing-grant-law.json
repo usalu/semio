@@ -1,0 +1,16 @@
+{
+  "id": "wfc3d-solve-spends-the-crossing-grant",
+  "title": "A solve crossing keeps driving its job until the host's grant is spent",
+  "workload": {
+    "artifactKind": "s.wfc.wfc3d",
+    "inferenceSchema": "s.wfc.wfc3d.solve",
+    "side": 16,
+    "tiles": 16
+  },
+  "wholeSolveGrant": {
+    "fuel": 6000000000000,
+    "deadlineMs": 600000,
+    "maxCrossings": 48,
+    "maxWallRatioToHeadlessNative": 2.0
+  }
+}

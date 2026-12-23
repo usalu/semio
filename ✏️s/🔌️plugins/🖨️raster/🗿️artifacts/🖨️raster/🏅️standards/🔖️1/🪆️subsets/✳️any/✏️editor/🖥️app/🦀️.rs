@@ -504,7 +504,8 @@ impl ArtifactEditor for RasterPlayApp {
 
     fn window_measures(_doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
-        let Some(window) = composite::config::current_for_window(cfg) else { return HashMap::new() };
+        let unconfigured = composite::config::RasterCompositeWindowConfig::default();
+        let window = composite::config::current_for_window(cfg).unwrap_or(&unconfigured);
         let labels = raster_play_labels(view_state);
         let mut measures = match view_state.active_window_kind_id.as_deref() {
             Some(composite::RASTER_PLAY_WINDOW_COMPOSITE) => composite::window_measures(&window.selection_merge, labels),

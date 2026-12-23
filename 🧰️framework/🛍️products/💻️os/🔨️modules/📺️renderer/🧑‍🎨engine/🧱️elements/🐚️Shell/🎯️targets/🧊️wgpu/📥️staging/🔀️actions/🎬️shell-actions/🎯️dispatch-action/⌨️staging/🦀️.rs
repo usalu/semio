@@ -32,7 +32,7 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 🔽 Expands or collapses a command row.
     pub(super) async fn framework_set_command_expanded(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
-            let live = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().any(|entry| entry.definition.in_palette && !entry.definition.args.is_empty() && command_address_stable_key(&entry.address) == key);
+            let live = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().any(|entry| entry.definition.in_palette && semio_framework::args_require_staged_form(&entry.definition.args) && command_address_stable_key(&entry.address) == key);
             if live {
                 self.commands.expanded_command_id = (self.commands.expanded_command_id.as_deref() != Some(key)).then(|| key.to_string());
             }
@@ -43,7 +43,7 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// ▶ Executes the command resolved from the action arguments.
     pub(super) async fn framework_execute_resolved_command(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()).map(ToOwned::to_owned) {
-            if let Some(entry) = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().find(|entry| entry.definition.in_palette && entry.definition.args.is_empty() && command_address_stable_key(&entry.address) == key) {
+            if let Some(entry) = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().find(|entry| entry.definition.in_palette && !semio_framework::args_require_staged_form(&entry.definition.args) && command_address_stable_key(&entry.address) == key) {
                 match &entry.address.owner {
                     semio_framework::manifest::CommandOwnerAddress::Os => {
                         self.apply_os_command(&entry.definition.id, None).await?;

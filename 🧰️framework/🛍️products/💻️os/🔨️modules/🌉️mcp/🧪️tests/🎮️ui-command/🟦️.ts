@@ -3,6 +3,7 @@ import Ajv from "ajv";
 import { describe, expect, it } from "vitest";
 import { defaultShellState, reduce, type ShellCommand, type ShellState } from "../../../../../../🔨️modules/🐚️shell/🟦️.ts";
 import mirror from "../../🧬️schema/🔣️.json" with { type: "json" };
+import shell from "../../../🖥️shell/🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "../../🖥️ui/🧪️tests/🧫️fixtures/🎮️ui-command/🔣️.json" with { type: "json" };
 import approvals from "../../🖥️ui/🧪️tests/🧫️fixtures/⛩️ui-command-approval/🔣️.json" with { type: "json" };
 
@@ -51,6 +52,26 @@ describe("ui_command approval fixture", () => {
       if (!result.ok) continue;
       for (const [pointer, expected] of Object.entries(row.expect)) expect(at(result.state, pointer), `${row.name} ${pointer}`).toEqual(expected);
       for (const pointer of row.absent) expect(at(result.state, pointer), `${row.name} ${pointer}`).toBeUndefined();
+    }
+  });
+});
+
+const variants = new Map(shell.$defs.ShellCommand.oneOf.map(variant => [(variant.properties.type as { readonly const: string }).const, variant]));
+
+describe("shell argument contract", () => {
+  it("admits every executed fixture command by the owned schema and refuses it without a required argument", () => {
+    const ajv = new Ajv({ strict: false });
+    for (const row of fixture.cases) {
+      if (!("command" in row)) continue;
+      const command = row.command as { readonly type: string };
+      const variant = variants.get(command.type)!;
+      const validate = ajv.compile({ ...variant, $defs: shell.$defs });
+      expect(validate({ ...(row.arguments as object), type: command.type }), row.name).toBe(true);
+      for (const name of variant.required.filter(name => name !== "type")) {
+        const without: Record<string, unknown> = { ...(row.arguments as object), type: command.type };
+        delete without[name];
+        expect(validate(without), `${row.name} without ${name}`).toBe(false);
+      }
     }
   });
 });

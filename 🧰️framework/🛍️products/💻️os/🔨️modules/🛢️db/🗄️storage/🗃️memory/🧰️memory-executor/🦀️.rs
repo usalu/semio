@@ -69,6 +69,7 @@ impl MemoryDbIoExecutor {
             *cursor = None;
             return Ok(false);
         }
+        lock(&self.payload_sources).clear();
         if self.retirement_step()? {
             return Ok(false);
         }
@@ -167,6 +168,7 @@ impl MemoryDbIoExecutor {
             && lock(&self.wal).iter().all(Option::is_none)
             && lock(&self.snapshots).iter().all(Option::is_none)
             && lock(&self.payloads).iter().all(Option::is_none)
+            && lock(&self.payload_sources).is_empty()
             && lock(&self.catalog).is_none()
             && lock(&self.index_runs).iter().all(Option::is_none)
             && lock(&self.leases).iter().all(Option::is_none)
@@ -182,6 +184,28 @@ fn memory_page_owner_close_step(owners: &mut [Option<MemoryPageOwner>]) -> Resul
         owners.iter_mut().find(|slot| slot.as_ref().is_some_and(|candidate| candidate.pages.terminal_is_empty() && candidate.document.terminal_is_empty())).ok_or_else(|| DbError::Internal("memory page close cursor lost exact owner".to_string()))?;
     *slot = None;
     Ok(true)
+}
+
+/// 📏️ Bytes readable at `offset` without crossing a page, `None` past the end.
+pub(super) fn memory_source_fragment_len(offset: u64, length: u64, page: u64) -> Option<u64> {
+    let remaining = length.checked_sub(offset)?;
+    Some(remaining.min(page - offset % page))
+}
+
+/// 📄️ Copies an in-range extent out of a packed retained page owner.
+pub(super) fn memory_source_copy(pages: &DbIoPages, position: u64, output: &mut [u8]) -> Result<(), DbError> {
+    let lost = || DbError::Internal("memory payload source lost its retained page".to_string());
+    let mut copied = 0;
+    while copied < output.len() {
+        let at = position + copied as u64;
+        let available = memory_source_fragment_len(at, pages.len() as u64, DB_IO_PAGE_BYTES as u64).filter(|available| *available != 0).ok_or_else(lost)?;
+        let taken = (output.len() - copied).min(available as usize);
+        let page = pages.page(u8::try_from(at / DB_IO_PAGE_BYTES as u64).map_err(|_| lost())?).ok_or_else(lost)?;
+        let within = (at % DB_IO_PAGE_BYTES as u64) as usize;
+        output[copied..copied + taken].copy_from_slice(page.get(within..within + taken).ok_or_else(lost)?);
+        copied += taken;
+    }
+    Ok(())
 }
 
 /// 🩹️ Recovers a `Mutex` guard from a poisoned lock instead of panicking — a single

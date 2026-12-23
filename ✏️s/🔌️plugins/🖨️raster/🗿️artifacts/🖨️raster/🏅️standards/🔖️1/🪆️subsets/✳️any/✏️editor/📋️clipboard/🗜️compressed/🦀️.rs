@@ -30,7 +30,7 @@ pub struct CompressedClipboardPng {
 }
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
-fn too_large() -> ValueError { ValueError::literal(ValueRefusalKind::OwnershipLimit, "compressed clipboard PNG exceeds its output limit") }
+fn too_large() -> ValueError { ValueError::literal(ValueRefusalKind::OwnershipLimit, "raster.clipboard.selection-too-large") }
 fn crc(mut value: u32, byte: u8) -> u32 {
     value ^= u32::from(byte);
     for _ in 0..8 { value = (value >> 1) ^ if value & 1 != 0 { 0xedb88320 } else { 0 }; }

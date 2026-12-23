@@ -199,3 +199,16 @@ pub trait ArtifactBridgeV1 {
 ### Order
 
 1. Answerer signature and its tests. 2. Bridge methods and the create table. 3. Port against the shared fixtures. 4. `ShellState` bridge: `closed`, `creatable`, `identity`, `content`, `description`, `apply`; then `spawn`, `claim`, `keep`, `open`, `release`. 5. Drain and watches. 6. Delete the `None` call and the two "Native host: no port" lines above.
+
+## Row 13 follow-up (2026-12-23)
+
+Done:
+- A create or update whose target is the flow's own document is refused at the node as `cycle` (`cycles::refused(own, …)`, shared fixture "a flow never writes its own document"). TS oracle run, Rust not run.
+- A create node with no creatable kind says so and offers to load again. "Load artifacts" asks `kinds` again, so a plugin installed later appears after one press, not by itself. TS oracle run.
+- An `unavailable` target says "open it once, then run again" in both languages. No "open" button: the guest does not receive the host's `reason` (`closed` cannot be told apart) and has no effect that opens a hub artifact by reference.
+
+Not done:
+- Native port: steps 1 to 6 of "Native port" above stand unchanged. It needs the shell crate compiled between steps (kept-open and native-save paths have to be split into load/write and mount), which this pass could not do.
+- Closed hub-space artifacts (read/update without opening): needs hub document sessions in the port.
+- Mutation schemas for `s.flow.flow`: the parent vocabulary is uninhabited by design (`✳️any/🧬️schema/🧬️mutations`, design §20.15); every flow edit is a leaf of the composed `content` child. Editing a flow from a flow needs the port and `describe` to address a composed child's leaves. That is a contract decision, not a schema file.
+- Live preview for text, minimum, maximum and step fields, and literals for action arguments (the content node regenerates params from `Widget`, so literals need a `Widget` schema change).

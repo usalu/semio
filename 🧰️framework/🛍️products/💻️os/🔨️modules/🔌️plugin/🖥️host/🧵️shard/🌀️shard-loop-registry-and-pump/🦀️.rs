@@ -183,8 +183,8 @@ impl ShardLoop {
             let lane = owner.lane;
             if let DeferredAuthority::Event { actor, event } = &mut owner.authority {
                 let actor=*actor;
-                let issued=*self.granted_budgets.get(&actor).ok_or_else(||PluginHostError::NativeIo(IssuedShardTurn::refusal("original Event lacks Kernel-issued input")))?.original_input();
-                if owner.original_event.is_none(){let source_event=event.take().ok_or_else(||PluginHostError::NativeIo(IssuedShardTurn::refusal("original Event source is absent")))?;owner.original_event=Some(match OriginalShardEvent::new(source_event,issued){Ok(source)=>source,Err((error,source))=>{*event=Some(source);return Err(PluginHostError::NativeIo(error))}})}
+                let issued=*self.granted_budgets.get(&actor).ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original Event lacks Kernel-issued input")))?.original_input();
+                if owner.original_event.is_none(){let source_event=event.take().ok_or_else(||PluginHostError::native_io(IssuedShardTurn::refusal("original Event source is absent")))?;owner.original_event=Some(match OriginalShardEvent::new(source_event,issued){Ok(source)=>source,Err((error,source))=>{*event=Some(source);return Err(PluginHostError::native_io(error))}})}
                 let mut original=owner.original_event.take().expect("original Event remains owned");
                 let result=self.execute_turn_for(actor,&mut original,budget,lane).await;
                 owner.original_event=Some(original);

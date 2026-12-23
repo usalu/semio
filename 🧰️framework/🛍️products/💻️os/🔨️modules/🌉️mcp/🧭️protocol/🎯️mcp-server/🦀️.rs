@@ -147,6 +147,9 @@ impl McpServer {
     /// 🚪️ Dispatches one request/notification, returning `None` for notifications (per JSON-RPC,
     /// they never get a response — success OR failure) and `Some` for everything with an id.
     pub fn dispatch(&mut self, request: &JsonRpcRequest) -> Option<JsonRpcResponse> {
+        if !request.valid_jsonrpc_version() {
+            return request.invalid_version_response();
+        }
         let id = request.id.clone();
         match self.dispatch_inner(request) {
             DispatchOutcome::NoResponse => None,

@@ -53,3 +53,19 @@ fn the_rust_evaluator_serves_a_stalled_growth_from_its_blocked_holders_like_the_
         assert_eq!(Value::Array(named), row["expected"]["lent"], "{} (detector)", row["name"]);
     }
 }
+
+#[test]
+fn of_the_runs_that_wait_only_for_growth_one_keeps_its_booking() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let policy = policy();
+    for row in fixture["rivals"].as_array().unwrap() {
+        let runs = row["runs"].as_array().unwrap();
+        let ledger: Vec<Value> = runs.iter().enumerate().map(|(at, run)| grant(run["id"].as_str().unwrap().to_owned(), 10 + at as u64, run["reserved"].as_u64().unwrap(), run["observed"].as_u64().unwrap(), None, &run["lowSeconds"])).collect();
+        let waiters: Vec<Value> = runs.iter().enumerate().map(|(at, run)| {
+            let id = run["id"].as_str().unwrap();
+            json!({"request": {"id": format!("growth-{id}"), "operation": "cargo-growth", "priority": run["priority"], "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": run["growthMegabytes"], "perJobMegabytes": 0, "cpuPerJob": 1, "label": format!("unit-growth:{id}")}, "arrivedAtMs": NOW - run["waitedSeconds"].as_f64().unwrap() * 1000., "pid": 90 + at, "startMs": 1})
+        }).collect();
+        let named: std::collections::BTreeSet<String> = wait_for_cycles(&policy, &ledger, &waiters, NOW as u64).iter().flat_map(|cycle| cycle["blocked"].as_array().unwrap().iter().map(|grant| grant["id"].as_str().unwrap().to_owned())).collect();
+        for id in row["expected"]["lent"].as_array().unwrap() { assert!(named.contains(id.as_str().unwrap()), "{}", row["name"]); }
+    }
+}

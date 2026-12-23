@@ -2,12 +2,15 @@
  "loads": [
   {"role": "scheduler", "narrowed": true, "loads": []},
   {"role": "cache", "narrowed": true, "loads": ["🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts"]},
-  {"role": "agent", "narrowed": false, "loads": ["🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts"]},
+  {"role": "agent", "narrowed": false, "loads": ["🏛️sealed/🪞️live-exact/🛫️run/🧵️thread/🟦️.ts", "🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts"]},
   {"role": "ready", "narrowed": false, "loads": []},
   {"role": "graph", "narrowed": false, "loads": []},
   {"role": "pool", "narrowed": false, "loads": []},
   {"role": "spool", "narrowed": false, "loads": []},
   {"role": "health", "narrowed": false, "loads": []}
+ ],
+ "spawned": [
+  {"role": "agent", "entry": "🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts", "folders": ["🌐️remote-execution/🚀️offload/🔬️checkout-test", "🏛️sealed/🪞️live-exact"], "threads": ["🏛️sealed/🪞️live-exact/🛫️run/🧵️thread/🟦️.ts"]}
  ],
  "worlds": [
   {

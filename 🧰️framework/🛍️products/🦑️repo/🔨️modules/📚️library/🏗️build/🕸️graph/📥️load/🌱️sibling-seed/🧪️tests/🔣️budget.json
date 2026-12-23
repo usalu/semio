@@ -1,0 +1,24 @@
+{
+ "cases": [
+  {
+   "megabytes": null,
+   "eager": true
+  },
+  {
+   "megabytes": 65536,
+   "eager": true
+  },
+  {
+   "megabytes": 2048,
+   "eager": true
+  },
+  {
+   "megabytes": 2047,
+   "eager": false
+  },
+  {
+   "megabytes": 0,
+   "eager": false
+  }
+ ]
+}

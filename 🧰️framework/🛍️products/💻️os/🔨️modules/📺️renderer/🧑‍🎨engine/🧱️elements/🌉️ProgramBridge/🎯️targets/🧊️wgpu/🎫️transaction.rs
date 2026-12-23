@@ -33,6 +33,18 @@ impl GatewayTransaction {
     /// ↩️ Whether the retained owner may submit a rollback.
     pub fn can_rollback(&self) -> bool { matches!(self.phase, Phase::Attempted | Phase::Prepared) }
 
+    /// 🎯️ Whether this transaction belongs to exactly this live document owner.
+    pub fn matches_owner(&self, plugin: &str, instance: u32, artifact: &str, txn: &str) -> bool {
+        self.program.plugin_id == plugin && self.instance == instance && self.artifact == artifact && self.txn == txn
+    }
+
+    /// 🪹️ Finishes a transaction that never reached the guest.
+    pub fn close_unadmitted(&mut self) -> bool {
+        let unadmitted = self.phase == Phase::New;
+        if unadmitted { self.phase = Phase::Finished; }
+        unadmitted
+    }
+
     /// 🪪️ Creates one owner with bounded identity, without admitting anything to the guest.
     pub fn new(program: ProgramBridgeEntry, instance: u32, artifact: String, txn: String) -> Result<Self, String> {
         if !valid_id(&artifact) || !valid_id(&txn) { return Err("invalid transaction ownership".into()); }

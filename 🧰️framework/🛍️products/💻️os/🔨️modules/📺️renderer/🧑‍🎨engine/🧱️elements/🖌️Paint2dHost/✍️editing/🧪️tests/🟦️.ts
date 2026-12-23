@@ -1,7 +1,8 @@
 /** 🧪️ Pixel tools respect nested layer transforms and lossless selection transport. */
 import { expect, test } from "bun:test";
 import sharp from "sharp";
-import { editSelection, maskLayers, pixelLayers, layerPoint, selectionSpans, selectionBounds, type SelectionScanOptions } from "../🟦️.ts";
+import { editSelection, maskLayers, pixelLayers, layerPoint, selectionSpans, selectionBounds, restoreSelection, paintSelectionOverlay, type SelectionScanOptions } from "../🟦️.ts";
+import overlayCase from "./🧫️fixtures/🐜️selection-overlay/🔣️.json";
 import { surfacePaintEditingFixture as fixtures, paintStrokeRevisionFixture as revisions, paintMaskStrokeFixture as maskStrokes } from "@semio-tech/framework-surface-ts/testing/fixtures";
 import sourceCases from "../📥️source/🧪️tests/🔣️.json";
 import {preparePixelSourceBytes, prepareBlankPixelSource, pixelReadbackView} from "../📥️source/🟦️.ts";
@@ -238,4 +239,28 @@ for(const row of maskStrokes.revisions)test("shared mask revision "+row.name,()=
   const [after]=maskLayers(JSON.stringify(updated),JSON.stringify(base.assets));
   expect(pixelGestureRevision(before)!==pixelGestureRevision(after)).toBe(row.cancel);
   expect(pixelGestureRevision(after)!==null).toBe(row.admit);
+});
+
+test("the selection overlay marks the border that a sharp cross convolution finds",async()=>{
+  const {width,height}=overlayCase,mask=Uint8Array.from(overlayCase.coverage.flat()),count=width*height;
+  const binary=Buffer.from(Array.from(mask,value=>value?40:0));
+  const neighbours=await sharp(binary,{raw:{width,height,channels:1}}).extend({top:1,bottom:1,left:1,right:1,background:{r:0,g:0,b:0}}).toColourspace("b-w").raw().toBuffer();
+  const sums=await sharp(neighbours,{raw:{width:width+2,height:height+2,channels:1}}).convolve({width:3,height:3,kernel:[0,1,0,1,1,1,0,1,0],scale:1}).toColourspace("b-w").raw().toBuffer();
+  const tint=new Uint8ClampedArray(count*4),clip=new Uint8ClampedArray(count*4);
+  await paintSelectionOverlay(mask,width,tint,clip);
+  for(let index=0;index<count;index++){
+    const value=mask[index]!,sum=sums[(Math.floor(index/width)+1)*(width+2)+index%width+1]!;
+    const expected=!value?[0,0,0,0]:sum<200?overlayCase.edge:[...overlayCase.tint,Math.round(value*overlayCase.tintAlphaPerCoverage)];
+    expect([...tint.slice(index*4,index*4+4)]).toEqual(expected);
+    expect([...clip.slice(index*4,index*4+4)]).toEqual([0,0,0,value]);
+  }
+});
+test("restored spans cross grant boundaries and every grant reports progress after a real event loop turn",async()=>{
+  const {pixels,spans}=overlayCase.grant,progress:number[]=[];let turned=false;setTimeout(()=>{turned=true;},0);
+  const mask=await restoreSelection(spans,pixels,{onProgress:p=>progress.push(p.completed)});
+  const expected=new Uint8Array(pixels);for(const span of spans)expected.fill(span.coverage,span.start,span.start+span.length);
+  expect(Buffer.from(mask).equals(Buffer.from(expected))).toBe(true);
+  expect(progress).toEqual([32768,65536,98304]);expect(turned).toBe(true);
+  const controller=new AbortController();
+  await expect(paintSelectionOverlay(mask,overlayCase.grant.width,new Uint8ClampedArray(pixels*4),new Uint8ClampedArray(pixels*4),{signal:controller.signal,onProgress:()=>controller.abort()})).rejects.toMatchObject({name:"AbortError"});
 });

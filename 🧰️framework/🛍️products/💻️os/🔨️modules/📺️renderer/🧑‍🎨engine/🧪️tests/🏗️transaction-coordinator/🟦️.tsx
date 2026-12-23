@@ -281,6 +281,7 @@ export async function registerTransactionCoordinatorTests(vitest: PluginRuntimeV
           readLocalInteraction: async (instanceId) => fakeLocalInteraction(instanceId),
           subscribeOperationDiagnostics: () => () => {},
           subscribeOperationFaults: () => () => {},
+          subscribeOperationTerminals: () => () => {},
           subscribeOperationCompletions: () => () => {},
         subscribeOperationProgress: () => () => {},
           readWindowConfigPacks: async () => [],

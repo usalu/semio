@@ -29,7 +29,7 @@ fn permissive(width: u32, height: u32) -> Grid2dSnapshot {
 
 fn resumable_result(snapshot: &Grid2dSnapshot) -> Result<Grid2dInferenceCommit, String> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None })?;
+    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None })?;
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     let bytes = driver.completed_output(&mut job, 64, 2_000_000)?;
     let text = std::str::from_utf8(&bytes).map_err(|error| error.to_string())?;
@@ -143,7 +143,7 @@ fn the_inference_descriptor_carries_five_real_leaves() {
 fn the_inference_job_publishes_a_twenty_five_byte_preview() {
     let document = permissive(3, 2);
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), document.seed);
-    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(document), document: None, checkpoint: None }).expect("admit");
+    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(document), checkpoint: None }).expect("admit");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     for _ in 0..100_000 {
         let preview = driver.step(&mut job, 1, |outcome| match outcome {
@@ -172,7 +172,7 @@ fn odd_ring(solver: WfcSolver2d) -> Grid2dSnapshot {
 
 fn failure_of(snapshot: &Grid2dSnapshot) -> Option<semio_s_plugin_wfc_engine::job::WfcFailureKind> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).expect("the job builds");
+    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).expect("the job builds");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     driver.completed_output(&mut job, 64, 2_000_000).expect("the contradicted solve still completes");
     job.failure()
@@ -211,11 +211,11 @@ fn a_checkpoint_of_another_scope_is_refused() {
     use semio_framework_job::JobOutcomeBorrow;
     let document = permissive(4, 3);
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), document.seed);
-    let admit = |checkpoint| {
-        let job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(document.clone()), document: None, checkpoint }).expect("the job builds");
+    let admit = |operation: semio_framework_job::Operation, checkpoint| {
+        let job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(document.clone()), checkpoint }).expect("the job builds");
         (job, semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation))
     };
-    let (mut scoped, mut driver) = admit(None);
+    let (mut scoped, mut driver) = admit(operation, None);
     let mut narrowed = false;
     let mut checkpoint = None;
     for _ in 0..100_000 {
@@ -229,7 +229,8 @@ fn a_checkpoint_of_another_scope_is_refused() {
         narrowed = narrowed || scoped.narrow_for_laws(vec![semio_s_plugin_wfc_engine::ids::NodeId::from_index(0)]);
     }
     driver.close(&mut scoped);
-    let (mut resumed, mut driver) = admit(Some(checkpoint.expect("the scoped run publishes a checkpoint")));
+    let later = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(1), semio_framework_job::Generation(2), document.seed);
+    let (mut resumed, mut driver) = admit(later, Some(checkpoint.expect("the scoped run publishes a checkpoint")));
     let refused = (0..100_000).find_map(|_| {
         driver.step(&mut resumed, 1, |outcome| match outcome {
             Some(JobOutcomeBorrow::Fault { detail, .. }) => Some(String::from_utf8_lossy(&(0..detail.page_count()).flat_map(|index| detail.page(index).expect("page").to_vec()).collect::<Vec<u8>>()).into_owned()),
@@ -249,4 +250,45 @@ fn headless_budgets_follow_the_document() {
         let number = |key: &str| row[key].as_u64().expect("number");
         assert_eq!(headless_budget(number("cells"), number("patterns")), (number("fuel"), number("items") as usize, number("micros")), "{row}");
     }
+}
+
+/// ⏱️ A crossing ends on the grant, a lossless outcome or the terminal, never once per preview or output entry.
+#[test]
+fn a_whole_solve_grant_settles_the_solve_in_a_bounded_number_of_crossings() {
+    use semio_framework_job::JobOutcomeBorrow;
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⏱️relay-crossing-grant-law.json")).expect("relay crossing law parses");
+    let side = |key: &str| law[key].as_u64().expect("side") as u32;
+    let snapshot = permissive(side("width"), side("height"));
+    let grant = &law["wholeSolveGrant"];
+    let started = std::time::Instant::now();
+    solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("solves natively");
+    let native = started.elapsed();
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
+    let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot), checkpoint: None }).expect("admits").with_terminal_publications();
+    let fuel = grant["fuel"].as_u64().expect("fuel");
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::with_work_stock(operation.operation, operation.generation, fuel);
+    let ceiling = grant["maxCrossings"].as_u64().expect("ceiling") as usize;
+    let started = std::time::Instant::now();
+    let mut crossings = 0;
+    let mut stages = std::collections::BTreeMap::<String, usize>::new();
+    let completed = loop {
+        crossings += 1;
+        *stages.entry(format!("{:?}", job.stage)).or_default() += 1;
+        assert!(crossings <= 100_000, "the solve does not settle");
+        let settled = driver.step(&mut job, fuel, |outcome| match outcome {
+            Some(JobOutcomeBorrow::Complete { .. }) => Some(true),
+            Some(JobOutcomeBorrow::Fault { .. } | JobOutcomeBorrow::Cancelled { .. }) => Some(false),
+            _ => None,
+        });
+        if let Some(completed) = settled {
+            break completed;
+        }
+    };
+    let relayed = started.elapsed();
+    driver.close(&mut job);
+    assert!(completed, "the solve failed after {crossings} crossings");
+    assert!(crossings <= ceiling, "{crossings} crossings, the law allows {ceiling}; by stage {stages:?}");
+    let allowed = grant["maxWallRatioToHeadlessNative"].as_f64().expect("ratio");
+    let ratio = relayed.as_secs_f64() / native.as_secs_f64();
+    assert!(ratio <= allowed, "{relayed:?} against {native:?} natively ({ratio:.2}x), the law allows {allowed}x");
 }

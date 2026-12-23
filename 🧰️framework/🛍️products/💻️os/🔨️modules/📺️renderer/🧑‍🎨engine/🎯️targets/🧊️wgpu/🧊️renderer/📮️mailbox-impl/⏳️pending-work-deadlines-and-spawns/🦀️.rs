@@ -1,5 +1,6 @@
 //! ⏳️ Pending work, deadlines and spawns: the waker, the apply and dispatch queues, the pending work queries, the fault takes, the control deadlines, the future reservations and the frame spawns. See [`super`].
 
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use super::*;
 
 //#region 📮️RuntimeMailbox

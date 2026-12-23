@@ -22,6 +22,8 @@ import {openNativeCheckoutOutputV1} from "../🌊️stream/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
+import {createImplementationFlightV1} from "../🛫️flight/🟦️.ts";
+import {CHECKOUT_SERVES_POLICY_V1} from "../🍽️serves/🟦️.ts";
 import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,promoteImplementationV1,type CheckoutTestImplementationPortV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
 import type {CheckoutServesImplementationV1} from "../🍽️serves/🟦️.ts";
 import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
@@ -257,10 +259,10 @@ const RESULT=(file:string,failed:boolean)=>JSON.stringify({version:1,status:fail
 const program=(file:string,body:string)=>[process.execPath,"-e",`const file=${JSON.stringify(file)};${body}`];
 const PASS_OR_FAIL=(file:string):readonly string[]=>program(file,`process.stderr.write('progress '+file+' offload='+process.env.SEMIO_TEST_FILE_OFFLOAD+' language='+process.env.SEMIO_LANGUAGE+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT(file,file.includes('fail')))});process.exit(${file.includes('fail')?1:0});`);
 
-function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;peers?:readonly string[];spread?:string;busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
+function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];argvFor?:Readonly<Record<string,(repo:string,file:string)=>readonly string[]>>;actions?:"any"|"none";mount?:boolean;peers?:readonly string[];spread?:string;busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
  const verdicts=temporary(),memory=new Memory(),log:{properties:readonly {name:string;value:string}[];stage:string[];actions:string[];pins:(string|undefined)[];pauses:number[]}={properties:[],stage:[],actions:[],pins:[],pauses:[]},directory=temporary(),root=temporary();
  const requester=replica({origin:"g1-server",cut:async()=>cut(2,50),digest:()=>sha("file"),...input.peers===undefined?{}:{peers:async()=>input.peers!}}),worker=replica({origin:"g1-m06",cut:async()=>cut(2,60),...input.worker});
- const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),...singleObservation,scratch:verdicts,...input.overlay?{overlay:input.overlay}:{},...input.needsFor?.[own.origin]===undefined?{}:{needs:input.needsFor[own.origin]!}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
+ const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argvFor?.[own.origin]??input.argv??((_,file)=>PASS_OR_FAIL(file)),...singleObservation,scratch:verdicts,...input.overlay?{overlay:input.overlay}:{},...input.needsFor?.[own.origin]===undefined?{}:{needs:input.needsFor[own.origin]!}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
  const execute=(async(call:Parameters<typeof executeOffloadV1>[0])=>{
   const actionBytes=memory.blobs.get(call.action.hash)!,action=decodeProtobufV1(REAPI_V1.action,actionBytes) as {platform:{properties:{name:string;value:string}[]}};
   log.properties=action.platform.properties;log.actions.push(call.action.hash);
@@ -691,6 +693,18 @@ test("H159: a file that declares needs is claimed only by a machine that has the
  expect((await plain.ask("a/ok.ts")).kind).toBe("done");
 });
 
+test("a machine without a pinned tool is passed over and the next one takes the file, every Ready machine is asked before the file is given up, and then it is a typed lack, never a red",async()=>{
+ const toolless=(_:string,file:string):readonly string[]=>program(file,`process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT(file,true).replace('"fail":1','"fail":1,"error":"[toolchain] The pinned test tool bazel is not provisioned on this host (tried: x)"'))});process.exit(1);`);
+ const names=["g1-m01","g1-m02","g1-m03","g1-m04","g1-m05","g1-m07","g1-m06"],bare=Object.fromEntries(names.slice(0,-1).map(origin=>[origin,{}])),lacking=Object.fromEntries(Object.keys(bare).map(origin=>[origin,toolless]));
+ const one=fixture({peers:names,spread:"g1-m01",others:bare,argvFor:lacking}),done=await one.ask("a/ok.ts");
+ expect(done.kind).toBe("done");
+ if(done.kind==="done")expect(done.origin).toBe("g1-m06");
+ expect(one.log.pins.length,"more machines than one round of candidates were asked").toBe(names.length);
+ const none=fixture({peers:names,spread:"g1-m01",others:bare,argvFor:{...lacking,"g1-m06":toolless}});
+ expect(await none.ask("a/ok.ts")).toMatchObject({kind:"unmet",missingTool:"bazel",unmet:[{kind:"managed",id:"bazel"}]});
+ expect(none.log.pins.length).toBe(names.length);
+});
+
 test("H159: the typed answer of a machine that lacks a need satisfies its closed schema under both validators and is told from a verdict and from a fault",()=>{
  const check=validator("Unmet"),good:CheckoutTestUnmetV1={version:1,origin:"g1-m05",cut:cut(1,2),unmet:[{kind:"managed",id:"cargo-nextest"}],message:{en:"x",de:"y"}};
  expect(check(good),JSON.stringify(check.errors?.[0])).toBe(true);
@@ -911,7 +925,7 @@ test("checkout admission resamples the reported physical metric and honors cance
 
 const fakeImplementation=(verdict:()=>Readonly<{ready:boolean;detail:string}>,asked:string[],hold?:Promise<void>):CheckoutTestImplementationPortV1=>{
  let seen:CheckoutServesImplementationV1|undefined;
- return{observe:()=>seen,async promote(cut){asked.push(cut);seen={state:"promoting",sinceMs:1};await hold;const answer=verdict();seen=answer.ready?{state:"sealed"}:{state:"failed",atMs:asked.length,detail:answer.detail};return answer;}};
+ return{observe:()=>seen,checked:async()=>undefined,subscribe:()=>()=>{},prove:async()=>({exact:true}),async promote(cut){asked.push(cut);seen={state:"promoting",sinceMs:1};await hold;const answer=verdict();seen=answer.ready?{state:"sealed"}:{state:"failed",atMs:asked.length,detail:answer.detail};return answer;}};
 };
 
 test("a worker promotes its sealed implementation to the live tree of its replica once per cut before it runs anything, and refuses with the bilingual serve verdict when it cannot, writing the failure once as the launcher refusal",async()=>{
@@ -971,18 +985,18 @@ test("a worker that does not serve still runs the operations that bring it back,
  expect(published,"each refresh publishes the verdict of the worker as a whole").toEqual(["promoting:false","sealed:true"]);
 });
 
-test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in the checkout, remembers success per cut only, reports the tail of a failure and lets each state be observed",async()=>{
+test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in the checkout, proves every ask anew, remembers its end only to be observed, reports the tail of a failure and lets each state be observed",async()=>{
  if(process.platform==="win32")return;
  const directory=temporary(),counter=join(directory,"count"),script=join(directory,"repo");
  writeFileSync(script,`#!/bin/sh\nif [ "$SEMIO_REPO_SEAL" != promote ] || [ "$PWD" != "$(cd ${directory} && pwd -P)" ]; then echo wrong environment >&2; exit 7; fi\necho x >> ${counter}\nif [ -f ${directory}/blocked ]; then echo "blocked: a.ts:1:1 broken" >&2; exit 1; fi\nexit 0\n`,{mode:0o755});
- const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"},300000,()=>42),signal=new AbortController().signal;
+ const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"},300000,()=>42,undefined,()=>{}),signal=new AbortController().signal;
  expect(port.observe("c1")).toBeUndefined();
  const flight=port.promote("c1",signal);
  expect(port.observe("c1")).toEqual({state:"promoting",sinceMs:42});
  expect(await flight).toEqual({ready:true,detail:""});
  expect(port.observe("c1")).toEqual({state:"sealed"});
- expect(await port.promote("c1",signal),"the same cut is not promoted twice").toEqual({ready:true,detail:""});
- expect(readFileSync(counter,"utf8").trim().split("\n")).toHaveLength(1);
+ expect(await port.promote("c1",signal),"the same cut is proven again, and this checkout proves nothing").toEqual({ready:true,detail:""});
+ expect(readFileSync(counter,"utf8").trim().split("\n")).toHaveLength(2);
  writeFileSync(join(directory,"blocked"),"");
  const failed=await port.promote("c2",signal);
  expect(failed.ready).toBe(false);
@@ -991,4 +1005,171 @@ test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in t
  rmSync(join(directory,"blocked"));
  expect(await port.promote("c2",signal),"a failure is not remembered").toEqual({ready:true,detail:""});
  expect(port.observe("c2")).toEqual({state:"sealed"});
+});
+
+/** 🧫️ A replica whose cut the test moves, over the real single flight with a proof and a promotion the test answers. */
+const movingWorker=()=>{
+ let cut=1,proofs=0,promotions=0,exact:boolean|"held"=true,release:(ready:boolean)=>void=()=>{};
+ const published:string[]=[],moves:number[]=[],moving={...replica({origin:"g1-m06"}),cut:async()=>({"g1-m01":{segment:1,bytes:cut}})};
+ const implementation=createImplementationFlightV1({now:()=>5000,
+  prove:async()=>{proofs++;return exact===true?{exact:true}:{exact:false,reason:"source",detail:"a.ts"};},
+  promote:()=>{promotions++;return new Promise(answer=>{release=ready=>answer({ready,detail:ready?"":"blocked: a.ts:1:1 broken"});});}});
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:moving,repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation,operations:{capabilities:["test"],async begin(){return{kind:"fail",code:3,message:"ran"};}},published:verdict=>published.push(`${verdict.reason}:${verdict.serves}`),now:()=>5000});
+ tests.subscribe!(()=>moves.push(published.length));
+ const job=new TextEncoder().encode(JSON.stringify({version:1,kind:"operation",nonce:"3".repeat(32),operation:{id:"test-file",arguments:{}}}));
+ return{tests,published,moves,counts:()=>({proofs,promotions}),write:()=>{cut++;},tree:(state:boolean)=>{exact=state;},release:(ready:boolean)=>release(ready),begin:(signal:AbortSignal=new AbortController().signal)=>tests.begin(job,signal)};
+};
+const pending=(work:Promise<unknown>):Promise<unknown>=>Promise.race([work,Bun.sleep(30).then(()=>"waiting")]);
+const serving={name:"semio-serving",value:"recovery"},signalless=()=>new AbortController().signal;
+
+test("a write that leaves the sealed implementation exact keeps the worker serving: nothing is promoted, the placement never sees it stop and a job runs at once",async()=>{
+ const worker=movingWorker();
+ for(let round=0;round<3;round++){
+  worker.write();
+  await worker.tests.refreshProperties!(signalless());
+  expect(worker.tests.properties).not.toContainEqual(serving);
+ }
+ worker.write();
+ expect(await worker.begin()).toMatchObject({kind:"fail",message:"ran"});
+ expect(worker.counts()).toEqual({proofs:4,promotions:0});
+ expect(worker.published).toEqual(["sealed:true","sealed:true","sealed:true"]);
+ expect(worker.moves).toEqual([]);
+});
+
+test("the end of a promotion is published and announced at once, without waiting for the next refresh",async()=>{
+ const worker=movingWorker();
+ worker.tree(false);
+ await worker.tests.refreshProperties!(signalless());
+ expect(worker.published).toEqual(["promoting:false"]);
+ expect(worker.tests.properties).toContainEqual(serving);
+ worker.release(true);await Bun.sleep(5);
+ expect(worker.published).toEqual(["promoting:false","sealed:true"]);
+ expect(worker.tests.properties).not.toContainEqual(serving);
+ expect(worker.moves).toEqual([2]);
+});
+
+test("a job asked after the tree changed never runs on the older implementation a promotion in flight is sealing: it waits for the run of its own cut",async()=>{
+ const worker=movingWorker();
+ worker.tree(false);
+ const first=worker.begin();
+ expect(await pending(first)).toBe("waiting");
+ worker.write();
+ const second=worker.begin();
+ expect(await pending(second)).toBe("waiting");
+ worker.release(true);
+ expect(await first).toMatchObject({kind:"fail",message:"ran"});
+ expect(await pending(second),"the run of the older cut does not serve the newer job").toBe("waiting");
+ expect(worker.counts()).toEqual({proofs:2,promotions:2});
+ worker.release(false);
+ const refused=await second as{kind:string;message:string};
+ expect(refused.kind).toBe("refuse");
+ expect(refused.message).toContain("blocked: a.ts:1:1 broken");
+});
+
+test("any number of cuts seen during one promotion cost one follow-up, and the worker settles when it ends",async()=>{
+ const worker=movingWorker();
+ worker.tree(false);
+ for(let round=0;round<6;round++){worker.write();await worker.tests.refreshProperties!(signalless());}
+ expect(worker.counts()).toEqual({proofs:1,promotions:1});
+ worker.tree(true);
+ worker.release(true);await Bun.sleep(5);
+ expect(worker.counts()).toEqual({proofs:2,promotions:1});
+ expect(worker.published.at(-1)).toBe("sealed:true");
+ expect(worker.tests.properties).not.toContainEqual(serving);
+});
+
+test("the real implementation port promotes exactly when its proof does not prove the tree, a failing proof included",async()=>{
+ if(process.platform==="win32")return;
+ const directory=temporary(),script=join(directory,"repo"),marker=join(directory,"spawns");
+ writeFileSync(script,`#!/bin/sh\necho x >> "${marker}"\n`,{mode:0o755});
+ const spawns=()=>existsSync(marker)?readFileSync(marker,"utf8").split("x").length-1:0;
+ for(const[prove,expected] of [[async()=>({exact:true}) as const,0],[async()=>({exact:false,reason:"source",detail:"a.ts"}) as const,1],[async()=>{throw Error("unreadable");},2]] as const){
+  const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"},300000,()=>42,prove,()=>{});
+  expect(await port.promote("c1",signalless())).toEqual({ready:true,detail:""});
+  expect(spawns()).toBe(expected);
+ }
+});
+
+/** 🧫️ A worker over the real single flight whose replica, tree and job the test drives: the job is accepted to run, and `while` happens while it is being prepared, as a change that arrives during the wait for the requester's cut does. */
+const preparingWorker=(during:(world:{tree(exact:boolean):void})=>void,repairs:boolean)=>{
+ let exact=true,proofs=0,promotions=0,disposed=0;
+ const world={tree:(state:boolean)=>{exact=state;}},moving={...replica({origin:"g1-m06"}),cut:async()=>({"g1-m01":{segment:1,bytes:1}})};
+ const implementation=createImplementationFlightV1({now:()=>5000,
+  prove:async()=>{proofs++;return exact?{exact}:{exact,reason:"source",detail:"a.ts"};},
+  promote:async()=>{promotions++;if(repairs)exact=true;return{ready:true,detail:""};}});
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:moving,repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation,now:()=>5000,operations:{capabilities:["test"],async begin(){during(world);return{kind:"run",argv:["repo"],cwd:"/checkout",env:{},nonce:"3".repeat(32),origin:"g1-m06",dispose(){disposed++;},async finish(streams){return streams;}};}}});
+ const job=new TextEncoder().encode(JSON.stringify({version:1,kind:"operation",nonce:"3".repeat(32),operation:{id:"test-file",arguments:{}}}));
+ return{tests,counts:()=>({proofs,promotions,disposed}),begin:()=>tests.begin(job,new AbortController().signal)};
+};
+
+test("a tool change that arrives while a job is prepared is promoted before the job starts, although the cut never moved",async()=>{
+ let change=false;
+ const worker=preparingWorker(world=>{if(change)world.tree(false);},true);
+ await worker.tests.refreshProperties!(signalless());
+ expect(await worker.begin()).toMatchObject({kind:"run"});
+ expect(worker.counts(),"an unchanged tree costs one proof a job").toEqual({proofs:2,promotions:0,disposed:0});
+ change=true;
+ expect(await worker.begin()).toMatchObject({kind:"run"});
+ expect(worker.counts().promotions).toBe(1);
+});
+
+test("a job whose implementation never proves to be the live tree is refused after the bounded promotions, with the reason, and its preparation is given back",async()=>{
+ const worker=preparingWorker(world=>world.tree(false),false);
+ await worker.tests.refreshProperties!(signalless());
+ const refused=await worker.begin() as{kind:string;message:string};
+ expect(refused.kind).toBe("refuse");
+ expect(refused.message).toContain("could not be proven");
+ expect(refused.message).toContain("ließ sich");
+ expect(refused.message).toContain("source: a.ts");
+ expect(worker.counts()).toMatchObject({promotions:3,disposed:1});
+});
+
+test("the end of a run is published only for the current cut, and a slower earlier end never overwrites a later one",async()=>{
+ let cut=1,end:(value:{cut:string;ready:boolean;detail:string})=>void=()=>{};
+ const published:string[]=[],waits:(()=>void)[]=[],named=(bytes:number)=>JSON.stringify({"g1-m01":{segment:1,bytes}});
+ let holding=false;
+ const implementation={observe:()=>({state:"sealed"}) as const,checked:async()=>undefined,prove:async()=>({exact:true}) as const,promote:async()=>({ready:true,detail:""}),subscribe:(listener:typeof end)=>{end=listener;return()=>{};}};
+ const tests=createCheckoutTestsV1({root:"/checkout",replica:{...replica({origin:"g1-m06"}),cut:async()=>({"g1-m01":{segment:1,bytes:cut}})},repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation,now:()=>5000,published:verdict=>published.push(verdict.reason),previous:async()=>{if(holding)await new Promise<void>(release=>waits.push(release));return undefined;}});
+ await tests.serving!(signalless());
+ cut=2;end({cut:named(1),ready:false,detail:"old"});await Bun.sleep(5);
+ expect(published,"the end of an older cut says nothing about this one").toEqual(["sealed"]);
+ holding=true;end({cut:named(2),ready:false,detail:"slow"});await Bun.sleep(5);
+ holding=false;await tests.serving!(signalless());
+ for(const release of waits)release();await Bun.sleep(5);
+ expect(published,"the refresh made after the failure is the last word").toEqual(["sealed","sealed"]);
+});
+
+test("a promotion always ends: a descendant holding its pipes gets the grace and is ended, a command that ignores SIGTERM is ended with its tree at the limit",async()=>{
+ if(process.platform==="win32")return;
+ const directory=temporary(),script=join(directory,"repo"),pids=join(directory,"pids");
+ const alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}},environment={PATH:process.env.PATH??"/usr/bin:/bin"};
+ const port=(limit:number)=>promoteImplementationV1(directory,script,environment,limit,Date.now,async()=>({exact:false,reason:"source",detail:"a.ts"}),()=>{});
+ writeFileSync(script,`#!/bin/sh\nsleep 60 &\necho $! > "${pids}"\nexit 0\n`,{mode:0o755});
+ expect(await port(300000).promote("c1",signalless())).toEqual({ready:true,detail:""});
+ await Bun.sleep(100);
+ expect(alive(Number(readFileSync(pids,"utf8"))),"the descendant is gone").toBe(false);
+ writeFileSync(script,`#!/bin/sh\ntrap '' TERM\nsleep 60 &\necho $! > "${pids}"\nwait\n`,{mode:0o755});
+ const ended=await port(1500).promote("c1",signalless());
+ expect(ended.ready).toBe(false);
+ expect(ended.detail).toContain("did not end within 2 s");
+ expect(ended.detail).toContain("endete nicht");
+ await Bun.sleep(100);
+ expect(alive(Number(readFileSync(pids,"utf8")))).toBe(false);
+},20000);
+
+test("what the proof answers is said in both languages, each outcome at most once per interval",async()=>{
+ if(process.platform==="win32")return;
+ const directory=temporary(),script=join(directory,"repo"),lines:string[]=[];
+ writeFileSync(script,"#!/bin/sh\n",{mode:0o755});
+ let at=0,proof:"exact"|"unavailable"="unavailable";
+ const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"},300000,()=>at,async()=>proof==="exact"?{exact:true}:{exact:false,reason:"unavailable",detail:"not captured: x.ts"},line=>lines.push(line));
+ await port.prove(signalless());await port.prove(signalless());
+ expect(lines).toHaveLength(2);
+ expect(lines[0]).toContain("sealed proof unavailable");
+ expect(lines[0]).toContain("not captured: x.ts");
+ expect(lines[1]).toContain("Versiegelungsbeweis unavailable");
+ proof="exact";await port.prove(signalless());
+ expect(lines.at(-2)).toContain("1 exact");
+ at=CHECKOUT_SERVES_POLICY_V1.proofLineMilliseconds;proof="unavailable";await port.prove(signalless());
+ expect(lines).toHaveLength(6);
 });

@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-ui-row-thumbnail"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Tree row thumbnails: a bounded RGBA sampler and a 16x16 indexed PNG data URL that fits one UiText"
+
+[package.metadata.semio]
+role = "framework"
+id = "ui-row-thumbnail"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

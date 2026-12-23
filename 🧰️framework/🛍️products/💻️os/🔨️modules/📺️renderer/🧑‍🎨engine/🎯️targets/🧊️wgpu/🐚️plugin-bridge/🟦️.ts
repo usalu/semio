@@ -1,4 +1,5 @@
-import { packValueFromBase64 } from "@semio-tech/framework/packs";
+import { encodePackValue, packValueFromBase64 } from "@semio-tech/framework/packs";
+import { decodeShellAppCommand, shellAppFault, shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import type { InvocationResponse, PluginDispatchHintV1 } from "@semio-tech/framework";
 import type { WgpuEphemeralSnapshot, WgpuPluginHandle } from "./🧾️typed-operations-and-handle/🟦️.ts";
@@ -7,6 +8,9 @@ import { cancelPendingWgpuDocumentEffect, jsonEffects } from "./🎛️contribut
 import { WgpuOperationDocumentLoads, wgpuCancellationAdmissions, wgpuDocumentEffectHandoffs } from "./📥️operation-document-load/🟦️.ts";
 import { decodeHostCancel, encodeHostProgress } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
 import type { WgpuAttributedDocumentEffect } from "./🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts";
+
+/** ⏱️ How often a running guest call asks whether it was cancelled. */
+const GUEST_CALL_CANCEL_POLL_MS = 16;
 
 /** 🌉️ The raw string-in/string-out JS surface `🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs`'s `wasm32` branch reads
  * via `Reflect::get` — `manifest`/`createApp`/`render` are HARD requirements at
@@ -49,6 +53,10 @@ export interface WgpuJsBridge {
   readonly importNaturalFile: (instanceId: number, formatKind: string, bytes: Uint8Array) => Promise<void>;
   /** 🧾️ The history projection as JSON (`u64` carriers as numbers, `invocationResponseJson`'s rule). */
   readonly readHistory: (instanceId: number) => Promise<string>;
+  /** 📇️ Answers one shell-channel call of the live guest as its frame JSON; `cancelled` is polled while it runs. */
+  readonly answerGuestCall: (instanceId: number, artifactRef: string, commandJson: string, cancelled: () => boolean) => Promise<string>;
+  /** 🔭️ The output one previewed invocation answers, as JSON. */
+  readonly previewOutput: (instanceId: number, requestJson: string) => Promise<string>;
   /** 🧬️ `codec.pack-schema-hash(artifactKind)`: the kind's 32-byte structural fingerprint. */
   readonly codecPackSchemaHash: (artifactKind: string) => Promise<Uint8Array>;
   /** 📥️ `codec.print-mirror(artifactKind, pair)`: the pair's `[dsl, ops]` text mirror, its validation fence. */
@@ -155,6 +163,22 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
       return handle.importAppMedia(instanceId, input.port, input.descriptor, bytes);
     },
     readHistory: (instanceId) => handle.readHistory(instanceId).then((patch) => JSON.stringify(patch, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value))),
+    answerGuestCall: async (instanceId, artifactRef, commandJson, cancelled) => {
+      const operation: { cancelled: boolean; cancel?: () => void | Promise<unknown> } = { cancelled: false };
+      const poll = setInterval(() => {
+        if (operation.cancelled || !cancelled()) return;
+        operation.cancelled = true;
+        void operation.cancel?.();
+      }, GUEST_CALL_CANCEL_POLL_MS);
+      try {
+        return JSON.stringify(shellAppFrameToJson(await handle.answerGuestCall(instanceId, artifactRef, decodeShellAppCommand(new TextEncoder().encode(commandJson)), operation)), (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value));
+      } catch (error) {
+        return JSON.stringify(shellAppFrameToJson(shellAppFault("plugin.unavailable", error instanceof Error ? error.message : String(error))));
+      } finally {
+        clearInterval(poll);
+      }
+    },
+    previewOutput: (instanceId, requestJson) => handle.previewOutput(instanceId, encodePackValue(JSON.parse(requestJson))).then((output) => JSON.stringify(output, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value))),
     readAppDocumentIdentity: (instanceId) => handle.readAppDocumentIdentity(instanceId).then((identity) => JSON.stringify(identity)),
     codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind }),
     codecPrintMirror: (artifactKind, pack, spr) => handle.codec({ operation: "print-mirror", artifactKind, pair: { pack, spr } }),

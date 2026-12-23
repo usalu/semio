@@ -94,7 +94,12 @@ pub struct ToolRunJobPort {
 pub struct ToolRunJobPortState {
     pub effects: std::sync::RwLock<std::collections::VecDeque<Effect>>,
     waiting: std::sync::atomic::AtomicBool,
+    shared: std::sync::RwLock<Option<semio_framework_tool_run::shared_work::SharedWorkMailbox>>,
 }
+
+#[path = "🤝️actor-subscription/🦀️.rs"]
+mod actor_subscription;
+pub use actor_subscription::{SharedWorkActorSlot, SharedWorkPortPoll};
 
 impl std::task::Wake for ToolRunJobPortState {
     fn wake(self: Arc<Self>) { self.waiting.store(false, std::sync::atomic::Ordering::SeqCst); }

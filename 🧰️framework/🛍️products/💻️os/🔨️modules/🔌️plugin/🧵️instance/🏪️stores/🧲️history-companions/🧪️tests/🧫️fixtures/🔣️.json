@@ -1,0 +1,17 @@
+{
+  "initial": { "selection": "a" },
+  "cases": [
+    { "name": "undo and redo restore the selection", "steps": [
+      { "record": "e1", "value": "b" }, { "applied": [], "expect": "a" }, { "applied": ["e1"], "expect": "b" }
+    ] },
+    { "name": "two edits undone at once unwind newest first", "steps": [
+      { "record": "e1", "value": "b" }, { "record": "e2", "value": "c" }, { "applied": [], "expect": "a" }, { "applied": ["e1", "e2"], "expect": "c" }
+    ] },
+    { "name": "a later manual selection survives undo", "steps": [
+      { "record": "e1", "value": "b" }, { "set": "z" }, { "applied": [], "expect": "z" }, { "applied": ["e1"], "expect": "z" }
+    ] },
+    { "name": "an amended edit keeps the first inverse", "steps": [
+      { "record": "e1", "value": "b" }, { "record": "e1", "value": "c" }, { "applied": [], "expect": "a" }, { "applied": ["e1"], "expect": "c" }
+    ] }
+  ]
+}

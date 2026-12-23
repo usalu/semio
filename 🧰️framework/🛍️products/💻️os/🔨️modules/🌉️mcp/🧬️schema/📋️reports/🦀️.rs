@@ -91,9 +91,17 @@ pub struct InvocationReport {
     pub undo_token: Option<String>,
     pub postconditions: Vec<String>,
     pub replayed: bool,
+    /// 🧵️ The job that reports how a run ends when its reply is not yet the whole answer: `applied`, `approval-required` or `refused`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<String>,
     #[schemars(schema_with = "nullable_untrusted_output_schema")]
     #[value(serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
     pub untrusted: serde_json::Value,
+    /// 📣️ The warnings that quote the editor or its document, enveloped; `null` when there are none.
+    #[schemars(schema_with = "nullable_untrusted_output_schema")]
+    #[serde(default)]
+    #[value(default, serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
+    pub untrusted_warnings: serde_json::Value,
 }
 
 fn nullable_untrusted_output_schema(_: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
@@ -111,6 +119,8 @@ fn prepared_action_preview_schema(_: &mut schemars::gen::SchemaGenerator) -> sch
         "properties": {
             "opsCount": { "type": "object", "properties": { "document": { "type": "integer", "minimum": 0 }, "config": { "type": "integer", "minimum": 0 }, "draft": { "type": "integer", "minimum": 0 }, "childOpBytes": { "type": "integer", "minimum": 0 } }, "required": ["document", "config", "draft", "childOpBytes"], "additionalProperties": false },
             "warnings": { "type": "array", "items": { "type": "string" } },
+            "untrustedWarnings": { "anyOf": [capability_output_shape(), { "type": "null" }] },
+            "deferred": { "type": "boolean" },
             "untrusted": { "anyOf": [capability_output_shape(), { "type": "null" }] }
         },
         "required": ["opsCount", "warnings", "untrusted"],

@@ -235,7 +235,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         };
         let (effects,recovered)=effects;
         self.ingest.poll_snapshot_read=recovered.map(|read|store::os_store::snapshot_read::FrontierRead::new(frontier.0,frontier.1,read));
-        Ok(Some(self.stores.stamp_polled_load_document_effects(effects)))
+        Ok(Some(self.child_composition.keep_polled_load_effects(&*self.stores,effects).await))
     }
 
     /// 🗂️ Applies the idempotent context-menu organizer at the common emission boundary; a focused window that already left the roster contributes no window config instead of silencing the menu.

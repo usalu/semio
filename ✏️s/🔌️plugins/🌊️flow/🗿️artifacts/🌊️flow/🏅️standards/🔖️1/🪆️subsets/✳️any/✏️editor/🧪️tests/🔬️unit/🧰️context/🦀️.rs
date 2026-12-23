@@ -2,6 +2,7 @@
 
 use crate::editor::flow::*;
 use crate::editor::flow::commands::artifact_access;
+use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
 use crate::editor::flow::commands::{add_widget, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_cancel, flow_eval_resolve, flow_tessellate_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit};
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use semio_plugin::NoConfig;
@@ -233,6 +234,9 @@ pub fn every_command() -> Vec<FlowCommand> {
     use semio_framework_artifact_flow_flow::CameraJson;
     vec![
         FlowCommand::AddWidget(add_widget::AddWidget { kind: "inputSlider".into(), neuron_kind: Some("originalOperator雪".into()), x: Some(10.0), y: Some(20.0), label: Some("originalLabel🌊️".into()), action: Some("originalAction雪".into()), format: Some("originalFormat🌊️".into()) }),
+        FlowCommand::AddComment(add_comment::AddComment { text: Some("Note 雪".into()) }),
+        FlowCommand::AddFrame(add_frame::AddFrame { text: None }),
+        FlowCommand::AddTemplate(add_template::AddTemplate { template_id: "text.template.tidyTitle".into() }),
         FlowCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: "n1".into() }),
         FlowCommand::DuplicateWidget(duplicate_widget::DuplicateWidget { widget_id: "n1".into() }),
         FlowCommand::DeleteSelection(delete_selection::DeleteSelection {}),

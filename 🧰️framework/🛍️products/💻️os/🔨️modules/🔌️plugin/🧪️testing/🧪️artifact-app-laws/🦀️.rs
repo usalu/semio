@@ -167,7 +167,7 @@ pub use fixture_dispatch_steps_and_document_loading::{
 #[path = "🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs"]
 mod registered_app_construction_and_typed_operation_settlement;
 pub use registered_app_construction_and_typed_operation_settlement::{
-    advance_registered_typed_operation_within, capture_fixture_window_config, close_registered_fixture_app, consume_media, consume_media_refused_then_funded, drain_store_displaced_retirements, import_media,
+    advance_registered_typed_operation_within, capture_fixture_window_config, close_registered_fixture_app, close_registered_fixture_app_within, consume_media, consume_media_refused_then_funded, drain_store_displaced_retirements, import_media,
     fixture_close_grant, fixture_document_load_diagnostic, meta, new_app, new_app_with_registry, new_app_with_registry_and_members,
     new_app_with_registry_boxed, new_app_with_registry_boxed_and_members, new_registered_app, new_registered_app_boxed_with_members, new_registered_app_with_members,
     publish_framework_schemas,

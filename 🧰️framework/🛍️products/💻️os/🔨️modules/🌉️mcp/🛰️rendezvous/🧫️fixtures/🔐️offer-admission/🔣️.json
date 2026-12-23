@@ -1,0 +1,196 @@
+{
+  "note": "Which gateway offer file a shell admits (`🌉️mcp/🛰️rendezvous` `read_dialable_offer`, `🧑‍💻dev/🔌️vite-plugins/🛰️agent-bridge-rendezvous` `liveAgentBridgeOfferFor`). `files` change one property of an otherwise admissible record; `posix` rows need POSIX links or modes. `publication` shifts `publishedAtMs` against the publisher's process start. `endpoints` and `proofs` are the native shell's rules. `refusals` are every native refusal with its English and German sentence.",
+  "files": [
+    {
+      "name": "owner-only regular file",
+      "kind": "regular",
+      "posix": false,
+      "refusal": null
+    },
+    {
+      "name": "filename and publisher differ",
+      "kind": "wrong-name",
+      "posix": false,
+      "refusal": "offer.file-name"
+    },
+    {
+      "name": "oversized offer",
+      "kind": "oversized",
+      "posix": false,
+      "refusal": "offer.oversized"
+    },
+    {
+      "name": "another record version",
+      "kind": "other-version",
+      "posix": false,
+      "refusal": "offer.malformed"
+    },
+    {
+      "name": "a field the record does not declare",
+      "kind": "extra-field",
+      "posix": false,
+      "refusal": "offer.malformed"
+    },
+    {
+      "name": "symlink offer",
+      "kind": "symlink",
+      "posix": true,
+      "refusal": "offer.file-kind"
+    },
+    {
+      "name": "multiple hard links",
+      "kind": "hardlink",
+      "posix": true,
+      "refusal": "offer.shared-link"
+    },
+    {
+      "name": "group-readable offer",
+      "kind": "public",
+      "posix": true,
+      "refusal": "offer.exposed"
+    }
+  ],
+  "publication": [
+    {
+      "publicationOffsetMs": -86400000,
+      "offered": false
+    },
+    {
+      "publicationOffsetMs": -1,
+      "offered": false
+    },
+    {
+      "publicationOffsetMs": 0,
+      "offered": true
+    },
+    {
+      "publicationOffsetMs": 1000,
+      "offered": true
+    }
+  ],
+  "endpoints": [
+    {
+      "url": "ws://127.0.0.1:6300/bridge",
+      "accept": true
+    },
+    {
+      "url": "ws://127.0.0.1:65535/bridge",
+      "accept": true
+    },
+    {
+      "url": "ws://127.0.0.1:0/bridge",
+      "accept": false
+    },
+    {
+      "url": "ws://127.0.0.1:06300/bridge",
+      "accept": false
+    },
+    {
+      "url": "ws://127.0.0.1:65536/bridge",
+      "accept": false
+    },
+    {
+      "url": "ws://localhost:6300/bridge",
+      "accept": false
+    },
+    {
+      "url": "wss://127.0.0.1:6300/bridge",
+      "accept": false
+    },
+    {
+      "url": "ws://10.0.0.1:6300/bridge",
+      "accept": false
+    },
+    {
+      "url": "ws://127.0.0.1:6300/bridge?token=x",
+      "accept": false
+    },
+    {
+      "url": "ws://user@127.0.0.1:6300/bridge",
+      "accept": false
+    },
+    {
+      "url": "ws://127.0.0.1:6300/other",
+      "accept": false
+    }
+  ],
+  "proofs": [
+    {
+      "proof": "0123456789abcdef",
+      "accept": true
+    },
+    {
+      "proof": "a.b_c-d",
+      "accept": true
+    },
+    {
+      "proof": "",
+      "accept": false
+    },
+    {
+      "proof": "two words",
+      "accept": false
+    },
+    {
+      "proof": "line\nbreak",
+      "accept": false
+    }
+  ],
+  "refusals": [
+    {
+      "code": "offer.file-name",
+      "en": "The file is not named after its publisher.",
+      "de": "Die Datei ist nicht nach ihrem Herausgeber benannt."
+    },
+    {
+      "code": "offer.file-kind",
+      "en": "The offer is not a regular file.",
+      "de": "Das Angebot ist keine reguläre Datei."
+    },
+    {
+      "code": "offer.oversized",
+      "en": "The offer file is too large.",
+      "de": "Die Angebotsdatei ist zu groß."
+    },
+    {
+      "code": "offer.shared-link",
+      "en": "The offer file has more than one hard link.",
+      "de": "Die Angebotsdatei hat mehr als einen Hardlink."
+    },
+    {
+      "code": "offer.exposed",
+      "en": "Other accounts can access the offer file.",
+      "de": "Andere Konten können auf die Angebotsdatei zugreifen."
+    },
+    {
+      "code": "offer.foreign-owner",
+      "en": "The offer file belongs to another account.",
+      "de": "Die Angebotsdatei gehört einem anderen Konto."
+    },
+    {
+      "code": "offer.unreadable",
+      "en": "The offer file cannot be read.",
+      "de": "Die Angebotsdatei ist nicht lesbar."
+    },
+    {
+      "code": "offer.malformed",
+      "en": "The offer file holds no offer of this version.",
+      "de": "Die Angebotsdatei enthält kein Angebot dieser Version."
+    },
+    {
+      "code": "offer.endpoint",
+      "en": "The offered address is not a loopback bridge.",
+      "de": "Die angebotene Adresse ist keine lokale Bridge."
+    },
+    {
+      "code": "offer.proof",
+      "en": "The offered admission proof is invalid.",
+      "de": "Der angebotene Zugangsnachweis ist ungültig."
+    },
+    {
+      "code": "offer.publisher-gone",
+      "en": "The process that published the offer no longer runs.",
+      "de": "Der Prozess, der das Angebot veröffentlicht hat, läuft nicht mehr."
+    }
+  ]
+}

@@ -114,14 +114,16 @@ fn emit_committed_fixtures() {
     });
 }
 
-/// 🧾️ Every committed quintet is exactly what this leaf computes from its committed before-document and mutation.
+/// 🧾️ Every committed quintet is exactly what this leaf computes from its table before-document, which prints as the committed
+/// one, and its committed mutation: a decoded snapshot names its image assets but holds none of their pixels.
 #[test]
 fn the_committed_quintets_are_a_print_of_the_leaf() {
     crate::for_pixel_cases(cases(), |case, before, mutation| {
         let committed_before: RasterSnapshot = semio_framework_pack_json::from_json_str(&std::fs::read_to_string(fixture_root().join(case).join("📸️snapshot/⬅️before/🔣️.json")).expect("the committed before exists"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the committed before decodes");
         let committed_mutation = crate::mutation_fixture(&std::fs::read_to_string(fixture_root().join(case).join("🦠️mutation/🔣️.json")).expect("the committed mutation exists"));
         assert_eq!(&committed_mutation, mutation, "{case}: the committed mutation is the table's");
-        for (file, value) in quintet(&committed_before, &committed_mutation) {
+        assert_eq!(json(&committed_before), json(before), "{case}: the committed before is the table's");
+        for (file, value) in quintet(before, &committed_mutation) {
             let committed: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_root().join(case).join(file)).expect("the committed file exists")).expect("the committed file is JSON");
             assert_eq!(value, committed, "{case}/{file}");
         }

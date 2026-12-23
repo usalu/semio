@@ -3,7 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useShellActions` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
-import { noteShellInputCauseV1 } from "../🚧️agent-replacement-guard/🟦️";
+import { issueShellInputV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { beginActiveInput } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { resolveDispatchTarget } from "./🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
@@ -127,8 +127,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       const endToolInput = requested.action === SET_ACTIVE_TOOL_ACTION_ID && !requested.commandAddress ? beginActiveInput(core.toolRegisterRef.current) : undefined;
       if (endUtilityInput || endToolInput) core.bumpRegisterRevision();
       const ledger = inputLedgerRef.current;
-      const entry = ledger.issue(requested, { windowId: requestedWindowId ?? activeWindowIdRef.current ?? null, origin: requested.provenance?.origin ?? "user" });
-      noteShellInputCauseV1(entry.provenance, requested.args);
+      const entry = issueShellInputV1(ledger, requested, { windowId: requestedWindowId ?? activeWindowIdRef.current ?? null, origin: requested.provenance?.origin ?? "user" });
       const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" = "warning"): InputOutcomeV1 => {
         const outcome = inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic, draftDisposition);
         if (ledger.settle(outcome) && outcome.kind === "refused") {

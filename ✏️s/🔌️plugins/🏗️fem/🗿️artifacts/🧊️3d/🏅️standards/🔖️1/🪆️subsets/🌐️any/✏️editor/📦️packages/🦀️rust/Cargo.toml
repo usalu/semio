@@ -32,6 +32,7 @@ name = "statik_pane_smoke"
 path = "../../🧪️tests/🪧️pane-smoke-target/🦀️.rs"
 
 [dependencies]
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
@@ -73,6 +74,7 @@ semio-s-artifact-fem-3d-mutations = { workspace = true }
 semio-s-artifact-fem-3d-mesh-topology = { workspace = true }
 semio-s-fem-node = { workspace = true }
 semio-s-fem-app-surface = { workspace = true }
+semio-s-fem-mesh = { workspace = true }
 semio-s-fem-model = { workspace = true }
 
 semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }

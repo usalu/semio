@@ -93,13 +93,15 @@ test("separate launchers share scheduler work and a cancelled follower leaves th
   const successor=start("successor","cancel-leader");await wait("successor","joined",successor);mark("leader","cancel");
   await wait("leader","error",leader);await wait("successor","leader",successor);mark("successor","release");await wait("successor","ok",successor);
   const known=start("known","known-fingerprint");await wait("known","leader",known);
-  const unverified=start("unverified","unverified");await wait("unverified","leader",unverified);
-  const secondUnverified=start("second-unverified","unverified");await wait("second-unverified","leader",secondUnverified);
-  expect(existsSync(join(root,"known.ok"))).toBe(false);
+  const unverified=start("unverified","unverified");await wait("unverified","queued",unverified);
+  const secondUnverified=start("second-unverified","unverified");await wait("second-unverified","queued",secondUnverified);
+  for(const [id,child,next] of [["known",known,"unverified"],["unverified",unverified,"second-unverified"],["second-unverified",secondUnverified,undefined]] as const){
+   await wait(id,"leader",child);
+   if(next!==undefined)expect(existsSync(join(root,next+".leader")),next).toBe(false);
+   mark(id,"release");await wait(id,"ok",child);
+  }
   expect(existsSync(join(root,"unverified.joined"))).toBe(false);
   expect(existsSync(join(root,"second-unverified.joined"))).toBe(false);
-  for(const id of ["known","unverified","second-unverified"])mark(id,"release");
-  await Promise.all([["known",known],["unverified",unverified],["second-unverified",secondUnverified]].map(([id,child])=>wait(id as string,"ok",child as ReturnType<typeof Bun.spawn>)));
   expect(readFileSync(join(root,"leaders"),"utf8").trim().split("\n").slice(-3)).toEqual(["known","unverified","second-unverified"]);
  }finally{for(const child of children)if(child.exitCode===null)child.kill();await Promise.all(children.map(child=>child.exited));rmSync(root,{recursive:true,force:true});}
 },30000);

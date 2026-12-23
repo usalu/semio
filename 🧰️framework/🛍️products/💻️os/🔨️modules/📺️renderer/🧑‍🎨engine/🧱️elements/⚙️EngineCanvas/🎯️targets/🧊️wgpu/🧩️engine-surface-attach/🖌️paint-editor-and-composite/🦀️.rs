@@ -48,8 +48,15 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
         changed = true;
     }
     if cache.assets_json.as_deref() != Some(paint.assets_json.as_str()) {
-        for (key, bytes) in paint2d_asset_bytes(&paint.assets_json) {
-            let _ = host.begin_upload_image_key(&key, &bytes);
+        let previous = paint2d_asset_rows(cache.assets_json.as_deref().unwrap_or_default());
+        let next = paint2d_asset_rows(&paint.assets_json);
+        for key in previous.keys().filter(|key| !next.contains_key(*key)) {
+            host.release_image_key(key);
+        }
+        for (key, row) in next.iter().filter(|(key, row)| previous.get(*key) != Some(*row)) {
+            if let Some(bytes) = paint2d_asset_bytes(row) {
+                let _ = host.begin_upload_image_key(key, &bytes);
+            }
         }
         cache.assets_json = Some(paint.assets_json.clone());
         changed = true;
@@ -107,19 +114,19 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
     changed
 }
 
-/** 🖼️ `Paint2dScene.assets_json`'s `{ key: { mime, data } }` rows decoded to raw bytes — the wgpu
- * twin of `base64ToBytes(asset.data)` in `syncAll`'s asset loop. */
-fn paint2d_asset_bytes(assets_json: &str) -> Vec<(String, Vec<u8>)> {
-    let Ok(Value::Object(rows)) = serde_json::from_str::<Value>(assets_json) else {
-        return Vec::new();
-    };
-    rows.into_iter()
-        .filter_map(|(key, row)| {
-            let data = row.get("data").and_then(Value::as_str)?;
-            let payload = data.rsplit_once("base64,").map_or(data, |(_, tail)| tail);
-            semio_framework_io_base64::base64_standard_decode(payload).ok().map(|bytes| (key, bytes))
-        })
-        .collect()
+/** 🖼️ `Paint2dScene.assets_json`'s `{ key: { mime, data } }` rows by key; empty when there are none. */
+fn paint2d_asset_rows(assets_json: &str) -> serde_json::Map<String, Value> {
+    match serde_json::from_str::<Value>(assets_json) {
+        Ok(Value::Object(rows)) => rows,
+        _ => serde_json::Map::new(),
+    }
+}
+
+/** 🧊️ The raw bytes of one asset row — the wgpu twin of `base64ToBytes(asset.data)` in `syncAll`'s asset loop. */
+fn paint2d_asset_bytes(row: &Value) -> Option<Vec<u8>> {
+    let data = row.get("data").and_then(Value::as_str)?;
+    let payload = data.rsplit_once("base64,").map_or(data, |(_, tail)| tail);
+    semio_framework_io_base64::base64_standard_decode(payload).ok()
 }
 
 /// 🖌️ Attaches — and re-feeds — the `RasterHost` behind one `SurfaceKind::Paint2d` scene.

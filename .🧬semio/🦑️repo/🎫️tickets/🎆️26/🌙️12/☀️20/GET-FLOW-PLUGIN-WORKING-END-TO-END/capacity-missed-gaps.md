@@ -36,3 +36,14 @@ About 700 MB more headroom in one sample: more available memory, or fewer unreal
 - Ending this session's own idle `semio` MCP server (pid 89546: 1,024 MB reserved, 579 MB used) raised the spare memory from about -90 MB to 700 to 1,350 MB in most samples.
 - The `top` mark was cleared at 02:17. The build was admitted at 02:22, after 5 more minutes in which the shared decision often said `admit, fits, 605`.
 - So one good sample did NOT admit it, against the finding above. While the decision said `admit`, the waiter reported "capacity ledger". Ruled out: attached process trees (no grant has any), a rewritten queue row (same inode). Not found: which step refused. The installed binary (22 Dec, 06:16) may also differ from the source read here.
+
+## 05:29: a second, invisible limit (lane budget)
+- After the memory decision says `admit`, `pick` asks `lane` (`🎫️gate/🚪️selection/policy.rs`, `🛤️lanes`): budget (total 16,384 - floor 3,276 = 13,108 MB) minus ALL reservations, also of idle services. `repo capacity status` does not show it.
+- Measured: 9 MCP servers x 1,024 + fleet status app 1,024 + graph service 1,536 = 11,776 MB reserved, 1,332 MB left; our build asks 1,342 MB. 10 MB short, so it could never start, whatever memory was free.
+- The graph service was started by our own `assets:build` (its log says so), was idle and was stopped with `repo service host stop`. Room is now 2,868 MB.
+- For the repo tool: charge resident services what they use after a while (`idle_report` exists), show the lane verdict in `status`, and print it as the waiting reason.
+
+## 06:31: suspicion, not proven: observing the queue disturbs it
+- Every window in which the decision said `admit` and the build did not start was one that was being polled with `repo capacity status` every 1 to 5 seconds. plugin5 (03:30) and round6 (02:22:20, last poll 02:21:59) started while nothing was polled.
+- The waiter takes the ledger lock with one non-blocking attempt per turn (`LedgerTransaction::try_acquire`) and reports `Wait::Ledger` when it is busy.
+- Rule from now on: read only the build log, do not call `repo capacity status` while a build of ours waits.

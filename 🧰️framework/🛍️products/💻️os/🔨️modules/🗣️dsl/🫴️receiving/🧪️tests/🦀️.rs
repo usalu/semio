@@ -231,3 +231,15 @@ fn receive_to_completion_names_the_unpayable_quote_and_the_quantum_when_no_turn_
  let message=receive_to_completion::<PackValueMutation>(&bytes,(0,bytes.len()),ReceivingStock{stock,quantum,fuel:1<<10}).unwrap_err().message().to_string();
  assert!(message.contains("made no progress")&&message.contains("quote Ok(RetirementDemand")&&message.contains("maximum_copy_bytes: 0"),"{message}");
 }
+
+/// 🧵️ LAW: a string longer than one copy grant is received at every length around the grant, up to a packed value of 262144 cells.
+#[test]
+fn original_receiving_takes_a_string_longer_than_one_copy_grant(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🧵️long-text/🔣️.json")).unwrap();
+ let mut failures=Vec::new();
+ for length in fixture["lengths"].as_array().unwrap().iter().map(|length|length.as_u64().unwrap() as usize){
+  let value=OriginalMutation::Rename{text:"A".repeat(length),items:Vec::new()};
+  if let Err(error)=check_receiving_round_trip(std::slice::from_ref(&value)){failures.push(format!("length {length}: {error}"));}
+ }
+ assert!(failures.is_empty(),"{failures:#?}");
+}

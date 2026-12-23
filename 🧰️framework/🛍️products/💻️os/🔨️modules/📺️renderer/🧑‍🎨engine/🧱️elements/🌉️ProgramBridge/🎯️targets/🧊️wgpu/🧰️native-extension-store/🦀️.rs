@@ -98,17 +98,19 @@ pub async fn native_extension_install_package(root: &Path, bytes: &[u8]) -> Resu
     if manifest.extension_id.is_empty() || !directory_name_is_plain(&manifest.directory_name) {
         return Err("extension package names an invalid identity or directory".to_string());
     }
-    if native_extension_records(root)?.iter().any(|record| record.extension_id == manifest.extension_id && record.directory_name != manifest.directory_name) {
+    let records = native_extension_records(root)?;
+    if records.iter().any(|record| record.extension_id == manifest.extension_id && record.directory_name != manifest.directory_name) {
         return Err("Extension identity already owns a different directory".to_string());
     }
     let out = root.join(&manifest.directory_name);
     std::fs::create_dir_all(&out).map_err(|error| error.to_string())?;
     refuse_symlink(&out)?;
     std::fs::write(out.join(NATIVE_EXTENSION_COMPONENT_FILE), &package.component_wasm).map_err(|error| error.to_string())?;
-    let installed_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
+    let package_hash = semio_os_extension::content_hash(bytes);
+    let installed_at = records.iter().find(|record| record.extension_id == manifest.extension_id && record.package_hash == package_hash).map_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64), |record| record.installed_at);
     let record = NativeExtensionRecord {
         module_url: format!("/{NATIVE_EXTENSION_STORE_DIRECTORY}/{}/{NATIVE_EXTENSION_COMPONENT_FILE}", manifest.directory_name),
-        package_hash: semio_os_extension::content_hash(bytes),
+        package_hash,
         extension_id: manifest.extension_id,
         directory_name: manifest.directory_name,
         version: manifest.version,

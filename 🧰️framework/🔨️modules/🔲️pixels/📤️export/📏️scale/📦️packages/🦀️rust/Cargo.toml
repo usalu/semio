@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-pixels-export-scale"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Export size requests and banded resampling of composited rows between the compositor and the row encoders"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-export-scale"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels-resample = { path = "../../../../🔁️resample/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

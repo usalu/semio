@@ -133,3 +133,19 @@ Red before the fix: `mutations-23-red` — `retained_parent_admission_refuses_wi
 | canonical schema/mutation suite and retained graph validation (bun) | both passed |
 
 Not run: no TypeScript type check; no editor, viewer or IO crate; no run of the app.
+
+## Follow-up: the two frame test packages (`full.log`)
+
+The earlier runs never built `layout-mutations-frames-tests-1` and `-2`.
+
+- **`update_card_frame_sets_content_and_link_and_the_inverse_restores_both`: the test was wrong, not the mutation.** The only differing field was the layer's `object_ids`. The test pushed the card frame into `pages[0].frames` without listing it in `layer-1`, which `validate_document` refuses; applying any diff re-derives the membership. The base now lists it and asserts that it is admissible. New laws cover undo and redo cold and through the retained preparation, with and without a link and with the empty record `{}`.
+- **30 diff failures: `"content": null` is the canonical form.** `FramePatch` writes every singly optional field as `null` when unset and omits only the doubly optional ones (`fill`, `stroke`, `thread_next`, `link_id`). The schema already allows `null`, and the TypeScript parser and diff-algebra golden check agree. 16 committed `🔺️diff/🔣️.json` files gained the key after `layer_id` (19 patches).
+
+| Run `mutations-27` | Passed |
+|---|---|
+| `layout-mutations` (2 unit, 73 laws, 1 structure) | 76 |
+| `layout-mutations-frames-tests-1` | 98 |
+| `layout-mutations-frames-tests-2` | 98 |
+| `layout-diff` | 23 |
+
+0 failed. `mutations-26` did not compile (a wrong crate path in a new test) and ran nothing.

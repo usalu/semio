@@ -18,7 +18,7 @@ pub const MAX_INTERCHANGE_BYTES: usize = 8 << 20;
 pub const MAX_INTERCHANGE_PAGES: usize = 64;
 pub const MAX_INTERCHANGE_ITEMS: usize = 16_384;
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct InterchangeDiagnostic { pub code: String, pub message: String }
+pub struct InterchangeDiagnostic { pub code: String, pub message: String, pub subject: Option<String> }
 #[derive(Clone, Debug, PartialEq)]
 pub struct InterchangeResult<T> { pub value: T, pub fidelity: &'static str, pub diagnostics: Vec<InterchangeDiagnostic> }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,7 +27,9 @@ pub type InterchangeControl<'a> = dyn FnMut(InterchangeProgress) -> bool + 'a;
 fn checkpoint(control: &mut InterchangeControl<'_>, completed: usize, total: usize) -> Result<(), String> {
     if control(InterchangeProgress { completed, total }) { Ok(()) } else { Err("layout.interchange.cancelled".into()) }
 }
-pub(crate) fn diagnostic(code: &str, message: &str) -> InterchangeDiagnostic { InterchangeDiagnostic { code: code.into(), message: message.into() } }
+pub(crate) fn diagnostic(code: &str, message: &str) -> InterchangeDiagnostic { InterchangeDiagnostic { code: code.into(), message: message.into(), subject: None } }
+/// ⚠️ What an export could not carry: a stable code and the link or frame it concerns, worded by whoever shows it.
+pub(crate) fn loss(code: &str, subject: Option<&str>) -> InterchangeDiagnostic { InterchangeDiagnostic { code: code.into(), message: String::new(), subject: subject.map(str::to_string) } }
 fn check_dimensions(width: f64, height: f64) -> Result<(), String> {
     if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 && width <= 1e7 && height <= 1e7 { Ok(()) } else { Err("layout.interchange.page-dimensions".into()) }
 }
@@ -76,6 +78,19 @@ pub fn import_document(format: &str, bytes: &[u8], name: &str, control: &mut Int
     checkpoint(control, bytes.len(), bytes.len())?;
     Ok(InterchangeResult{value:LayoutImportSourcePlan::Document{document:result.value,drawing_sources},fidelity:result.fidelity,diagnostics:result.diagnostics})
 }
+/// ⚠️ Everything an export of `doc` to `format` shows differently or leaves out, one entry per link or card frame.
+pub fn export_losses(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagnostic> {
+    use semio_s_artifact_layout_layout_model::snapshot::page_projection::{linked_picture, placeholder_links};
+    let mut losses = crate::card_scene::card_diagnostics(doc, format);
+    if matches!(format, "svg" | "png" | "dxf" | "dwg") {
+        losses.extend(placeholder_links(doc).iter().map(|link| loss("layout.export.image-placeholder", Some(link))));
+    }
+    if matches!(format, "dxf" | "dwg") {
+        let shown = |id: &str| doc.parent_pages.iter().flat_map(|parent| &parent.frames).chain(doc.pages.iter().flat_map(|page| &page.frames)).any(|frame| matches!(frame, semio_s_artifact_layout_layout_model::Frame::Image { link_id, .. } if link_id == id));
+        losses.extend(doc.links.iter().filter(|link| linked_picture(Some(link)).is_some() && shown(&link.id)).map(|link| loss("layout.export.image-dropped", Some(&link.id))));
+    }
+    losses
+}
 pub fn export_document(format: &str, doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<Vec<u8>>, String> {
     admit_document(doc)?;
     checkpoint(control, 0, doc.pages.len())?;
@@ -84,13 +99,10 @@ pub fn export_document(format: &str, doc: &LayoutSnapshot, control: &mut Interch
         "step" | "stp" => step::export(doc, control),
         "idml" => idml::export(doc, control),
         "json" => Ok(InterchangeResult { value: semio_framework_pack_json::to_json_string(doc).into_bytes(), fidelity: "native", diagnostics: Vec::new() }),
-        "svg" | "dxf" | "dwg" | "png" => Ok(InterchangeResult { value: crate::layout_snapshot_to_format(doc, format)?, fidelity: "projection", diagnostics: vec![diagnostic("layout.export.trace", "Page content, basic text and embedded image proxies exported as drawing primitives; use the editor rendering jobs for shaped typography.")] }),
+        "svg" | "dxf" | "dwg" | "png" => Ok(InterchangeResult { value: crate::layout_snapshot_to_format(doc, format)?, fidelity: "projection", diagnostics: vec![loss("layout.export.trace", None)] }),
         _ => Err(format!("layout.interchange.unknown-format:{format}")),
     }?;
-    result.diagnostics.extend(crate::card_scene::card_diagnostics(doc, format));
-    if matches!(format, "svg" | "png" | "dxf" | "dwg") {
-        result.diagnostics.extend(semio_s_artifact_layout_layout_model::snapshot::page_projection::placeholder_links(doc).into_iter().map(|link| diagnostic("layout.export.image-placeholder", &format!("Image {link} has no usable preview and exports as a placeholder. / Bild {link} hat keine verwendbare Vorschau und wird als Platzhalter exportiert."))));
-    }
+    result.diagnostics.extend(export_losses(doc, format));
     if result.value.len() > MAX_INTERCHANGE_BYTES { return Err("layout.interchange.byte-limit".into()); }
     checkpoint(control, doc.pages.len(), doc.pages.len())?;
     Ok(result)

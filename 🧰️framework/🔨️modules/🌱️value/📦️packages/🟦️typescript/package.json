@@ -56,7 +56,6 @@
     "./sort/testing": "./📶️sort/🧪️testing/🟦️.ts",
     "./text/utf8": "./📝️text/🚶️utf8/🟦️.ts",
     "./tree/equal": "./🌳️tree/🟰️equal/🟦️.ts",
-    "./retirement/support/tests": "./♻️retirement/🌀️support/🧪️tests/🟦️.ts",
     "./encode/allocation": "./🛫️encode/🛂️allocation/🟦️.ts",
     "./encode/effect": "./🛫️encode/🎟️effect/🟦️.ts"
   },

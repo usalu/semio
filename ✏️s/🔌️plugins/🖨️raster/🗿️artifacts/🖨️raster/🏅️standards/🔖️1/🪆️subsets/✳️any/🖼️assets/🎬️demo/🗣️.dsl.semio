@@ -3,11 +3,11 @@ schema=raster.document id=semio-demo title="Semio Raster Demo"
 canvas {
   x=-256 y=-256 width=512 height=512
 }
-guides=[ ] layers=[ { ordinal=0 kind=pixel id=backdrop name=Backdrop visible=true locked=false opacity=1 blend=normal width=512 height=512 image=semio-emblem
+guides=[ ] layers=[ { ordinal=0 kind=pixel id=backdrop name=Backdrop visible=true locked=false clipping=false opacity=1 blend=normal width=512 height=512 image=semio-emblem
 transform {
   x=0 y=0 a=1 b=0 c=0 d=1
 }
-parameters=[ ] } { ordinal=1 kind=adjustment id=brighten name=Brighten visible=true locked=false opacity=1 blend=normal adjustment=brightnessContrast
+parameters=[ ] } { ordinal=1 kind=adjustment id=brighten name=Brighten visible=true locked=false clipping=false opacity=1 blend=normal adjustment=brightnessContrast
 transform {
   x=0 y=0 a=1 b=0 c=0 d=1
 }

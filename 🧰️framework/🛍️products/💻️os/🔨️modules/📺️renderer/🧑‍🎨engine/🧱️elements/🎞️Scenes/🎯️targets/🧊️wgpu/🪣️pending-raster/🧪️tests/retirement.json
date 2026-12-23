@@ -1,0 +1,32 @@
+{
+  "layers": [
+    "first",
+    "second"
+  ],
+  "cases": [
+    {
+      "name": "same generation and source",
+      "generation": 3,
+      "source": "same",
+      "kept": 2
+    },
+    {
+      "name": "older entries",
+      "generation": 4,
+      "source": "same",
+      "kept": 0
+    },
+    {
+      "name": "replaced source",
+      "generation": 3,
+      "source": "other",
+      "kept": 0
+    },
+    {
+      "name": "image-free scene",
+      "generation": 3,
+      "source": "none",
+      "kept": 0
+    }
+  ]
+}

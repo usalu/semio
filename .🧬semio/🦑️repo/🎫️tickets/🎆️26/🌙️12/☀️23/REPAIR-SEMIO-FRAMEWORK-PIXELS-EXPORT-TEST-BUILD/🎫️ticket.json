@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Pixels Export Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-pixels-export` (Cargo.toml) no longer compiles its tests check at revision tree-20261223T0000: E0432 unresolved import `semio_framework_pixels::png_encoding::PngRowEncoder` (🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs:12). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-pixels-export -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-resample -p semio-framework-pixels-webp -p semio-framework-pixels-image -p semio-framework-pixels-vp8l-job -p semio-framework-pixels-vp8l-entropy -p semio-framework-pixels-vp8l-huffman -p semio-framework-pixels-vp8l -p semio-framework-pixels-raster -p semio-framework-pixels-tiff -p semio-framework-pixels-bmp -p semio-framework-pixels-tiles -p semio-framework-pixels-materialize -p semio-framework-io-sqlite-snapshot-testing-backing -p semio-framework-test-transient-preparation-law -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-pixels-export` compiles its tests check again at revision sidecar-lease-stage-20261223T091550-360085 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
       "prompt": "`semio-framework-pixels-export` (Cargo.toml) no longer compiles its tests check at revision tree-20261223T0000: E0432 unresolved import `semio_framework_pixels::png_encoding::PngRowEncoder` (🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs:12). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-pixels-export -p semio-framework-pixels-png -p semio-framework-pixels-jpeg -p semio-framework-pixels-resample -p semio-framework-pixels-webp -p semio-framework-pixels-image -p semio-framework-pixels-vp8l-job -p semio-framework-pixels-vp8l-entropy -p semio-framework-pixels-vp8l-huffman -p semio-framework-pixels-vp8l -p semio-framework-pixels-raster -p semio-framework-pixels-tiff -p semio-framework-pixels-bmp -p semio-framework-pixels-tiles -p semio-framework-pixels-materialize -p semio-framework-io-sqlite-snapshot-testing-backing -p semio-framework-test-transient-preparation-law -p semio-framework-test-typed-input-law -p semio-framework-test-original-snapshot-owners -p semio-framework-pets -p semio-framework-pets-kinematics -p semio-framework-pets-staging -p semio-framework-pets-character -p semio-framework-pets-contract`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-23 10:18:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "fc3819f4fcdd1faa4973d001ba5c1bd93b6db80f",
+      "summary": "`semio-framework-pixels-export` compiles its tests check again at revision sidecar-lease-stage-20261223T091550-360085 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/REPAIR-SEMIO-FRAMEWORK-PIXELS-EXPORT-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

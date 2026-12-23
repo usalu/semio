@@ -2,6 +2,7 @@
 //!
 //! A port is a boundary node of the body. Its `channel` is the stable id every wire names; renaming writes its `label` only.
 
+use crate::editor::flow::calls::reshape;
 use crate::editor::flow::edit_rules::{free_node_id, replica_id, ContentEdit};
 use flow::neural::{Atom, ColdRetire, Dictionary, Value as NeuralValue, INPUT_KIND, OUTPUT_KIND};
 use semio_framework_artifact_flow_flow::{Widget, WidgetLayout};
@@ -249,6 +250,7 @@ fn set_mode(edit: &mut ContentEdit, id: &str, mode: &str) -> Result<(), String> 
             start_value(edit, id, channel, DslValue::float(0.0))?;
         }
     }
+    reshape(edit, &[], id);
     Ok(())
 }
 

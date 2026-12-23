@@ -736,7 +736,7 @@ impl Grid2dEditor {
             Grid2dEditorCommand::UnpinCell { x, y } => unpin_cell(*x, *y),
             Grid2dEditorCommand::MaskCell { x, y } => mask_cell(*x, *y),
             Grid2dEditorCommand::UnmaskCell { x, y } => unmask_cell(*x, *y),
-            Grid2dEditorCommand::AssignCells { x, y, tile_id, allowed } => assign_cells(vec![WfcCellAssignment2d { x: *x, y: *y, pinned: (!tile_id.is_empty()).then(|| tile_id.clone()), allowed: allowed.split(',').map(str::trim).filter(|tile| !tile.is_empty()).map(str::to_owned).collect() }]),
+            Grid2dEditorCommand::AssignCells { x, y, tile_id, allowed } => assign_cells(vec![WfcCellAssignment2d { x: *x, y: *y, pinned: (!tile_id.is_empty()).then(|| tile_id.clone()), allowed: allowed.split(',').map(str::trim).filter(|tile| !tile.is_empty()).map(str::to_owned).collect(), masked: None }]),
             Grid2dEditorCommand::PickCell { x, y } => {
                 let utility = view_state.map_or(grid::UTILITY_SELECT, grid2d_active_utility);
                 return Self::armed_tool(doc, &window_config, utility, *x, *y);
@@ -820,7 +820,7 @@ impl ArtifactEditor for Grid2dEditor {
             ("wfc.grid2d.tile.none-armed", LocalizedLabel::native("Arm a tile before pinning a cell.", "Vor dem Anheften einer Zelle eine Kachel wählen.")),
             ("wfc.grid2d.tile.unknown", LocalizedLabel::native("That tile is not part of this tile set.", "Diese Kachel gehört nicht zu diesem Kachelsatz.")),
             ("wfc.grid2d.cell.no-candidate", LocalizedLabel::native("A cell must keep at least one candidate.", "Eine Zelle muss mindestens einen Kandidaten behalten.")),
-            ("wfc.grid2d.cell.tile-excluded", LocalizedLabel::native("The cell does not allow this tile. Release it first.", "Die Zelle erlaubt diese Kachel nicht. Zuerst lösen.")),
+            ("wfc.grid2d.cell.tile-excluded", LocalizedLabel::native("{count} cell(s) do not allow this tile. Change or lift the restriction first.", "{count} Zelle(n) erlauben diese Kachel nicht. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc.grid2d.selection.empty", LocalizedLabel::native("Select at least one cell that is not masked.", "Mindestens eine nicht ausgeblendete Zelle auswählen.")),
             ("wfc.grid2d.solve.none", LocalizedLabel::native("Solve the grid before keeping its result.", "Das Raster lösen, bevor das Ergebnis übernommen wird.")),
             (fill_tool::TOOL_TOO_LARGE_FAULT, LocalizedLabel::native("This grid is too large to solve; reduce its width, height or number of tiles.", "Dieses Raster ist zum Lösen zu groß; Breite, Höhe oder Anzahl der Kacheln verringern.")),

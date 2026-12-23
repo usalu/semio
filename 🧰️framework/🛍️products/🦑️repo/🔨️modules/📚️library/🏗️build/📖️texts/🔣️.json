@@ -3178,6 +3178,10 @@
       "en": "Cache store write failed: {outcome}",
       "de": "Cache-Speicher-Schreiben fehlgeschlagen: {outcome}"
     },
+    "cas.packed-object-is-damaged": {
+      "en": "A packed object of the content store is damaged and was removed",
+      "de": "Ein gepacktes Objekt des Inhaltsspeichers ist beschädigt und wurde entfernt"
+    },
     "cas.valid-sha256-digest-required": {
       "en": "Valid sha256 digest required",
       "de": "Gültiger sha256-Digest erforderlich"

@@ -10,6 +10,8 @@ fn base() -> LayoutSnapshot {
     let mut base = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let bounds = LayoutBounds { x: 10.0, y: 20.0, width: 200.0, height: 120.0, rotation: 0.0 };
     base.pages[0].frames.push(Frame::Card { id: "frame-card-1".into(), layer_id: "layer-1".into(), bounds, locked: None, visible: None, card_kind: "audio-player".into(), content: "{}".into(), link_id: None });
+    base.pages[0].layers.iter_mut().find(|layer| layer.id == "layer-1").expect("content layer").object_ids.push("frame-card-1".into());
+    assert_eq!(semio_s_artifact_layout_layout_model::validation::validate_document(&base), Ok(()), "the base is an admissible document");
     base
 }
 
@@ -62,4 +64,19 @@ fn card_kinds_are_slugs_and_content_is_canonical() {
     assert!(validate_card("Audio", "{}").is_err());
     assert!(validate_card("", "{}").is_err());
     assert!(validate_card("audio-player", r#"{"b":1,"a":2}"#).is_err());
+}
+
+#[test]
+fn update_card_frame_undo_and_redo_hold_for_an_unlinked_card_and_an_empty_record() {
+    let empty = base();
+    let link = empty.links[0].id.clone();
+    let titled = apply(&update(Some(r#"{"title":"Intro"}"#), None), &empty);
+    let linked = apply(&update(None, Some(&link)), &empty);
+    for (before, mutation) in [(&empty, update(Some(r#"{"title":"Intro"}"#), None)), (&empty, update(None, Some(&link))), (&titled, update(Some("{}"), None)), (&linked, update(None, Some("")))] {
+        let after = apply(&mutation, before);
+        assert_ne!(&after, before);
+        let inverse = mutation.inverse(before).expect("inverse");
+        assert_eq!(&apply(&inverse[0], &after), before, "undo");
+        assert_eq!(apply(&mutation, before), after, "redo");
+    }
 }

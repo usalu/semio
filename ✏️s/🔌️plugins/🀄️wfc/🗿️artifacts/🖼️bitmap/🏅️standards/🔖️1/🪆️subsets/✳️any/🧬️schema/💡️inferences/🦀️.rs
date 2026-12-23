@@ -71,6 +71,18 @@ pub struct BitmapInferenceCommit {
     pub entropy: Vec<f64>,
 }
 
+/// 👁️ A running solve: the commit shape with a mask of the pixels decided so far; every other pixel is zero and means nothing.
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue)]
+#[value(rename_all = "camelCase")]
+pub struct BitmapInferencePartial {
+    #[value(with = "semio_framework_value::bytes", serialize_controlled_with = "semio_framework_value::bytes::to_value_controlled")]
+    pub pixels: Vec<u8>,
+    pub contradiction: bool,
+    pub entropy: Vec<f64>,
+    #[value(with = "semio_framework_value::bytes", serialize_controlled_with = "semio_framework_value::bytes::to_value_controlled")]
+    pub decided: Vec<u8>,
+}
+
 
 
 

@@ -1,6 +1,23 @@
 {
   "cases": [
     {
+      "id": "recursion-levels-left-out",
+      "fault": {
+        "code": "item",
+        "index": "0",
+        "cause": {
+          "code": "omitted",
+          "count": "504",
+          "cause": {
+            "code": "recursionLimit",
+            "limit": "256"
+          }
+        }
+      },
+      "en": "Item 0: 504 levels left out: The function calls itself more than 256 deep",
+      "de": "Element 0: 504 Ebenen ausgelassen: Die Funktion ruft sich tiefer als 256 Ebenen auf"
+    },
+    {
       "id": "recursion",
       "fault": {
         "code": "sourceFailed",

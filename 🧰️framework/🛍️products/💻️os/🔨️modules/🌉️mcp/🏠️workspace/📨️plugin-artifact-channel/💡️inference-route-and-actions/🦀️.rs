@@ -62,7 +62,7 @@ impl PluginArtifactChannel {
                 message: format!("plugin `{}` declares no inference `{}` on artifact kind `{}`", self.plugin_id, command.inference_schema, command.artifact_kind),
             })?;
         let canonical_payload = bind_inference_document(&declared, command)?;
-        let children: &[(String, Vec<u8>)] = command.artifact_document.as_ref().map_or(&[], |document| &document.children);
+        let members = inference_dependencies(&declared, command);
         let request = ArtifactInferenceRequestV1 {
             wire_version: ARTIFACT_INFERENCE_WIRE_VERSION,
             owner: declared.owner.clone(),
@@ -83,7 +83,7 @@ impl PluginArtifactChannel {
             previous_state: None,
             requested_cache_mode: ArtifactInferenceCacheModeV1::Cold,
             canonical_payload: canonical_payload.len() as u64,
-            dependencies: children.iter().map(|(name, pack)| (name.clone(), pack.len() as u64)).collect(),
+            dependencies: members.iter().map(|(name, pack)| (name.clone(), pack.len() as u64)).collect(),
         };
         let roster: Vec<_> = self
             .descriptor
@@ -96,7 +96,7 @@ impl PluginArtifactChannel {
         let roster_bytes = semio_framework_pack_json::to_json_string(&roster).into_bytes();
         let caps=unbounded_totals(self.operation_caps());
         let requested=semio_plugin_host::GuestRelayOperationRequest{work_units:command.work_units,maximum_elapsed_microseconds:command.maximum_elapsed_milliseconds.saturating_mul(1000),retained:command.retained_policy};
-        let segments: Vec<&[u8]> = std::iter::once(canonical_payload.as_slice()).chain(children.iter().map(|(_, pack)| pack.as_slice())).collect();
+        let segments: Vec<&[u8]> = std::iter::once(canonical_payload.as_slice()).chain(members.iter().map(|(_, pack)| *pack)).collect();
         let request_bytes = semio_framework::encode_inference_frame(semio_framework_pack_json::to_json_string(&request).as_bytes(), &segments).ok_or_else(|| Self::not_wired("framing the inference request", "the request header exceeds the frame limit"))?;
         drop(segments);
         drop(canonical_payload);

@@ -39,6 +39,7 @@ export async function registerTypedOperationPagesTests(vitest: PluginRuntimeVite
         const adopted: unknown[][] = [];
         type Handle = Parameters<typeof pluginHandleForBridge>[0];
         const handle = {
+          pluginId: "puzzle",
           createApp: async () => 7,
           adoptHostDocumentEffect: (...args: unknown[]) => { adopted.push(args); },
           loadAppDocumentArchive: (_instance: number, _archive: Uint8Array, signal?: AbortSignal) => new Promise<void>((_resolve, reject) => {
@@ -46,7 +47,7 @@ export async function registerTypedOperationPagesTests(vitest: PluginRuntimeVite
             signal?.addEventListener("abort", () => reject(new Error("cancelled")), { once: true });
           }),
           destroyApp: async () => {},
-        } satisfies Pick<Handle, "createApp" | "adoptHostDocumentEffect" | "loadAppDocumentArchive" | "destroyApp">;
+        } satisfies Pick<Handle, "pluginId" | "createApp" | "adoptHostDocumentEffect" | "loadAppDocumentArchive" | "destroyApp">;
         const bridge = pluginHandleForBridge(handle as unknown as Handle);
         const instance = await bridge.createApp("puzzle");
         try {

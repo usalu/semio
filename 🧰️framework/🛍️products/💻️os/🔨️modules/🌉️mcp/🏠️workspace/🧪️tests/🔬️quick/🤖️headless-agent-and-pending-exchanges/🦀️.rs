@@ -75,7 +75,9 @@ fn pending_response_close_releases_one_grant_at_a_time() {
 fn pending_response_faults_oversize_and_duplicate_and_stamps_a_silent_settlement() {
     let mut oversized = PendingResponsePage::Empty;
     oversized.admit_frame(&vec![1; semio_framework::kernel::COMMAND_MAXIMUM_BYTES + 1]);
-    assert_eq!(oversized.take(9).unwrap_err().code, "channel.not-wired");
+    let refused = semio_os_mcp_port::channel_port::map_fault(&oversized.take(9).unwrap_err());
+    assert_eq!(refused.code, semio_os_mcp_foundation::errors::GatewayErrorCode::BudgetExceeded);
+    assert_eq!(refused.details["limitBytes"], semio_framework::kernel::COMMAND_MAXIMUM_BYTES);
     let mut duplicate = PendingResponsePage::Empty;
     duplicate.admit_frame(&[2]);
     duplicate.admit_frame(&[3]);

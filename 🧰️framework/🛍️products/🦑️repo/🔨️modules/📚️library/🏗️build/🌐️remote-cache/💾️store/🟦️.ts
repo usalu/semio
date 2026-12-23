@@ -10,12 +10,13 @@ import {RemoteCacheLedgerV1,type RemoteCacheRetentionStatusV1} from "../🧾️l
 import {judgeRemoteCacheVersionsV1,type RemoteCacheVersionRowV1,type RemoteCacheVersionsV1} from "../🏷️retention/🔢️versions/🟦️.ts";
 import {RemoteCacheDroppedKeysV1} from "../🪦️dropped-keys/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
+import {casStoredV1,readCasPackedV1} from "../../🗄️cas/🗜️packed/🟦️.ts";
 import {type RemoteCacheUploadDemandV1,foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
 import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
 import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,walkRemoteCacheMetaV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {RemoteCacheDigestMapV1,RemoteCacheIndexV1} from "../🗂️index/🟦️.ts";
-import {readRemoteCacheSnapshotV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,writeRemoteCacheSnapshotV1,type RemoteCacheSnapshotRowV1} from "../📸️snapshot/🟦️.ts";
+import {readRemoteCacheSnapshotV1,sweepRemoteCacheLeftoversV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,writeRemoteCacheSnapshotV1,type RemoteCacheSnapshotRowV1} from "../📸️snapshot/🟦️.ts";
 import {protectedKindV1,requireSlotShapeV1,SLOT_GRACE_MILLISECONDS_V1,type DeclarationV1,type StaleCauseV1,type StalenessModeV1,type TombstoneV1} from "../../🪢️slots/🟦️.ts";
 import {judgeStalenessIndexV1,stalenessOnArrivalV1,stalenessReportV1,type StalenessReasonV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
 import {reclaimCasObjectsV1} from "../../🗄️cas/🪦️reclaim/🟦️.ts";
@@ -84,7 +85,7 @@ export type RemoteCacheStoreUsageV1=Readonly<{entries:number;bytes:number;reserv
 export type RemoteCachePutSlotV1=Readonly<{slot:string;refs?:readonly string[];declaration?:DeclarationV1}>;
 
 /** 📤️ One stored value ready to be streamed. */
-export type RemoteCacheEntryV1=Readonly<{path:string;size:number}>;
+export type RemoteCacheEntryV1=Readonly<{path:string;size:number;packed?:boolean}>;
 
 /** 🔑️ Names how a write treats an existing value: `replace` overwrites, `keep` refuses to overwrite and `content` is idempotent because the key is the content digest. */
 export type RemoteCachePutModeV1="replace"|"keep"|"content";
@@ -207,6 +208,7 @@ export class RemoteCacheStoreV1{
   try{for(const row of JSON.parse(await readFile(join(store.root,".retention","retired.json"),"utf8")) as unknown[]){try{requireSlotShapeV1("Tombstone",row,"tombstone");const{blob,...cause}=row as TombstoneV1;store.tombstone(blob,cause as StaleCauseV1);}catch{}}store.trimTombstones();}catch{}
   for(const name of await readdir(join(store.root,".tmp")))if(!/^\d+-\d+-/u.test(name)||!processHolderAliveV1({pid:Number.parseInt(name,10),startMs:Number(name.split("-")[1])}))await rm(join(store.root,".tmp",name),{recursive:true,force:true});
   await mkdir(store.temporary,{recursive:true});
+  await sweepRemoteCacheLeftoversV1(join(store.root,".retention"),pid=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}});
   if(store.ledger)try{store.ledger.restore(JSON.parse(await readFile(join(store.root,".retention","ledger.json"),"utf8")));}catch{}
   try{store.dropped.restore(JSON.parse(await readFile(join(store.root,".retention","dropped.json"),"utf8")));}catch{}
   if(options.host&&options.retention)try{await store.restorePins();}catch{}
@@ -240,11 +242,11 @@ export class RemoteCacheStoreV1{
  private async resolve(namespace:string,kind:RemoteCacheKindV1,key:string):Promise<RemoteCacheEntryV1|undefined>{
   const relative=this.relative(namespace,kind,key),hash=await this.reference(relative);
   if(hash===undefined)return undefined;
-  const entry=await this.options.host!.get(hash);
+  const entry=await this.options.host!.open(hash);
   if(entry===undefined){await unlink(this.path(relative)).catch(()=>undefined);return undefined;}
   const now=this.tick()/1000,row=this.index.row(relative);if(row>=0)this.index.touch(row,this.clock);
   void utimes(this.path(relative),now,now).catch(()=>{});
-  return Object.freeze({path:entry.path,size:entry.size});
+  return Object.freeze({path:entry.path,size:entry.size,packed:entry.packed});
  }
 
  /** 🔒️ Runs a full scan only while no other process of this directory scans (the successor of a handover and the process it replaces never scan at the same time): the collector lock is the turn, taken again every `scanRetryMilliseconds` until it is free. */
@@ -379,7 +381,7 @@ export class RemoteCacheStoreV1{
  /** 🍃️ Looks one value up on disk and marks it recently used; a value another process removed is forgotten. */
  async read(namespace:string,kind:RemoteCacheKindV1,key:string):Promise<RemoteCacheEntryV1|undefined>{
   requireRemoteCacheAddressV1(namespace,kind,key);
-  if(kind==="cas"&&this.options.host)return this.options.host.get(key);
+  if(kind==="cas"&&this.options.host)return this.options.host.open(key);
   if(this.referenced(namespace,kind))return this.resolve(namespace,kind,key);
   const relative=this.relative(namespace,kind,key),path=this.path(relative);let info;
   try{info=await stat(path);}catch(error){
@@ -394,10 +396,10 @@ export class RemoteCacheStoreV1{
 
  /** 📖️ Reads one small value completely and marks it recently used; `undefined` when it is absent or larger than the limit. */
  async readBytes(namespace:string,kind:RemoteCacheKindV1,key:string,limit:number):Promise<Uint8Array|undefined>{
-  if(kind==="cas"&&this.options.host){const entry=await this.options.host.get(key);return entry&&entry.size<=limit?this.options.host.read(key).then(bytes=>bytes):undefined;}
+  if(kind==="cas"&&this.options.host){const entry=await this.options.host.open(key);return entry&&entry.size<=limit?this.options.host.read(key):undefined;}
   const entry=await this.read(namespace,kind,key);
   if(!entry||entry.size>limit)return undefined;
-  try{return await readFile(entry.path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
+  try{return entry.packed===true?await readCasPackedV1(entry.path):await readFile(entry.path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
  }
 
  /** 🧪️ Tells whether a value exists without touching it; a value another process or the host collector removed reads as absent and is forgotten. */
@@ -551,7 +553,7 @@ export class RemoteCacheStoreV1{
  /** 📍️ The size of the blob of a digest id, measured once by one stat and kept in the digest table (a content-addressed blob never changes size); 0 while the host store does not hold it. */
  private async blobSize(id:number):Promise<number>{
   const digests=this.index.digests,known=digests.size(id);if(known>=0)return known;
-  const size=await stat(this.options.host!.objectPath(digests.hex(id))).then(info=>info.size,()=>undefined);
+  const size=await casStoredV1(this.options.host!.objectPath(digests.hex(id))).then(found=>found?.size,()=>undefined);
   if(size===undefined)return 0;
   digests.measured(id,size);return size;
  }
@@ -808,7 +810,7 @@ export class RemoteCacheStoreV1{
     return "capacity";
    }
    let result;
-   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
+   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,pack:true,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,input.transient===true);return hostPutFailureV1(error);}
    if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);if(input.transient!==true&&remoteCacheOrphanTrackedV1(this.created.size))this.created.set(key,Date.now());this.sizeTrigger();}
    void this.releaseOrphans().catch(()=>undefined);
@@ -820,7 +822,7 @@ export class RemoteCacheStoreV1{
    if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
    let result;
    await this.awaitRelief();
-   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared})},signal));}
+   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,pack:true,...(declared===undefined?{}:{size:declared})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,false);return hostPutFailureV1(error);}
    if(!result.digest)return result.outcome as RemoteCachePutOutcomeV1;
    if(result.outcome==="created")this.admitted+=result.digest.size;

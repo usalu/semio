@@ -1,6 +1,0 @@
-[
-  { "name": "empty frame refused", "length": 0, "accepted": false },
-  { "name": "one-byte frame fits", "length": 1, "accepted": true },
-  { "name": "maximum frame fits", "length": 4096, "accepted": true },
-  { "name": "oversized frame refused", "length": 4097, "accepted": false }
-]

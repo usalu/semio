@@ -1717,6 +1717,41 @@
     {
       "type": "object",
       "properties": {
+        "runJob": {
+          "type": "object",
+          "properties": {
+            "job": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "kind": {
+              "type": "string"
+            },
+            "input": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          },
+          "required": [
+            "job",
+            "kind",
+            "input"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "runJob"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
         "message": {
           "type": "object",
           "properties": {

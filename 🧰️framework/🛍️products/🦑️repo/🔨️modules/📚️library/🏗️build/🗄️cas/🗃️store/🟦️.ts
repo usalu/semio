@@ -8,6 +8,7 @@ import {countEventBatchedV1} from "../../📈️counter-ledger/🟦️.ts";
 import {appendCasAccessV1} from "../📒️ledger/🟦️.ts";
 import {createCasGuardV1,type CasGuardPortsV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
 import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
+import {casPackedPathV1,casPackedSizeV1,casStoredV1,inflateCasFileV1,packCasFileV1,readCasPackedV1} from "../🗜️packed/🟦️.ts";
 import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {casRootV1} from "../📍️root/🟦️.ts";
@@ -25,6 +26,7 @@ export type CasStoreV1=Readonly<{
  put(source:CasSourceV1,signal?:AbortSignal):Promise<CasDigestV1>;
  putChecked(source:CasSourceV1,expect:CasExpectationV1,signal?:AbortSignal):Promise<CasPutOutcomeV1>;
  get(hash:string):Promise<Readonly<{path:string;size:number}>|undefined>;
+ open(hash:string):Promise<CasOpenedV1|undefined>;
  read(hash:string):Promise<Uint8Array|undefined>;
  has(hashes:readonly string[]):Promise<boolean[]>;
  link(hash:string,destination:string,mode?:CasLinkModeV1|"auto"):Promise<CasLinkModeV1|undefined>;
@@ -36,8 +38,10 @@ export type CasStoreV1=Readonly<{
  release(holder:string):Promise<void>;
  objectPath(hash:string):string;
 }>;
+/** 📂️ An object as it lies in the store, without unpacking it: the file and the size of the content; a `packed` file is read with {@link inflateCasFileV1}. */
+export type CasOpenedV1=Readonly<{path:string;size:number;packed:boolean}>;
 /** 🛂️ What a checked put demands of the stream before the object is published: its digest, its exact length, a length bound. */
-export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean}>;
+export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean;pack?:boolean}>;
 /** 🛂️ How a checked put ended; nothing is published unless it is `created` or `exists`. */
 export type CasPutOutcomeV1=Readonly<{outcome:"created"|"exists"|"too-large"|"length-mismatch"|"digest-mismatch"|"aborted";digest?:CasDigestV1}>;
 /** 🧰️ Ports of a store: clock (tests), process id and writer identity, the admission guard (by default the guard of the root, which keeps the cap and the partition watermarks before a write adds to the disk) and `offload` (runs every collection of the host store in a maintenance child instead of this process) and `refuseOverCap`: a store of a cache server refuses a write that stays over the cap after a bounded synchronous collection (its callers carry on without the cache), every other store admits it. */
@@ -58,8 +62,6 @@ export const casCounterDirectoryV1=(root:string):string=>join(root,"v1","counter
 /** 📊️ Where the census of a store lives (`bytes` and `objects` of the whole store, rewritten by every collector scan): the cheap way to read how large the store is, without walking it. */
 export const casCensusPathV1=(root:string):string=>join(root,"v1","census.json");
 
-const allocated=(info:{size:number;blocks?:number}):number=>info.size;
-
 /** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. */
 export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
  const root=options.root??casRootV1();
@@ -75,6 +77,23 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   try{await appendCasAccessV1(root,shard(hash),writer,hash,at);}catch(error){if(!["ENOSPC","EDQUOT"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
  };
  const exists=(path:string):Promise<boolean>=>lstat(path).then(()=>true,()=>false);
+ const staged=async(label:string):Promise<string>=>{const directory=join(root,"v1","t");await mkdir(directory,{recursive:true});return join(directory,`${writer}-${label}${randomUUID().slice(0,12)}`);};
+ const unpacking=new Map<string,Promise<number|undefined>>();
+ const unpack=async(hash:string,signal?:AbortSignal):Promise<number|undefined>=>{
+  const target=objectPath(hash),packed=casPackedPathV1(target),size=await casPackedSizeV1(packed);if(size===undefined)return undefined;
+  await guard.admit(size,signal);const temporary=await staged("u");
+  try{
+   const handle=await open(temporary,"wx",0o600),digest=createHash("sha256");
+   try{for await(const chunk of inflateCasFileV1(packed)){signal?.throwIfAborted();digest.update(chunk);await handle.write(chunk);}}finally{await handle.close();}
+   if(digest.digest("hex")!==hash){await unlink(packed).catch(()=>undefined);await unlink(temporary).catch(()=>undefined);return undefined;}
+   await place(temporary,hash);guard.account(size);return size;
+  }catch(error){await unlink(temporary).catch(()=>undefined);if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;guard.relieve(error);throw error;}
+ };
+ const raw=async(hash:string,signal?:AbortSignal):Promise<number|undefined>=>{
+  const found=await casStoredV1(objectPath(hash));if(found===undefined)return undefined;if(!found.packed)return found.size;
+  let running=unpacking.get(hash);if(running===undefined){running=unpack(hash,signal).finally(()=>unpacking.delete(hash));unpacking.set(hash,running);}
+  return running;
+ };
  const place=async(temporary:string,hash:string):Promise<void>=>{
   const target=objectPath(hash);await mkdir(dirname(target),{recursive:true});
   if(await exists(target)){await unlink(temporary).catch(()=>undefined);return;}
@@ -102,8 +121,19 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   if(!outcome&&expect.size!==undefined&&size!==expect.size)outcome="length-mismatch";
   if(!outcome&&expect.hash!==undefined&&digest!==expect.hash)outcome="digest-mismatch";
   if(outcome){await unlink(temporary).catch(()=>undefined);return{outcome};}
-  const target=objectPath(digest),existed=await exists(target);
-  await place(temporary,digest);await touch(digest);if(!existed)guard.account(size);
+  const target=objectPath(digest),existed=expect.pack===true?await casStoredV1(target)!==undefined:await exists(target);
+  if(existed)await unlink(temporary).catch(()=>undefined);
+  else{
+   let kept=size;
+   if(expect.pack===true){
+    const packing=await staged("z");
+    let packed:number|undefined;try{packed=await packCasFileV1(temporary,packing,size,signal);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
+    if(packed===undefined)await place(temporary,digest);
+    else{kept=packed;await unlink(temporary).catch(()=>undefined);await mkdir(dirname(target),{recursive:true});await rename(packing,casPackedPathV1(target));await chmod(casPackedPathV1(target),0o444).catch(()=>undefined);}
+   }else await place(temporary,digest);
+   guard.account(kept);
+  }
+  await touch(digest);
   return{outcome:existed?"exists":"created",digest:Object.freeze({hash:digest,size})};
  };
  const store:CasStoreV1={
@@ -116,15 +146,22 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   putChecked:(source,expect,signal)=>ingest(source,expect,signal),
   async get(hash){
    sha(hash);
-   try{const info=await lstat(objectPath(hash));await touch(hash);hit();return{path:objectPath(hash),size:allocated(info)};}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){miss();return undefined;}throw error;}
+   const size=await raw(hash);if(size===undefined){miss();return undefined;}
+   await touch(hash);hit();return{path:objectPath(hash),size};
+  },
+  async open(hash){
+   sha(hash);
+   const found=await casStoredV1(objectPath(hash)),size=found===undefined?undefined:found.packed?await casPackedSizeV1(found.path):found.size;
+   if(found===undefined||size===undefined){miss();return undefined;}
+   await touch(hash);hit();return{path:found.path,size,packed:found.packed};
   },
   async read(hash){
    sha(hash);
-   try{const bytes=await readFile(objectPath(hash));await touch(hash);hit();return bytes;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){miss();return undefined;}throw error;}
+   try{const found=await casStoredV1(objectPath(hash));if(found===undefined){miss();return undefined;}const bytes=found.packed?await readCasPackedV1(found.path):await readFile(found.path);await touch(hash);hit();return bytes;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){miss();return undefined;}throw error;}
   },
-  async has(hashes){for(const hash of hashes)sha(hash);return Promise.all(hashes.map(hash=>exists(objectPath(hash))));},
+  async has(hashes){for(const hash of hashes)sha(hash);return Promise.all(hashes.map(async hash=>await casStoredV1(objectPath(hash))!==undefined));},
   async link(hash,destination,mode="auto"){
-   sha(hash);const source=objectPath(hash);if(!await exists(source)){miss();return undefined;}
+   sha(hash);const source=objectPath(hash);if(await raw(hash)===undefined){miss();return undefined;}
    await mkdir(dirname(destination),{recursive:true});await rm(destination,{force:true});
    const order:CasLinkModeV1[]=mode==="auto"?["reflink","copy"]:[mode];
    for(const attempt of order){

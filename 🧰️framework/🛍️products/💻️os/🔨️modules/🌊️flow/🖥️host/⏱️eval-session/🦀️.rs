@@ -13,7 +13,7 @@ mod baseline_tick_sync_and_eval_json;
 
 #[path = "🪆️cluster-levels/🦀️.rs"]
 mod cluster_levels;
-pub use cluster_levels::{FLOW_LEVEL_PAGE_LIMIT,FLOW_LEVEL_SLICE};
+pub use cluster_levels::FLOW_LEVEL_PAGE_LIMIT;
 
 #[path = "🔒️window-tick-latch/🦀️.rs"]
 mod window_tick_latch;

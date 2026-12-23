@@ -13,7 +13,7 @@ function setup(load: (signal: AbortSignal, current: () => boolean) => Promise<bo
   const baseSession = { pluginId: "p", instanceId: 7, app: { id: "a", label: "A" } };
   const core = {
     documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress() {}, finish() {} }), notifyDocumentTransfer(notice: string) { notices.push(notice); } } },
-    operationDocumentLoads: { begin: () => ({ signal: abort.signal, finish: (value: boolean) => { if (finished.length === 0) finished.push(value); } }) },
+    operationDocumentLoads: { begin: () => ({ signal: abort.signal, progress() {}, markCancelling() {}, finish: (value: boolean) => { if (finished.length === 0) finished.push(value); } }) },
     openDocumentSessionsRef: { current: new Map() },
     documentLoadGateRef: { current: { markCancelling() {}, cancelling: () => false } },
     focusedExampleProgramRef: { current: null }, exampleBeforePickByProgramRef: { current: new Map() }, committedExamplesByProgramRef: { current: new Map() }, dispatch() {},

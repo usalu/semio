@@ -214,6 +214,10 @@ impl SnapshotStorage for FsStorage {
 }
 
 impl PayloadStorage for FsStorage {
+    async fn open_payload_source(&self, hash: &ContentHash) -> Result<db_io_core::DbIoPayloadSource, DbError> {
+        db_io_driver::open_db_io_payload_source(self.control, hash).await
+    }
+
     async fn put(&self, bytes: DbIoPages) -> Result<ContentHash, DbError> {
         if let Err(err) = check_len(bytes.len() as u64, DB_IO_MAX_READ_BYTES, "payload_storage::put") {
             return Err(err);

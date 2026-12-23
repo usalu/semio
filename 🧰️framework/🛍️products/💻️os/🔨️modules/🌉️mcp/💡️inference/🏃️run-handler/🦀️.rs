@@ -1,7 +1,8 @@
 //! 🏃️ Run handler of inference: the guest run record, the original retained turn and authority, the guest and hub inference runs and the merged run fields. See [`super`].
 
 use super::*;
-use semio_os_mcp_schema::schema::SnapshotContentStamp;
+use semio_os_mcp_schema::schema::{SnapshotContentStamp, UntrustedAuthors, UntrustedProvenance, UntrustedRevision, UntrustedSource, untrusted_content, untrusted_content_sha256};
+use semio_os_mcp_dispatch::actions::InferencePermit;
 use semio_os_mcp_wire::job_registry::JobStatus;
 
 #[path = "📥️result.rs"]
@@ -24,9 +25,9 @@ pub(crate) fn guest_result_can_use_workspace_source(item: &DeclaredInference, ar
     item.payload.as_ref().and_then(|contract| contract.artifact_binding.as_ref()).is_some() && inference_run_payload_bytes(arguments) == b"{}"
 }
 
-/// 🔏️ Binds a guest result to the selected declaration, exact source pair and authenticated subject.
-pub(crate) fn guest_inference_source(workspace: &HeadlessWorkspace, item: &DeclaredInference, artifact_id: &str, pack: &[u8], spr: &[u8], children: &[(String, Vec<u8>)], cancelled: impl FnMut() -> bool) -> Result<semio_os_mcp_workspace::inference_facade::GuestInferenceSource, GatewayError> {
-    let snapshot = semio_os_mcp_schema::schema::composition_content_stamp(artifact_id, pack, spr, children, cancelled)
+/// 🔏️ Binds a guest result to the selected declaration, exact source snapshot and authenticated subject.
+pub(crate) fn guest_inference_source(workspace: &HeadlessWorkspace, item: &DeclaredInference, artifact_id: &str, pack: &[u8], children: &[(String, Vec<u8>)], cancelled: impl FnMut() -> bool) -> Result<semio_os_mcp_workspace::inference_facade::GuestInferenceSource, GatewayError> {
+    let snapshot = semio_os_mcp_schema::schema::composition_content_stamp(artifact_id, pack, &[], children, cancelled)
         .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "inference source observation cancelled"))?;
     let declaration = serde_json::to_value(item).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("could not serialize inference declaration: {error}")))?;
     let hub_subject = match workspace.origin() {
@@ -85,14 +86,14 @@ pub(super) fn run_guest_inference(workspace: &Arc<HeadlessWorkspace>, actions: &
         Some(artifact_id) if binds_artifact => format!("binding artifact `{artifact_id}` into the request body"),
         _ => "no artifact binding declared — the caller's own body travels verbatim".to_string(),
     }));
-    let artifact_document = match resolve_inference_artifact_document(workspace, item, artifact_id, job_id, cancel.activation().cancel()) {
+    let artifact_document = match resolve_inference_artifact_document(workspace, item, artifact_id, arguments.get("at"), job_id, cancel.activation().cancel()) {
         Ok(document) => document,
         Err(_) if jobs.is_cancel_requested(job_id) => return Ok(None),
         Err(error) => return Err(error.with_context(serde_json::json!({ "field": "artifactId" }))),
     };
     let cancelled = || cancel.activation().cancel().is_cancelled_now();
     let source = match (artifact_id, &artifact_document) {
-        (Some(artifact_id), Some(document)) => Some(guest_inference_source(workspace, item, artifact_id, &document.pack, &document.spr, &document.children, cancelled)?),
+        (Some(artifact_id), Some(document)) => Some(guest_inference_source(workspace, item, artifact_id, &document.pack, &document.children, cancelled)?),
         _ => None,
     };
     let content_stamp = source.as_ref().map(|source| source.snapshot.clone());
@@ -182,6 +183,7 @@ struct OwnedInferenceRun {
     handle: String,
     base: serde_json::Value,
     cancel: InferenceCancel,
+    _permit: InferencePermit,
 }
 
 impl OwnedInferenceRun {
@@ -258,6 +260,7 @@ pub(super) fn inference_run_base(service: &InferenceService, artifact_id: &str, 
 /// 🚀️ Starts one admitted guest run as a job and waits [`INFERENCE_SHORT_WAIT_MILLISECONDS`] for it: a short run
 /// answers directly, a long one answers with its job handle and keeps running.
 pub(super) fn start_guest_inference_run(owner: InferenceRunOwner<'_>, workspace: &Arc<HeadlessWorkspace>, service: InferenceService, artifact_id: &str, arguments: &serde_json::Value) -> Result<InferenceRunReply, GatewayError> {
+    let permit = owner.actions.admit_inference_run()?;
     let jobs = job_registry();
     let job_id = jobs.begin_worker_owned("inference.run");
     let cancellation_id = inference_call_request(arguments, &InferenceRequestDefaults::derived(None, &job_id))?.cancellation_id.to_string();
@@ -276,6 +279,7 @@ pub(super) fn start_guest_inference_run(owner: InferenceRunOwner<'_>, workspace:
         job_id,
         cancel,
         service,
+        _permit: permit,
     };
     if let Err(error) = validate_inference_request(&run.service.declared, run.arguments.get("payload").filter(|value| !value.is_null()), Some(artifact_id)) {
         let field = inference_error_field(&error);
@@ -411,9 +415,18 @@ fn merge_inference_run_fields(mut base: serde_json::Value, extra: serde_json::Va
     base
 }
 
+/// 🎁️ A computed value is derived from the document, so it travels enveloped, naming the document it was computed from:
+/// `source` carries the `artifactId` and `artifactKind` of the run.
+pub(super) fn untrusted_inference_value(source: &serde_json::Value, content_stamp: Option<&SnapshotContentStamp>, value: serde_json::Value) -> serde_json::Value {
+    let text = |name: &str| source[name].as_str().map(str::to_string);
+    let content_sha256 = content_stamp.map_or_else(|| untrusted_content_sha256(&[value.to_string().as_bytes()]), |stamp| stamp.content_sha256.clone());
+    untrusted_content(&UntrustedProvenance { source: UntrustedSource::CapabilityOutput, artifact_id: text("artifactId"), artifact_kind: text("artifactKind"), space_id: None, revision: UntrustedRevision { content_sha256, head_edit_id: None, commit_seq: None }, authors: UntrustedAuthors::Unattributed }, value)
+}
+
 /// 🧾️ Keeps the session-owned handle out of the workspace-shared inference cache.
 fn inference_run_success_values(base: serde_json::Value, handle: &str, content_stamp: Option<&SnapshotContentStamp>, payload: Option<serde_json::Value>, bytes: usize) -> (serde_json::Value, serde_json::Value) {
-    let mut cached = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "payload": payload, "payloadBytes": bytes }));
+    let untrusted = payload.map(|payload| untrusted_inference_value(&base, content_stamp, payload));
+    let mut cached = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "untrusted": untrusted, "payloadBytes": bytes }));
     if let Some(stamp) = content_stamp {
         cached["contentStamp"] = serde_json::json!(stamp);
     }
@@ -428,7 +441,9 @@ mod owned_result_tests {
         let (cached, reply) = super::inference_run_success_values(serde_json::json!({"jobId":"job-internal"}), "job-handle", None, Some(serde_json::json!({"answer":42})), 13);
         assert!(cached.get("jobHandle").is_none());
         assert_eq!(reply["jobHandle"], "job-handle");
-        assert_eq!(cached["payload"], reply["payload"]);
+        assert_eq!(cached["untrusted"], reply["untrusted"]);
+        assert_eq!(reply["untrusted"]["content"]["answer"], 42);
+        assert!(reply.get("payload").is_none());
         assert_eq!(cached["jobId"], reply["jobId"]);
     }
 }
@@ -457,7 +472,7 @@ mod retained_source_tests {
                 owner: "owner".into(), artifact_kind: "kind".into(), artifact_schema: "schema".into(), artifact_schema_version: 1,
                 inference_schema: "service".into(), inference_schema_version: 1, algorithm_version: 1, policy_version: 1, contributor: "plugin".into(), depends_on: Vec::new(),
                 payload: Some(semio_framework::InferencePayloadContract { payload_schema_id: "request".into(), input_schema: "{}".into(), output_schema: "{}".into(), progress_unit: "units".into(),
-                    artifact_binding: row["binding"].as_bool().unwrap().then(|| semio_framework::InferenceArtifactBinding { field: "document".into(), encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64.into(), required: true }), commit: None }),
+                    artifact_binding: row["binding"].as_bool().unwrap().then(|| semio_framework::InferenceArtifactBinding { field: String::new(), encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER.into(), required: true }), commit: None }),
             };
             assert_eq!(guest_result_can_use_workspace_source(&item, &row["arguments"]), row["eligible"].as_bool().unwrap());
         }

@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 /// 🎛️ Staged editors: every editor kind in the Actions form and in a chrome dialog, axis splicing, number facets and keyboard and pointer staging.
 
 //#region 🎛️StagedEditors

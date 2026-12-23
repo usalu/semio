@@ -1,0 +1,5 @@
+{
+  "operationTurns": 200,
+  "cancelAfterTurns": 5,
+  "cancelWithinTurns": 3
+}

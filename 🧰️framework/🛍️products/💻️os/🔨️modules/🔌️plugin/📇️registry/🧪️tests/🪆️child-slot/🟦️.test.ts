@@ -7,13 +7,12 @@ const identity = { pluginId: "stdio-pdf", packageId: "semio:stdio-pdf", role: "p
 
 test("descriptor registry admits explicit child roster and rejects malformed rows", () => {
   const descriptor = JSON.parse(readFileSync(file, "utf8"));
-  const row = { parentKind: "2d.layout", parentSchema: "fixture.layout@1", appId: "fixture-editor", owner: "", slot: "pages", childKind: "2d.drawing", childSchema: "drawing.document", childDialect: { artifactKind: "s.draw.drawing", standard: "1", subset: "*" } };
+  const corpus = JSON.parse(readFileSync(new URL("../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🪆️child-slot.json", import.meta.url), "utf8"));
+  const row = corpus.row;
   const withSlots = (childSlots: unknown) => ({ ...descriptor, manifest: { ...descriptor.manifest, childSlots } });
   expect(() => validateSemanticCatalogDescriptorValue(identity, descriptor)).not.toThrow();
   expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([]))).toThrow();
   expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([row]))).not.toThrow();
-  expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([{ ...row, childKind: "" }]))).toThrow();
-  expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([{ ...row, childId: "untrusted" }]))).toThrow();
-  expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([{ ...row, slot: "" }]))).toThrow();
+  for (const refused of corpus.rejected) expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([{ ...row, ...refused.set }])), refused.case).toThrow();
   expect(() => validateSemanticCatalogDescriptorValue(identity, withSlots([row, row]))).toThrow();
 });

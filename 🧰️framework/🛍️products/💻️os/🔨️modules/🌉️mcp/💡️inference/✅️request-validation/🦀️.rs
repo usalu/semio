@@ -35,6 +35,9 @@ pub(crate) fn validate_inference_request(item: &DeclaredInference, payload: Opti
         }
         return Ok(());
     }
+    if binding.is_some_and(|binding| binding.required) && artifact_id.is_none() {
+        return Err(inference_field_invalid("artifactId", format!("`{}` runs ON an artifact: name it with `artifactId` (contract `{}`)", item.inference_schema, contract.payload_schema_id)));
+    }
     if let Some(body) = payload.filter(|value| value.as_object().is_none_or(|object| !object.is_empty())) {
         let Some(object) = body.as_object() else {
             return Err(inference_field_invalid("payload", format!("`{}` takes a JSON object body, per `{}`", item.inference_schema, contract.payload_schema_id)));
@@ -49,12 +52,6 @@ pub(crate) fn validate_inference_request(item: &DeclaredInference, payload: Opti
             return Err(inference_field_invalid(&field, format!("`{}` requires `payload.{}` (contract `{}`)", item.inference_schema, field, contract.payload_schema_id)));
         }
         return Ok(());
-    }
-    if let Some(binding) = binding.filter(|binding| binding.required && artifact_id.is_none()) {
-        return Err(inference_field_invalid(
-            "artifactId",
-            format!("`{}` runs ON an artifact: name it with `artifactId` and this gateway binds its document into `payload.{}` for you (contract `{}`)", item.inference_schema, binding.field, contract.payload_schema_id),
-        ));
     }
     let bound = binding.filter(|_| artifact_id.is_some()).map(|binding| binding.field.as_str());
     if let Some(field) = contract_required_fields(&contract.input_schema).into_iter().find(|field| Some(field.as_str()) != bound) {
@@ -113,8 +110,8 @@ pub(super) fn inference_field_invalid(field: &str, message: impl Into<String>) -
     GatewayError::new(GatewayErrorCode::InputInvalid, message).with_details(serde_json::json!({ "field": field }))
 }
 
-/// 🔗️ The named artifact's canonical pair, for an inference whose contract binds one. `None` when [Design notes](README.md#source-notes-103).
-pub(super) fn resolve_inference_artifact_document(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: Option<&str>, job_id: &str, cancel: &semio_framework_async::CancelToken) -> Result<Option<ArtifactDocumentBinding>, GatewayError> {
+/// 🔗️ The named artifact's current snapshot and members, or its snapshot at `at`, for an inference whose contract binds one. `None` when [Design notes](README.md#source-notes-103).
+pub(super) fn resolve_inference_artifact_document(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: Option<&str>, at: Option<&serde_json::Value>, job_id: &str, cancel: &semio_framework_async::CancelToken) -> Result<Option<ArtifactDocumentBinding>, GatewayError> {
     let Some(artifact_id) = artifact_id else { return Ok(None) };
     if item.payload.as_ref().and_then(|contract| contract.artifact_binding.as_ref()).is_none() {
         return Ok(None);
@@ -123,7 +120,7 @@ pub(super) fn resolve_inference_artifact_document(workspace: &Arc<HeadlessWorksp
     let scope = ActivationScope::new(cancel.clone(), move |phase, fraction| {
         job_registry().report_progress(&job_id, INFERENCE_BINDING_PROGRESS_START + INFERENCE_BINDING_PROGRESS_SPAN * phase.at(fraction), Some(format!("binding: {}", phase.id())));
     });
-    match workspace.bind_artifact_composition_cancellably(artifact_id, scope)? {
+    match workspace.bind_artifact_composition_cancellably(artifact_id, at.cloned(), scope)? {
         Some(document) => Ok(Some(document)),
         None => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no readable document for artifact `{artifact_id}` — open or create it before running an inference on it"))),
     }

@@ -77,7 +77,7 @@
 
         let mut app = unproved_contract_app(mounted_policy, &mut identity).await;
         assert!(!app.tools.test_registered_tool_keys().iter().any(|key| key.1 == "watchdogOverrun"), "the unproved fixture registers no owned factory for this verb");
-        let error = artifact_app_laws::dispatch_fixture_action(&mut app, "watchdogOverrun", None, &meta(), &mut identity, cx, mounted_policy.maintenance).await.expect_err("an unproved operation must fail before an over-budget reducer starts");
+        let error = artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::WatchdogOverrun, &meta(), artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect_err("an unproved operation must fail before an over-budget reducer starts");
         assert!(error.diagnostic().starts_with("interactive-job.not-ui-safe"), "{}: a verb with no proof is a verb that was never migrated, and the backstop names the cause", error.diagnostic());
         assert_eq!(app.stores.test_snapshot().await.count, 0, "the over-budget reducer never started");
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");

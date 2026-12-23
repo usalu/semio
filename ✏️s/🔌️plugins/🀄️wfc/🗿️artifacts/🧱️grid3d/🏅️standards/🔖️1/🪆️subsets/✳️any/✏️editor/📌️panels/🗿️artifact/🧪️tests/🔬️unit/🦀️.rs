@@ -51,6 +51,11 @@ fn assert_rows_carry_no_bindings(node: &BuiltNode) {
     }
 }
 
+/// 🧹️ Retires a built tree inside the arena that holds its values.
+fn retire(tree: BuiltNode) {
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).expect("the tree retires");
+}
+
 #[test]
 fn the_definition_binds_the_framework_artifact_tab_first_in_the_workbench() {
     let definition = definition();
@@ -81,6 +86,7 @@ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
     assert_eq!(first.key.as_str(), tile_target_id(&snapshot.tiles[0]));
     let Component::TreeItem(props) = &first.component else { panic!("not a tree row") };
     assert_eq!(props.granularity.as_ref().map(UiText::as_str), Some(WFC_GRID3D_GRANULARITY_TILE));
+    retire(tree);
 }
 
 #[test]
@@ -97,6 +103,7 @@ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
     assert_eq!(find(&tree, WFC_GRID3D_TREE_RULES).children.len(), 0);
     assert_eq!(find(&tree, WFC_GRID3D_TREE_PINS).children.len(), 0);
     assert_eq!(find(&tree, WFC_GRID3D_TREE_MASKS).children.len(), 0);
+    retire(tree);
 }
 
 #[test]
@@ -106,6 +113,7 @@ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
     let section = find(&tree, WFC_GRID3D_TREE_PINS);
     assert_eq!(extent(section), (OVERSIZED as u32, 0));
     assert!(section.children.len() < OVERSIZED);
+    retire(tree);
 }
 
 #[test]
@@ -120,6 +128,8 @@ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_sli
     assert_eq!(extent(section), (OVERSIZED as u32, 120));
     let keys: Vec<String> = section.children.iter().map(|child| child.key.as_str().to_string()).collect();
     assert_eq!(keys, snapshot.pinned[120..125].iter().map(|cell| cell_target_id(cell.x, cell.y, cell.z)).collect::<Vec<_>>());
+    retire(closed);
+    retire(windowed);
 }
 
 #[test]
@@ -129,4 +139,5 @@ fn a_cell_row_carries_the_cell_id_both_windows_pick() {
     snapshot.pinned = vec![Grid3dPinnedCell { x: 1, y: 2, z: 3, tile_id: snapshot.tiles[0].id.clone() }];
     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
     assert_eq!(find(&tree, WFC_GRID3D_TREE_PINS).children.iter().next().expect("the pin row").key.as_str(), "1:2:3");
+    retire(tree);
 }

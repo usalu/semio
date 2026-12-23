@@ -27,15 +27,13 @@ pub(super) enum RestoreStage {
 
 #[derive(Clone, Debug)]
 pub(super) struct RestoreHeader {
-    pub(super) operation_id: u64,
-    pub(super) base_revision: u64,
-    pub(super) generation: u64,
     pub(super) operation_seed: u64,
     pub(super) preview_sequence: u64,
     pub(super) topology_nodes: usize,
     pub(super) model_fingerprint: u64,
     pub(super) pins_digest: u64,
     pub(super) restrictions_digest: u64,
+    pub(super) topology_digest: u64,
     pub(super) terminal: bool,
     pub(super) rng_state: [u64; 4],
     pub(super) observations: u64,
@@ -88,9 +86,8 @@ pub struct WfcRestore<T> {
     pub(super) weighted_log_sums: Vec<f64>,
     pub(super) singleton_count: usize,
     pub(super) empty_count: usize,
-    pub(super) revisions: Vec<u64>,
     pub(super) queued_marks: Vec<u64>,
-    pub(super) entropy_heap: BinaryHeap<EntropyEntry>,
+    pub(super) entropy_heap: EntropyQueue,
     pub(super) restored: Option<WfcJob<T>>,
     pub(super) preview_units: u64,
     pub(super) last_preview_ms: Option<u64>,
@@ -103,6 +100,9 @@ pub struct WfcRestore<T> {
     restrictions_digest: u64,
     sum_tolerances: [f64; 2],
     sums_drifted: bool,
+    digest: u64,
+    topology_digest: u64,
+    arc_cursor: usize,
 }
 
 #[doc(hidden)]
@@ -123,9 +123,8 @@ pub struct WfcRestoreStorage<T: RetireOwned> {
     domain_counts: Vec<u32>,
     weight_sums: Vec<f64>,
     weighted_log_sums: Vec<f64>,
-    revisions: Vec<u64>,
     queued_marks: Vec<u64>,
-    entropy_heap: BinaryHeap<EntropyEntry>,
+    entropy_heap: EntropyQueue,
     restored: Option<WfcJob<T>>,
 }
 
@@ -154,7 +153,6 @@ impl<T: RetireOwned> RetireOwned for WfcRestore<T> {
             domain_counts:self.domain_counts,
             weight_sums:self.weight_sums,
             weighted_log_sums:self.weighted_log_sums,
-            revisions:self.revisions,
             queued_marks:self.queued_marks,
             entropy_heap:self.entropy_heap,
             restored:self.restored,
@@ -207,9 +205,8 @@ impl<T: Topology + Clone> WfcRestore<T> {
             weighted_log_sums: Vec::new(),
             singleton_count: 0,
             empty_count: 0,
-            revisions: Vec::new(),
             queued_marks: Vec::new(),
-            entropy_heap: BinaryHeap::new(),
+            entropy_heap: EntropyQueue::default(),
             restored: None,
             preview_units: 0,
             last_preview_ms: None,
@@ -222,6 +219,9 @@ impl<T: Topology + Clone> WfcRestore<T> {
             restrictions_digest: INPUT_DIGEST_SEED,
             sum_tolerances,
             sums_drifted: false,
+            digest: INPUT_DIGEST_SEED,
+            topology_digest: INPUT_DIGEST_SEED,
+            arc_cursor: 0,
         })
     }
 
@@ -250,6 +250,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
         let end = self.cursor.checked_add(count).ok_or("wfc-checkpoint-overflow")?;
         let value = self.bytes.get(self.cursor..end).ok_or("wfc-checkpoint-truncated")?;
         self.cursor = end;
+        self.digest = fold_checkpoint(self.digest, value);
         Ok(value)
     }
 
@@ -265,15 +266,16 @@ impl<T: Topology + Clone> WfcRestore<T> {
         if self.take(CHECKPOINT_MAGIC.len())? != CHECKPOINT_MAGIC {
             return Err("wfc-checkpoint-version-mismatch".into());
         }
-        let operation_id = self.u64()?;
-        let base_revision = self.u64()?;
-        let generation = self.u64()?;
         let operation_seed = self.u64()?;
         let preview_sequence = self.u64()?;
         let topology_nodes = usize::try_from(self.u64()?).map_err(|_| "wfc-checkpoint-capacity")?;
         let model_fingerprint = self.u64()?;
         let pins_digest = self.u64()?;
         let restrictions_digest = self.u64()?;
+        let topology_digest = self.u64()?;
+        if self.u64()? != config_digest(&self.config) {
+            return Err(self.refuse(WfcRestoreRefusal::Input));
+        }
         let terminal = match self.u64()? {
             0 => false,
             1 => true,
@@ -301,8 +303,7 @@ impl<T: Topology + Clone> WfcRestore<T> {
         let expected_bytes = CheckpointCounts { domain_count, pattern_count, trail_count, decision_count, observed_count, scope_count }.checked_bytes().ok_or("wfc-checkpoint-capacity")?;
         let model = self.model.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
         let topology = self.topology.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
-        let operation_matches = operation_id == self.operation.operation.0 && base_revision == self.operation.base_revision.0 && generation == self.operation.generation.0 && operation_seed == self.operation.seed;
-        if !operation_matches
+        if operation_seed != self.operation.seed
             || model_fingerprint != model.fingerprint()
             || topology_nodes != topology.node_count()
             || domain_count != topology_nodes
@@ -325,15 +326,13 @@ impl<T: Topology + Clone> WfcRestore<T> {
         }
         self.operation.preview_sequence = preview_sequence;
         self.header = Some(RestoreHeader {
-            operation_id,
-            base_revision,
-            generation,
             operation_seed,
             preview_sequence,
             topology_nodes,
             model_fingerprint,
             pins_digest,
             restrictions_digest,
+            topology_digest,
             terminal,
             rng_state,
             observations,
@@ -434,6 +433,10 @@ impl<T: Topology + Clone> WfcRestore<T> {
                 }
             }
             RestoreStage::Verify => {
+                let digest = self.digest;
+                if self.u64()? != digest {
+                    return Err(WFC_CHECKPOINT_DAMAGED.into());
+                }
                 if self.cursor != self.bytes.len() {
                     return Err("wfc-checkpoint-trailing-bytes".into());
                 }
@@ -455,6 +458,9 @@ impl<T: Topology + Clone> WfcRestore<T> {
             if self.sums_drifted {
                 return Err("wfc-checkpoint-domain-invalid".into());
             }
+            if self.topology_digest != header.topology_digest {
+                return Err(self.refuse(WfcRestoreRefusal::Input));
+            }
             if self.restrictions_digest != header.restrictions_digest {
                 return Err(self.refuse(WfcRestoreRefusal::Restrictions));
             }
@@ -472,6 +478,10 @@ impl<T: Topology + Clone> WfcRestore<T> {
             }
             return Ok(());
         }
+        let topology = self.topology.as_ref().ok_or("wfc-checkpoint-restore-consumed")?;
+        if !fold_arcs(topology, NodeId::from_index(self.domain_cursor), &mut self.arc_cursor, &mut self.topology_digest) {
+            return Ok(());
+        }
         let restrictions_digest = match &self.initial_domains {
             Some(initial) => initial.get(self.domain_cursor).filter(|domain| domain.len() == header.pattern_count).map(|domain| (0..domain.word_count()).fold(self.restrictions_digest, |digest, word| fold_input_digest(digest, domain.word(word)))),
             None => Some((0..header.pattern_count.div_ceil(64)).fold(self.restrictions_digest, |digest, word| fold_input_digest(digest, full_domain_word(header.pattern_count, word)))),
@@ -487,12 +497,12 @@ impl<T: Topology + Clone> WfcRestore<T> {
         self.empty_count += usize::from(self.count == 0);
         if self.count > 1 && (!header.scoped || self.scope.binary_search(&NodeId::from_index(self.domain_cursor)).is_ok()) {
             let key = heuristics::key(self.config.heuristic, self.count, heuristics::shannon_entropy(weight_sum, weighted_log_sum));
-            self.entropy_heap.push(EntropyEntry { entropy_bits: key.to_bits(), node: NodeId::from_index(self.domain_cursor), revision: 0 });
+            self.entropy_heap.set(NodeId::from_index(self.domain_cursor), key.to_bits());
         }
-        self.revisions.push(0);
         self.queued_marks.push(0);
         self.domain_cursor += 1;
         self.pattern_cursor = 0;
+        self.arc_cursor = 0;
         self.count = 0;
         self.weight_sum = 0.0;
         self.weighted_log_sum = 0.0;
@@ -503,9 +513,6 @@ impl<T: Topology + Clone> WfcRestore<T> {
         let header = self.header.take().ok_or("wfc-checkpoint-header-missing")?;
         let (model, topology) = self.model.take().zip(self.topology.take()).ok_or("wfc-checkpoint-restore-consumed")?;
         let mut state = WfcState {
-            operation_id: header.operation_id,
-            base_revision: header.base_revision,
-            generation: header.generation,
             operation_seed: header.operation_seed,
             preview_sequence: header.preview_sequence,
             topology_nodes: header.topology_nodes,
@@ -517,13 +524,13 @@ impl<T: Topology + Clone> WfcRestore<T> {
             domain_weighted_log_sums: std::mem::take(&mut self.weighted_log_sums),
             singleton_count: self.singleton_count,
             empty_count: self.empty_count,
-            revisions: std::mem::take(&mut self.revisions),
             init_node: header.domain_count,
             init_cursor: InitCursor::default(),
             queue: VecDeque::new(),
             queued_marks: std::mem::take(&mut self.queued_marks),
             queue_epoch: 1,
             arc_cursor: None,
+            support: Vec::new(),
             choice_cursor: None,
             trail: std::mem::take(&mut self.trail),
             decisions: std::mem::take(&mut self.decisions),
@@ -551,17 +558,20 @@ impl<T: Topology + Clone> WfcRestore<T> {
             scope_open: 0,
             pins_digest: header.pins_digest,
             restrictions_digest: header.restrictions_digest,
+            topology_digest: header.topology_digest,
         };
         if header.scoped {
             state.assign_scope(std::mem::take(&mut self.scope));
         }
+        let mut fixed = std::mem::take(&mut self.fixed);
+        fixed.sort_by_key(|&(node, _)| node);
         self.restored = Some(WfcJob {
             operation: self.operation,
             model,
             topology,
             config: self.config,
             initial_domains: self.initial_domains.take(),
-            fixed: std::mem::take(&mut self.fixed),
+            fixed,
             state,
             checkpoint_build: None,
             final_checkpoint: None,

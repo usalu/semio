@@ -8,23 +8,26 @@ let snapshot: readonly OperationTaskV1[] = [];
 function publish(): void { snapshot = [...entries.values()].filter(entry => entry.visible).map(entry => entry.row); for (const listener of [...listeners]) listener(); }
 function end(id: string, entry: Entry): void { if (entries.get(id) !== entry) return; if (entry.timer !== null) clearTimeout(entry.timer); entries.delete(id); entry.onEnd?.(); if (entry.visible) publish(); }
 /** 🕰️ Delays display for short work while retaining ownership until completion or retirement. */
-export function beginOperationTaskV1(input: { readonly title: string; readonly actionId?: string; readonly owner: string; readonly current: () => boolean; readonly cancel: () => Promise<{ readonly kind: string }>; readonly revealMs?: number; readonly onEnd?: () => void }): { readonly id: string; readonly end: () => void } {
+export function beginOperationTaskV1(input: { readonly title: string; readonly actionId?: string; readonly owner: string; readonly current: () => boolean; readonly cancel: () => Promise<{ readonly kind: string }>; readonly revealMs?: number; readonly onEnd?: () => void }): { readonly id: string; readonly cancel: () => void; readonly end: () => void } {
   const id = "operation:" + ++sequence;
   const entry: Entry = { row: { id, title: input.title, ...(input.actionId === undefined ? {} : { actionId: input.actionId }), owner: input.owner, startedAtMs: Date.now(), cancelling: false }, current: input.current, cancel: input.cancel, timer: null, visible: false, onEnd: input.onEnd };
   entries.set(id, entry);
   const check = () => { if (!entry.current()) { end(id, entry); return; } if (!entry.visible) { entry.visible = true; publish(); } entry.timer = setTimeout(check, 1000); };
   entry.timer = setTimeout(check, input.revealMs ?? 300);
-  return { id, end: () => end(id, entry) };
+  return { id, cancel: () => { requestCancellation(id, entry); }, end: () => end(id, entry) };
 }
-/** 🛑️ Requests cancellation once; only the real terminal or owner retirement removes the row. */
-export function cancelOperationTaskV1(id: string): boolean {
-  const entry = entries.get(id);
-  if (!entry || !entry.visible || entry.row.cancelling) return false;
+function requestCancellation(id: string, entry: Entry): boolean {
+  if (entries.get(id) !== entry || entry.row.cancelling) return false;
   if (!entry.current()) { end(id, entry); return false; }
   entry.row = { ...entry.row, cancelling: true }; publish();
   const retry = () => { if (entries.get(id) !== entry) return; entry.row = { ...entry.row, cancelling: false }; publish(); };
   try { void entry.cancel().then(result => { if (result.kind !== "applied") retry(); }, retry); } catch { retry(); }
   return true;
+}
+/** 🛑️ Requests cancellation once; only the real terminal or owner retirement removes the row. */
+export function cancelOperationTaskV1(id: string): boolean {
+  const entry = entries.get(id);
+  return entry !== undefined && entry.visible && requestCancellation(id, entry);
 }
 /** 📸️ Stable published operation rows. */
 export function operationTasksSnapshotV1(): readonly OperationTaskV1[] { return snapshot; }
@@ -51,6 +54,8 @@ export function beginDispatchedOperationTaskV1(input: { readonly title: string; 
       if (!input.current() || early.some(event => event.operation === id && (event.generation === undefined || event.generation === gen))) { finish(); return; }
       task = beginOperationTaskV1({ title: input.title, actionId: input.actionId, owner: input.owner, current: input.current, cancel, revealMs: input.revealMs, onEnd: finish });
     },
+    /** 🛑️ Cancels the admitted operation, shown or not; without one nothing happens. */
+    cancel() { if (!ended) task?.cancel(); },
     settle(value: unknown) { if (value !== null) finish(); },
     end: finish,
   };

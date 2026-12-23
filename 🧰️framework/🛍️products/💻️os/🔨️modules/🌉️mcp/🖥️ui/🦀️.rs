@@ -8,7 +8,7 @@ use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_conne
 use semio_os_mcp_bridge_codec::bridge::{GatewayToShell, ShellToGateway, truncate_conversation_text};
 use semio_os_mcp_catalog::catalog::{CapabilityDefinition, CapabilityRef, ui_dialog_open_capability};
 use semio_os_shell::shell_capabilities;
-use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_command_capability, ui_focus_capability, ui_reveal_capability};
+use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_command_capability, ui_state_capability, ui_focus_capability, ui_reveal_capability};
 use semio_os_mcp_dispatch::actions::{ActionAdapter, FollowUpJobs, FollowUpPoll};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, SessionHandle};
@@ -333,11 +333,14 @@ pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<Bri
     ui_state.description = Some("Returns the complete shell UI state (windows, layout, panels, dialogs, tool, search, locale, theme) of the attached shell, or of the gateway-held headless shell when none is attached; includeCommands lists every ui_command id with its argument schema. — Liefert den vollständigen Oberflächenzustand (Fenster, Anordnung, Panels, Dialoge, Werkzeug, Suche, Sprache, Thema) der angeschlossenen Shell oder, ohne Shell, der im Gateway gehaltenen; includeCommands listet jede ui_command-Kennung mit ihrem Argumentschema.".to_string());
     ui_state.output_schema = Some(ui_state_output_schema());
     let state_bridge = bridge.clone();
-    registry.register(ui_state, move |arguments| ui_state_handler(resolve_bridge(state_bridge.as_ref()), arguments)).expect("ui_state is a valid tool name");
+    let (state_principal, state_capability) = (principal.clone(), ui_state_capability());
+    registry
+        .register_admitted(ui_state, move || authorize_capability_scopes(&state_principal, &state_capability), move |arguments| ui_state_handler(resolve_bridge(state_bridge.as_ref()), arguments))
+        .expect("ui_state is a valid tool name");
 
     let mut ui_command = Tool::new("ui_command", ui_command_input_schema());
     ui_command.title = Some("Run Shell Command".to_string());
-    ui_command.description = Some("Runs one shell command by its capability id on the attached shell, or on the headless shell state when none is attached. Read the ids and argument schemas with ui_state includeCommands. A command marked destructive, or one the shell refuses because it would replace the document, needs a human approval: it answers APPROVAL_REQUIRED with an approvalHandle that counts for exactly those arguments. — Führt einen Shell-Befehl anhand seiner Fähigkeitskennung in der angeschlossenen Shell aus, ohne Shell auf dem im Gateway gehaltenen Zustand. Kennungen und Argumentschemas liefert ui_state mit includeCommands. Ein als destruktiv markierter Befehl, oder einer, den die Oberfläche ablehnt, weil er das Dokument ersetzen würde, braucht eine menschliche Freigabe: Er antwortet mit APPROVAL_REQUIRED und einem approvalHandle, das nur für genau diese Argumente gilt.".to_string());
+    ui_command.description = Some("Runs one shell command by its capability id on the attached shell, or on the headless shell state when none is attached. Read the ids and argument schemas with ui_state includeCommands. A command marked destructive, or one the shell refuses because it would replace the document, needs a human approval, which is asked for during the call; if nobody can be asked it answers APPROVAL_REQUIRED, and the same call asks again once somebody can answer. — Führt einen Shell-Befehl anhand seiner Fähigkeitskennung in der angeschlossenen Shell aus, ohne Shell auf dem im Gateway gehaltenen Zustand. Kennungen und Argumentschemas liefert ui_state mit includeCommands. Ein als destruktiv markierter Befehl, oder einer, den die Oberfläche ablehnt, weil er das Dokument ersetzen würde, braucht eine menschliche Freigabe, die während des Aufrufs erfragt wird; kann niemand gefragt werden, antwortet er mit APPROVAL_REQUIRED, und derselbe Aufruf fragt erneut, sobald jemand antworten kann.".to_string());
     ui_command.output_schema = Some(ui_command_output_schema());
     let approvals = ShellApprovals { actions, principal: principal.clone(), session };
     let (command_bridge, command_principal, command_capability) = (bridge.clone(), principal.clone(), ui_command_capability());
@@ -630,7 +633,7 @@ pub fn ui_resources(_bridge: Option<&BridgeSlot>) -> Vec<Resource> {
             uri: "semio://ui/agent-messages".to_string(),
             name: "ui-agent-messages".to_string(),
             title: Some("Messages from the human".to_string()),
-            description: Some("Unread turns the human typed into the shell's agent chat panel, oldest first. Reading DRAINS them, so each turn is delivered exactly once.".to_string()),
+            description: Some("Turns the human typed into the shell's agent chat panel, oldest first. Reading removes nothing; read semio://ui/agent-messages/after/{messageId} for the turns after one you have seen. — Nachrichten, die der Mensch im Agenten-Chat der Shell geschrieben hat, älteste zuerst. Lesen entfernt nichts; semio://ui/agent-messages/after/{messageId} liefert die Nachrichten nach einer bereits gesehenen.".to_string()),
             mime_type: Some("application/json".to_string()),
             size: None,
         },
@@ -652,6 +655,7 @@ pub fn ui_resources(_bridge: Option<&BridgeSlot>) -> Vec<Resource> {
 pub fn ui_resource_templates() -> Vec<ResourceTemplate> {
     vec![
         ResourceTemplate { uri_template: "semio://window/{windowId}".to_string(), name: "ui-window".to_string(), title: Some("One window".to_string()), description: Some("One extra window's title/icon/focus state".to_string()), mime_type: Some("application/json".to_string()) },
+        ResourceTemplate { uri_template: "semio://ui/agent-messages/after/{messageId}".to_string(), name: "ui-agent-messages-after".to_string(), title: Some("Newer messages from the human".to_string()), description: Some("The turns the human typed after the one with this messageId".to_string()), mime_type: Some("application/json".to_string()) },
         ResourceTemplate { uri_template: "semio://ui/selection/{windowId}".to_string(), name: "ui-window-selection".to_string(), title: Some("Window selection".to_string()), description: Some("Local interaction selection of one window's app instance".to_string()), mime_type: Some("application/json".to_string()) },
         ResourceTemplate { uri_template: "semio://result/{sha256}/{page}".to_string(), name: "result-page".to_string(), title: Some("One page of a large result".to_string()), description: Some("Page N, from 0, of a result an answer summarised with `paged: true`; the pages in order are its JSON text".to_string()), mime_type: Some("text/plain".to_string()) },
         ResourceTemplate { uri_template: "semio://job/{jobHandle}".to_string(), name: "job".to_string(), title: Some("One job".to_string()), description: Some("Status/progress/result for one session-owned job handle".to_string()), mime_type: Some("application/json".to_string()) },
@@ -673,6 +677,9 @@ pub fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, _workspace: Opti
     if let Some(window_id) = uri.strip_prefix("semio://window/") {
         return Some(read_window_resource(bridge, Some(window_id)));
     }
+    if let Some(message_id) = uri.strip_prefix("semio://ui/agent-messages/after/") {
+        return Some(read_agent_messages_resource(bridge, uri, Some(message_id)));
+    }
     if let Some(window_id) = uri.strip_prefix("semio://ui/selection/") {
         return Some(read_selection_resource(bridge, Some(window_id)));
     }
@@ -680,22 +687,23 @@ pub fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, _workspace: Opti
         "semio://window" => Some(read_window_resource(bridge, None)),
         "semio://ui/active-context" => Some(read_active_context_resource(bridge)),
         "semio://ui/selection" => Some(read_selection_resource(bridge, None)),
-        "semio://ui/agent-messages" => Some(read_agent_messages_resource(bridge)),
+        "semio://ui/agent-messages" => Some(read_agent_messages_resource(bridge, uri, None)),
         _ => None,
     }
 }
 
-/// 💬️ The receiving half of the agent chat panel: every turn the human typed at the agent since the [Design notes](README.md#source-notes-394).
-fn read_agent_messages_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Vec<ResourceContent>, GatewayError> {
+/// 💬️ The receiving half of the agent chat panel: the turns the human typed at the agent, kept for every reader, and the
+/// read-once notices about runs that were held after their call had answered.
+fn read_agent_messages_resource(bridge: Option<&Arc<BridgeHandle>>, uri: &str, after: Option<&str>) -> Result<Vec<ResourceContent>, GatewayError> {
     let bridge = bridge.ok_or_else(bridge_not_running_error)?;
     let connection = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
     let messages: Vec<serde_json::Value> = bridge
-        .take_agent_messages(connection)
+        .agent_messages(connection, after)
         .into_iter()
         .map(|message| serde_json::json!({ "messageId": message.message_id, "text": message.text, "receivedAtMs": message.received_at_ms }))
         .collect();
-    let body = serde_json::json!({ "connection": connection.to_string(), "messages": messages, "notices": bridge.take_agent_notices(connection), "drained": true });
-    Ok(vec![ResourceContent { uri: "semio://ui/agent-messages".to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
+    let body = serde_json::json!({ "connection": connection.to_string(), "messages": messages, "notices": bridge.take_agent_notices(connection) });
+    Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
 }
 
 //#endregion 🔖️ShellStateProjection

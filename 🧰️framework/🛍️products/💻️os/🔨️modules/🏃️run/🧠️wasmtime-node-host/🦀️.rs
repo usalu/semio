@@ -933,6 +933,11 @@ fn app_command_seq(command: &AppCommand) -> u64 {
         | AppCommand::CancelMediaExport { seq, .. }
         | AppCommand::ReadDocumentIdentity { seq }
         | AppCommand::ReadChildHeads { seq }
+        | AppCommand::BeginProjectionCapture { seq, .. }
+        | AppCommand::PollProjectionCapture { seq, .. }
+        | AppCommand::ReadProjectionCapturePage { seq, .. }
+        | AppCommand::CancelProjectionCapture { seq, .. }
+        | AppCommand::AcknowledgeProjectionCapture { seq, .. }
         | AppCommand::ReadDraft { seq }
         | AppCommand::ApplyViewOps { seq, .. }
         | AppCommand::ReadState { seq, .. }

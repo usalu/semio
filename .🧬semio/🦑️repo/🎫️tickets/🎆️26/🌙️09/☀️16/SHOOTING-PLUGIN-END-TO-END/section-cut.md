@@ -25,7 +25,7 @@ Contract: `clean-drawing-contract.md`, "Section cut". Done: kernel (Rust, TypeSc
 | Command | Result |
 | --- | --- |
 | `python3 run-typescript-suite.py` | 340 pass (kernel: manifold, ray parity, polygon-clipping; presets: three.js) |
-| `python3 native-svg-export-isolation.py` | 29 pass, 1 ignored |
+| `python3 native-svg-export-isolation.py` | 29 pass, 1 ignored, before cut faces were united; not run since |
 | `python3 native-drawing-fields-validation.py` | 1 pass |
 | `python3 🐍️verify-python-oracle.py` | 72/72 |
 | `bun test …/🏷️source-layer/🧪️tests/🟦️.test.ts` | 14 pass |

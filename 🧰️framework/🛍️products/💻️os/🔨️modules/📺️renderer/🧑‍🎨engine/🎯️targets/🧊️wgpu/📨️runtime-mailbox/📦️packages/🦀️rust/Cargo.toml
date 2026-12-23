@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-frame-actions/testkit", "semio-renderer-wgpu-shell-pointer/testkit", "semio-renderer-wgpu-shell-view-chrome/testkit", "semio-renderer-wgpu-ui-engine-focus/testkit"]
 
 [dependencies]
+semio-renderer-wgpu-shell-keys = { path = "../../../⌨️shell-keys/📦️packages/🦀️rust" }
 semio-renderer-wgpu-asset-authority = { path = "../../../🗂️asset-authority/📦️packages/🦀️rust" }
 semio-renderer-wgpu-asset-decode = { path = "../../../🦴️asset-decode/📦️packages/🦀️rust" }
 semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust" }

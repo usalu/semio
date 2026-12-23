@@ -1,0 +1,27 @@
+{
+ "version": 1,
+ "tree": {
+  "files": {"a.ts": "a", "lib/b.ts": "b", "other.md": "x"},
+  "door": {"files": ["a.ts", "lib/b.ts"], "listed": ["lib"], "absent": ["lib/c.ts"]},
+  "kernel": {"files": ["a.ts"], "listed": [], "absent": []}
+ },
+ "cases": [
+  {"name": "an unchanged tree is exact", "changes": [], "receipt": "exact", "published": true, "want": "exact"},
+  {"name": "a change outside the closure keeps the tree exact", "changes": [{"at": "before", "op": "write", "path": "other.md", "content": "y"}], "receipt": "exact", "published": true, "want": "exact"},
+  {"name": "a change outside the closure during the proof keeps the tree exact", "changes": [{"at": "between", "op": "write", "path": "other.md", "content": "y"}], "receipt": "exact", "published": true, "want": "exact"},
+  {"name": "a rewrite with the same bytes before the proof is exact", "changes": [{"at": "before", "op": "write", "path": "a.ts", "content": "a"}], "receipt": "exact", "published": true, "want": "exact"},
+  {"name": "an edited file is not exact", "changes": [{"at": "before", "op": "write", "path": "a.ts", "content": "A"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a deleted file is not exact", "changes": [{"at": "before", "op": "delete", "path": "lib/b.ts"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a new file in a listed directory is not exact", "changes": [{"at": "before", "op": "write", "path": "lib/d.ts", "content": "d"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a path recorded as absent that appears is not exact", "changes": [{"at": "before", "op": "write", "path": "lib/c.ts", "content": "c"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a file edited between the two looks is not exact", "changes": [{"at": "between", "op": "write", "path": "a.ts", "content": "A"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a file edited after the door looked at it and before the kernel did is not exact", "changes": [{"at": "first-door", "op": "write", "path": "a.ts", "content": "A"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a file edited and restored while the proof runs is not exact", "changes": [{"at": "first-door", "op": "write", "path": "lib/b.ts", "content": "B"}, {"at": "between", "op": "write", "path": "lib/b.ts", "content": "b"}], "receipt": "exact", "published": true, "want": "changed"},
+  {"name": "a file rewritten with the same bytes while the proof runs is not exact", "changes": [{"at": "between", "op": "write", "path": "lib/b.ts", "content": "b"}], "receipt": "exact", "published": true, "want": "changed"},
+  {"name": "a receipt that is no exact capture proves nothing", "changes": [], "receipt": "inexact", "published": true, "want": "source"},
+  {"name": "a case-only rename of a captured file is not exact", "changes": [{"at": "before", "op": "rename", "path": "a.ts", "to": "A.ts"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "a case-only rename of a folder is not exact", "changes": [{"at": "before", "op": "rename", "path": "lib", "to": "Lib"}], "receipt": "exact", "published": true, "want": "source"},
+  {"name": "an entry without a pointer proves nothing", "changes": [], "receipt": "absent", "published": false, "want": "pointer"},
+  {"name": "pointers that are not the published group prove nothing", "changes": [], "receipt": "exact", "published": false, "want": "unpublished"}
+ ]
+}

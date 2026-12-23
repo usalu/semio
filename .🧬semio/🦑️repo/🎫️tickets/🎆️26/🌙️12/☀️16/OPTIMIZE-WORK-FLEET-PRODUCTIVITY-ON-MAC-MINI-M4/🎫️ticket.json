@@ -1,7 +1,7 @@
 {
   "title": "Optimize Work Fleet Productivity on Mac Mini M4",
   "emoji": "🚜",
-  "status": "closed",
+  "status": "open",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
   "summary": "Boot program package extended with a release list per machine, the last successful access in the wait message, and repaired, isolated \"real module\" tests. A test run of mine briefly wrote to the hub's gate folder on 22 Dec at 20:13; measured effect and cleanup are in macos-permission-dropouts-2026-12-22.md. The package is not landed; it still needs the rebase on the final install A.",
   "github": {
@@ -960,6 +960,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/macos-permission-dropouts-2026-12-22.md"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-23 13:30:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "fc3819f4fcdd1faa4973d001ba5c1bd93b6db80f",
+      "prompt": "g1-m14 replica: the check of the 9.2 GB git pack starts again whenever git freshens the pack's mtime, and publish rounds take 4-7 minutes. Find the causes and fix them end to end."
     }
   ]
 }

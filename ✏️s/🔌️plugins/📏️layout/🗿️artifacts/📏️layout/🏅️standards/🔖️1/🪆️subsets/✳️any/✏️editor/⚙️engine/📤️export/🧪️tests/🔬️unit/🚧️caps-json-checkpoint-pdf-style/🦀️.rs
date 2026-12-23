@@ -5,7 +5,7 @@ use protocol::{ColdMutation as _, ColdMutationDiff as _, ColdDiffAlgebra as _};
 fn numbered_frame(frame: &semio_s_artifact_layout_layout_model::Frame, index: usize) -> semio_s_artifact_layout_layout_model::Frame {
     let mut frame = frame.clone();
     match &mut frame {
-        semio_s_artifact_layout_layout_model::Frame::Rect { id, .. } | semio_s_artifact_layout_layout_model::Frame::Text { id, .. } | semio_s_artifact_layout_layout_model::Frame::Image { id, .. } => *id = format!("{id}-{index}"),
+        semio_s_artifact_layout_layout_model::Frame::Rect { id, .. } | semio_s_artifact_layout_layout_model::Frame::Text { id, .. } | semio_s_artifact_layout_layout_model::Frame::Image { id, .. } | semio_s_artifact_layout_layout_model::Frame::Card { id, .. } => *id = format!("{id}-{index}"),
     }
     frame
 }

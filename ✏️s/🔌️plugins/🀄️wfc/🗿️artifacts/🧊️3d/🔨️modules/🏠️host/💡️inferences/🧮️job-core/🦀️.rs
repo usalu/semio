@@ -48,10 +48,12 @@ impl Wfc3dInferenceJob {
             encoded_entries: 0,
             encode_total: 0,
             preview_units: 0,
+            publish_intermediate: true,
             last_preview_ms: None,
             publication: None,
             lent: Wfc3dInferenceJobLent::Own,
             restore_done: false,
+            closing: false,
             child_end: None,
             output_payload: None,
         })
@@ -71,9 +73,15 @@ impl Wfc3dInferenceJob {
         let model = self.model.take().ok_or("wfc3d-compiled-model-missing")?;
         let topology = self.topology.take().ok_or("wfc3d-compiled-topology-missing")?;
         let domains = crate::schema::snapshot::allowed_patterns(&self.snapshot);
-        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), domains, std::mem::take(&mut self.fixed)));
+        let child = engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), domains, std::mem::take(&mut self.fixed));
+        self.child = Some(self.publishing(child));
         self.stage = Wfc3dInferenceStage::Solve;
         Ok(())
+    }
+
+    /// 📰️ The engine job as this run publishes: with its intermediate results, or with its verdict only.
+    pub(crate) fn publishing(&self, child: engine::job::WfcJob<engine::topology::GraphTopology>) -> engine::job::WfcJob<engine::topology::GraphTopology> {
+        if self.publish_intermediate { child } else { child.with_terminal_publications() }
     }
 
     pub(crate) fn validate_id(value: &str) -> Result<(), String> {
@@ -124,8 +132,9 @@ impl Wfc3dInferenceJob {
         Wfc3dInferenceJobRun::Staged
     }
 
-    pub(crate) fn preview_due(&self, now_ms: u64) -> bool {
-        self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
+    /// 👁️ A preview is due after the time interval, or after enough units once the turn is spent, so a large turn keeps working.
+    pub(crate) fn preview_due(&self, now_ms: u64, spent: bool) -> bool {
+        self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS) || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
     }
 
     pub(crate) fn advance_compile(&mut self) -> Result<(), String> {
@@ -300,12 +309,19 @@ impl Wfc3dInferenceJob {
         Ok(())
     }
 
-    /// 📄️ Admits exactly ONE payload page per call, so its caller MUST end the step on every
-    /// non-final return: a `StepContext` grants a single page per step (`payload_page_granted`), and a
-    /// second admission inside the same step is refused as `OpportunityExhausted` — whose own fault
-    /// detail then cannot be admitted either, so the job dies as a `StepOutcome::Fault` carrying an
-    /// EMPTY page. Measured here: with `fuel_per_step` above `1` and the encode stage looping, every
-    /// solve in this artifact failed exactly that way.
+    /// ⏭️ Encodes as far as the turn's grant reaches, so a large grant writes the whole output in one turn.
+    pub(crate) fn encode_turn(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        loop {
+            let before = (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_started, self.output_complete);
+            self.encode_one(context)?;
+            let stalled = before == (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_started, self.output_complete);
+            if stalled || self.stage != Wfc3dInferenceStage::EncodeCommit || context.should_yield() || context.is_cancelled() {
+                return Ok(());
+            }
+        }
+    }
+
+    /// 📄️ Advances the output by one part; a step grants a single payload page, and a part that needs a second one makes no progress until the next step.
     pub(crate) fn encode_one(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::receive_original_retained_work;
         if !self.output.as_ref().expect("output builder").is_initialized() {

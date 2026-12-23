@@ -234,7 +234,7 @@ pub struct WfcRestrictedCell2d {
     pub tile_ids: Vec<String>,
 }
 
-/// 🖐️ The whole hand state one cell receives: a pin, else the allowed tiles, else (both empty) free.
+/// 🖐️ The hand state one cell receives: its pin and allowed tiles (both empty leaves it free), and whether it is a hole; an absent `masked` leaves the mask as it is.
 #[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -245,6 +245,8 @@ pub struct WfcCellAssignment2d {
     pub pinned: Option<String>,
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed: Vec<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub masked: Option<bool>,
 }
 
 /// 🕳️ A cell that is not part of the problem at all (a hole in the grid).

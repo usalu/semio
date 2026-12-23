@@ -1,0 +1,9 @@
+{
+  "width": 128,
+  "height": 128,
+  "shrunkWidth": 1,
+  "shrunkHeight": 1,
+  "maskedBefore": 16384,
+  "maskedAfter": 1,
+  "inverseRows": 2
+}

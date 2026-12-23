@@ -43,9 +43,10 @@
           "properties": {
             "content": {
               "type": "object",
-              "required": ["packBase64", "sprBase64"],
+              "required": ["packBase64", "historyBasePackBase64", "sprBase64"],
               "properties": {
                 "packBase64": { "type": "string", "minLength": 1 },
+                "historyBasePackBase64": { "type": "string", "minLength": 1 },
                 "sprBase64": { "type": "string", "minLength": 1 }
               }
             }

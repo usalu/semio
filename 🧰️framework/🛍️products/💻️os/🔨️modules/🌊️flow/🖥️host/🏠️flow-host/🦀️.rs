@@ -83,12 +83,12 @@ pub struct FlowHost {
     /// otherwise keep its fault forever, because its tree never changed
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
     pub(super) baseline_registry_generation: u64,
-    pub(super) next_widget_serial: u64,
-    pub(super) next_synapse_serial: u64,
+    pub next_widget_serial: u64,
+    pub next_synapse_serial: u64,
     pub viewport_w: u32,
     pub viewport_h: u32,
     pub viewport_dpr: f64,
-    pub(super) pan_anchor: Option<(f64, f64, f64, f64)>,
+    pub pan_anchor: Option<(f64, f64, f64, f64)>,
     pub ghost_node: Option<DagNodeSpec>,
     /// ↩️ Undo/redo, backed by the standard `semio_os_kernel::os_store::ArtifactStore<FlowHostSnapshot, FlowMutation>`
     /// mechanism (see the `impl FlowHost`'s `🔖️History` region) instead of a hand-rolled snapshot stack.
@@ -96,7 +96,7 @@ pub struct FlowHost {
     pub(super) history_store_factory:Option<semio_os_kernel::os_store::OriginalStoreGenesisFactory<FlowHostSnapshot,FlowMutation>>,
     /// 🎟️ The original caller's Work loan snapshot every history dispatch runs under; installed by the turn owner through [`FlowHost::lend_history_work`], absent outside a funded turn.
     pub(super) history_work: Option<semio_framework_job::NativeEncoderWork>,
-    pub(super) pending_history_baseline: Option<FlowHostSnapshot>,
+    pub pending_history_baseline: Option<FlowHostSnapshot>,
     /// 🚩️ Armed by `begin_change`/`begin_gesture` for a discrete mutation not yet flushed into
     /// `history_store` — lets `can_undo` reflect it immediately, mirroring how the old snapshot stack's
     /// `begin_change` pushed synchronously instead of lazily.
@@ -115,13 +115,13 @@ pub struct FlowHost {
     pub edited_note: Option<String>,
     /// 🖐️ `true` while a coalescing gesture (drag, inline note edit) is in progress — guards
     /// `begin_change` from checkpointing mid-gesture; see `begin_gesture`/`commit_gesture_history`.
-    pub(super) gesture_active: bool,
+    pub gesture_active: bool,
     /// 🌊️ The contributed-operator requests the last budgeted step parked — ONE topological wave,
     /// never one node: every member's inputs were ready in the same walk, so they are independent by
     /// construction and all cross to their plugins on the same hop.
     pub pending_extension_evals: Vec<neural::PendingExtensionEval>,
     pub(super) pending_remaining: Vec<String>,
-    pub(super) interaction_revision: u64,
+    pub interaction_revision: u64,
     pub(super) interaction_projection: Option<dag::DagInteractionProjection>,
     /// 🧹️ Cold owner for neural values this host DISPLACES while it is live — the previous tick's
     /// `outputs` map and `previous_channels`, and the parameter bag a `set_neuron_params` merge

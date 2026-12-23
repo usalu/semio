@@ -286,15 +286,20 @@ async fn the_document_archive_authority_corpus_saves_reopens_and_refuses() {
         }
     }
 
+    let message_of = |forwards: &[usize]| BackboneMessage::from_envelopes(&forwards.iter().enumerate().map(|(index, forward)| envelope(format!("hub-{index}"), *forward, 1)).collect::<Vec<_>>()).encode_op().expect("a backbone message");
     for row in corpus["backbone"].as_array().expect("backbone cases") {
-        let target = size(&row["messageBytes"]);
-        let message_of = |forward: usize| BackboneMessage::from_envelopes(&[envelope("hub-1".into(), forward, 1)]).encode_op().expect("a backbone message");
-        let probe = target - 1_024;
-        let forward = probe + target - message_of(probe).len();
-        let message = message_of(forward);
+        let (target, operations) = (size(&row["messageBytes"]), size(&row["operations"]));
+        let share = target / operations - 1_024;
+        let mut forwards = vec![share; operations];
+        forwards[operations - 1] = share + target - message_of(&forwards).len();
+        let message = message_of(&forwards);
         assert_eq!(message.len(), target, "{}", row["name"]);
         let accepted = row["accepted"].as_bool().expect("accepted");
         assert_eq!(decode_hot_backbone_message_exact(&message).is_ok(), accepted, "{}", row["name"]);
+    }
+    for row in corpus["operation"].as_array().expect("operation cases") {
+        let batch = semio_os_spr::encode_envelopes(&[envelope("hub-1".into(), size(&row["payloadBytes"]) - 1, 1)]);
+        assert_eq!(semio_os_spr::decode_document_backbone_envelopes_exact(&batch).is_ok(), row["accepted"].as_bool().expect("accepted"), "operation {}", row["name"]);
     }
 
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");

@@ -7,9 +7,15 @@ export function registerIdentityAndWireDecodingTests(kit: InvocationWireTestKit)
   const { SemioFaultError, assertAddressedInvocation, decodePackValue, dependencies, decodePackWire, describe, encodePackValue, expect, it, wireEffectToFriendly, wireExtensionInvocation } = kit;
     describe("extension invocation WIT request identity", () => {
       it("rejects narrowed, exhausted or malformed request identities", () => {
-        for (const req of [0n, -1n, 0x10000000000000000n, 1, "1", undefined]) {
+        for (const req of [-1n, 0x10000000000000000n, 1, "1", undefined]) {
           expect(() => wireExtensionInvocation({ tag: "invoke-extension", val: { req, params: { extensionId: "text", capability: "evaluate", payload: [] } } })).toThrow("extension.request-id-invalid");
         }
+      });
+
+      it("reserves request id zero for notifications, which alone may leave the extension unnamed", () => {
+        const decode = (req: bigint, extensionId: string) => wireExtensionInvocation({ tag: "invoke-extension", val: { req, params: { extensionId, capability: "evaluate", payload: [] } } });
+        expect(decode(0n, "")).toEqual({ invokeExtension: { req: 0n, extensionId: "", capability: "evaluate", requestJson: "" } });
+        expect(() => decode(1n, "")).toThrow("extension.request-address-invalid");
       });
   
       it("preserves nested UTF-8 payloads and exact u64 ids in both renderer decoders", async () => {

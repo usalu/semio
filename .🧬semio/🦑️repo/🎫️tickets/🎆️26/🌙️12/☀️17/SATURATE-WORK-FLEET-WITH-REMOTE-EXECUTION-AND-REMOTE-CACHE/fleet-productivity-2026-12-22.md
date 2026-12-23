@@ -211,3 +211,211 @@ Part of the second window is our own `land baseline`. The third has no load of o
 ## 2026-12-23 03:56, the user restarted `fseventsd` on the hub
 - Before (03:56:05): 8.4 GB available, swap 21.0 GB, pressure warn. After (03:56:31): 18.5 GB available, 6.7 GB above the floor, swap 4.7 GB, pressure normal.
 - All package checks now run on the hub in one sequence by `fleet-cache-hits`, until 09:00. Worker-only driver stopped (31 unavailable results, no verdict).
+- Side effect of the restart: the hub published no edits between 03:47:06 and 04:04:15 (the gap began before the restart). The replica daemon resubscribed at 04:02:25, walked 513,235 paths (0 published, 0 deleted) and is publishing again; the 03:57 entry above reached the journal by 04:05.
+
+## 04:25, live Rust workspace does not load since 04:04
+- Details in question 7 for the rollout owner. Not caused by the `fseventsd` restart: g1-m21 published the manifest at 04:03:05.
+- The rollout's rescue script is paused by its HOLD file since 19:50; not ours to remove.
+- `fleet-native-green` prepares the repair as `draw-packages-stage`. Going live needs the user's decision (freeze).
+- `stage-landfix`: typecheck and suite-law passed, tests were running at 04:11.
+
+## 04:40, first complete checks
+- **`stage-landfix`: every gate passed** (04:12). Ready to land.
+- **`serving-fix-stage`: type check and suite-law passed.** Tests: one failure caused by the stage ("workspace build entry loads without the audit monolith …"); the other red tests are red on live too and do not block. lock-sync is red until landfix is live. Fix assigned to `fleet-worker-recovery`.
+- **Type check peak on the hub: 10.2 to 10.5 GB in one process, declared 3600 MB.** 16 GB workers cannot run it; the worker-only route was not viable. `stage-landqueue` is held.
+- Rust workspace: loads again on live since 04:33, repaired by other agents' puts (g1-m21, g1-m17). g1-server-1335 resolved.
+- Correction to 04:40: the one `serving-fix` test failure is probably another agent's edit that arrived during the check (`📡️replication/🧪️tests/🧪️history-load`, written 04:19), not our change. To be settled by repeating the test. Type check need: g1-server-1337.
+
+## 04:47, workers' memory: really used, not overbooked
+- 193 samples each on m10, m11, m14, m16, m18 (03:33 to 04:37). A 3600 MB job needs about 8.1 GB available; that held in 118, 7, 13, 37 and 0 samples. With every grant at its observed peak plus a margin it would fit in 0 to 3 samples per worker.
+- Largest users outside the bookings: fleet daemon tree 3.7 to 4.5 GB (replica daemon alone 2.5 to 3.2), Claude 1.6 to 2.0 GB.
+- **So `serving-fix` will bring small jobs (test files, compiler units) to the workers, not jobs of 3.6 GB or more.** The next lever is the replica daemon's memory (owner: 938be06a); `fleet-offload` is preparing the finding.
+
+## 04:52, replica memory cause filed
+- g1-server-1338 (accepted p1, owner 938be06a): 1,293,563 path rows, 788,254 of them deletes, 706,358 for old `.git/objects`; held twice. Dropping them could save up to about 1 GB per machine (estimate). Open: machines that return late, retired cursors.
+- `grant-program-stage` (pid and program in grant rows) goes to the end of the check sequence. `fleet-offload` has no open task.
+
+## 04:53, `held-pass-stage` passes
+- Type check, suite-law and tests passed; only lock-sync is red until landfix is live.
+- The hub reached danger at about 04:51 with a type check (10.5 GB) and the Rust build running together; both were stopped. They run one after the other now, package checks first. No verdict on the Rust crates yet (about 14 minutes without an error).
+- Disk 39 GiB free.
+
+## 05:24, `sidecar-lease-stage`: blocked by the overlay, not by its code
+- Type check (40 s, 590 MB) and suite-law passed. One red test (`fleet-status`, storage reader): in the overlay `fixed.dir` is a link into the live cache, which the reader refuses; on live it is a regular file. The gate would refuse the landing. An overlay fix is to land after `stage-landfix`.
+- The repeated `serving-fix` test has not run yet; it comes directly after `compress`.
+
+## 06:23, `serving-fix` has no failure of its own left
+- The repeated test is green (5 pass) on a freshly synced overlay. Type check and suite-law passed at 04:32. lock-sync waits for landfix.
+- `stage-compress`: one type error in its new test, corrected; the full check runs again since 05:56.
+- Type check size: the overlay links `🌎️hub` to live, so most of the library loads twice (about 8,630 files, about 4,860 expected after the fix). Fix by `fleet-offload`, measured by `fleet-cache-hits` after 07:00.
+- **Landing order after install A's promotion:** 1 `stage-landfix`; 2 `stage-overlaypin`; 3 `serving-fix-stage-1`; 4 `serving-fix-stage-2`, 15 minutes of watching; 5 `held-pass-stage`, 15 minutes of watching; 6 `sidecar-lease-stage`; 7 `stage-compress`; then the small ones. One at a time, `repo land <stage>`, never `batch`. Allow 15 to 20 minutes of checks each. A red test from files outside the stage means repeat.
+
+## 07:05, `stage-compress`: type check and Rust gate passed
+- Rust gate 3444 s: group 1 on g1-m11 (1434 s), group 2 on g1-m20 (1573 s), group 3 on the hub (1861 s). Suite-law and tests are running.
+- **14 crates fail on live in the same way**; the gate prints no names. Names requested; `fleet-native-green` checks whether install A is affected, first statement by 08:15.
+
+## 07:21, `stage-compress` ready; names of the 14 crates not available
+- `stage-compress`: type check, Rust, suite-law and tests passed; lock-sync waits for landfix.
+- The Rust gate keeps neither names nor cargo output (g1-server-1343). Only the compile check by `fleet-native-green` from 07:30 can answer whether install A is affected.
+- Not run: the peak measurement of the smaller type check and the tests of the declared need. After the landings.
+- 07:23 correction: the 14 failing crates are from the wasm32 group. Natively `repo-cli`, `cargo-unit-hashes` and `cargo-gc-once` passed on g1-m20 with 0 failing crates (live plus `stage-compress`). `repo-cache-custody` is still open.
+
+## 07:29, package checks finished
+- Every gate green: `stage-landfix`. Green except lock-sync: `serving-fix`, `held-pass`, `compress`. `sidecar-lease`: one red from the overlay, to be repeated after `stage-overlaypin` is live. `stage-overlaypin`: own test red before, green after; full check at its landing.
+- Not checked: spoolpin, landdryrun, grant-program, cutoff, leases2, hub-link fix. Held: landqueue. Stale: unitkey. Provisional: stage-need.
+- Hub handed to `fleet-native-green` for `repo-cache-custody`, until 09:00 at the latest.
+
+## 08:08, workspace does not load again (since 07:42)
+- One new manifest of g1-m21 was never published (`IconRenderHost … 📐️svg`). Copy and script in `~/.local/share/semio/svg-manifest-stage/`, not run. Decision asked of the user; rollout owner informed (7d).
+- `repo-cli --bins --locked` passed on live at 07:43. `repo-cache-custody`: no verdict yet.
+- 08:12: the svg manifest reached live by itself at 08:09:47. The load now fails only because `Cargo.lock` is behind. Watched every minute; `lock-refresh-stage` in preparation.
+- 08:15:20: workspace loads with `--locked` (lock from g1-m18, 08:14:35). Nothing changed by us. Light watch until about 11:00.
+
+## 08:24, both main crates compile on live
+- `repo-cli --bins --locked` 07:43, `repo-cache-custody --locked` 08:23, both exit 0. In the owner's file under 7c.
+- All sessions stand by; no heavy job of ours until the promotion.
+- For later: `repo stage lock --stale` reports 80 of 296 lock files as failing the lock check in its overlay (`✏️s` stops offline on a missing `utf_types`); cause not examined.
+
+## 08:30, the freeze is over: install A has no active owner
+- Transcripts of the seven earlier hub sessions: last assistant activity between 20:04 and 20:41 on 22 Dec; five end with "weekly limit, resets Dec 27 at 4pm". No process of install A is running. The plan for 10:00 will not be carried out.
+- **My mistake:** I treated their plan as binding all night and never checked whether they were still active. `stage-landfix` could have landed from about 04:15 and `serving-fix` soon after.
+- Landings start now, on the user's original goal, through `repo land` with all gates and a rollback id each. The stage holds stay in force (macOS permissions, a person's decision).
+- The HOLD file (19:50) belonged to the `admission-width` landing, whose session has ended. It and `rescue-loop.sh` are left as they are: the script would place files from yesterday's scans.
+
+## Landings, 2026-12-23
+
+| Time | Stage | Files | Rollback point | Result |
+|---|---|---|---|---|
+| 08:37:30 | `stage-landfix` | 3 | `stage-landfix-20261223T073730-bcbff8` | every gate passed, live equals the stage |
+| 08:46:53 | `serving-fix-stage-1` | 1 | `serving-fix-stage-1-20261223T074653-00599f` | gates passed; one red test file is red on live too |
+| 09:11:03 | `serving-fix-stage-2` | 24 | `serving-fix-stage-2-20261223T081103-79520b` | typecheck, suite-law, tests passed; other reds are red on live too. Watch 09:11 to 09:25 clean |
+| 09:38:01 | `held-pass-stage` | 5 | `held-pass-stage-20261223T083801-3169f7` | typecheck, suite-law, tests passed. Watch 09:38 to 09:52 done, kept |
+| 10:00:55 | `stage-overlaypin` | 2 | `stage-overlaypin-20261223T090055-5bc7f5` | every gate passed |
+| 10:15:50 | `sidecar-lease-stage` | 2 | `sidecar-lease-stage-20261223T091550-360085` | every gate passed. Watch: see below |
+| 11:24:30 | hub-link fix (`stage-hublink`) | - | `overlay-hub-stage-20261223T102430-616843` | every gate passed; peak of the next type check is being measured |
+| 12:28:32 | `held-proof-stage` | - | `held-proof-stage-20261223T112832-4a93f1` | every gate passed; type check peak 4.3 GB. Watch until about 12:44 |
+| 12:42:08 | `missing-tool-stage` (with pass cut) | - | `missing-tool-stage-20261223T114208-1f28a4` | every gate passed; type check peak 6.1 GB. Repeated 30-minute measurement started |
+| 13:41:27 | `stage-compress` | 25 | `stage-compress-20261223T124127-218955` | every gate passed; type check peak 7.2 GB. Hand-over of the cache server being watched |
+| 13:56:45 | `lock-dependents` | - | `stage-lockdependents-rebased-20261223T125645-72306f` | every gate passed; a manifest change can no longer leave dependent locks behind |
+
+Next: `serving-fix-stage-1`, `serving-fix-stage-2` (moved ahead of `stage-overlaypin`, which they do not need), `held-pass-stage`, `stage-overlaypin`, `sidecar-lease-stage`, `stage-compress`.
+
+Before `serving-fix` (08:27 to 08:37, 11 samples): serving 2 to 10 workers, mean 6.6; executing 5 to 16 units; role restarts +101, all `fleet-power` and `fleet-host`. At night (23:22 to 23:56) the mean was 2.7 serving and 3.5 executing. **Compare with the 08:27 values, not the night ones.**
+
+## 09:26, `serving-fix` works
+
+| | Before (08:27 to 08:37) | After |
+|---|---|---|
+| Serving workers | mean 6.6, range 2 to 10 | 14 to 16 from 09:17; 14 of 15 in my own count at 09:26 |
+| Executing units | mean 9.3 | mean 12.7, 19 to 20 at the end |
+| Failed jobs | 43 of 217 | 1 of 537 (other job mix, so not all proven to come from the fix) |
+
+- Cores in use 70.9 of 164 at 09:26, 93 free: the limit is now the amount of submitted work, then worker memory and disk.
+- Load: `fleet-offload` restarts the `land baseline` with rising width. Disk: m01, m07, m18 and m02 are at 10 to 13 GB.
+
+## 09:52, `held-pass` works
+- Newly ready: m02, m07, m13, m15, m21. m17 and m22 stay held at `native`, as intended. m11 dropped out at 09:48 (tools inputs changed, waits for a launch proof).
+- Serving: mean 12.2 during the watch, 14 at the end.
+- **Job failures 218 of 1160**, mostly 09:38 to 09:44. 175 test and type check jobs from the hub were declined for memory while a stage check, the overlaypin gates and possibly the test baseline ran. Cause not proven per job.
+
+## 10:00, workers serve, but hub test jobs are still mostly declined
+- `land baseline` 09:28 to 09:58, width 4: 218 requests, 5 pass, 1 red, 19 infrastructure, 193 declined. Load stopped.
+- Scheduler refusals since 09:40: memory 133, replica-behind 68, not-ready 38, queue-order 25.
+- Next lever: the memory rule for test files (booked 1300 to 1536 MB, measured median 491, maximum 1186), then replica-behind. `fleet-offload` works on both. **Measure: more than 5 passes in 30 minutes at width 4.**
+- Defect: a worker without the pinned bazel (m02, m15, m16) reports a failed test instead of unavailable; false reds got into the ledger (10 rows removed by the session that wrote them).
+- Hub disk 36 GiB, falling about 8 GiB per 30 minutes.
+
+## About 10:22, why test files are declined (`offload-saturation-refusal-causes-2026-12-23.md`)
+- Correction: real peaks of test files are median 816 MB, p90 1166, maximum 1659 (not 491 and 1186). Learned booking is already in force.
+- A test file fits in 28.5 % of the samples (light lane lent) or 9.7 % (kept). With the pressure charge only under measured pressure: 58.3 % and 34.6 %.
+- **Decision (coordinator): stage that rule.** Floor and warden unchanged; without a fresh reading the charge applies; 30 minutes of watching and rollback after landing.
+- replica-behind: the baseline is to use one cut per pass; landing gates keep the newest cut.
+- Bazel 8.4.2 is missing on m15, probably on m16 and m02: the setup downloads 58.6 MB per machine from releases.bazel.build. Asked the user.
+- `missing-tool-stage` queued: a missing tool no longer counts as a red test.
+
+## About 10:27, pressure charge: rejected
+- Replay over the recorded samples (window 60, 180, 300 s): more admissions, but 200 to 1,080 of them below the floor at the observed peak, worst about -2.9 GB. It fails the safety condition set at 10:25, so nothing is staged. The 58.3 % in the entry above ignored swap activity; realistic is 44.2 to 49.2 % (lane lent) and 15.0 to 23.8 % (kept) at 180 s.
+- The charge is mostly compressor use, not stale swap: my argument from the hub does not hold for the workers.
+- `pass-cut-stage` queued. `missing-tool-stage` held: a worker without the tool must be skipped, not end the call. Replica lag: g1-server-1345.
+
+## 10:28, next memory lever: idle MCP servers
+- `semio-os-mcp` and hosts of agent sessions: median 977 MB per worker, up to 6 processes on m16, hours old. Task for `fleet-native-green`: clean up leftovers, load the heavy part only on demand. No process of other sessions is ended.
+- `missing-tool-stage` now includes the pass cut and skips workers without the tool; queued for landing. Then the 30-minute measurement is repeated.
+
+## 10:36, one landing queue
+- compress was stopped at 10:25 (danger) because other sessions of ours ran checks beside it; nothing applied. `fleet-cache-hits` now owns the queue; no other session runs land checks, type checks or Rust builds on the hub.
+- Order: hub-link fix (library loaded once), `held-proof-stage`, `stage-compress`, `disk-stage/unit-cache`, `overlays`, `content-store`, `missing-tool-stage` (with pass cut), landdryrun, spoolpin, grant-program, `held-diagnosis-stage`.
+- `held-proof-stage`: a worker with a held stage that loses readiness after a tools input change waits forever for a launch proof (m11 since 09:48). Any of 14 workers can hit it.
+- `fsmonitor-tests` on hold: the gate rejects any edit of its preload file, shown with a blank-line control.
+
+## 10:44, `sidecar-lease` works
+- Restarts of `fleet-power` and `fleet-host` fleet-wide: 14 in 7 minutes (10:37 to 10:44), before 118 in 14 minutes. Remaining: m04 6 (sync off, old code), m20 6, m14 2. Hub: one restart each at 10:26:15, stable since.
+
+## MCP servers (`mcp-server-memory-2026-12-23.md`)
+- The weight is the bun gateway (198 to 750 MB per session), not `semio-os-mcp` (19 to 63 MB).
+- `mcp-leftover-stage`: lets the clean-up see abandoned servers; lands with the disk stages.
+- `mcp-idle-stage`: releases a session's host after 10 quiet minutes, only if the session merely listed, read or searched. Lands after one real run. The saving is therefore clearly less than 1 GB per worker; not measured.
+- Being checked: release only the gateway and keep the native server with its state.
+
+## 11:03, hub disk
+- hublink stopped at 30.5 GiB (rule was 32), nothing applied. The content store fills free space down to its reserve of 27.8 GiB, so the rule could not hold. New lines for landings: start at 31, stop below 26 GiB.
+- Deleted: `/Users/ueli/.bgm/.nm` (3.0 GiB, 112,304 files, all below `node_modules`, October 2026, not open anywhere). Can be reinstalled. The checkout copy `.bgm/b` and `.bgm/scratch` are untouched, because they may hold unlanded edits.
+- The deletion gave back about 0.4 GiB (33.1 to 33.5): clones.
+- **Stale `Cargo.lock` files are real on live:** 78 of 296 workspaces fail the repo's lock check, all under `✏️s`; at least one more (`en1995`) is stale although it passes. `--locked` runs in them fail. `utf_types` is missing in the hub's offline Cargo store. `fleet-native-green` stages the locks in groups and looks for the cause.
+
+## 11:43, hub-link fix halves the type check
+- Library type check peak 5.2 GB, 144 s (compress landing); before 9.7 to 10.5 GB, 157 to 203 s. One measurement, different stages. The declared need (3600 MB) is still too low: `stage-need` is to be set from this value, not to 12288 MB.
+- Lock files (`lock-staleness-2026-12-23.md`): 183 of 300 stale by the stricter check. The dependency sync stops at `✏️s`, the second lock. 30 locks need registry entries from crates.io; permission asked of the user, as for Bazel 8.4.2 on m15, m16, m02.
+
+## 12:15, m03, m04 and m05 stay off
+- `sync-on-m03-m04-m05-2026-12-23.md`: edits today on all three (m03 up to now, 606 source files in two hours; m04 08:12; m05 11:38). Switching on would publish unreviewed work; moving it aside would take files from someone working. Asked the user.
+- Content that exists only there is saved in `~/.local/share/semio/unpublished-edits-2026-12-23/`, except 4 large files on m03 and 7 on m05.
+- compress: type check passed; Rust group 1 waited 29 minutes for a worker, now runs on the hub. held-proof starts beside it.
+
+## 12:52, m11 is back; compress not landed
+- 12 of 14 workers ready (m17 and m22 held at native). m11 returned after `held-proof`.
+- Serving after the 12:42 landing: 15, then 3 to 5 at 12:43, 12 at 12:45, 14 of 15 at 12:51. A landing that touches the sealed code costs about 2 minutes for most workers and up to 9 for some (m16, m17, m20). Fewer, larger landings are better than many small ones.
+- compress: every gate passed except one test (remote cache server "announces its address", 20 s limit), green on live; nothing applied. Load of 42 on the hub is the likely cause, not proven. Repeated alone.
+
+## 13:16
+- `held-proof` confirmed: m11 ready since 12:35; m07, m13, m21 stayed ready.
+- New faults: m15 `port.withJournal is not a function`, m13 `rebirthUndersizedDarwinCompilerChildV1` undefined. With `fleet-native-green`.
+- Cache server: 13 to 22 s to listening on live even with an empty store. With `fleet-worker-recovery`.
+- compress restarted with `SEMIO_LAND_RUST_REMOTE=never` (same Rust gate, on the hub without waiting). Next: `lock-dependents` (corrected), `rust-wait-stage`, `lock-refresh-1`, `stage-need` (7168 MB from five peaks of 4.3 to 6.1 GB).
+
+## 13:33, hub test jobs get through (`offload-saturation-baseline-repeat-2026-12-23.md`)
+
+| | 09:28, 30 min, width 4 | 12:47, 30 min, width 4 | 13:17, 15 min, width 8 |
+|---|---|---|---|
+| Requests | 219 | 108 | 124 |
+| Passed | 5 | 36 | 40 |
+| Red files | 1 | 13 | 12 |
+| Infrastructure | 20 | 3 | 6 |
+| Declined | 193 (88 %) | 56 (52 %) | 66 (53 %) |
+
+- Verdicts (passed plus red) per hour: 12, then 98, then 208. Not under equal conditions (landings on the hub, two accidental test runs).
+- Executing units mean 10.4, 5.7, 10.3: the count of units did not rise; the jobs that run now are useful ones instead of failing ones.
+- Next: width 16 and 32, then a permanent run. Reds are mostly unit-cache tests; being sorted.
+- g1-server-1348 corrected: workers had taken the Rust groups but missed the deadline. `rust-wait-stage` also starts them on the hub after 60 s unstarted or 300 s executing.
+
+## 13:36, m08 and m14 cannot promote
+- `cargoSelectionPeakHintV1` was removed by g1-m20 at 13:10 in a set of 5 files. m14 applied the module but not the importer; m08 has its own importer version of 13:29:47. Live is consistent. With `fleet-worker-recovery`, ahead of the cache server task.
+- 13 of 15 workers serve.
+- compress: Rust gate 418 s with cached local groups (2880 s before); suite-law and tests are running.
+
+## 13:50, g1-m14 stays out for now
+- Its replica re-checks the 9.2 GB pack `f7b79263` from the start again and again (longest run 52 minutes, a full one needs 5 to 7 hours), most likely because git touches the file. Separately, its turns take 250 to 400 s for an unknown reason, so changes arrive late.
+- No restart: a cold start of the daemon can hang at the macOS permission window (seen on m08 and m17 on 22 Dec), and then the machine is gone until a person clicks.
+- g1-server-1352 for the replica owner: accept a touched pack when its trailer matches its name.
+- `.keep` of `pack-7f7b76c2`: no part in this, as far as visible. Still probably missing on the workers.
+
+## 13:54, compression works
+- Cache server handed over at 13:47:51 without a failed health check; 0 rejected puts, 0 conflicts (`fleet-cache-hits`).
+- First 7 minutes: 3,892 packed files, 4.24 GB of content in 0.77 GB on disk (5.5-fold); 8,870 small files stayed raw (0.01 GB). At this rate about 3.5 GB less written per 7 minutes.
+- Free space is not up yet (34 to 35 GiB): the raw objects from before stay until they are evicted.
+- m08 is promoting again; m14 out.
+
+## 14:12
+- `rust-wait-stage`: type error in its own test, sent back. `lock-refresh-1` is landing.
+- **Cache server stalls (old problem):** writes longer than 5 s in 185 of 287 minutes on the old code (worst 65 s), 16 of 21 on the new (worst 34 s); p95 100 ms in both. Two failed health checks at 13:55:50 and 13:56:04, same process. Cause search with `fleet-worker-recovery`, together with the slow start.
+- Width: verdicts per minute 1.6 (4), 3.5 (8), 1.3 ("16"), 1.8 ("32"). The last two are not clean: landings, three new danger states, and pinning errors of the driver. **32 is not repeated**; 8 and 12 are, with corrected pinning. Of 20 first reds, 1 confirmed on a second worker, 19 without a second answer.

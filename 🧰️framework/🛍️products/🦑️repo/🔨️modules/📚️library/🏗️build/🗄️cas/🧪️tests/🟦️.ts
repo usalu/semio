@@ -280,7 +280,7 @@ test("the remote cache fronts the host store: blobs of two cache directories sha
  expect(await first.put("main","cas",sha("x"),stream(),{mode:"content",verify:true})).toBe("digest-mismatch");
  expect(await first.put("main","cas",key,stream(),{mode:"content",verify:true,declaredLength:5})).toBe("length-mismatch");
  expect((await casUsageV1(root)).objects).toBe(1);expect(readdirSync(join(root,"v1","t"))).toEqual([]);
- rmSync(host.objectPath(key));
+ rmSync((await host.open(key))!.path);
  expect(await first.has("main","cas",key)).toBe(false);expect(await first.read("main","cas",key)).toBeUndefined();expect(await first.readBytes("main","cas",key,MIB)).toBeUndefined();
  const small=Buffer.from("action");await first.put("main","ac",sha("a"),(async function*(){yield small;})(),{mode:"replace"});
  expect(await first.has("main","ac",sha("a"))).toBe(true);
@@ -329,9 +329,9 @@ test("Nx task cache entries written through the remote cache land once in the ho
  expect(await two.put("main","nx","other-task",stream(),{mode:"keep"})).toBe("created");
  expect((await casUsageV1(root)).objects).toBe(1);
  expect(await one.put("main","nx","taskhash1",stream(),{mode:"keep"})).toBe("exists");
- const entry=(await one.read("main","nx","taskhash1"))!;expect(entry.size).toBe(body.length);expect(readFileSync(entry.path).equals(body)).toBe(true);
+ const entry=(await one.read("main","nx","taskhash1"))!;expect(entry.size).toBe(body.length);expect(Buffer.from((await one.readBytes("main","nx","taskhash1",MIB))!).equals(body)).toBe(true);
  expect(Buffer.from((await two.readBytes("main","nx","other-task",MIB))!).equals(body)).toBe(true);
- rmSync(host.objectPath(sha(body)));
+ rmSync((await host.open(sha(body)))!.path);
  expect(await one.has("main","nx","taskhash1")).toBe(false);expect(await one.read("main","nx","taskhash1")).toBeUndefined();
  expect(await one.put("main","nx","taskhash1",stream(),{mode:"keep"})).toBe("created");
  await one.close();await two.close();

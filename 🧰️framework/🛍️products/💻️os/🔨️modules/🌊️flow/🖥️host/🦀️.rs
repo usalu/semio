@@ -1,6 +1,7 @@
 //! 🖥️ Flow host: canvas editing, evaluation session, and host errors, composed from the core, session and read producers; the unit laws of the whole host live here.
 
 pub use semio_os_flow_host_core::*;
+pub use semio_os_flow_host_edits::*;
 pub use semio_os_flow_host_read::*;
 pub use semio_os_flow_host_read_authoring::*;
 pub use semio_os_flow_host_session::*;

@@ -195,6 +195,30 @@ pub async fn assert_declared_actions_bridge_to_commands<A: ArtifactApp + Default
     }
 }
 
+/// 🚧️ No declared verb leads nowhere: every window action and every app or mode command of `definition` that the framework does not handle itself reaches a handler of the app's bridge. A bridge has no handler for an id when it refuses it with the fault code it gives an id nobody declares; refusing the staged example arguments is a handled verb.
+pub async fn assert_every_declared_action_has_a_handler<A: ArtifactApp + Default>(definition: fn() -> semio_framework::AppDefinition) {
+    let definition = definition();
+    async fn refusal<A: ArtifactApp>(id: &str, args: semio_framework::DslValue) -> Option<String> {
+        let mut original_args = Some(args);
+        let mut original_fault = None;
+        A::command_from_action(id, &mut original_args, &mut original_fault).await.err().map(|fault| fault.code.0.to_string())
+    }
+    let unknown = refusal::<A>("undeclaredProbeAction", semio_framework::DslValue::Object(Vec::new())).await.expect("a bridge refuses an undeclared action");
+    let windows = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).map(|action| (action.id.clone(), action.args.clone()));
+    let commands = definition.commands.iter().chain(definition.modes.iter().flat_map(|mode| mode.commands.iter())).map(|command| (command.id.clone(), command.args.clone()));
+    let mut unhandled = std::collections::BTreeSet::new();
+    for (id, args) in windows.chain(commands) {
+        if semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(&id) || matches!(id.as_str(), semio_framework::SET_ACTIVE_TOOL_ACTION_ID | semio_framework::SET_ACTIVE_UTILITY_ACTION_ID) || semio_plugin_job::is_tool_run_action_id(&id) || semio_plugin_decl_app::is_time_travel_action_id(&id) {
+            continue;
+        }
+        let staged = declared_bridge_arguments(&args).unwrap_or_else(|_| semio_framework::DslValue::Object(Vec::new()));
+        if refusal::<A>(&id, staged).await.as_deref() == Some(unknown.as_str()) {
+            unhandled.insert(id);
+        }
+    }
+    assert!(unhandled.is_empty(), "declared action(s) without a handler: {unhandled:?}");
+}
+
 /// 🧪️ `command_a`/`command_b` are applied to two `paired_apps` instances; each side then folds the
 /// other's events, one side commits a checkpoint (a structural history event) and the other folds
 /// it too — `probe` must agree after every exchange. The repeated two-instance-convergence test body

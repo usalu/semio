@@ -47,7 +47,7 @@ pub struct IoEntryRouteConflict {
 pub enum PluginHostError {
     Io(std::io::Error),
     Json(String),
-    NativeIo(semio_framework_value::ValueError),
+    NativeIo(Box<semio_framework_value::ValueError>),
     OriginalTurn(Box<semio_framework_job::OriginalTurnFailure>),
     ProducerRefusal { kind: semio_framework_value::ValueRefusalKind, message: String },
     WithCleanupFailure { primary: Box<PluginHostError>, cleanup: Box<PluginHostError> },
@@ -90,6 +90,11 @@ impl std::fmt::Display for PluginHostError {
 }
 
 impl PluginHostError {
+    /// 📦️ A native value refusal, boxed so every host result stays small.
+    pub fn native_io(error: semio_framework_value::ValueError) -> Self {
+        Self::NativeIo(Box::new(error))
+    }
+
     /// 🧭️ Exposes the issued value kind when it stands alone at the host boundary.
     pub fn value_refusal_kind(&self) -> Option<semio_framework_value::ValueRefusalKind> {
         match self {
@@ -105,7 +110,7 @@ impl std::error::Error for PluginHostError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Io(error) => Some(error),
-            Self::NativeIo(error)=>Some(error),
+            Self::NativeIo(error)=>Some(error.as_ref()),
             Self::WithCleanupFailure { primary, .. } => Some(primary.as_ref()),
             _ => None,
         }
@@ -286,4 +291,4 @@ pub struct GuestDocumentMirror {
 }
 
 /// 🛂️ A refused original native admission, as the host fault every runtime reports it as.
-pub fn identity_turn_fault(error:semio_framework_value::ValueError)->TurnFault{TurnFault::Host(PluginHostError::NativeIo(error))}
+pub fn identity_turn_fault(error:semio_framework_value::ValueError)->TurnFault{TurnFault::Host(PluginHostError::native_io(error))}

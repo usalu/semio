@@ -48,7 +48,8 @@ fn every_subject_renders_in_both_languages() {
     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
         for case in fixture()["subjects"].as_array().unwrap() {
             let view_model = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
-            render(&document, &view, None, false, &ids(&case["selection"]), &view_model).unwrap_or_else(|error| panic!("{}: {error:?}", case["selection"]));
+            let tree = render(&document, &view, None, false, &ids(&case["selection"]), &view_model).unwrap_or_else(|error| panic!("{}: {error:?}", case["selection"]));
+            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(tree)).unwrap();
         }
     }
 }

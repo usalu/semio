@@ -10,7 +10,10 @@ fn every_manual_collapse_case_reaches_the_fixture_state() {
     for case in fixture["cases"].as_array().unwrap() {
         let ids = list(&case["ids"]);
         let mutations = match case["action"].as_str().unwrap() {
-            "pin" => pin_slots(&document, &ids, case["tile"].as_str().unwrap()),
+            "pin" => pin_slots(&document, &ids, case["tile"].as_str().unwrap()).unwrap_or_else(|barring| {
+                assert_eq!(barring as u64, case["refused"].as_u64().unwrap(), "{}", case["name"]);
+                Vec::new()
+            }),
             "restrict" => restrict_slots(&document, &ids, &list(&case["tiles"])),
             "release" => release_slots(&document, &ids),
             "keep" => keep_slots(&document, &ids, &case["shown"].as_object().unwrap().iter().map(|(slot, tile)| (slot.clone(), tile.as_str().unwrap().to_string())).collect()),
@@ -51,4 +54,18 @@ fn a_large_selection_is_one_packed_row_per_kind_and_undoes_exactly() {
         }
     }
     assert_eq!(narrowed, document);
+}
+
+#[test]
+fn no_mutation_pins_a_tile_the_restriction_excludes() {
+    let mut document = crate::examples::two_room_corridor::document();
+    let (slot, tile, other) = (document.slots[0].id.clone(), document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    document.slots[0].pinned_tile_id = None;
+    document.slots[0].allowed_tile_ids = vec![other];
+    let mut pins = vec![crate::schema::mutations::set_slot_pins::KEEP_PIN; document.slots.len()];
+    pins[0] = 0;
+    for row in [crate::mutations::pin_slot(slot.clone(), tile.clone()), crate::mutations::set_slot_pins(crate::schema::snapshot::slot_layout_digest(&document), crate::schema::snapshot::pack_slot_words(&pins))] {
+        assert!(vcs::apply_mutation(&document, &row).map_or(true, |(after, _)| after == document));
+    }
+    assert_eq!(super::pin_slots(&document, &[slot], &tile), Err(1));
 }

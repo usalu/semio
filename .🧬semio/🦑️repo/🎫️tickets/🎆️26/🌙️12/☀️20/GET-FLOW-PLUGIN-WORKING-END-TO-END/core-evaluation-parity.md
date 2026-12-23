@@ -64,3 +64,30 @@ A top-level node shares its previous output (alias, no copy) when all hold: not 
 
 ### Cases
 `⏱️evaluation/🧪️tests/♻️reuse` (fixture, Rust test, Graphlib oracle): 11 cases with evaluated counts per run, each compared with a cold run. Oracle: 11 pass; input-law: 27 pass. No Rust was compiled or run, so the Rust counts and the new phases 40–44 are unproven.
+
+## Review doubts 1 and 2 (`precompile-review-calls-errors.md`)
+
+### 1. Values inside an open level: confirmed, solved by recording the live evaluation
+The level walk left every local inner node without a row on the step-wise path. The interim re-run (computed twice, blocking, not cancellable) is removed.
+
+Design:
+- `LevelRecorder` (`⏱️evaluation/🪜️levels`): the open path (`LevelPick` per step), the number of instances asked, and `LevelRecord`s keyed by level path and instance, each a shared lease of the body run's channels (rows are its neurons). Nothing is copied.
+- Step-wise (`observing`, phases 80–83) and walk (`Evaluator::observing`) keep the channels of a body run only when its path and instance are open and asked. Demands, cancellation and close follow the phase machine.
+- A call above an open level with nothing recorded runs again; its recorded inner nodes are the baseline, so only unrecorded nodes dispatch. Everything else is shared. A covered level is shared with its records.
+- Session (`cluster-levels`): a request prunes records that no longer belong to it; closing releases all. An unrecorded level owes one normal evaluation (progress and cancellation as any other). Records from a run that did not converge are shown, not reused.
+
+UI: React dropped the row flag `provisional` for inner nodes; `clusterLevel` now puts the inner ids in `capabilitiesJson.evaluation.provisional` (16 pass). The native renderer has no inside-cluster view, so it draws no inner rows and no mark for them.
+
+Proof by counts (`⏱️evaluation/🧪️tests/🔭️levels`, TS 2 pass, Rust written, not run): 1,000-node cluster: 1,003 dispatches without a level, exactly 1,000 on opening, 0 while open and on close; nested `c/d`: opening `d` dispatches its 5 only; every Rust turn asserts `progress.fits(grant)`.
+
+Limits:
+- Row JSON of an open level is built when the scene is rendered, outside any grant (as the scene's other projections); only the evaluation is grant-bounded.
+- Rows appear when the evaluation publishes, not per inner node while it runs; `done`/`total` count instances.
+- `more` is always false: a repeat's records name all rounds that ran.
+- A level whose call never runs (no items, refused input) is retried by each evaluation while open.
+- Levels open on inline and named functions reached by node id.
+
+### 2. Deep recursive faults: confirmed
+Each recursion level wrapped the fault two or three times, past the 256 path entries of the retained hash cursor. `caused` now goes through `bounded_fault` (first 4 and last 4 levels around one `omitted` level with a count, worded in English and German) and every failure message through `bounded_message` (first and last 240 bytes). Both evaluators share this code.
+
+Cases: `⏱️evaluation/🧪️tests/🪜️fault-path` (11 pass), error words (7 pass), functions oracle (52 pass) including `each-recursion-hits-limit` (failing self-recursive `each` at depth 256, message and fault chain) for walk, step-wise and TS; the TS oracle checks the message, not the fault chain. Rust tests written, not run, so the step-wise grant at that depth is unproven.

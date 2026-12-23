@@ -82,8 +82,9 @@ fn every_search_mark_has_its_own_shape_and_words() {
 fn a_view_on_the_selection_ghosts_or_drops_what_is_farther_away() {
     let document = document();
     let marks = open_marks(&document);
-    let selected = vec![slot_target(&document.slots[0].id)];
-    let near = neighbourhood::within(&document, &BTreeSet::from([document.slots[0].id.clone()]), Some(1));
+    let end = "room-a".to_string();
+    let selected = vec![slot_target(&end)];
+    let near = neighbourhood::within(&document, &BTreeSet::from([end]), Some(1));
     assert!(near.len() < document.slots.len(), "the fixture needs a slot beyond the first ring");
     let slots = |view: PreviewView| records(&document, &marks, &selected, view).into_iter().filter(|record| record["meshId"] == FRAME_MESH).collect::<Vec<_>>();
     let ghosted = slots(PreviewView { mode: ViewMode::Ghost, depth: 1 });

@@ -1,0 +1,7 @@
+syntax = "proto3";
+package semio.framework.pixels.layer_style.v1;
+
+enum LayerOutlinePosition { LAYER_OUTLINE_OUTSIDE = 0; LAYER_OUTLINE_CENTER = 1; LAYER_OUTLINE_INSIDE = 2; }
+message LayerDropShadow { string color = 1; double opacity = 2; double offset_x = 3; double offset_y = 4; double blur = 5; }
+message LayerOutline { string color = 1; double width = 2; LayerOutlinePosition position = 3; }
+message LayerStyle { optional LayerDropShadow drop_shadow = 1; optional LayerOutline outline = 2; }

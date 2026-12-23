@@ -1,0 +1,6 @@
+{"roles":["power","hosts"],"cases":[
+ {"name":"a daemon that lags a minute keeps its role","renewedAgoMilliseconds":60000,"declaredMilliseconds":7200000,"expect":"runs"},
+ {"name":"the declared lease bounds the role","renewedAgoMilliseconds":60000,"declaredMilliseconds":30000,"expect":"leaves"},
+ {"name":"without a declared value the protocol lease holds","renewedAgoMilliseconds":60000,"declaredMilliseconds":null,"expect":"runs"},
+ {"name":"an abandoned role leaves","renewedAgoMilliseconds":10800000,"declaredMilliseconds":null,"expect":"leaves"}
+]}

@@ -93,6 +93,19 @@
               "group": "target",
               "order": 40
             }
+          },
+          "masked": {
+            "type": "boolean",
+            "x-semio-ui": {
+              "widget": "toggle",
+              "role": "value",
+              "label": {
+                "en": "Masked",
+                "de": "Ausgeblendet"
+              },
+              "group": "target",
+              "order": 50
+            }
           }
         }
       }

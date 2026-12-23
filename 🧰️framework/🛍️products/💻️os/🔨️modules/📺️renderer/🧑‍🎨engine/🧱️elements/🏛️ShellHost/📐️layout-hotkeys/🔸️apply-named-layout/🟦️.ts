@@ -66,10 +66,11 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
   );
 
   const applyModeChange = useCallback(
-    (modeId: string) => {
-      if (focusedSpawnedId !== null) {
+    (modeId: string, targetSpawnedId: string | null = focusedSpawnedId) => {
+      const focused = targetSpawnedId === focusedSpawnedId;
+      if (targetSpawnedId !== null) {
         const live = sessionRef.current;
-        const binding = live ? parsePanelState(live.viewState)?.spawnedApps.find(entry => entry.id === focusedSpawnedId && entry.id === parsePanelState(live.viewState)?.activeSpawnedId) : undefined;
+        const binding = live ? parsePanelState(live.viewState)?.spawnedApps.find(entry => entry.id === targetSpawnedId && (!focused || entry.id === parsePanelState(live.viewState)?.activeSpawnedId)) : undefined;
         const app = binding ? loadedPluginsRef.current.find(entry => entry.handle.pluginId === binding.pluginId)?.manifest.apps.find(candidate => candidate.id === binding.appId) : undefined;
         const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
         if (!binding || !app || !workspace || !app.modes.some(mode => mode.id === modeId) || workspace.activeModeId === modeId) return;
@@ -88,12 +89,13 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
           const projection = decodeWorldProjectionTemplateId(pending.templateId);
           if (projection) registerPendingWorldProjection(spawnedWindowInstanceIdV1(binding.id, pending.windowId), projection);
         }
+        if (!focused) return;
         core.writeToolRegister(null, null);
         dispatch({ type: "SET_SHELL_LAYOUT", value: shellLayout });
         dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: guestActive === null ? null : spawnedWindowInstanceIdV1(binding.id, guestActive) });
         return;
       }
-      dispatch({ type: "SET_ACTIVE_TOOL", toolId: null });
+      if (focused) dispatch({ type: "SET_ACTIVE_TOOL", toolId: null });
       dispatch({
         type: "SET_SESSION",
         value: (current) => {
@@ -105,8 +107,12 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
             extraWindowInstancesRef.current = seeded.extraInstances;
             extraWindowCounterRef.current = seeded.extraInstances.length;
             dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seeded.extraInstances });
-            dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
-            dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seeded.modeLayout) });
+            if (focused) {
+              dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
+              dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seeded.modeLayout) });
+            } else {
+              core.sessionLayoutBeforeSpawnRef.current = { layout: seeded.modeLayout, activeWindowId: seededActiveWindowId(seeded.modeLayout) };
+            }
             void refreshUi(nextSession, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(nextSession.pluginId, error));
           }
           return nextSession;

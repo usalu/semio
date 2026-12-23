@@ -1,5 +1,7 @@
 //! 🎥️ Scene camera and drag drop: the component scene note edit helpers, the node graph camera fit, catalogue and wheel zoom, the drag payloads and ghosts and the flow widget and catalogue drop actions. See [`super`].
 
+use flow::FlowHostGhostWidgets as _;
+use flow::FlowHostScreenPointer as _;
 use super::*;
 
 //#region NodeGraph
@@ -235,10 +237,12 @@ pub fn node_graph_tidy_action(host_id: &str, controller_id: &str) -> Option<Acti
         if !editable || host.selected_widget_ids().len() < 2 {
             return None;
         }
+        let before = node_boxes(&host.dag);
         let mut progress = |_| true;
         let mut control = flow::infinite::board::schema::layout::LayoutControl::new(100_000_000, &mut progress);
         host.reorganize_selection(&Default::default(), &mut control).ok()?;
-        let operations: Value = serde_json::from_str(&host.take_graph_edits_json()).ok()?;
+        let mut operations: Value = serde_json::from_str(&host.take_graph_edits_json()).ok()?;
+        annotation_tidy_follow(host_id, &before, &mut operations);
         mark_engine_scene_repaint(&mut surfaces, host_id);
         operations.as_array().is_some_and(|rows| !rows.is_empty()).then(|| ActionDescriptor { controller_id: controller_id.to_string(), action: "nodeGraphEdit".into(), args: Some(semio_framework::DslValue::from(json!({ "surfaceId": surface_id, "operations": operations }))) })
     })
@@ -252,6 +256,7 @@ pub fn node_graph_tidy_action(host_id: &str, controller_id: &str) -> Option<Acti
 /// @see `semio_os_node_graph::GraphHost::set_catalogue_json`
 /// @see `semio_os_flow::FlowHost::set_host_catalogue_json`
 pub fn node_graph_set_catalogue_json(surface_id: &str, json: &str) -> bool {
+    note_display_catalogue(surface_id, json);
     ENGINE_SURFACES.with(|cell| {
         let mut surfaces = cell.borrow_mut();
         let Some(entry) = surfaces.get_mut(surface_id) else { return false };

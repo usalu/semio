@@ -11,11 +11,11 @@ fn tile(id: &str) -> WfcTile2d {
 }
 
 fn pin(x: u32, y: u32, id: &str) -> WfcCellAssignment2d {
-    WfcCellAssignment2d { x, y, pinned: Some(id.into()), allowed: Vec::new() }
+    WfcCellAssignment2d { x, y, pinned: Some(id.into()), allowed: Vec::new(), masked: None }
 }
 
 fn allow(x: u32, y: u32, ids: &[&str]) -> WfcCellAssignment2d {
-    WfcCellAssignment2d { x, y, pinned: None, allowed: ids.iter().map(|id| (*id).into()).collect() }
+    WfcCellAssignment2d { x, y, pinned: None, allowed: ids.iter().map(|id| (*id).into()).collect(), masked: None }
 }
 
 fn restriction(x: u32, y: u32, ids: &[&str]) -> WfcRestrictedCell2d {
@@ -55,7 +55,7 @@ fn assigning_every_cell_of_the_largest_grid_inverts() {
 
 #[test]
 fn a_refused_assignment_changes_nothing() {
-    for cells in [vec![allow(3, 0, &["a"])], vec![allow(1, 0, &["ghost"])], vec![pin(2, 1, "a")], vec![pin(1, 0, "a"), pin(1, 0, "c")], vec![WfcCellAssignment2d { x: 1, y: 0, pinned: Some("a".into()), allowed: vec!["c".into()] }]] {
+    for cells in [vec![allow(3, 0, &["a"])], vec![allow(1, 0, &["ghost"])], vec![pin(2, 1, "a")], vec![pin(1, 0, "a"), pin(1, 0, "c")], vec![WfcCellAssignment2d { x: 1, y: 0, pinned: Some("a".into()), allowed: vec!["c".into()], masked: None }]] {
         let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&assign_cells(cells), &scene());
         assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"));
     }
@@ -77,7 +77,7 @@ fn keeping_the_largest_restricted_grid_is_one_step_that_undoes_and_redoes() {
     let extent = crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT;
     let every = || (0..extent).flat_map(move |y| (0..extent).map(move |x| (x, y)));
     let base = Grid2dSnapshot { width: extent, height: extent, masked: Vec::new(), pinned: Vec::new(), restricted: every().map(|(x, y)| restriction(x, y, &["a", "c"])).collect(), ..scene() };
-    let keep = assign_cells(every().map(|(x, y)| WfcCellAssignment2d { x, y, pinned: Some("a".into()), allowed: vec!["a".into(), "c".into()] }).collect());
+    let keep = assign_cells(every().map(|(x, y)| WfcCellAssignment2d { x, y, pinned: Some("a".into()), allowed: vec!["a".into(), "c".into()], masked: None }).collect());
     for _ in 0..2 {
         round_trip(&base, keep.clone(), |after| {
             assert_eq!(after.pinned.len(), (extent * extent) as usize);
@@ -87,6 +87,21 @@ fn keeping_the_largest_restricted_grid_is_one_step_that_undoes_and_redoes() {
     let kept = vcs::apply_mutation(&base, &keep).expect("keep applies").0;
     round_trip(&kept, delete_tile("a".into()), |after| assert!(after.pinned.is_empty()));
     round_trip(&kept, resize_grid(2, 2), |after| assert_eq!(after.pinned.len(), 4));
+}
+
+#[test]
+fn shrinking_a_fully_masked_largest_grid_undoes_in_two_rows_and_redoes() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎞️largest-shrink.json")).expect("largest shrink case parses");
+    let number = |key: &str| u32::try_from(case[key].as_u64().expect("number")).expect("u32");
+    let (width, height) = (number("width"), number("height"));
+    assert_eq!((width, height), (crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT, crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT));
+    let base = Grid2dSnapshot { width, height, pinned: Vec::new(), restricted: Vec::new(), masked: (0..height).flat_map(|y| (0..width).map(move |x| WfcCell2d { x, y })).collect(), ..scene() };
+    let shrink = resize_grid(number("shrunkWidth"), number("shrunkHeight"));
+    assert_eq!(base.masked.len() as u64, case["maskedBefore"].as_u64().expect("count"));
+    assert_eq!(inverse_grid2d_mutation(&base, &shrink).expect("inverse builds").len() as u64, case["inverseRows"].as_u64().expect("count"));
+    for _ in 0..2 {
+        round_trip(&base, shrink.clone(), |after| assert_eq!(after.masked.len() as u64, case["maskedAfter"].as_u64().expect("count")));
+    }
 }
 
 #[test]

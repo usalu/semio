@@ -1,7 +1,7 @@
 /** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry.
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
-import { noteShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
+import { noteShellOperationCauseV1, settleShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
 import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../../../../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { isTypedOperationFault, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
@@ -231,6 +231,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       }
       const completion = await awaitOperationSettle(plugin, targetSession.instanceId, startedOperation?.operation);
       task?.settle(completion);
+      if (startedOperation !== undefined && completion !== null) settleShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, completion.fault !== undefined);
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
       if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
         releaseSourceWork?.finish();

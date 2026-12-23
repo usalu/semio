@@ -146,6 +146,11 @@ pub(super) struct ModuleParser {
 
 impl ModuleParser {
     pub(super) fn parse(bytes: &[u8]) -> Result<CoreModule, CoreError> {
+        Self::parse_observed(bytes, &mut || true)
+    }
+
+    /// 🛑️ [`Self::parse`] asking `keep_going` before every section and function body.
+    pub(super) fn parse_observed(bytes: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<CoreModule, CoreError> {
         let mut decoder = Decoder::new(bytes);
         if decoder.bytes(4)? != b"\0asm" || decoder.bytes(4)? != [1, 0, 0, 0] {
             return Err(CoreError::Decode("expected WebAssembly core module version 1".into()));
@@ -178,7 +183,8 @@ impl ModuleParser {
                 }
                 parser.last_non_custom_section = order;
             }
-            parser.parse_section(id, &mut section)?;
+            parse_interrupted(keep_going)?;
+            parser.parse_section(id, &mut section, keep_going)?;
             if !section.done() {
                 return Err(CoreError::Decode(format!("section {id} has {} trailing bytes", section.remaining())));
             }
@@ -186,7 +192,7 @@ impl ModuleParser {
         parser.finish(bytes)
     }
 
-    fn parse_section(&mut self, id: u8, section: &mut Decoder<'_>) -> Result<(), CoreError> {
+    fn parse_section(&mut self, id: u8, section: &mut Decoder<'_>, keep_going: &mut dyn FnMut() -> bool) -> Result<(), CoreError> {
         match id {
             0 => {
                 let _ = section.name()?;
@@ -202,7 +208,12 @@ impl ModuleParser {
             7 => self.parse_exports(section)?,
             8 => self.start = Some(section.u32()?),
             9 => self.elements = section.vector(parse_element)?,
-            10 => self.code = section.vector(parse_code)?,
+            10 => {
+                self.code = section.vector(|body| {
+                    parse_interrupted(keep_going)?;
+                    parse_code(body)
+                })?
+            }
             11 => self.data = section.vector(parse_data)?,
             12 => {
                 let declared = section.u32()? as usize;
@@ -292,6 +303,15 @@ impl ModuleParser {
             elements: self.elements,
             data: self.data,
         })
+    }
+}
+
+/// 🛑️ Refuses the next parsing step once the caller no longer wants the module.
+pub(super) fn parse_interrupted(keep_going: &mut dyn FnMut() -> bool) -> Result<(), CoreError> {
+    if keep_going() {
+        Ok(())
+    } else {
+        Err(CoreError::State("parsing was interrupted by its caller".into()))
     }
 }
 

@@ -75,17 +75,17 @@ impl FlowHost {
     }
 
     /// 🗑️ Retires the leaves of an edit that is not recorded; a widget leaf owns fail-closed roots that refuse a bare drop.
-    pub(in super::super) fn discard_pending_leaves(&mut self) {
+    pub fn discard_pending_leaves(&mut self) {
         std::mem::take(&mut self.pending_leaves).into_iter().for_each(retire_flow_mutation);
     }
 
     /// 🩹 The `change-widget` leaf carrying `widget_id`'s current content, when the widget exists.
-    pub(in super::super) fn changed_widget_leaf(&self, widget_id: &str) -> Option<FlowMutation> {
+    pub fn changed_widget_leaf(&self, widget_id: &str) -> Option<FlowMutation> {
         self.host_snapshot.widgets.iter().find(|widget| widget_id_for(widget) == widget_id).map(|widget| FlowMutation::ChangeWidget(ChangeWidget { id: widget_id.to_string(), widget: widget.clone() }))
     }
 
     /// 📐️ The `change-layout` leaf assigning each of `ids` its current layout; an id without a layout is skipped.
-    pub(in super::super) fn layout_leaf<'a>(&self, ids: impl IntoIterator<Item = &'a str>) -> Option<FlowMutation> {
+    pub fn layout_leaf<'a>(&self, ids: impl IntoIterator<Item = &'a str>) -> Option<FlowMutation> {
         let entries: Vec<FlowLayoutEntry> = ids.into_iter().filter_map(|id| self.host_snapshot.layout.get(id).map(|layout| FlowLayoutEntry { id: id.to_string(), layout: Some(layout.clone()) })).collect();
         (!entries.is_empty()).then(|| FlowMutation::ChangeLayout(ChangeLayout { entries }))
     }

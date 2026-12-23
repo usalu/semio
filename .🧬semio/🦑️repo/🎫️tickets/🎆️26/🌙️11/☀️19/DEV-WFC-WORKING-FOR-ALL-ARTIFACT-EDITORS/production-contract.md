@@ -125,6 +125,7 @@ A code reaches an editor as the fault detail of a job, or as the `Err` string of
 | `wfc-checkpoint-pins-mismatch` | The pinned cells changed since the state was saved. Start the solve again. | Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten. |
 | `wfc-checkpoint-restrictions-mismatch` | The cell restrictions changed since the state was saved. Start the solve again. | Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten. |
 | `wfc-checkpoint-scope-mismatch` | The selection changed since the state was saved. Start the solve again. | Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten. |
+| `wfc-checkpoint-damaged` | The saved state is damaged. Start the solve again. | Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten. |
 | `wfc-checkpoint-version-mismatch` | The saved state is from another version of the solver. Start the solve again. | Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten. |
 | `wfc-checkpoint-admission-exceeded`, `-truncated`, `-trailing-bytes`, `-header-missing`, `-header-size-mismatch`, `-terminal-invalid`, `-terminal-incomplete`, `-attempt-out-of-range`, `-capacity`, `-overflow`, `-domain-invalid`, `-trail-out-of-range`, `-decision-out-of-range`, `-observation-out-of-range`, `-scope-invalid`, `-restore-consumed` (each with the prefix `wfc-checkpoint`) | The saved state is damaged. Start the solve again. | Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten. |
 | `wfc-solve-budget-exhausted` | The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid. | Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern. |
@@ -177,3 +178,17 @@ The shared form of loading an example, for all five editors. Reference implement
 - **grid3d** (same function name): same fault; 64 current tiles, or some 32,000 masked or restricted cells, are refused. Same change.
 - **wfc2d**: `Effect::LoadDocument`, no row limit, not undoable. Same change.
 - **bitmap**: over an authored document it emits a bounded list of bulk operations (`transition_operations`), one undo step, well below the row ceiling: nothing must change for the limit. Only over the pristine `BitmapSnapshot::default()` it uses `Effect::LoadDocument`, so that one switch has no undo; its stated reason is that nothing authored is lost. To follow the shared form, `replace-content` replaces both paths.
+
+## 📌️ Pins and restrictions, one rule for all five editors (23 December, 12:35)
+
+- A pin never changes or removes a restriction. Releasing the pin brings the restriction back into effect unchanged.
+- A tile (bitmap: color) that the cell's or slot's restriction excludes cannot be pinned. The edit is refused as a whole, the
+  document stays as it is, and the notice names what to do in English and German: change or lift the restriction first.
+- This holds for every way to pin: choosing a candidate by click or by digit key, pin commands, several cells at once, keep
+  preview, content replacement. A solve never yields an excluded tile, so keep preview cannot be refused for that reason.
+- With several cells or slots selected, one excluded target refuses the whole edit and the notice says how many are affected.
+- Candidate lists show excluded tiles as unavailable, not as normal choices.
+- Lifting a restriction is always an own, visible edit with its own undo step.
+
+grid2d is the example (`wfc.grid2d.…` notice, `pin-cell`, `assign-cells`). Quietly lifting or dropping a restriction, as wfc2d
+(`✋️manual-collapse`), wfc3d (`🧺️batch-commands`), bitmap (`✋️hand`) and grid3d (`🎯️cell-selection`) did, is a fault.

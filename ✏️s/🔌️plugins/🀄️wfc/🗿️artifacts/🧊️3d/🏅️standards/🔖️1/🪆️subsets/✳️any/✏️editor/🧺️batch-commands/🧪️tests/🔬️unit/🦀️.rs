@@ -12,8 +12,9 @@ fn the_language_agnostic_batch_vector_holds() {
         slots: law["slots"].as_array().expect("slots").iter().map(|slot| Slot3d { id: slot["id"].as_str().expect("id").into(), width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: slot["pin"].as_str().map(Into::into), restricted_tile_ids: strings(&slot["restriction"]), ..Default::default() }).collect(),
         ..Default::default()
     };
-    let shown: BTreeMap<String, String> = law["shown"].as_object().expect("shown").iter().map(|(slot, tile)| (slot.clone(), tile.as_str().expect("tile").to_owned())).collect();
+    let tiles_by_slot = |value: &serde_json::Value| -> BTreeMap<String, String> { value.as_object().expect("shown").iter().map(|(slot, tile)| (slot.clone(), tile.as_str().expect("tile").to_owned())).collect() };
     for case in law["cases"].as_array().expect("cases") {
+        let shown = tiles_by_slot(case.get("shown").unwrap_or(&law["shown"]));
         let (ids, tiles) = (strings(&case["slots"]), strings(&case["tiles"]));
         let command = match case["command"].as_str().expect("command") {
             "pin" => Wfc3dEditorCommand::PinSlots { ids, tile_id: tiles[0].clone() },
@@ -22,8 +23,14 @@ fn the_language_agnostic_batch_vector_holds() {
             "keep" => Wfc3dEditorCommand::KeepPreview { ids },
             other => panic!("unknown command {other}"),
         };
-        let scope = Wfc3dCommandScope { shown: shown.clone(), ..Default::default() };
-        let emit = batch_emit(&command, &document, &Wfc3dConfig::default(), &scope).expect("the command dispatches").expect("a batch command");
+        let scope = Wfc3dCommandScope { shown, ..Default::default() };
+        let answer = batch_emit(&command, &document, &Wfc3dConfig::default(), &scope);
+        if let Some(refused) = case["refused"].as_u64() {
+            let Err(fault) = answer else { panic!("an excluded tile is not pinned: {case}") };
+            assert_eq!((fault.code.0.as_str(), fault.params.as_ref().and_then(|params| params.get("count"))), ("wfc3d.slot.tile-excluded", Some(refused.to_string().as_str())), "{case}");
+            continue;
+        }
+        let emit = answer.expect("the command dispatches").expect("a batch command");
         assert_eq!(emit.artifact_mutations.len() as u64, case["mutations"].as_u64().expect("count"), "{case}");
         let after = emit.artifact_mutations.iter().fold(document.clone(), |current, mutation| vcs::apply_mutation(&current, mutation).expect("applies").0);
         let actual: Vec<serde_json::Value> = after.slots.iter().map(|slot| serde_json::json!([slot.pinned_tile_id, slot.restricted_tile_ids])).collect();
@@ -46,13 +53,13 @@ fn a_solve_names_the_dispatching_window() {
 
 /// 🪜️ The largest document is planned in bounded steps and leaves one undo step of one packed operation per field.
 #[test]
-fn pinning_every_slot_of_the_largest_document_takes_bounded_steps_and_one_packed_operation() {
+fn restricting_every_pinned_slot_of_the_largest_document_takes_bounded_steps_and_one_packed_operation() {
     let mut document = crate::examples::two_room_corridor::snapshot();
     let slot = document.slots[0].clone();
     let tile = document.tiles[0].id.clone();
     let other = document.tiles[1].id.clone();
-    document.slots = (0..65536).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: vec![other.clone()], ..slot.clone() }).collect();
-    let command = Wfc3dEditorCommand::PinSlots { ids: document.slots.iter().map(|slot| slot.id.clone()).collect(), tile_id: tile.clone() };
+    document.slots = (0..65536).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: Some(other.clone()), restricted_tile_ids: Vec::new(), ..slot.clone() }).collect();
+    let command = Wfc3dEditorCommand::RestrictSlots { ids: document.slots.iter().map(|slot| slot.id.clone()).collect(), tile_ids: vec![tile.clone()] };
     let mut edit = Wfc3dSlotEdit::begin(&command, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()).expect("accepted").expect("a slot edit");
     let mut steps = 0;
     loop {
@@ -77,7 +84,7 @@ fn pinning_every_slot_of_the_largest_document_takes_bounded_steps_and_one_packed
         assert_eq!(outcome.slots.modified.len(), 65536);
         current = vcs::apply_mutation(&current, mutation).expect("applies").0;
     }
-    assert!(current.slots.iter().all(|slot| slot.pinned_tile_id.as_ref() == Some(&tile) && slot.restricted_tile_ids.is_empty()));
+    assert!(current.slots.iter().all(|slot| slot.pinned_tile_id.is_none() && slot.restricted_tile_ids == [tile.clone()]));
     let restored = undo.iter().rev().fold(current, |current, mutation| vcs::apply_mutation(&current, mutation).expect("undoes").0);
     assert_eq!(restored, document);
 }
@@ -91,9 +98,11 @@ fn the_language_agnostic_slot_edit_law_holds() {
         let mut document = crate::examples::two_room_corridor::snapshot();
         let slot = document.slots[0].clone();
         let other = document.tiles[1].id.clone();
-        let restricted = if case["changesPerSlot"].as_u64() == Some(2) { vec![other] } else { Vec::new() };
-        document.slots = (0..case["slots"].as_u64().expect("slots")).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: restricted.clone(), ..slot.clone() }).collect();
-        let command = Wfc3dEditorCommand::PinSlots { ids: document.slots.iter().map(|slot| slot.id.clone()).collect(), tile_id: document.tiles[0].id.clone() };
+        let pinned = (case["changesPerSlot"].as_u64() == Some(2)).then_some(other);
+        document.slots = (0..case["slots"].as_u64().expect("slots")).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: pinned.clone(), restricted_tile_ids: Vec::new(), ..slot.clone() }).collect();
+        let ids = document.slots.iter().map(|slot| slot.id.clone()).collect();
+        let tile = document.tiles[0].id.clone();
+        let command = if pinned.is_some() { Wfc3dEditorCommand::RestrictSlots { ids, tile_ids: vec![tile] } } else { Wfc3dEditorCommand::PinSlots { ids, tile_id: tile } };
         let mut edit = Wfc3dSlotEdit::begin(&command, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()).expect("accepted").expect("a slot edit");
         let mut steps = 1;
         while !edit.step(&document, WFC_3D_SLOT_EDIT_STEP) {

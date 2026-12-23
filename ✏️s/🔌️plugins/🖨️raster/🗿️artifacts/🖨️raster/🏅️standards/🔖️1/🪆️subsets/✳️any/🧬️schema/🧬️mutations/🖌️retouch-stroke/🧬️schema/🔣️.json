@@ -61,7 +61,38 @@
             "smudge",
             "dodge",
             "burn"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Brush",
+              "de": "Pinsel"
+            },
+            "options": {
+              "clone": {
+                "en": "Clone stamp",
+                "de": "Kopierstempel"
+              },
+              "heal": {
+                "en": "Healing brush",
+                "de": "Reparaturpinsel"
+              },
+              "smudge": {
+                "en": "Smudge",
+                "de": "Wischfinger"
+              },
+              "dodge": {
+                "en": "Dodge",
+                "de": "Abwedeln"
+              },
+              "burn": {
+                "en": "Burn",
+                "de": "Nachbelichten"
+              }
+            },
+            "order": 10
+          }
         },
         "offset": {
           "type": "array",
@@ -71,6 +102,16 @@
             "type": "integer",
             "minimum": -16384,
             "maximum": 16384
+          },
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "Source offset",
+              "de": "Quellversatz"
+            },
+            "unit": "px",
+            "order": 20
           }
         },
         "range": {
@@ -79,7 +120,34 @@
             "midtones",
             "highlights",
             "all"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "segmented",
+            "role": "value",
+            "label": {
+              "en": "Tonal range",
+              "de": "Tonwertbereich"
+            },
+            "options": {
+              "shadows": {
+                "en": "Shadows",
+                "de": "Tiefen"
+              },
+              "midtones": {
+                "en": "Midtones",
+                "de": "Mitteltöne"
+              },
+              "highlights": {
+                "en": "Highlights",
+                "de": "Lichter"
+              },
+              "all": {
+                "en": "All",
+                "de": "Alle"
+              }
+            },
+            "order": 30
+          }
         }
       },
       "x-semio-ui": {
@@ -119,22 +187,63 @@
               "minimum": -524288,
               "maximum": 524287
             }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Stroke points",
+              "de": "Strichpunkte"
+            },
+            "order": 10
           }
         },
         "size": {
           "type": "integer",
           "minimum": 16,
-          "maximum": 16384
+          "maximum": 16384,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Size",
+              "de": "Größe"
+            },
+            "step": 1,
+            "precision": 0,
+            "order": 20
+          }
         },
         "hardness": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 255
+          "maximum": 255,
+          "x-semio-ui": {
+            "widget": "slider",
+            "role": "value",
+            "label": {
+              "en": "Hardness",
+              "de": "Härte"
+            },
+            "step": 1,
+            "precision": 0,
+            "order": 30
+          }
         },
         "strength": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 255
+          "maximum": 255,
+          "x-semio-ui": {
+            "widget": "slider",
+            "role": "value",
+            "label": {
+              "en": "Strength",
+              "de": "Stärke"
+            },
+            "step": 1,
+            "precision": 0,
+            "order": 40
+          }
         }
       },
       "x-semio-ui": {

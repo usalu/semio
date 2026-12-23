@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.agent-bridge-offer-admission/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "note",
+    "files",
+    "publication",
+    "endpoints",
+    "proofs",
+    "refusals"
+  ],
+  "properties": {
+    "note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "posix",
+          "refusal"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "regular",
+              "wrong-name",
+              "oversized",
+              "other-version",
+              "extra-field",
+              "symlink",
+              "hardlink",
+              "public"
+            ]
+          },
+          "posix": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "enum": [
+              null,
+              "offer.file-name",
+              "offer.file-kind",
+              "offer.oversized",
+              "offer.shared-link",
+              "offer.exposed",
+              "offer.foreign-owner",
+              "offer.unreadable",
+              "offer.malformed",
+              "offer.endpoint",
+              "offer.proof",
+              "offer.publisher-gone"
+            ]
+          }
+        }
+      }
+    },
+    "publication": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "publicationOffsetMs",
+          "offered"
+        ],
+        "properties": {
+          "publicationOffsetMs": {
+            "type": "integer"
+          },
+          "offered": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "accept"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "proofs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "proof",
+          "accept"
+        ],
+        "properties": {
+          "proof": {
+            "type": "string"
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "refusals": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "en",
+          "de"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "offer.file-name",
+              "offer.file-kind",
+              "offer.oversized",
+              "offer.shared-link",
+              "offer.exposed",
+              "offer.foreign-owner",
+              "offer.unreadable",
+              "offer.malformed",
+              "offer.endpoint",
+              "offer.proof",
+              "offer.publisher-gone"
+            ]
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1
+          },
+          "de": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

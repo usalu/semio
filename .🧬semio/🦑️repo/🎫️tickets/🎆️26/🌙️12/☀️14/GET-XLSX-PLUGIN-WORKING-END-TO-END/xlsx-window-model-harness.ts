@@ -1,7 +1,16 @@
+import {spawnSync} from "node:child_process";
 import {mkdirSync} from "node:fs";
 import {createRequire} from "node:module";
 import {join, resolve} from "node:path";
 import type {Download, FileChooser, Page} from "playwright";
+
+/** 🧪️ Every file the editor hands out is checked as a package and as a workbook; `null` when it is sound, else why not. A journey
+ * that produced a broken file fails, whatever else it shows. */
+export function verifyFile(path: string): string | null {
+  const python = process.env.XLSX_ORACLE_PYTHON ?? join(root, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
+  const run = spawnSync(python, ["-I", "-W", "ignore", join(import.meta.dir, "xlsx-verify-file.py"), path], {encoding: "utf8", timeout: 300_000});
+  return run.status === 0 ? null : `${run.stdout}${run.stderr}${run.error?.message ?? ""}`.trim().slice(0, 600);
+}
 
 export const root = resolve(import.meta.dir, "../../../../../../..");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
@@ -19,7 +28,7 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   const windowIds = matrix.windowIds as (page: Page) => Promise<string[]>;
   const wasmFlags = process.env.SEMIO_XLSX_TEST_LOW_MEMORY === "1" ? "--experimental-wasm-jspi --liftoff-only --wasm-lazy-compilation" : "--experimental-wasm-jspi";
   const browser = await chromium.launch({args: [`--js-flags=${wasmFlags}`, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
-  const page: Page = await browser.newPage({viewport: {width: 1600, height: 1000}, acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
+  const page: Page = await browser.newPage({...(process.env.XLSX_TOUCH ? {viewport: {width: Number(process.env.XLSX_TOUCH) > 100 ? Number(process.env.XLSX_TOUCH) : 390, height: 844}, hasTouch: true, isMobile: true} : {viewport: {width: 1600, height: 1000}}), acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
   await page.addInitScript(() => {
     const events: string[] = [];
     (window as unknown as {__notices: string[]}).__notices = events;
@@ -28,7 +37,7 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   });
   page.setDefaultNavigationTimeout(180_000);
   const downloads: Download[] = [], faults: string[] = [], verdicts: Verdict[] = [];
-  const picker: {next: Uint8Array | null; name: string} = {next: null, name: ""};
+  const picker: {next: Uint8Array | null; name: string; chosenAt: number} = {next: null, name: "", chosenAt: 0};
   page.on("download", d => downloads.push(d));
   page.on("console", async m => { if (m.type() === "error" && /\[os-shell\]/.test(m.text())) { const args = await Promise.all(m.args().map(a => a.evaluate((v: any) => (v instanceof Error ? v.name + ": " + v.message + " " + (v.stack ?? "").slice(0, 400) : String(v))).catch(() => "?"))); console.log(`[e2e ${locale}] shell-error ${m.text().slice(0, 200)} :: ${args.slice(1).join(" | ").slice(0, 700)}`); } });
   const consoleLog = process.env.XLSX_CONSOLE_LOG;
@@ -43,10 +52,10 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     if (/command stalled.*(?:ingress|stage|command)/iu.test(message.text())) console.log(`[e2e ${locale}] ${message.text().slice(0, 1200)}`);
   });
   page.on("console", m => { const t = m.text(); if (/unreachable|trapped|panicked|Uncaught|dispatch-failed|refused:/i.test(t)) { if (/instance-(?:sealed|retired)\b/.test(t)) console.log(`[e2e ${locale}] tolerated ${new Date().toISOString()} ${t.slice(0, 260)}`); else faults.push(`${m.type()}: ${t.slice(0, 300)}`); } });
-  page.on("filechooser", (c: FileChooser) => { const bytes = picker.next; picker.next = null; void c.setFiles(bytes === null ? [] : [{name: picker.name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes)}]); });
+  page.on("filechooser", (c: FileChooser) => { const bytes = picker.next; picker.next = null; picker.chosenAt = performance.now(); void c.setFiles(bytes === null ? [] : [{name: picker.name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes)}]); });
   const record = (step: string, ok: boolean, detail: string) => { verdicts.push({step, status: ok ? "pass" : "fail", detail}); console.log(`[e2e ${locale}] ${ok ? "PASS" : "FAIL"} ${step}: ${detail}`); return ok; };
   const notices = (): Promise<string[]> => page.evaluate(() => (window as unknown as {__notices: string[]}).__notices ?? []);
-  const shot = (name: string) => page.screenshot({path: join(out, `${name}.png`)}).catch(() => undefined);
+  const shot = (name: string) => page.screenshot(process.env.XLSX_SHOT_SMALL ? {path: join(out, `${name}.jpg`), type: "jpeg", quality: 45, scale: "css"} : {path: join(out, `${name}.png`)}).catch(() => undefined);
   async function waitFor<T>(ms: number, probe: () => Promise<T | null | false | undefined>): Promise<T | null> {
     const end = Date.now() + ms;
     while (Date.now() < end) { const v = await probe(); if (v) return v as T; await page.waitForTimeout(300); }
@@ -79,7 +88,15 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     if (!keepOpen) await closeCommandPanel();
     return true;
   };
+  /** 📱️ On a phone layout there is no command entry: File actions are reached through the compact menu. */
+  const phoneMenu = async (item: RegExp) => {
+    await page.locator('[id="ui.menuBar.compact"]').first().tap({ timeout: 15_000 });
+    await page.getByRole("menuitem", { name: /File|Datei/u }).first().tap({ timeout: 15_000 });
+    await page.getByRole("menuitem", { name: item }).first().tap({ timeout: 15_000 });
+  };
+  const phoneItems: Readonly<Record<string, RegExp>> = { openArtifactFile: /Open File|Datei öffnen/u, saveArtifactFile: /Save File|Datei speichern/u };
   const clickAction = async (id: string, keepOpen = false) => {
+    if (process.env.XLSX_TOUCH && phoneItems[id]) return phoneMenu(phoneItems[id]!);
     await unfoldActionsRail(page).catch(() => undefined);
     if ((await readShell(page)).actions.includes(`action.${id}`)) { await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${id}"]`); return; }
     await clickAppCommand(id, keepOpen);
@@ -122,14 +139,15 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   async function openViaPicker(bytes: Uint8Array, name: string, minimumWindows = 1, primaryApp?: string) {
     let bootstrap: string[] = [];
     if (primaryApp === undefined && !(await railHas("openArtifactFile"))) {
-      bootstrap = await spawnFromPalette("xlsx", "spawn.stdio-office.s.stdio.xlsx@ecma-376/transitional#editor");
+      bootstrap = await spawnFromPalette("xlsx", `spawn.stdio-office.s.stdio.xlsx@ecma-376/${process.env.XLSX_DIALECT ?? "transitional"}#editor`);
     }
     const before = await windowIds(page), seen = (await notices()).length;
     picker.next = bytes; picker.name = name;
     if (primaryApp === undefined) await clickAction("openArtifactFile");
+    else if (process.env.XLSX_TOUCH) await phoneMenu(phoneItems.openArtifactFile!);
     else if (!(await clickAppCommand("openArtifactFile"))) throw new Error("Open File is missing from the app command panel.");
     const result = await settleOpen(before, seen, minimumWindows, primaryApp);
-    return {...result, bootstrap};
+    return {...result, bootstrap, chosenAt: picker.chosenAt};
   }
   async function closeWindows(ids: string[]) {
     for (const id of ids) {
@@ -150,6 +168,11 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     const dl = downloads[cursor];
     if (!dl) return {ok: false as const, notes: (await notices()).slice(seen), stalls: await page.locator("[data-semio-command-stall-id]").allTextContents()};
     await dl.saveAs(path);
+    const broken = verifyFile(path);
+    if (broken !== null) {
+      record("file-integrity", false, broken);
+      return {ok: false as const, notes: [`the downloaded file is corrupt: ${broken}`], stalls: [] as string[]};
+    }
     return {ok: true as const, name: dl.suggestedFilename(), path, notes: (await notices()).slice(seen)};
   }
   const settingsOpen = () => page.evaluate(() => [...document.querySelectorAll('[id^="framework.settings.driver"]')].some(e => (e as HTMLElement).offsetParent !== null));

@@ -463,6 +463,12 @@ pub const KINDS: &[&str] = &[
     "change-retaining-wall-permeability-ms",
     "change-foundation-base-friction-deg",
     "change-foundation-base-pore-pressure-pa",
+    "open-tank-shell-assessment",
+    "withdraw-tank-shell-assessment",
+    "document-tank-shell-section",
+    "withdraw-tank-shell-section",
+    "record-tank-shell-basis",
+    "record-tank-shell-roster-evidence",
 ];
 
 //#region 🧪️Tests

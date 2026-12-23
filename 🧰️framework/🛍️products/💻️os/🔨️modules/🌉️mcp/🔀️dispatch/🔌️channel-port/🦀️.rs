@@ -685,6 +685,38 @@ pub const HUB_EDIT_UNBOUND_FAULT_CODE: &str = "hub.edit-unbound";
 /// the session, so the agent retries instead of believing a write the hub may never hold.
 pub const HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE: &str = "hub.relay-unacknowledged";
 
+/// 🧾️ Fault code of a reopened guest that does not hold the last saved history; nothing was run or written.
+pub const DOCUMENT_REOPEN_FAULT_CODE: &str = "document.reopen-mismatch";
+
+/// 📏️ Fault code of a save the store refused because it held history the guest no longer carries; nothing was written.
+pub const HISTORY_SHORTENED_FAULT_CODE: &str = "document.history-shortened";
+
+/// 🤝️ The guest and host versions of an app-channel refusal, read from the handshake's own sentence wherever it travelled.
+fn channel_versions(message: &str) -> Option<(u32, u32)> {
+    let number = |text: &str| text.chars().take_while(char::is_ascii_digit).collect::<String>().parse::<u32>().ok();
+    let (_, versions) = message.split_once("the guest speaks app channel ")?;
+    Some((number(versions)?, number(versions.split_once("the host app channel ")?.1)?))
+}
+
+/// 🧩️ A plugin model built for another app channel than this gateway: which side is older, both versions and what to do.
+fn channel_mismatch_error(fault: &Fault, guest: u32, host: u32) -> GatewayError {
+    let (en, de) = if guest < host { ("too old", "zu alt") } else { ("too new", "zu neu") };
+    GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("the plugin model is {en}: it speaks app channel {guest}, this gateway app channel {host}")).with_details(serde_json::json!({
+        "faultCode": "plugin.channel-mismatch",
+        "guestChannelVersion": guest,
+        "hostChannelVersion": host,
+        "cause": fault.message,
+        "summary": { "en": format!("The plugin model is {en} for this gateway (model {guest}, gateway {host})."), "de": format!("Das Plugin-Modell ist {de} für dieses Gateway (Modell {guest}, Gateway {host}).") },
+        "remedy": { "en": "Build the plugin model and the gateway from the same state, then start the gateway again.", "de": "Plugin-Modell und Gateway aus demselben Stand bauen und das Gateway neu starten." },
+    }))
+}
+
+/// 🚧️ Fault code of a job the guest spawned and this headless gateway cannot run; repeating the call fails the same way.
+pub const JOB_UNRUNNABLE_FAULT_CODE: &str = "guest.job-unrunnable";
+
+/// 🫥️ Fault code of a command whose guest instance was closed under it; the next call opens and seeds a fresh one.
+pub const INSTANCE_LOST_FAULT_CODE: &str = "guest.instance-lost";
+
 /// 🗣️ What the agent tells its human about a [`COMMAND_NO_EFFECT_FAULT_CODE`] refusal, `(en, de)`.
 pub const COMMAND_NO_EFFECT_REMEDY: (&str, &str) = (
     "Nothing changed: the document is not in a state this action acts on; check what it needs and the app's notice.",
@@ -724,6 +756,9 @@ pub const READ_KEPT_CHANGING_FAULT_CODE: &str = "channel.read-kept-changing";
 
 /// 🧯️ `Fault.code` → `GatewayErrorCode` — `📋️master.md` §3.3's Fault code table, plus this crate's [Design notes](README.md#source-notes-437).
 pub fn map_fault(fault: &Fault) -> GatewayError {
+    if let Some((guest, host)) = channel_versions(&fault.message) {
+        return channel_mismatch_error(fault, guest, host);
+    }
     match fault.code.as_str() {
         REPLACEMENT_APPROVAL_FAULT_CODE => GatewayError::new(GatewayErrorCode::ApprovalRequired, fault.message.clone()),
         HUB_REPLACEMENT_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
@@ -734,7 +769,7 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
         HUB_EDIT_UNBOUND_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()),
         MOUNTED_PREVIEW_REQUIRED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "requirement": "mounted-preview-window" })),
-        HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone()).retryable(),
+        HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone()).with_details(serde_json::json!({ "faultCode": fault.code })).retryable(),
         "app.command.rejected" => GatewayError::new(GatewayErrorCode::SideEffectRejected, fault.message.clone()),
         "transaction.member-rejected" => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()),
         "interactive-job.not-ui-safe" => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone()),
@@ -751,6 +786,15 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
         INFERENCE_GATEWAY_REFUSAL_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": INFERENCE_GATEWAY_REFUSAL_REMEDY.0, "de": INFERENCE_GATEWAY_REFUSAL_REMEDY.1 } })),
         "transaction.generation-mismatch" => GatewayError::new(GatewayErrorCode::RevisionConflict, fault.message.clone()),
+        DOCUMENT_REOPEN_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The saved document was left as it is. Call again; if it fails again, report it and do not write.", "de": "Das gespeicherte Dokument wurde nicht verändert. Erneut aufrufen; schlägt es wieder fehl, melden und nichts schreiben." } })),
+        HISTORY_SHORTENED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "Nothing was written and the saved history is intact. Read the document and its history again, then repeat the change on what they show. Replacing the document, which needs a human's approval, is the only way to drop entries.", "de": "Es wurde nichts geschrieben, der gespeicherte Verlauf ist vollständig. Dokument und Verlauf erneut lesen und die Änderung auf diesem Stand wiederholen. Einträge entfallen nur beim Ersetzen des Dokuments, das die Zustimmung eines Menschen braucht." } })),
+        JOB_UNRUNNABLE_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The gateway cannot run this editor job, so repeating the call does not help. To take back or restore your own action, call history_undo or history_redo with the undoToken it returned.", "de": "Das Gateway kann diesen Editor-Auftrag nicht ausführen, ein erneuter Aufruf hilft nicht. Um die eigene Aktion zurückzunehmen oder wiederherzustellen, history_undo oder history_redo mit dem gelieferten undoToken aufrufen." } })),
+        INSTANCE_LOST_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The editor's instance was closed. Call again: the gateway opens a fresh one on the saved document; read its history first if the call was a write.", "de": "Die Editor-Instanz wurde geschlossen. Erneut aufrufen: Das Gateway öffnet eine neue auf dem gespeicherten Dokument; nach einem Schreibaufruf zuerst den Verlauf lesen." } }))
+            .retryable(),
         "transaction.instance-busy" => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()).retryable(),
         ANSWER_TOO_LARGE_FAULT_CODE => GatewayError::new(GatewayErrorCode::BudgetExceeded, fault.message.clone()).with_details(serde_json::json!({
             "faultCode": fault.code,
@@ -801,7 +845,7 @@ pub fn declared_effective_input(capability: &CapabilityDefinition, input: serde_
 /// [`HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE`] when the hub stayed silent. The caller has already reverted the edit.
 pub fn unacknowledged_relay_error(edit_id: &str, relay: &HubRelayOutcome) -> GatewayError {
     match &relay.refused {
-        Some(code) => map_fault(&Fault { code: code.clone(), message: format!("the hub refused edit {edit_id} ({}); it was reverted in this session", relay.detail) }),
+        Some(code) => map_fault(&Fault { code: code.clone(), message: if code.starts_with("document.") || code.starts_with("folder.") { format!("edit {edit_id} was not saved ({})", relay.detail) } else { format!("the hub refused edit {edit_id} ({}); it was reverted in this session", relay.detail) } }),
         None => map_fault(&Fault { code: HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE.to_string(), message: format!("the hub did not acknowledge edit {edit_id} in time ({}); it was reverted in this session — retry once the hub answers", relay.detail) }),
     }
 }
@@ -1227,6 +1271,8 @@ pub struct SagaMember {
     pub capability_id: String,
     pub instance: u32,
     pub ops: PreparedOps,
+    /// 📌️ The head the member was previewed against; the saga commits only while it still is the head.
+    pub baseline: RevisionStamp,
     /// 🎥️ The stateful run of the one view-only member a saga may hold; it is the last step, after every document member
     /// committed, so a failed or rolled back saga leaves no view change behind.
     pub view_run: Option<SagaViewRun>,
@@ -1272,6 +1318,8 @@ pub struct HubInferenceApprovalUndoMemberV1 {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct UndoRecord {
     pub members: Vec<UndoMember>,
+    /// ↩️ Whether the members are withdrawn now, so a repeated undo or redo is refused instead of run twice.
+    pub undone: bool,
 }
 
 //#endregion 🔖️InternalRecords

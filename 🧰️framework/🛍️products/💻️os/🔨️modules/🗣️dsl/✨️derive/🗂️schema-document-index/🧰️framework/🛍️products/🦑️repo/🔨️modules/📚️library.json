@@ -45,6 +45,7 @@
     "https://json.schemas.assets.semio-tech.com/repo/rust/physical-reference/source-participation": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧬️schema/🧲️rust-physical-reference-context/🧬️source-participation/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/repo/testing/workspace-exports.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/📦️workspace-exports/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/repo/workspace-import/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🎁️package-projection/🧬️schema/📦️workspace-import/🔣️.json",
+    "https://semio-tech.com/schemas/repo/remote-cache-leases.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🖥️server/⏳️leases/🧬️schema/🔣️.json",
     "https://semio.tech/framework/build/broken/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💥️broken/🧬️schema/🔣️.json",
     "https://semio.tech/framework/build/fleet-status/hosts/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🧬️schema/🔣️.json",
     "https://semio.tech/framework/build/fleet-status/mesh/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/🧬️schema/🔣️.json",

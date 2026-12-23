@@ -325,7 +325,8 @@ fn artifact_create_commits_initial_as_the_first_journal_edit() {
     assert!(!snapshot.is_error, "{snapshot:?}");
     let content = &snapshot.structured_content.unwrap()["untrusted"]["content"];
     let genesis = law["genesisPackText"].as_str().unwrap();
-    assert_eq!(content["packBase64"], base64_encode(genesis.as_bytes()), "the pack is the genesis value, not the edit");
+    assert_eq!(content["historyBasePackBase64"], base64_encode(genesis.as_bytes()), "the history base is the genesis value, not the edit");
+    assert_ne!(content["packBase64"], content["historyBasePackBase64"], "the current pack carries the edit");
     let spr = content["sprBase64"].as_str().unwrap();
     assert!(names_canary(spr, &canary_needles(law["initialJsonText"].as_str().unwrap())), "the journal in the spr must carry the initial value: {spr}");
 

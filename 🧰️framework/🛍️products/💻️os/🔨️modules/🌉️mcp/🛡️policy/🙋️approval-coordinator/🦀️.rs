@@ -76,9 +76,22 @@ impl ApprovalRequest<'_> {
     }
 
     fn elicitation_message(&self) -> String {
-        format!("{} ({}) is a destructive action requested by {}. Change summary: {}", self.capability_title, self.capability_id, self.principal_id, self.diff_summary)
+        format!(
+            "{title} ({id}) is a destructive action requested by {principal}. — {title} ({id}) ist eine destruktive Aktion, angefordert von {principal}.\n{description}\nChange / Änderung: {summary}",
+            title = self.capability_title,
+            id = self.capability_id,
+            principal = self.principal_id,
+            description = self.capability_description,
+            summary = self.diff_summary,
+        )
     }
 }
+
+/// 🩹️ What has to change so that somebody can be asked, in English and German.
+pub const APPROVAL_CHANNEL_REMEDY: (&str, &str) = (
+    "Nobody could be asked. Connect an MCP client that advertises `elicitation`, attach a Semio shell to this gateway, or restart it with --auto-approve readonly|all, then repeat the call: the human is asked during that call.",
+    "Niemand konnte gefragt werden. Einen MCP-Client mit `elicitation` verbinden, eine Semio-Shell an dieses Gateway anbinden oder es mit --auto-approve readonly|all neu starten und dann den Aufruf wiederholen: Der Mensch wird während dieses Aufrufs gefragt.",
+);
 
 /// ⛩️ The real resolution chain for a parked approval, in priority order: [Design notes](README.md#source-notes-91).
 pub struct ApprovalCoordinator {
@@ -143,7 +156,7 @@ impl ApprovalCoordinator {
             details: serde_json::json!({
                 "approvalHandle": request.approval_handle,
                 "channels": { "elicitation": elicitation_state, "shell": shell_state },
-                "remedy": "connect an MCP client that advertises `elicitation`, attach an OS shell to the gateway bridge, or relaunch with --auto-approve readonly|all",
+                "remedy": { "en": APPROVAL_CHANNEL_REMEDY.0, "de": APPROVAL_CHANNEL_REMEDY.1 },
             }),
         }
     }
@@ -157,28 +170,29 @@ impl ApprovalCoordinator {
             Err(ElicitationUnavailable::ClientDoesNotSupportIt) => Err("the connected client did not advertise capabilities.elicitation"),
             Err(ElicitationUnavailable::NoChannel) => Err("no server-initiated request channel on this transport"),
             Err(ElicitationUnavailable::ClientClosed) => Err("the client closed the connection while the elicitation was pending"),
+            Err(ElicitationUnavailable::Cancelled) => Ok(ApprovalResolution::Cancelled),
             Err(ElicitationUnavailable::TimedOut) => Err("the connected client did not answer the elicitation in time"),
             Err(ElicitationUnavailable::Malformed(_)) => Err("the elicitation round trip failed at the transport"),
         }
     }
 
-    /// 🐚️ Asks the most recently connected shell, and takes back what it published whenever the answer
-    /// stops mattering there: `ApprovalWithdrawn{cancelled}` when the agent's call is cancelled,
-    /// `{timed_out}` when the countdown runs out, and `{superseded}` when a newer shell connects — which
-    /// is then asked instead, with the time that remains. A shell never keeps a decidable affordance
-    /// for a request nobody is waiting on.
+    /// 🐚️ Asks the shell that is attached when the approval is raised (or, with none yet, the first to attach within the
+    /// grace), and only that one: a connection that appears afterwards is neither asked nor listened to. Takes back what
+    /// it published whenever the answer stops mattering there: `ApprovalWithdrawn{cancelled}` when the agent's call is
+    /// cancelled, `{timed_out}` when the countdown runs out. A shell never keeps a decidable affordance for a request
+    /// nobody is waiting on.
     fn resolve_by_shell(&self, request: &ApprovalRequest<'_>) -> Result<ApprovalResolution, &'static str> {
         let Some(bridge) = self.bridge.as_ref().and_then(|slot| slot.get()) else { return Err("this gateway is serving no /bridge — no OS shell can be asked") };
-        let Some(mut connection) = self.await_shell_connection(bridge) else { return Err("a /bridge is running but no OS shell is attached to it") };
+        let Some(connection) = self.await_shell_connection(bridge) else { return Err("a /bridge is running but no OS shell is attached to it") };
         let deadline = std::time::Instant::now() + std::time::Duration::from_millis(self.shell_timeout_ms);
-        let publish = |connection| {
+        let publish = || {
             let remaining_ms = u64::try_from(deadline.saturating_duration_since(std::time::Instant::now()).as_micros().div_ceil(1_000)).unwrap_or(u64::MAX).max(1);
             bridge.send_to(connection, GatewayToShell::ApprovalRequested { approval_id: request.approval_handle.to_string(), summary: request.shell_summary(remaining_ms) })
         };
-        let withdraw = |connection, reason| {
+        let withdraw = |reason| {
             let _ = bridge.send_to(connection, GatewayToShell::ApprovalWithdrawn { approval_id: request.approval_handle.to_string(), reason });
         };
-        if !publish(connection) {
+        if !publish() {
             return Err("the attached shell's connection closed while the approval was being published");
         }
         loop {
@@ -193,19 +207,15 @@ impl ApprovalCoordinator {
                 }
             }
             if active_request_cancel_requested() {
-                withdraw(connection, ApprovalWithdrawal::Cancelled);
+                withdraw(ApprovalWithdrawal::Cancelled);
                 return Ok(ApprovalResolution::Cancelled);
             }
             if std::time::Instant::now() >= deadline {
-                withdraw(connection, ApprovalWithdrawal::TimedOut);
+                withdraw(ApprovalWithdrawal::TimedOut);
                 return Err("the attached OS shell did not answer the approval request in time");
             }
-            if let Some(newest) = active_shell_connection(bridge).filter(|newest| *newest != connection) {
-                withdraw(connection, ApprovalWithdrawal::Superseded);
-                connection = newest;
-                if !publish(connection) {
-                    return Err("the newer shell's connection closed while the approval was being moved to it");
-                }
+            if !bridge.connections().contains(&connection) {
+                return Err("the shell that was asked disconnected before it answered");
             }
             std::thread::sleep(std::time::Duration::from_millis(SHELL_APPROVAL_POLL_INTERVAL_MS));
         }

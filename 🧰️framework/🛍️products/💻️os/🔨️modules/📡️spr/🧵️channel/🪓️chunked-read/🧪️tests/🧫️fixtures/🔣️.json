@@ -1,0 +1,11 @@
+{
+  "value": "semio chunked read",
+  "revision": 7,
+  "length": 8,
+  "sha256": "4804c09afa21c6ff205a66517741cbee705138b741ca60ace3d98f79432f5e07",
+  "pieces": [
+    "semio ch",
+    "unked re",
+    "ad"
+  ]
+}

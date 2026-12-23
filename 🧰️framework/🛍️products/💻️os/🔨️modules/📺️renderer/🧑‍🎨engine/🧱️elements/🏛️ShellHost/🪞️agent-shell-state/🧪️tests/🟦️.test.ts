@@ -5,10 +5,18 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { reduce, type ShellCommand, type ShellState } from "@semio-tech/framework/shell";
 import { shellReducer, initialShellState } from "../../../🐚️Shell/🕹️shell-store/🟦️.ts";
-import { AGENT_SHELL_HOST_OWNED_FAULT, executeAgentShellCommandV1, projectShellStateV1, shellLayoutNodeV1, windowLayoutNodeV1, type AgentShellHostV1 } from "../🟦️.ts";
+import { AGENT_SHELL_HOST_OWNED_FAULT, agentSyncStatusV1, executeAgentShellCommandV1, projectShellStateV1, shellLayoutNodeV1, windowLayoutNodeV1, type AgentShellHostV1 } from "../🟦️.ts";
 
 const fixtureDirectory = join(dirname(fileURLToPath(import.meta.url)), "../../../../../../🖥️shell/🧪️tests/🧫️fixtures");
 const fixtures = readdirSync(fixtureDirectory).filter((name) => name.endsWith(".json")).map((name) => ({ name, ...(JSON.parse(readFileSync(join(fixtureDirectory, name), "utf8")) as { state: ShellState; command: ShellCommand }) }));
+
+describe("observed windows", () => {
+  test("every window on screen carries the instance that owns its selection", () => {
+    const state = harness().observe();
+    expect(state.observedWindows).toEqual([{ windowId: "editor", kind: "editor" }, { windowId: "note#2::viewport", kind: "viewport" }]);
+    expect(state.selectionRoutesByWindow).toEqual({ editor: { instanceId: "7", ownerPluginId: "note" }, "note#2::viewport": { instanceId: "8", ownerPluginId: "cad" } });
+  });
+});
 
 describe("shell layout conversion", () => {
   for (const fixture of fixtures) {
@@ -25,12 +33,16 @@ describe("shell layout conversion", () => {
 
 const storage = { get: () => null, set: () => {}, remove: () => {}, subscribe: () => () => {} };
 
+const WINDOWS = [{ windowId: "editor", kind: "editor", instanceId: "7", ownerPluginId: "note" }, { windowId: "note#2::viewport", kind: "viewport", instanceId: "8", ownerPluginId: "cad" }];
+
 const harness = () => {
   let store = initialShellState({ plugins: [], storage: storage as never, locale: "en" });
   const dispatch = (action: Parameters<typeof shellReducer>[1]) => {
     store = shellReducer(store, action);
   };
-  const view = () => ({ store, layout: store.layout.shellLayout, openingPreferences: {}, storageScope: "memory" as const });
+  let delay: number | null = null;
+  const keybindings = () => Object.entries({ "os.redo": "mod+y", "os.undo": "mod+z", ...store.uiPrefs.uiKeybindingOverrides }).map(([controlId, keys]) => ({ controlId, keys }));
+  const view = () => ({ store, layout: store.layout.shellLayout, openingPreferences: {}, storageScope: "memory" as const, windows: WINDOWS, operationRevealDelayMs: delay ?? undefined, keybindings: keybindings() });
   const calls: unknown[][] = [];
   const record = (...call: unknown[]) => (calls.push(call), true);
   const host: AgentShellHostV1 = {
@@ -52,7 +64,14 @@ const harness = () => {
     resolveConflict: (conflictId, accept) => record("resolve", conflictId, accept),
     closeInferencePort: (documentId) => record("close", documentId),
     setOpeningPreference: (role, dialectId) => record("opening", role, dialectId),
-    commitPreference: ({ kind, value }) => (dispatch({ type: kind === "locale" ? "SET_UI_LOCALE" : kind === "theme" ? "SET_UI_THEME_ID" : "SET_UI_APPEARANCE", value } as never), true),
+    commitPreference: (preference) => {
+      if (preference.kind === "revealDelay") delay = preference.value;
+      else if (preference.kind === "keybinding") {
+        const { [preference.controlId]: _, ...others } = store.uiPrefs.uiKeybindingOverrides;
+        dispatch({ type: "SET_UI_KEYBINDING_OVERRIDES", value: preference.keys === null ? others : { ...others, [preference.controlId]: preference.keys } });
+      } else dispatch({ type: ({ locale: "SET_UI_LOCALE", theme: "SET_UI_THEME_ID", appearance: "SET_UI_APPEARANCE", layout: "SET_UI_LAYOUT", terminology: "SET_UI_TERMINOLOGY" } as const)[preference.kind], value: preference.value } as never);
+      return true;
+    },
     setExtraWindows: (value) => dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value }),
     setTutorial: (value) => (dispatch({ type: "SET_TUTORIAL", value }), true),
     notice: (message, kind) => dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id: 1, message, kind: kind === "success" ? "info" : kind } }),
@@ -61,7 +80,7 @@ const harness = () => {
 };
 
 /** 🎯️ Commands whose whole effect is one store write, so both reducers must land on the same state from the same start. */
-const AGREEING = ["setSearchOpen", "setFindOpen", "setPanelVisible", "setPanelSize", "setPanelPath", "setPanelPathMemory", "setTreeOpenState", "setMobilePanelPath", "setMobilePanelVisible", "setActiveExample", "setSyncBackboneUri", "setSyncCardKind", "setSyncDraftPath", "setMergePolicy", "setActionPaneFolded", "setActionPaneExpanded", "stageCommandArg", "resetCommandArgs", "setCommandExpanded", "setWindowTitle", "setUiLocale", "setUiThemeId", "setUiAppearance", "setSessionError", "focusWindow", "dismissTransientNotice", "autoStartIntroduction"];
+const AGREEING = ["setSearchOpen", "setFindOpen", "setPanelVisible", "setPanelSize", "setPanelPath", "setPanelPathMemory", "setTreeOpenState", "setMobilePanelPath", "setMobilePanelVisible", "setActiveExample", "setSyncBackboneUri", "setSyncCardKind", "setSyncDraftPath", "setMergePolicy", "setActionPaneFolded", "setActionPaneExpanded", "stageCommandArg", "resetCommandArgs", "setCommandExpanded", "setWindowTitle", "setUiLocale", "setUiThemeId", "setUiAppearance", "setSessionError", "focusWindow", "dismissTransientNotice", "autoStartIntroduction", "setUiLayout", "setUiTerminology", "setOperationRevealDelay", "setKeybinding", "resetKeybinding"];
 const HOST_OWNED = ["setDocumentSyncStatus", "setDocumentInferencePort", "setConflicts", "setStorageScope"];
 
 /** 🚦️ Host facts a person can change in the UI: the command reaches the owner of the fact. */
@@ -84,7 +103,8 @@ describe("executeAgentShellCommandV1 against the schema reducer", () => {
         const fault = executeAgentShellCommandV1(fixture.command, shell.host);
         if (!expected.ok) return void expect(fault).not.toBeNull();
         expect(fault).toBeNull();
-        expect({ ...shell.observe(), revision: 0 }).toEqual({ ...expected.state, revision: 0 });
+        const unwritten = { revision: 0, observedKeybindings: undefined, ...(type === "setUiLayout" ? {} : { uiLayout: undefined }), ...(type === "setUiTerminology" ? {} : { uiTerminology: undefined }) };
+        expect({ ...shell.observe(), ...unwritten }).toEqual({ ...expected.state, ...unwritten });
       });
     if (HOST_OWNED.includes(type)) test(`${fixture.name} is refused`, () => expect(executeAgentShellCommandV1(fixture.command, harness().host)).toBe(AGENT_SHELL_HOST_OWNED_FAULT));
   }
@@ -111,4 +131,11 @@ describe("shared executor cases", () => {
       expect(executeAgentShellCommandV1(entry.command, shell.host)?.split(":")[0] ?? null).toBe(entry.fault ?? null);
       for (const [pointer, value] of Object.entries(entry.expect ?? {})) expect(at(shell.observe(), pointer)).toEqual(value);
     });
+});
+
+/** 🚦️ Backbone sync health in the shell schema's words. */
+const own = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "🧫️fixtures/🔣️.json"), "utf8")) as { syncStatus: readonly { name: string; status: Parameters<typeof agentSyncStatusV1>[0]; expected: unknown }[] };
+
+describe("sync status", () => {
+  for (const entry of own.syncStatus) test(entry.name, () => expect(agentSyncStatusV1(entry.status)).toEqual(entry.expected));
 });

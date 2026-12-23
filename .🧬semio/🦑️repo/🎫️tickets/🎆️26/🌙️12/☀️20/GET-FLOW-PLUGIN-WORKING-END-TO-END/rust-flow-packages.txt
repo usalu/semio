@@ -35,3 +35,4 @@ semio-os-kernel-neural-engine
 semio-os-kernel-neural-engine-budgeted
 semio-os-kernel-neural-engine-model
 semio-os-kernel-neural-engine-registry
+semio-os-flow-host-edits

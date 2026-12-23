@@ -41,7 +41,7 @@ impl WindowKit for MeshWindowKit {
     }
 
     fn editable_window_kind() -> WindowKindDefinition {
-        window_kind_definition(Self::KIND_ID, "Mesh", "Netz", SurfaceKind::World3d, "box", vec![ActionDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Set Vertex", "Vertex setzen"), ActionKind::Mutation)])
+        window_kind_definition(Self::KIND_ID, "Mesh", "Netz", SurfaceKind::World3d, "box", vec![ActionDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Set Vertex", "Vertex setzen"), ActionKind::Mutation).describe(LocalizedLabel::native("Moves one addressed vertex of the mesh to the given position in three-dimensional space.", "Verschiebt einen adressierten Eckpunkt des Netzes an die angegebene Position im dreidimensionalen Raum."))])
     }
 }
 

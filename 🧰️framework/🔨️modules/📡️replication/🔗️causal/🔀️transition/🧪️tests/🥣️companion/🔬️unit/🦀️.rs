@@ -21,6 +21,7 @@ fn every_transition() -> Vec<HistoryTransition> {
         HistoryTransition::Checkout { checkpoint_id: "ck-1".into(), alternative_id: None },
         HistoryTransition::Checkout { checkpoint_id: "ck-1".into(), alternative_id: Some("alt-1".into()) },
         HistoryTransition::Repin { checkpoint_id: "ck-1".into(), pinned_checkpoint_id: "ck-2".into(), pins: vec![TransitionPin { child_uri: "semio://child".into(), checkpoint_id: "ck-c".into() }] },
+        HistoryTransition::Load(HistoryLoad { redo: false, head: Some("op-a".into()), edits: 2, archive_bytes: 8, archive: vec![0, 1, 2] }),
         HistoryTransition::Supersede(TransitionSupersede { scope: None, inputs: vec![input("op-a", &[1, 2, 3]), SupersededInput { target: MutationId("op-b".into()), replacement: InputReplacement::Withdrawn }] }),
         HistoryTransition::Supersede(TransitionSupersede { scope: Some("alt-1".into()), inputs: vec![input("op-a", &[])] }),
     ]
@@ -355,6 +356,16 @@ fn fixture_transition(json: &serde_json::Value) -> HistoryTransition {
             timestamp: text("timestamp"),
             line_id: optional("lineId"),
         }),
+        "load" => {
+            let archive = json["archiveHex"].as_str().expect("archive hex");
+            HistoryTransition::Load(HistoryLoad {
+                redo: json["redo"].as_bool().expect("redo"),
+                head: optional("head"),
+                edits: json["edits"].as_u64().expect("edits"),
+                archive_bytes: json["archiveBytes"].as_u64().expect("archiveBytes"),
+                archive: (0..archive.len()).step_by(2).map(|index| u8::from_str_radix(&archive[index..index + 2], 16).expect("hex byte")).collect(),
+            })
+        }
         "branch" => HistoryTransition::Branch { alternative_id: text("alternativeId"), name: text("name"), checkpoint_id: text("checkpointId") },
         "checkout" => HistoryTransition::Checkout { checkpoint_id: text("checkpointId"), alternative_id: optional("alternativeId") },
         "repin" => HistoryTransition::Repin {
@@ -494,99 +505,42 @@ fn the_language_agnostic_fixture_matches_the_codec_byte_for_byte() {
     assert_eq!(every_transition().iter().map(HistoryTransition::kind).collect::<std::collections::HashSet<_>>().len(), HistoryTransitionKind::ALL.len(), "every kind is exercised");
 }
 
-/// 📥️ The history load corpus: the codec byte for byte, the pack address against third-party BLAKE3, and the replay base
-/// against a sequential replay of every applied line.
+/// 📥️ The history load corpus: every record byte for byte, its header read without the archive, and when it is due.
 #[test]
-fn the_history_load_fixture_matches_the_codec_and_a_sequential_replay() {
+fn the_history_load_fixture_matches_the_codec_and_the_due_law() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json")).expect("history load fixture parses");
-    let bytes = |hex: &serde_json::Value| fixture_hex(hex.as_str().expect("hex"));
-    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
-    let texts = |value: &serde_json::Value| value.as_array().expect("list").iter().map(&text).collect::<Vec<_>>();
-    for pack in fixture["packs"].as_object().expect("packs").values() {
-        let content = bytes(&pack["packHex"]);
-        assert_eq!(history_load_digest(&content), text(&pack["digest"]));
-        assert_eq!(blake3::hash(&content).to_hex().as_str(), text(&pack["digest"]), "third-party blake3");
-    }
+    let bytes = |value: &serde_json::Value| {
+        let hex = value.as_str().expect("hex");
+        (0..hex.len()).step_by(2).map(|index| u8::from_str_radix(&hex[index..index + 2], 16).expect("hex byte")).collect::<Vec<u8>>()
+    };
+    let header = |row: &serde_json::Value| HistoryLoadHeader { redo: row["redo"].as_bool().expect("redo"), head: row["head"].as_str().map(str::to_string), edits: row["edits"].as_u64().expect("edits") };
     for case in fixture["cases"].as_array().expect("cases") {
-        let (id, payload) = (text(&case["id"]), bytes(&case["payloadHex"]));
-        match case.get("load") {
-            Some(row) => {
-                let load = HistoryLoad { pack_digest: text(&row["packDigest"]), line_id: row["lineId"].as_str().map(str::to_string) };
-                assert_eq!(encode_history_load(&load), payload, "{id}: encode");
-                assert_eq!(decode_history_load(&payload).unwrap_or_else(|error| panic!("{id}: {error:?}")), load, "{id}: decode");
-                assert!(decode_history_transition(&payload).is_err(), "{id}: no transition reads a load yet");
-            }
-            None => {
-                let error = decode_history_load(&payload).expect_err(&id);
-                assert!(format!("{error:?}").contains(&text(&case["malformed"])), "{id}: {error:?}");
-            }
-        }
+        let id = case["id"].as_str().expect("case id");
+        let payload = bytes(&case["payloadHex"]);
+        let Some(row) = case.get("load") else {
+            assert_eq!(peek_history_load(&payload), None, "{id}: peek");
+            continue;
+        };
+        let load = HistoryTransition::Load(HistoryLoad { redo: header(row).redo, head: header(row).head, edits: header(row).edits, archive_bytes: row["archiveBytes"].as_u64().expect("archiveBytes"), archive: bytes(&row["archiveHex"]) });
+        assert_eq!(encode_history_transition(&load), payload, "{id}: encode");
+        assert_eq!(decode_history_transition(&payload).unwrap_or_else(|error| panic!("{id}: {error:?}")), load, "{id}: decode");
+        assert_eq!(peek_history_load(&payload), Some(header(row)), "{id}: peek");
     }
-    let entries = |load: &str| texts(&fixture["packs"][fixture["loads"][load].as_str().expect("load pack")]["entries"]);
-    let edit = |id: &str| text(&fixture["edits"][id]);
-    for row in fixture["lines"].as_array().expect("lines") {
-        let (step, applied) = (text(&row["step"]), texts(&row["applied"]));
-        let (base, replay) = history_replay_base(&applied, |id| fixture["loads"].get(id).is_some());
-        assert_eq!(base, row["base"].as_str(), "{step}: base");
-        assert_eq!(replay, texts(&row["replay"]).as_slice(), "{step}: replay");
-        let sequential = applied.iter().fold(texts(&fixture["genesis"]), |mut document, id| {
-            match fixture["loads"].get(id) {
-                Some(_) => document = entries(id),
-                None => document.push(edit(id)),
-            }
-            document
-        });
-        let mut fast = base.map_or_else(|| texts(&fixture["genesis"]), &entries);
-        fast.extend(replay.iter().map(|id| edit(id)));
-        assert_eq!(fast, sequential, "{step}: fast path");
-        assert_eq!(sequential, texts(&row["document"]), "{step}: document");
+    for row in fixture["due"].as_array().expect("due rows") {
+        assert_eq!(header(&row["header"]).is_due(row["head"].as_str(), row["edits"].as_u64().expect("edits")), row["due"].as_bool().expect("due"), "{}", row["id"]);
     }
 }
 
-/// ⏪️ A load in the fold: one entry that undo and redo move, while the checkpoint committed before it keeps its own state.
+/// 📥️ A load record moves no edit: the fold of a history holding one is the fold of the history without it.
 #[test]
-fn a_load_is_an_undoable_entry_and_keeps_earlier_checkpoints() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json")).expect("history load fixture parses");
-    let texts = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|text| text.as_str().expect("text").to_string()).collect::<Vec<_>>();
-    let document = ArtifactId("history-load".into());
-    let actor = ActorId("alice".into());
-    let (mut edits, mut transitions, mut ids) = (Vec::new(), Vec::new(), std::collections::BTreeMap::new());
-    for (index, row) in fixture["history"]["events"].as_array().expect("events").iter().enumerate() {
-        let (step, kind, target) = (row["step"].as_str().expect("step"), row["kind"].as_str().expect("kind"), row["target"].as_str().expect("target"));
-        let timestamp = HybridLogicalTimestamp { actor: 0, physical_ms: index as u64 + 1, logical: 0 };
-        let operation = |ids: &std::collections::BTreeMap<String, (String, MutationId)>| ids[target].1.clone();
-        let transition = match kind {
-            "edit" => {
-                let added = edit(target, actor.0.as_str(), timestamp.physical_ms);
-                ids.insert(target.to_string(), (added.id.clone(), added.mutation_ids[0].clone()));
-                edits.push(added);
-                None
-            }
-            "load" => {
-                let added = history_load_fold_edit(&HistoryLoad { pack_digest: fixture["packs"][fixture["loads"][target].as_str().expect("load pack")]["digest"].as_str().expect("digest").into(), line_id: None }, &actor, timestamp.clone());
-                ids.insert(target.to_string(), (added.id.clone(), added.mutation_ids[0].clone()));
-                edits.push(added);
-                None
-            }
-            "commit" => Some(HistoryTransition::Commit(TransitionCheckpoint { checkpoint_id: "c1".into(), parent_id: None, change_id: "change-1".into(), mutation_ids: vec![operation(&ids)], description: None, saved_at: "1".into(), authors: Vec::new(), message: None, timestamp: "1".into(), line_id: None })),
-            "revert" => Some(HistoryTransition::Revert { mutation_ids: vec![operation(&ids)] }),
-            "reinstate" => Some(HistoryTransition::Reinstate { mutation_ids: vec![operation(&ids)] }),
-            other => panic!("{step}: unknown kind {other}"),
-        };
-        if let Some(transition) = transition {
-            transitions.push(history_transition_envelope(&transition, &document, &actor, Vec::new(), timestamp));
-        }
-        let fold = fold_history(&document, &edits, &transitions, &Default::default()).unwrap_or_else(|error| panic!("{step}: {error:?}"));
-        let named = |names: &serde_json::Value| texts(names).iter().map(|name| ids[name].0.clone()).collect::<Vec<_>>();
-        assert_eq!(fold.applied, named(&row["applied"]), "{step}: applied");
-        let (mut redo, mut expected) = (fold.redo.clone(), named(&row["redo"]));
-        redo.sort();
-        expected.sort();
-        assert_eq!(redo, expected, "{step}: redo");
-    }
-    let head = ViewerHead { line_id: trunk_alternative_id(&document), checkpoint_id: Some("c1".into()) };
-    let fold = fold_history_for(&document, &edits, &transitions, &Default::default(), &head).expect("checkpoint head folds");
-    assert_eq!(fold.applied, texts(&fixture["history"]["checkpoint"]["applied"]).iter().map(|name| ids[name].0.clone()).collect::<Vec<_>>(), "the checkpoint before the load");
+fn a_load_record_leaves_the_fold_untouched() {
+    let actor = ActorId("actor-a".into());
+    let document = ArtifactId("doc".into());
+    let clock = HybridLogicalTimestamp { actor: 1, physical_ms: 1, logical: 0 };
+    let load = HistoryTransition::Load(HistoryLoad { redo: false, head: None, edits: 0, archive_bytes: 1, archive: vec![1] });
+    let envelope = history_transition_envelope(&load, &document, &actor, Vec::new(), clock);
+    let empty = fold_history(&document, &[], &[]).expect("empty fold");
+    assert_eq!(fold_history(&document, &[], std::slice::from_ref(&envelope)).expect("fold with a load"), empty);
 }
 
 /// 📝️ Authoring refuses exactly what the codec refuses: no input, a repeated target, an oversized scope or payload.

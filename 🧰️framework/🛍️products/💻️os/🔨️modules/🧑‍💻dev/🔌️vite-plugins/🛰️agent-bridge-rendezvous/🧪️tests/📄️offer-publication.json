@@ -1,6 +1,0 @@
-[
-  { "publicationOffsetMs": -86400000, "offered": false },
-  { "publicationOffsetMs": -1, "offered": false },
-  { "publicationOffsetMs": 0, "offered": true },
-  { "publicationOffsetMs": 1000, "offered": true }
-]

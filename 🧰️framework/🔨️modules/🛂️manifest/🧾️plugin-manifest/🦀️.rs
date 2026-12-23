@@ -81,6 +81,27 @@ pub struct PluginManifest {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub action_sets: Vec<ActionSet>,
+    /// 🪆️ The owned child slots this plugin's apps declare on their documents — what a trusted catalog lets a space create under
+    /// a parent. Omitted when the plugin declares none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub child_slots: Vec<ChildSlotDeclaration>,
+}
+
+/// 🧒️ One child slot of one parent document as one app declares it: the slot's address inside the parent (`owner` is the member
+/// path, empty for the parent itself) and the one child kind, schema and dialect it admits.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ChildSlotDeclaration {
+    pub parent_kind: String,
+    pub parent_schema: String,
+    pub app_id: String,
+    pub owner: String,
+    pub slot: String,
+    pub child_kind: String,
+    pub child_schema: String,
+    pub child_dialect: ArtifactDialect,
 }
 
 impl PluginManifest {
@@ -614,6 +635,10 @@ pub struct ComponentDeclaration {
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MountedActionReceiptCapability { pub version:u32, pub app_id:String, pub window_kind_id:String, pub action_id:String }
 
+/// 🧾️ The commit witness protocol the framework's own guest reactor serves; `None` while its command ingress refuses witness
+/// metadata, so that no host admits a request the guest would fault on.
+pub const GUEST_COMMIT_WITNESS_VERSION: Option<u16> = None;
+
 /// 🔨️ The static, build-time-emitted description of a plugin or extension package —
 /// `📓️design-abi.md` §3's `describe()` output (`🛂️.descriptor.semio`/`🔣️.json`).
 /// Nothing constructs or reads one yet in this packet: additive contract only (packet
@@ -643,6 +668,9 @@ pub struct PackageDescriptor {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub picker_custody_receipts: Vec<MountedActionReceiptCapability>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub commit_witness_version: Option<u16>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub components: Vec<ComponentDeclaration>,
@@ -770,6 +798,10 @@ use semio_framework_manifest_contribution::{ContributedMutationSemantics, Versio
 #[cfg(test)]
 #[path = "../🧪️tests/🔬️plugin-dependency/🦀️.rs"]
 mod plugin_dependency_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🪆️child-slot/🦀️.rs"]
+mod child_slot_tests;
 
 #[cfg(test)]
 #[path = "../🧪️tests/🔬️action-sets/🦀️.rs"]

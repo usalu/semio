@@ -97,11 +97,41 @@ fn row_node(adapter: &dyn ArtifactTreeAdapter, path: &[usize], locale: Locale, w
     })
 }
 
+/// 🎯️ The artifact tree as the framework walks it for pick targets: the same ids and depth the rows are built with.
+struct AdapterTargets<'a> {
+    adapter: &'a dyn ArtifactTreeAdapter,
+    locale: Locale,
+}
+
+impl semio_plugin::tree_targets::TreeTargetSource for AdapterTargets<'_> {
+    fn child_count(&self, path: &[usize]) -> usize {
+        if path.len() < ARTIFACT_TREE_MAX_DEPTH { self.adapter.child_count(path) } else { 0 }
+    }
+
+    fn label(&self, path: &[usize]) -> Option<String> {
+        self.adapter.row(path, self.locale).map(|row| artifact_tree_clip(&row.label, LABEL_CLIP_CHARS))
+    }
+
+    fn id(&self, path: &[usize]) -> String {
+        node_id(path)
+    }
+
+    fn path(&self, id: &str) -> Option<Vec<usize>> {
+        let path: Vec<usize> = id.strip_prefix("artifact-tree.n.")?.split('.').map(|index| index.parse().ok()).collect::<Option<_>>()?;
+        (node_id(&path) == id).then_some(path)
+    }
+}
+
+/// 📖️ What a pick-target read of the artifact tree answers, without any UI.
+pub fn artifact_tree_targets(adapter: &dyn ArtifactTreeAdapter, locale: Locale, query: &semio_plugin::tree_targets::TreeTargetQuery) -> semio_plugin::tree_targets::TreeTargets {
+    semio_plugin::tree_targets::read(&AdapterTargets { adapter, locale }, query)
+}
+
 /// 🌳️ Renders the artifact tree body: one windowed section of the top-level rows (nested groups stream through their own windows, every container stamps its full total) or the single empty-state hint, with the interaction domain bound to the tree.
 pub fn render_artifact_tree(adapter: &dyn ArtifactTreeAdapter, view: &semio_plugin::ViewModel, controller_id: &'static str) -> UiAssemblyResult<BuiltNode> {
     let locale = view.locale;
     let windows = TreeWindows::for_body(view, ARTIFACT_TREE_BODY_KEY);
-    let total = adapter.child_count(&[]);
+    let total = if semio_plugin::tree_targets::answer(ARTIFACT_TREE_DOMAIN, &AdapterTargets { adapter, locale }) { 0 } else { adapter.child_count(&[]) };
     let title = label(&artifact_tree_clip(&adapter.title(locale), LABEL_CLIP_CHARS))?;
     let builder = semio_plugin::PanelTreeBuilder::new(ROOT_ID)?;
     let builder = if total == 0 {

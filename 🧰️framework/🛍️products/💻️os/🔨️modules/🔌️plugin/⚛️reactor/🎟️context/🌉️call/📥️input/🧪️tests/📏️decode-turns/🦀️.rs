@@ -175,3 +175,34 @@ fn generic_open_decodes_every_grant_count_under_every_profile() {
         }
     }).unwrap().join().unwrap();
 }
+
+/// 📨️ The bytes of one Poll Input that offers a message event whose payload is a number array of `length` elements.
+fn message_wire(uri:&str,length:usize)->Vec<u8>{
+    let mut wire:serde_json::Value=serde_json::from_slice(&note_wire()).unwrap();
+    wire["Poll"]["events"]=serde_json::json!([{"message":{"source":{"backbone":{"uri":uri}},"payload":(0..length).map(|index|index%251).collect::<Vec<_>>()}}]);
+    serde_json::to_vec(&wire).unwrap()
+}
+
+/// 📈️ Receiving is linear in the payload: every further element costs the same number of control turns and work units.
+#[test]
+fn message_payload_steps_per_element_stay_constant(){
+    let law:serde_json::Value=serde_json::from_str(include_str!("📨️payload.json")).unwrap();
+    let grant=grant_of(&law["grant"]);
+    let lengths:Vec<usize>=law["lengths"].as_array().unwrap().iter().map(|length|usize::try_from(length.as_u64().unwrap()).unwrap()).collect();
+    let measured:Vec<(Tally,usize)>=lengths.iter().map(|&length|{
+        let wire=message_wire(law["uri"].as_str().unwrap(),length);
+        let started=std::time::Instant::now();
+        let(tally,turns,value,closed)=measure(&wire,grant);
+        let elapsed=started.elapsed();
+        assert_eq!(value["Poll"]["events"][0]["message"]["payload"].as_array().map(Vec::len),Some(length),"{value}");
+        eprintln!("payload {length}: wire {} bytes, steps {}, work {}, caller turns {turns}, {elapsed:?}, closed {closed:?}",wire.len(),tally.steps,tally.work);
+        for(phase,(steps,work))in &tally.phases{eprintln!("    {phase}: {steps} steps, {work} work")}
+        (tally,length)
+    }).collect();
+    let slopes:Vec<(f64,f64)>=measured.windows(2).map(|pair|{let elements=(pair[1].1-pair[0].1) as f64;((pair[1].0.steps as f64-pair[0].0.steps as f64)/elements,(pair[1].0.work as f64-pair[0].0.work as f64)/elements)}).collect();
+    let drift=law["maximumStepsPerElementDrift"].as_f64().unwrap();
+    for(index,&(steps,work))in slopes.iter().enumerate().skip(1){
+        assert!(steps<=slopes[0].0*(1.0+drift)+1.0,"steps per element grow with the payload at pair {index}: {slopes:?}");
+        assert!(work<=slopes[0].1*(1.0+drift)+1.0,"work per element grows with the payload at pair {index}: {slopes:?}");
+    }
+}

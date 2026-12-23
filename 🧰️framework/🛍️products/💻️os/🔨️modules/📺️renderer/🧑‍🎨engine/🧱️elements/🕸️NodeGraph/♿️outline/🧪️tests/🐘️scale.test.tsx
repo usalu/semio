@@ -65,4 +65,23 @@ describe("node graph outline at 2,000 nodes", () => {
     expect(shown().at(-1)).toBe(`n${COUNT - 1}`);
     expect(container.querySelector(`[data-graph-outline-node=n${COUNT - 1}] > button`)!.getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("renders again only the rows an edit or a selection touched", () => {
+    let reads = 0;
+    const counted: GraphOutlineLabels = { ...labels, kinds: new Proxy(labels.kinds, { get: (kinds, key) => ((reads += 1), Reflect.get(kinds, key) as string) }) };
+    const { scene } = fan();
+    const view = (next: typeof scene & { selection?: string[] }) => <GraphAccessibleOutline scene={next} labels={counted} onFocusNode={() => {}} />;
+    const { rerender, container } = render(view(scene));
+    const perRow = reads / OUTLINE_PAGE;
+    expect(Number.isInteger(perRow) && perRow > 0).toBe(true);
+    const renders = (next: Parameters<typeof view>[0]) => {
+      reads = 0;
+      rerender(view(next));
+      return reads / perRow;
+    };
+    expect(renders(fan().scene)).toBe(0);
+    expect(renders({ ...scene, selection: ["n3"] })).toBe(1);
+    expect(renders({ ...scene, selection: ["n7"] })).toBe(2);
+    expect(container.querySelector("[data-graph-outline-node=n7] > button")!.getAttribute("aria-pressed")).toBe("true");
+  });
 });

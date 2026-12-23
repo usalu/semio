@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style",
+  "semanticKind": "change-layer-style",
+  "displayName": "Change Layer Style",
+  "emoji": "💄️",
+  "aggregateVariant": "ChangeLayerStyle",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-layer-style",
+  "binaryTag": 30,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "typescript",
+    "graphql",
+    "protobuf",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

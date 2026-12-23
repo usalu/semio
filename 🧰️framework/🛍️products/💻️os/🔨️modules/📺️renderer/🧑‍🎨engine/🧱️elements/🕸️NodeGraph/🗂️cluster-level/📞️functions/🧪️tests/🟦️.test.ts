@@ -4,7 +4,7 @@ import { Graph } from "graphlib";
 import { describe, expect, it } from "vitest";
 import fixture from "./🧫️fixtures/🔣️.json";
 import { documentFunctions } from "../../🟦️.ts";
-import { functionSections, openedPath } from "../🟦️.ts";
+import { functionSections, openedPath, requestedLevel } from "../🟦️.ts";
 
 const snapshot = JSON.stringify({ widgets: fixture.widgets });
 const found = documentFunctions(snapshot);
@@ -32,5 +32,10 @@ describe("functions", () => {
     expect([section!.title, section!.items![0]!.summary]).toEqual([fixture.sections[language].title, fixture.sections[language].summary]);
     expect(section!.items!.map((item) => [item.kind, item.neuronKind])).toEqual(found.map((entry) => ["call", entry.id]));
     expect(functionSections([], language)).toEqual([]);
+  });
+
+  it.each(fixture.requests)("$name", ({ capabilities, path }) => {
+    expect(requestedLevel(capabilities)).toEqual(path && JSON.stringify(path));
+    expect((JSON.parse(capabilities) as { openLevel?: unknown[] }).openLevel?.every((id) => typeof id === "string") ? (JSON.parse(capabilities) as { openLevel: string[] }).openLevel : null).toEqual(path);
   });
 });

@@ -271,8 +271,8 @@ for (const { command, frames } of updates) {
     const config = { url: "ws://127.0.0.1:6300/bridge", admissionProof: "session.v1.state.proof" };
     const hook = renderHook(() => useAgentBridge({ config }));
     try {
-      const wire = encodeGatewayToShell({ variant: "shellCommand", seq: 4n, command: new TextEncoder().encode(JSON.stringify(command)) });
-      act(() => socket.onmessage?.({ data: Uint8Array.from(wire).buffer }));
+      const wire = encodeGatewayToShell({ variant: "shellCommand", seq: 4n, command: new TextEncoder().encode(JSON.stringify(command)), approved: false });
+      await act(async () => socket.onmessage?.({ data: Uint8Array.from(wire).buffer }));
       expect(sent.map(frame => frame.variant)).toEqual(frames);
       expect(sent.at(-1)).toMatchObject({ inReplyTo: 4n, ok: frames.length === 2 });
       const snapshot = sent[0];

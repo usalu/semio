@@ -30,15 +30,15 @@
       "operations": 3,
       "fault": "apply",
       "at": 0,
-      "refusal": "mutation-apply",
-      "applied": 0
+      "refusal": "rejected",
+      "applied": 2
     },
     {
       "name": "a-failing-diff-at-the-last-operation",
       "operations": 3,
       "fault": "apply",
       "at": 2,
-      "refusal": "mutation-apply",
+      "refusal": "rejected",
       "applied": 2
     },
     {
@@ -46,15 +46,15 @@
       "operations": 3,
       "fault": "message",
       "at": 1,
-      "refusal": "mutation-apply",
-      "applied": 1
+      "refusal": "rejected",
+      "applied": 2
     },
     {
       "name": "a-single-operation-the-merge-policy-rejects",
       "operations": 1,
       "fault": "message",
       "at": 0,
-      "refusal": "mutation-apply",
+      "refusal": "rejected",
       "applied": 0
     }
   ],

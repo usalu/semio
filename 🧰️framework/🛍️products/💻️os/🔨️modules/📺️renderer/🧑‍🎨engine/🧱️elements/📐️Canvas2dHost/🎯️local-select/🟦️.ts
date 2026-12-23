@@ -7,7 +7,7 @@ export type LocalPoint = readonly [number, number];
 /** 📏️ Screen pixels around a point or a line that still count as a pick. */
 export const LOCAL_PICK_TOLERANCE_PX = 8;
 
-const selectable = (layer: CanvasLayerRecord): boolean => layer.id !== undefined && layer.role !== "meta" && layer.role !== "overlay" && (layer as { readonly overlay?: boolean }).overlay !== true;
+const selectable = (layer: CanvasLayerRecord): boolean => layer.id !== undefined && layer.role !== "meta" && layer.role !== "overlay" && layer.viewportAnchored !== true && (layer as { readonly overlay?: boolean }).overlay !== true;
 
 function center(layer: CanvasLayerRecord): LocalPoint | null {
   return layer.kind === "circle" && layer.x !== undefined && layer.y !== undefined ? [layer.x + (layer.width ?? 0) / 2, layer.y + (layer.height ?? 0) / 2] : null;

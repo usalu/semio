@@ -40,7 +40,8 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
                 if payload.widget_ids.len() <= FLOW_STORE_MAX_MUTATION_ITEMS && payload.widget_ids.iter().map(String::len).fold(payload.field.len().saturating_add(payload.value.len()), usize::saturating_add) <= FLOW_STORE_MAX_TEXT_BYTES =>
             {
                 let child = flow_content_child(snapshot, &context?.children)?;
-                (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(payload.widget_ids.len().min(child.nodes.len()).max(1).saturating_mul(if payload.field == "mode" { 3 } else { 1 })))?
+                let severed = if matches!(payload.field.as_str(), "mode" | "function") { child.edges.len().min(FLOW_STORE_MAX_SCENE_ITEMS) } else { 0 };
+                (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(payload.widget_ids.len().min(child.nodes.len()).max(1).saturating_mul(if payload.field == "mode" { 3 } else { 1 }).saturating_add(severed)))?
             }
             FlowCommand::PatchFlowWidgets(_) => None,
             FlowCommand::DuplicateWidget(payload) if !payload.widget_id.is_empty() && payload.widget_id.len() <= 256 => {

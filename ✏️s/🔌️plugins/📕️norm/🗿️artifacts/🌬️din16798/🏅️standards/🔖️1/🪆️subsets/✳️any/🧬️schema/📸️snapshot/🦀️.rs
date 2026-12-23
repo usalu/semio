@@ -46,13 +46,90 @@ pub struct Din16798Snapshot {
     #[dsl(unit = "K")]
     #[state(artifact)]
     pub night_setback_k: f64,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[state(artifact)]
     pub envelope_pressure_test: Option<EnvelopePressureTestEvidence>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[state(artifact)]
     pub site_wind: Option<SiteWindEvidence>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[state(artifact)]
     pub steady_pressure: Option<SteadyPressureEvidence>,
 }
+
+/// 🏠 Documented envelope pressure measurement basis.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct EnvelopePressureTestEvidence {
+    pub permeability_m3_h_m2: f64,
+    pub reference_area_m2: f64,
+    pub reference_pressure_pa: f64,
+    pub pressure_exponent: f64,
+    pub test_reference: String,
+}
+
+/// 🌪️ Documented meteorological and site exposure basis.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct SiteWindEvidence {
+    pub reference_wind_speed_mps: f64,
+    pub site_roughness_factor: f64,
+    pub site_topography_factor: f64,
+    pub meteorological_roughness_factor: f64,
+    pub meteorological_topography_factor: f64,
+    pub weather_reference: String,
+    pub exposure_reference: String,
+}
+
+/// 🌀 A documented steady airflow condition.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct SteadyPressureEvidence {
+    pub zone_id: String,
+    pub reference_temperature_k: f64,
+    pub reference_density_kg_m3: f64,
+    pub outside_temperature_k: f64,
+    pub inside_temperature_k: f64,
+    pub supply_kg_h: f64,
+    pub extract_kg_h: f64,
+    pub paths: Vec<SteadyPressurePath>,
+    pub condition_reference: String,
+    pub site_wind_weather_reference: String,
+}
+/// 🚪 A documented airflow path.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct SteadyPressurePath {
+    pub id: String,
+    pub kind: SteadyPressurePathKind,
+    pub height_m: f64,
+    pub wind_pressure_coefficient: f64,
+    pub flow_coefficient_m3_h_pa_n: f64,
+    pub pressure_exponent: f64,
+    pub reference: String,
+}
+/// 🔖 The kind of documented airflow path.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum SteadyPressurePathKind { EnvelopeLeakage, Vent, Window }
 
 impl Default for Din16798Snapshot {
     fn default() -> Self {
@@ -173,60 +250,6 @@ pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_
 
 use semio_s_plugin_norm_app_surface as app_surface;
 
-/// 🌪️ Documented meteorological and site exposure factors.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct SiteWindEvidence {
-    pub reference_wind_speed_mps: f64,
-    pub site_roughness_factor: f64,
-    pub site_topography_factor: f64,
-    pub meteorological_roughness_factor: f64,
-    pub meteorological_topography_factor: f64,
-    pub weather_reference: String,
-    pub exposure_reference: String,
-}
-
-/// 🚪️ Kind of documented path in a steady airflow condition.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub enum SteadyPressurePathKind { EnvelopeLeakage, Vent, Window }
-
-/// 🌀️ A documented airflow path at a common reference plane.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct SteadyPressurePath { pub id: String, pub kind: SteadyPressurePathKind, pub height_m: f64, pub wind_pressure_coefficient: f64, pub flow_coefficient_m3_h_pa_n: f64, pub pressure_exponent: f64, pub reference: String }
-
-/// 🌡️ A documented single-zone steady airflow condition.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct SteadyPressureEvidence { pub zone_id: String, pub reference_temperature_k: f64, pub reference_density_kg_m3: f64, pub outside_temperature_k: f64, pub inside_temperature_k: f64, pub supply_kg_h: f64, pub extract_kg_h: f64, pub paths: Vec<SteadyPressurePath>, pub condition_reference: String, pub site_wind_weather_reference: String }
-
-/// 🏠️ A documented pressure test for the building envelope.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct EnvelopePressureTestEvidence {
-    pub permeability_m3_h_m2: f64,
-    pub reference_area_m2: f64,
-    pub reference_pressure_pa: f64,
-    pub pressure_exponent: f64,
-    pub test_reference: String,
-}
-
 /// 🌙️ The documented Annex B operating regime during an unoccupied period.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -337,6 +360,10 @@ pub struct ZoneDocument {
     #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
     pub hourly_comfort: Option<HourlyComfortEvidence>,
     pub local_thermal_comfort: Option<LocalThermalComfortEvidence>,
+    #[value(default)]
+    pub ventilation_effectiveness: Option<f64>,
+    #[value(default)]
+    pub ventilation_effectiveness_reference: Option<String>,
 }
 
 impl Default for ZoneDocument {
@@ -366,6 +393,8 @@ impl Default for ZoneDocument {
             unoccupied_ventilation: None,
             hourly_comfort: None,
             local_thermal_comfort: None,
+            ventilation_effectiveness: None,
+            ventilation_effectiveness_reference: None,
         }
     }
 }
@@ -418,6 +447,297 @@ pub struct VentilationInspectionEvidence {
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub filter_findings: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub distribution_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub distribution_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub distribution_findings: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub distribution_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub fan_performance_test_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub on_site_inspected_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub on_site_measurement_count: Option<u32>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub on_site_sampling_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_pressure_before_pa: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_pressure_after_pa: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_pressure_before_pa: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_pressure_after_pa: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub method1_pressure_test_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub heat_exchanger_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub heat_exchanger_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub heat_exchanger_condition: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub heat_exchanger_cleanliness: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub heat_exchanger_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_service_frequency: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_time_since_service: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_record_comparison: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_service_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub air_terminal_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub air_terminal_cleanliness: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub air_terminal_function: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub air_terminal_adequacy: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub air_delivery_occupant_concerns: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub air_terminal_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub inspection_method: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_gauge_status: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_gauge_findings: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_warning_status: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_warning_findings: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_monitoring_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub gas_mitigation_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub gas_mitigation_operation: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub gas_mitigation_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub gas_mitigation_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub documentation_deficiencies: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub documentation_site_priorities: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub documentation_as_built_comparison: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub documentation_review_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ductwork_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ductwork_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ductwork_condition: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ductwork_integrity: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ductwork_cleanliness: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ductwork_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub noise_observation_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub noise_observation_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub noise_probable_cause: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub noise_observation_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub access_limitations_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub access_limitations_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub access_limitations_reason: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub access_limitations_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub maintenance_scope_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub maintenance_scope_aspects: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub maintenance_scope_evidence: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub maintenance_scope_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub terminal_measurement_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub terminal_measurement_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub terminal_selection_guidance: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub terminal_selection_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub method2_level1_agreement: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub method2_on_site_visit: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub method2_system_parameters: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub method2_efficiency_values: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub method2_level1_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_observation_state: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_observation_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_observation_condition: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_casing_tightness: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_cleanliness: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub ahu_observation_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_specific_load_wm2: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_specific_capacity_wm2: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_specific_area_basis: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_load_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_capacity_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub meter_presence: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub meter_records: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub meter_use_consistency: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub meter_evidence_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub meter_recording_recommendation: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub meter_reduction_recommendation: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub refrigeration_parameter_assessment: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub refrigeration_parameters: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub refrigeration_parameter_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_applicability: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_scope: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_method: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_factors: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_conclusion: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_uncertainty: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_inspector: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub cooling_sizing_reference: Option<String>,
 }
 
 /// 📅️ Documented inputs for annual and monthly installed fan electricity under the Slovenian simplified method.

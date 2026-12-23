@@ -28,9 +28,11 @@ import {classifyRemoteCacheMissV1,REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️d
 import {RemoteCacheStoreV1,REMOTE_CACHE_KINDS_V1,type RemoteCacheRetentionOptionsV1,type RemoteCacheKindV1,type RemoteCachePutModeV1,type RemoteCacheStoreEventV1} from "../💾️store/🟦️.ts";
 import {isSlotIdV1,requireSlotShapeV1,SLOT_HEADER_V1,type DeclarationV1,type StalenessModeV1} from "../../🪢️slots/🟦️.ts";
 import {readRemoteCacheEntryV1} from "../📂️entry/🟦️.ts";
+import {inflateCasFileV1} from "../../🗄️cas/🗜️packed/🟦️.ts";
 import {createRemoteCacheRefusalLogV1,type RemoteCacheRefusalKindV1} from "./🚨️refusals/🟦️.ts";
 import {createRemoteCacheLoadProfileV1,type RemoteCacheLoadClassV1} from "./📈️load-profile/🟦️.ts";
 import {createRemoteCacheAdmissionV1,REMOTE_CACHE_ADMISSION_POLICY_V1,type RemoteCacheAdmissionPolicyV1} from "./🚦️admission/🟦️.ts";
+import {absentHashesV1,parseRemoteCacheLeaseRequestV1,parseRemoteCacheLeasesPathV1,REMOTE_CACHE_LEASE_POLICY_V1} from "./⏳️leases/🟦️.ts";
 import {answerClaimRequestV1,CLAIM_POLICY_V1,createClaimTableV1,openClaimJournalV1,parseClaimPathV1,type ClaimSummaryV1,type ClaimTableV1} from "../🎟️claims/🟦️.ts";
 
 import cacheStatusSchema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -84,6 +86,11 @@ export function remoteCacheBodyV1(stream:ReadableStream<Uint8Array>|null):Remote
   try{while(!finished){const {done,value}=await reader.read();if(done){finished=true;return;}seen+=value.byteLength;if(seen>limit){await reader.cancel();return;}}}catch{}
  };
  return Object.freeze({chunks:chunks(),drain});
+}
+
+/** 🚿️ The content of an unpacking as a response body: one chunk per pull, so a slow client holds back the inflation; a cancelled request ends it. */
+function remoteCacheStreamV1(chunks:AsyncGenerator<Uint8Array>):ReadableStream<Uint8Array>{
+ return new ReadableStream<Uint8Array>({async pull(controller){const {done,value}=await chunks.next();if(done)controller.close();else controller.enqueue(value);},async cancel(){await chunks.return(undefined);}},{highWaterMark:0});
 }
 
 /** 🪪️ Compares two secrets in constant time. */
@@ -240,6 +247,22 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
    }
    return Response.json({claimed,missing});
   }
+  const leases=parseRemoteCacheLeasesPathV1(url.pathname,options.defaultInstance);
+  if(leases!==undefined){
+   if(method!=="POST")return text(405,"Method not allowed",{allow:"POST"});
+   const guard=await authenticate(request,url,peer,true);if("denied" in guard)return guard.denied;
+   if(readOnly)return text(403,"Forbidden: this cache is read-only");
+   if(!served(leases))return foreign(leases);
+   const closed=options.writeGate?.();if(closed!==undefined)return refuseWrite(closed);
+   const parts:Uint8Array[]=[];let size=0;
+   try{for await(const chunk of body.chunks){size+=chunk.byteLength;if(size>REMOTE_CACHE_LEASE_POLICY_V1.maximumBytes)return text(413,"Lease request exceeds the maximum size");parts.push(chunk);}}catch{return text(499,"Client closed request");}
+   const bytes=Buffer.concat(parts);if(!bound(guard.access,bytes))return text(400,"Content hash required and must match");
+   const asked=parseRemoteCacheLeaseRequestV1(bytes),lease=asked===undefined?undefined:parseCasLeaseHeaderV1(asked.lease);if(asked===undefined||lease===undefined)return text(400,"Invalid lease request");
+   if(asked.end){await options.hostStore?.releaseLease(asked.hashes,lease.action).catch(()=>undefined);return Response.json({version:1,missing:[]});}
+   try{await options.hostStore?.lease(asked.hashes,undefined,lease.action);}catch{return text(503,"The lease could not be taken",{"retry-after":"1"});}
+   const missing=await absentHashesV1(asked.hashes,async hash=>{const present=await options.store.read(leases,"cas",hash)!==undefined;if(present)counters.cas.hits++;else counters.cas.misses++;return present;});
+   return Response.json({version:1,missing});
+  }
   const address=parseRemoteCachePathV1(url.pathname,options.defaultInstance);
   if(!address)return text(404,"Not found");
   if(method==="GET"||method==="HEAD"){
@@ -249,11 +272,11 @@ export function createRemoteCacheHandlerV1(options:RemoteCacheHandlerOptionsV1):
    if(lease!==undefined&&method==="HEAD"){const closed=options.writeGate?.();if(closed!==undefined)return refuseWrite(closed);try{await options.hostStore?.lease([address.key],undefined,lease.action);}catch{return text(503,"The lease could not be taken",{"retry-after":"1"});}}
    const entry=await options.store.read(address.namespace,address.kind,address.key),counter=counters[address.kind];
    if(!entry){const near=await throughPeers(request,address);if(near)return near;counter.misses++;return text(404,"Not found");}
-   const whole=method==="GET"?await readRemoteCacheEntryV1(entry.path,entry.size):null;
+   const whole=method==="GET"?await readRemoteCacheEntryV1(entry.path,entry.size,entry.packed):null;
    if(whole===undefined){counter.misses++;return text(404,"Not found");}
    if(method==="GET"&&address.kind===NX_KIND)options.provenance?.consume(address.namespace,NX_KIND,address.key,guard.access===undefined?"anonymous":guard.access.role==="static"?"static":guard.access.origin);
    counter.hits++;const headers={"content-type":"application/octet-stream","content-length":String(entry.size)};
-   return new Response(whole==="lazy"?runtimeFileV1(entry.path).body():whole,{headers});
+   return new Response(whole!=="lazy"?whole:entry.packed===true?remoteCacheStreamV1(inflateCasFileV1(entry.path)):runtimeFileV1(entry.path).body(),{headers});
   }
   if(method==="DELETE"&&address.kind==="cas"&&parseCasLeaseHeaderV1(request.headers.get(CAS_LEASE_HEADER_V1))!==undefined){
    const guard=await authenticate(request,url,peer,true);if("denied" in guard)return guard.denied;

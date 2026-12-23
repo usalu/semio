@@ -46,6 +46,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.energy.model.standard.v1.profile.any", "profile", "any", &[], None),
         ("s.energy.model.schema.artifact", "schema", "s.energy.model", &[("schema", "s.energy.model")], None),
         ("s.energy.model.inference.artifact", "inference", "s.energy.model.inference", &[("schema", "s.energy.model.inference")], None),
+        ("s.energy.model.inference.simulation", "inference", "s.energy.model.simulation", &[("schema", "s.energy.model.simulation")], None),
         ("s.energy.model.composer.native", "composer", "s.energy.model@1/*", &[("dialect", "s.energy.model@1/*")], None),
         ("s.energy.model.composer.idf", "composer", "s.stdio.idf@25.2/*", &[("composition-route", "18:s.energy.model@1/*18:s.stdio.idf@25.2/*")], None),
         ("s.energy.model.composer.format-1", "composer", "s.stdio.zip@2.0/*", &[("composition-route", "18:s.energy.model@1/*17:s.stdio.zip@2.0/*")], None),
@@ -77,6 +78,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::schema::energy_model_artifact_schema_descriptor())
         .snapshot_inference::<crate::inferences::EnergyModelInference, _>(crate::inferences::energy_model_artifact_inference_descriptor())
+        .inference_services([semio_s_artifact_energy_model_session::energy_simulation_inference_service()])
         .composers(crate::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<EnergyModelSnapshot, EnergyModelMutation>(ENERGY_MODEL_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.energy.model", standard: StandardId("1"), subset: SubsetId("*") })

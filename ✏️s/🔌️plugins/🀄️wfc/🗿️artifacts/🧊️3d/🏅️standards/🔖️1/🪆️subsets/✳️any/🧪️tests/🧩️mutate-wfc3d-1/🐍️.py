@@ -350,7 +350,7 @@ def content_broken(content):
     for slot in content["slots"]:
         allowed = slot.get("restrictedTileIds", [])
         named = allowed + ([slot["pinnedTileId"]] if slot.get("pinnedTileId") is not None else [])
-        if min(slot["width"], slot["height"], slot["depth"]) <= 0 or allowed != sorted(set(allowed)) or not set(named) <= tiles:
+        if min(slot["width"], slot["height"], slot["depth"]) <= 0 or allowed != sorted(set(allowed)) or not set(named) <= tiles or (allowed and slot.get("pinnedTileId") is not None and slot["pinnedTileId"] not in allowed):
             return True
     return (
         any(tile["weight"] <= 0 for tile in content["tiles"])

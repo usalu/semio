@@ -1,4 +1,4 @@
-//! 🧾️ The quoted ask of `cargo check -p <package>` is priced at the peak its own class measured, not at the closure hint (vector shared with the TypeScript twin).
+//! 🧾️ The quoted ask of `cargo check -p <package>` is priced at its first unit, not at the closure hint (vector shared with the TypeScript twin).
 //! @see ../../../🧪️tests/🦀️cargo-grant/🧫️fixtures/selection-peak.json
 //! @see ../../../🧪️tests/🦀️cargo-grant/selection-quote.test.ts
 use super::*;
@@ -24,24 +24,12 @@ fn quoted(history: bool) -> u64 {
 }
 
 #[test]
-fn a_seeded_class_history_prices_the_ask_at_its_own_measured_peak_plus_the_margin() {
-    let fixture: Value = serde_json::from_str(include_str!("../../../🧪️tests/🦀️cargo-grant/🧫️fixtures/selection-peak.json")).unwrap();
-    let quote = &fixture["quote"];
-    let build: Value = serde_json::from_str(include_str!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
-    let margin = build["hostCapacity"]["estimates"]["marginBasisPoints"].as_u64().unwrap();
-    let measured = (quote["peakMegabytes"].as_u64().unwrap() * (10_000 + margin) + 5000) / 10_000;
-    let unit = semio_framework_capacity_run_request::cargo::unit_megabytes(&["cargo".into(), format!("cargo:{}", quote["verb"].as_str().unwrap())]);
-    let priced = quoted(true);
-    assert_eq!(priced, unit.max(measured));
-    assert!(priced < quote["closureHintMegabytes"].as_u64().unwrap());
-}
-
-#[test]
-fn without_a_class_history_the_ask_keeps_the_closure_hint() {
+fn the_ask_is_the_first_unit_with_and_without_a_class_history_never_the_closure_hint() {
     let fixture: Value = serde_json::from_str(include_str!("../../../🧪️tests/🦀️cargo-grant/🧫️fixtures/selection-peak.json")).unwrap();
     let quote = &fixture["quote"];
     let unit = semio_framework_capacity_run_request::cargo::unit_megabytes(&["cargo".into(), format!("cargo:{}", quote["verb"].as_str().unwrap())]);
-    assert_eq!(quoted(false), unit.max(quote["closureHintMegabytes"].as_u64().unwrap()));
+    assert!(unit < quote["closureHintMegabytes"].as_u64().unwrap());
+    assert_eq!((quoted(true), quoted(false)), (unit, unit));
 }
 
 #[test]

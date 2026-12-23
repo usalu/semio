@@ -57,6 +57,7 @@ impl ArtifactEditor for Wfc3dEditor {
             ("wfc3d.args.missing", LocalizedLabel::native("A required argument is missing.", "Ein erforderliches Argument fehlt.")),
             ("wfc3d.solver.invalid", LocalizedLabel::native("These solver settings are not valid: the attempts must be at least 1, a restart needs a base of at least 1 and a geometric restart a factor above 1.", "Diese Solver-Einstellungen sind ungültig: es braucht mindestens 1 Versuch, ein Neustart eine Basis von mindestens 1 und ein geometrischer Neustart einen Faktor über 1.")),
             ("wfc3d.args.invalid", LocalizedLabel::native("An argument has an invalid value.", "Ein Argument hat einen ungültigen Wert.")),
+            ("wfc3d.slot.tile-excluded", LocalizedLabel::native("{count} slot(s) do not allow this tile. Change or lift the restriction first.", "{count} Slot(s) erlauben diese Kachel nicht. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc3d.selection.empty", LocalizedLabel::native("Select at least one slot first.", "Wählen Sie zuerst mindestens einen Slot aus.")),
             ("wfc3d.preview.nothing-shown", LocalizedLabel::native("There is nothing to keep yet: solve first.", "Es gibt noch nichts zu übernehmen: zuerst lösen.")),
             ("wfc3d.preview.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
@@ -448,6 +449,9 @@ pub fn command_emit_scoped(command: &Wfc3dEditorCommand, document: &Wfc3dSnapsho
             Wfc3dEditorCommand::PinSlot { id, tile_id } => {
                 let tile = if tile_id.is_empty() { wfc3d_active_tile_id(config, document) } else { Some(tile_id.clone()) };
                 let Some(tile) = tile else { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc3d.tile.unknown-pin"), "No tile is armed and the document declares none.")) };
+                if document.slots.iter().any(|slot| &slot.id == id && !slot.restricted_tile_ids.is_empty() && !slot.restricted_tile_ids.contains(&tile)) {
+                    return Err(excluded_tile(1));
+                }
                 pin_slot(id.clone(), tile.clone())
             }
             Wfc3dEditorCommand::UnpinSlot { id } => unpin_slot(id.clone()),

@@ -260,3 +260,21 @@ Two full test builds at once do not fit this Mac. A unit that waits 120 s for me
 - `wfc-cargo.sh`: runs cargo, repairs a stale lock file and repeats, then prints distinct errors, failed tests and totals.
 - `keep-locks.sh [once]`: keeps the editors' lock files current; `once` also covers hub, bridge and root.
 - `missing-path-packages.py <Cargo.toml>`: lists path packages that do not exist.
+
+## 03:05–03:57, 23 December: half-published changes and memory
+
+Every fault below stopped builds of all five editors, and none is in the wfc code.
+
+| Fault | Effect | State on g1-m20 |
+| --- | --- | --- |
+| The framework facade re-exports seven names whose definitions are not published (g1-m14 has them) | `semio-framework` does not compile | Names taken out by `facade-names.py out`; `facade-names.py watch` puts them back. Blocker g1-m20-506 |
+| The same facade version drops `INFERENCE_ARTIFACT_PACK_BASE64`, which all five wfc editors, flow brep, process3d, generation3d and the gateway still use | `semio-s-artifact-wfc-*-inferences` does not compile | Re-exported again; remove it only together with its definition and its users |
+| `plugin-exchange` calls `PluginApp::age_chunked_read`, defined in no source here | `semio-plugin-runtime-exchange` does not compile | The one line is held back by `held-line.py out`; `held-line.py watch` puts it back. The author is not known yet. Blocker g1-m20-506 |
+| `inference/receiving` deleted while `inference` still mounts it | `semio-plugin-extension` does not compile | Restored from g1-m03, identical to git |
+| `store/sync` mounts `actor-blobs` and `blob-transfer`, whose files were not published | Store sync does not compile | Four files added from g1-m18 (tests and fixture included) |
+| The drawing workspace names seven packages that were not published | Cargo cannot load the root workspace | Added from g1-m10 |
+| Unit memory history ignores the kind of output, so checks are judged by full builds (3.2 GB instead of about 0.33 GB) | Units refused after 120 s | History rows of the refused crates removed; the fix in the broker is written, not yet installed |
+| The replica daemon grows to 2.5 GB within two hours | Waiting builds miss the capacity they need | Clean restart with `restart-replica.sh` at 02:09 and 03:57; the cause of the growth is open |
+| Free disk space fell to 11.6 GB | Automatic reclaim had nothing to remove | 16 GB after `repo cache gc --reclaim=20GiB` and removal of old backups made in this ticket |
+
+`absent-packages.py` lists every path package that a manifest names but that does not exist, for all workspaces at once.

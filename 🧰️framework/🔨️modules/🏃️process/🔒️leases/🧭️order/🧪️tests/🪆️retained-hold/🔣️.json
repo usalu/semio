@@ -1,0 +1,9 @@
+[
+ {"id":"a later task of the same parent waits for what a finished child still holds","holder":"child","holderMode":"exclusive","holderFinished":true,"released":false,"waiter":"child","waiterMode":"shared","refused":true},
+ {"id":"the parent waits for what its finished child still holds","holder":"child","holderMode":"exclusive","holderFinished":true,"released":false,"waiter":"parent","waiterMode":"exclusive","refused":true},
+ {"id":"a finished grandchild passes its hold past its finished parent","holder":"grandchild","holderMode":"exclusive","holderFinished":true,"released":false,"waiter":"child","waiterMode":"shared","refused":true},
+ {"id":"a concurrent sibling may wait for a running holder","holder":"child","holderMode":"exclusive","holderFinished":false,"released":false,"waiter":"child","waiterMode":"shared","refused":false},
+ {"id":"an unrelated task may wait for what a finished task still holds","holder":"child","holderMode":"exclusive","holderFinished":true,"released":false,"waiter":"unrelated","waiterMode":"exclusive","refused":false},
+ {"id":"a released hold blocks nobody","holder":"child","holderMode":"exclusive","holderFinished":true,"released":true,"waiter":"child","waiterMode":"exclusive","refused":false},
+ {"id":"a retained shared hold is not an exclusive custody","holder":"child","holderMode":"shared","holderFinished":true,"released":false,"waiter":"child","waiterMode":"exclusive","refused":false}
+]

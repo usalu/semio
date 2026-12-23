@@ -40,6 +40,19 @@ fn require_non_empty(value: &str, field: &str) -> Result<(), ShellError> {
     }
 }
 
+/// 🎹️ The other control that already owns one of the chords of `keys`, comparing chords with their modifiers in any order.
+pub fn keybinding_owner<'a>(bindings: impl IntoIterator<Item = (&'a str, &'a str)>, control_id: &str, keys: &str) -> Option<&'a str> {
+    let chords = |keys: &str| -> Vec<Vec<String>> {
+        keys.split(',').map(|chord| {
+            let mut parts: Vec<String> = chord.split('+').map(|part| part.trim().to_ascii_lowercase()).filter(|part| !part.is_empty()).collect();
+            parts.sort();
+            parts
+        }).filter(|parts| !parts.is_empty()).collect()
+    };
+    let wanted = chords(keys);
+    bindings.into_iter().filter(|(other, held)| *other != control_id && chords(held).iter().any(|chord| wanted.contains(chord))).map(|(other, _)| other).min()
+}
+
 /// 🧮️ Total, pure state transition: same inputs → same outputs, never panics. `now_ms` is the
 /// caller's clock reading (this crate never reads a clock itself); it is threaded through only to
 /// timestamp events/notices that need a wall-clock moment (`TransientNotice::expires_at_ms`, etc.)
@@ -299,6 +312,30 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
         ShellCommand::SetUiThemeId { theme_id } => {
             require_non_empty(theme_id, "theme_id")?;
             next.ui_theme_id = Some(theme_id.clone());
+        }
+        ShellCommand::SetUiLayout { layout } => {
+            next.ui_layout = Some(*layout);
+        }
+        ShellCommand::SetUiTerminology { terminology } => {
+            require_non_empty(terminology, "terminology")?;
+            next.ui_terminology = Some(terminology.clone());
+        }
+        ShellCommand::SetOperationRevealDelay { delay_ms } => {
+            next.operation_reveal_delay_ms = *delay_ms;
+        }
+        ShellCommand::SetKeybinding { control_id, keys } => {
+            require_non_empty(control_id, "control_id")?;
+            require_non_empty(keys, "keys")?;
+            let observed = state.observed_keybindings.iter().filter(|binding| !state.keybinding_overrides.contains_key(&binding.control_id)).map(|binding| (binding.control_id.as_str(), binding.keys.as_str()));
+            let overridden = state.keybinding_overrides.iter().map(|(control, held)| (control.as_str(), held.as_str()));
+            if let Some(owner) = keybinding_owner(observed.chain(overridden), control_id, keys) {
+                return Err(ShellError::KeybindingConflict { keys: keys.clone(), control_id: owner.to_string() });
+            }
+            next.keybinding_overrides.insert(control_id.clone(), keys.clone());
+        }
+        ShellCommand::ResetKeybinding { control_id } => {
+            require_non_empty(control_id, "control_id")?;
+            next.keybinding_overrides.remove(control_id);
         }
         ShellCommand::SetUiAppearance { appearance } => {
             next.ui_appearance = Some(*appearance);

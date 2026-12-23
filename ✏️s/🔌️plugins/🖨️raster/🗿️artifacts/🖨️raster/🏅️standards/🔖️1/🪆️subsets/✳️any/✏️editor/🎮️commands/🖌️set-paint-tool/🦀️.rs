@@ -58,7 +58,11 @@ pub fn stage(payload: &SetPaintTool, config: &RasterConfig) -> Option<RasterPain
     let mut tools = config.paint_tools.clone();
     match payload.name.as_str() {
         "gradientShape" => tools.gradient_shape = payload.value.as_str()?.to_string(),
-        "gradientDither" => tools.gradient_dither = payload.value.as_bool()?,
+        "gradientDither" => tools.gradient_dither = payload.value.as_bool().or_else(|| match payload.value.as_str()? {
+            "on" => Some(true),
+            "off" => Some(false),
+            _ => None,
+        })?,
         "tonalRange" => tools.tonal_range = payload.value.as_str()?.to_string(),
         "shapeSides" => tools.shape_sides = payload.value.as_f64().filter(|sides| sides.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(sides))? as u32,
         _ => tools.gradient_stops = edit_stops(payload, config)?,

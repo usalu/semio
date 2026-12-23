@@ -1,3 +1,6 @@
+/** 📡️ No DOM: jsdom's URL cannot resolve the declaration projection's file URLs.
+ * @vitest-environment node
+ */
 import { flowBrowserDeclaration } from "../../../../../../🌊️flow/🕸️wasm/🌐️browser/📝️declaration/📤️projection/🟦️.ts";
 import { expect, it } from "vitest";
 import fixture from "../../../../../../🌊️flow/🖥️host/🧪️tests/🧫️fixtures/⏱️cold-preview/📡️transport.json";

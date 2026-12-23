@@ -64,3 +64,35 @@ fn every_code_round_trips_through_json() {
         assert_eq!(back, code);
     }
 }
+
+/// 🌍️ Every projected error says what happened and what to do in English and German; a site's own remedy wins.
+#[test]
+fn every_projected_error_carries_both_languages() {
+    for code in [
+        GatewayErrorCode::InputInvalid,
+        GatewayErrorCode::PreconditionFailed,
+        GatewayErrorCode::RevisionConflict,
+        GatewayErrorCode::PermissionDenied,
+        GatewayErrorCode::ApprovalRequired,
+        GatewayErrorCode::PluginUnavailable,
+        GatewayErrorCode::SideEffectRejected,
+        GatewayErrorCode::Cancelled,
+        GatewayErrorCode::CompensationFailed,
+        GatewayErrorCode::NotFound,
+        GatewayErrorCode::BudgetExceeded,
+        GatewayErrorCode::Internal,
+    ] {
+        let payload = GatewayError::new(code, "x").to_tool_error_payload();
+        let (_, _, data) = GatewayError::new(code, "x").to_json_rpc_parts();
+        for details in [&payload["details"], &data["details"]] {
+            for member in ["summary", "remedy"] {
+                let (english, german) = (details[member]["en"].as_str().expect("en"), details[member]["de"].as_str().expect("de"));
+                assert!(!english.is_empty() && !german.is_empty() && english != german, "{code:?} {member}");
+            }
+        }
+    }
+    let own = GatewayError::new(GatewayErrorCode::NotFound, "x").with_details(serde_json::json!({ "remedy": { "en": "a", "de": "b" }, "id": 1 })).to_tool_error_payload();
+    assert_eq!((own["details"]["remedy"]["de"].clone(), own["details"]["id"].clone()), ("b".into(), 1.into()));
+    let summarized = serde_json::json!({ "summary": { "en": "a", "de": "b" }, "cause": "own" });
+    assert_eq!(GatewayError::new(GatewayErrorCode::PluginUnavailable, "x").with_details(summarized.clone()).to_tool_error_payload()["details"], summarized);
+}

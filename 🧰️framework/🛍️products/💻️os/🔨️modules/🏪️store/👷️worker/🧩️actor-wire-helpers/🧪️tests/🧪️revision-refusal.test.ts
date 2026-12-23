@@ -42,7 +42,7 @@ test("the mounted dispatcher applies the next action on the same actor after a r
     generation: BigInt(owner.activationGeneration), child, lease, artifact, windowKeys: new Set([windowKindId]),
     renderedSurfaceRevisions: new Map([[windowKindId, owner.surfaceRevision]]), lastActionSequence: 0,
     pendingUiPatch: null, viewRefresh: null, documentBinding: {}, documentBackboneReady: true, coldApplied: {}, coldTransfer: null,
-    pickerActions: { hasPending: () => false }, localEffectTail: Promise.resolve(), localEffectFailure: null,
+    pickerActions: { hasPending: () => false }, claimedDownloads: { started: () => {} }, localEffectTail: Promise.resolve(), localEffectFailure: null,
   };
   let closed = false;
   const started = { operationId: "18446744073709551615", generation: "7" };

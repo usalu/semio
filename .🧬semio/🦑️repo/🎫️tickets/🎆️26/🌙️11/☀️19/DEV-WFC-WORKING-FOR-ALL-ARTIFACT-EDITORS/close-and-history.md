@@ -201,3 +201,56 @@ Open:
 
 - Added the `ReplaceRetainedTail` operation to the store's retained-text test fixture, so a small edit after a batch refusal can succeed. The batch harness prints the publish outcome before closing.
 - `apply-inverse-counting.patch` (not applied): the pack JSON crate already has `bounded_json_len`, an early-stopping counter tested against serde. It avoids the text, but still builds two value trees and adds no cancellation.
+
+## Run 6 (store-run-9.log, `.cache/f/runs/20261223T061627125Z-37231-7gdoqw`)
+
+- Passed: supersede law; Apply path keeps 1 MiB, 6 MiB and just under 16 MiB inverses through undo, redo and reload; Apply refuses more than 16 MiB with `sync.edit-too-large`; batch path publishes the same three sizes, closes, reloads and undoes them.
+- Failed, product fault: the batch path accepted an inverse of 16781312 bytes (the batch closed with `Ok(())`). Its digest seals `Edit`, whose canonical tree has no `inverse` (only `EditWireTree` adds it), so the 16 MiB check never counted it. Fix: `batch-inverse-limit.patch` (sealer counts the inverse in its own chunked, unhashed pass before the sealed fields; digests are unchanged). Not applied: editor builds were compiling. Not compiled or run.
+- Failed, test fault: `..._is_what_a_reload_reads` closed an outbound batch without first returning its custody through `ArtifactStore::prepare_apply_batch_close`, as production does. Harness fixed in `published-reload/🦀️.rs`; not run.
+- Consequently unproven: that a small edit succeeds after a refusal on the batch path.
+
+## Transaction appends and amends under the 16 MiB limit (in `batch-inverse-limit.patch`, not applied, not compiled or run)
+
+- Gap: a tool transaction grows one edit tick by tick (`AppendTransaction`, and the amend branch of the batched publication); each tick was measured alone or not at all.
+- Fix: `StoreLog::open_edit_bytes` holds the measured bytes of the open edit. Both paths add the tick (forwards and inverse) and refuse with `sync.edit-too-large` (existing EN/DE text) before the edit, document, revision or clock-visible history changes; the transaction stays open and can take a small tick, be committed or aborted.
+- Command path: `StoreReplay::grown_edit_bytes`, shared by `Apply`, the first and every later append. Batched path: the sealer reports `measured_bytes`, the stage carries it, the commit preflight compares.
+- The count is a sum of the parts, so it includes each tick's own framing and errs on the strict side by a few hundred bytes per tick. A remote ingest that lifts and re-applies an open transaction recomputes its inverses without recounting.
+- Tests: `..._in_a_tool_transaction_never_passes_the_limit` (both paths, just under and just over, small tick, commit, reload, undo); fixture key `history.transaction`; TypeScript oracle 11 pass, 0 fail under `node --test` with a `bun:test` shim.
+- Patch dry run over all 13 files: clean (2026-12-23).
+
+## wfc3d `the_packed_mutations_of_the_largest_document_round_trip_in_text_and_binary`
+
+- Cause: not a stall. `check_receiving_round_trip` gives every operation a fixed total of 1<<20 work units. A packed string costs several turns per character, so 174764 characters use it up. A turn needs 2 units; with 1 left the turn is denied and the harness reports "made no progress", because it reports exhaustion only at exactly 0.
+- Proven by run (`semio-os-dsl-module-tests`, 2026-12-23): 65535, 65536, 65537, 174764 and 699052 characters are all received with a large total; with the old fixed total the first three pass and 174764 and 699052 fail with the reported message.
+- Fix: `receiving-fuel.patch` (dry run clean, not applied, not run with the fix): totals scale with the operation's length; exhaustion is reported as "exhausted its work".
+- Law added: `original_receiving_takes_a_string_longer_than_one_copy_grant`, fixture `🧫️fixtures/🧵️long-text`, twin `🟦️long-text.ts` (3 pass under node). It fails until the patch is applied.
+- Production: document loading, command receiving and publication receiving set no total work; fuel and grants are per turn. The one indivisible demand is the string allocation (699052 bytes at 262144 cells), under the smallest 1 MiB job grant found (`HEADLESS_GRANT`). The grant of the document-load job was not traced, and no production load was run.
+- Open risk: the operation cursor takes one record action per call (`RetainedRecordReceiving::step`, not the batched `advance`), so a 699052-character string needs well over a million calls. Whether production loops them inside one job turn was not checked.
+
+## Loading a large stored operation (performance)
+
+Paths a stored edit takes:
+- Document load (member open, parent document archive): `RetainedPersistedDocumentHydration` -> `step_native_mutation`, exactly one `cursor.step` per hydration step with grants quoted to the byte. Member open drives one hydration step per call; the parent archive drives one per maintenance-ladder unit step. The ladder repeats unit steps until the turn yields, and ends a pass after 64 spent items and 8 ms.
+- Remote ingest: cold decode (`decode_op`), no cursor steps (only partly traced).
+- Command: the retained command receiver is used for config mutations only, not for editor document commands.
+- This corrects an earlier note here: `OriginalBinaryReceiving` (publication receiving) has no production user.
+
+Cause: a packed value that occurs once is stored inline (`TAG_STR_INLINE`), not interned. Each byte then cost three actions (admit, parse, copy into the text), and each action was its own cursor step.
+
+Measured in a private copy, release profile (opt-level 3, no LTO), one `Rename{text}` operation, hydration's grant quote reproduced at the operation cursor:
+
+| cells | wire bytes | before: steps / wall | after (4096 window): steps / wall | `decode_op` |
+|---|---|---|---|---|
+| 65,536 | 174,776 | 524,407 / 0.40-0.50 s | 161 / 0.50 ms | 1.4 ms |
+| 262,144 | 699,064 | 2,097,271 / 1.55-1.75 s | 289 / 1.55 ms | 5.0 ms |
+
+Turns are derived, not measured: before, at least 1.55 s / 8 ms = about 190 turns for the largest grid; after, 289 steps fit in one turn by time, five at the floor of 64 items per pass. `RetainedPersistedDocumentHydration` itself was compiled with the change but not measured. Closing the cursor takes 29 calls at both sizes, before and after.
+
+Fix: `receiving-text-runs.patch` (apply after `receiving-fuel.patch`; dry run on the frozen copy clean):
+- value cursor, record-body cursor, record cursor: validate a run of inline string bytes in one action; it stops before the last byte and before any byte it cannot accept, so the end and every refusal stay single actions.
+- receiver: pushes the run into the reserved text; work is still charged per action it replaces (about half the previous total, never more).
+- operation cursor `step`: tries the run ceiling and falls back to `STEP_WORK` when the caller did not fund it, so exact-grant callers behave as before.
+- hydration: offers up to 4096 copy bytes a step, bounded by the job grant and a quarter of the remaining fuel.
+- laws: `original_receiving_runs_match_single_byte_actions` (same value, canonical bytes and refusal for windows 2/3/7/64/4096, valid, invalid-byte and truncated wire; fewer steps, never more work), fixture `🧫️fixtures/🚄️runs`, TypeScript twin `🟦️runs.ts` (15 pass under node). In the private copy the new law, the long-text law and the probe pass.
+
+Not covered: interned (symbol) strings and byte strings still cost one action per byte; `receive_to_completion` callers only batch when they fund the run.

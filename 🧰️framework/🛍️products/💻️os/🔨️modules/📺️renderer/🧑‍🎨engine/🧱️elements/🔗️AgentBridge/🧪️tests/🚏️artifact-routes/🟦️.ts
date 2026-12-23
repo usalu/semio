@@ -298,12 +298,16 @@ describe("live shell artifact transaction ownership", () => {
       agentDeferredPlansRef: { current: new Map<string, string>() },
       sessionRef: { current: { pluginId: "host", instanceId: 1n, app: { ...app, id: "host", controllerId: "host-controller" } } },
       spawnedAppsRef: { current: [{ id: "note-a", pluginId: "note", appId: "note", instanceId: 2n }, { id: "note-b", pluginId: "note", appId: "note", instanceId: 3n }] },
-      loadedPluginsRef: { current: [{ manifest: { apps: [app] }, handle: { pluginId: "note", readHistory: async () => ({ cursor: 8, upserts: [{ seq: 8, actionId: "edit-8" }] }) } }] },
+      loadedPluginsRef: { current: [{ manifest: { apps: [app] }, handle: { pluginId: "note", readHistory: async () => ({ cursor: 8, upserts: [{ seq: 8, editId: "edit-8", actionId: "createAlternative", applied: true }] }) } }] },
       onActionRef: { current: dispatch },
       activeWindowIdRef: { current: "note-b::editor" },
+      ownsWindow: (instance: string, plugin: string, window: string) => plugin === "note" && window.startsWith(instance === "2" ? "note-a::" : "note-b::"),
     };
     const route = createAgentArtifactRouteV1(ports as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
-    const send = (instanceId: string, command: unknown) => route({ seq: 1n, instanceId, command } as Parameters<typeof route>[0]);
+    const owned = (instanceId: string, command: Record<string, any>) => ["pureCommand", "readHistory", "readArtifact", "readLocalInteraction"].includes(command.kind)
+      ? { ownerPluginId: "note", ownerWindowId: command.context?.windowId ?? `note-${instanceId === "2" ? "a" : "b"}::editor`, ownerArtifactRef: `note:note:${instanceId}`, ...command }
+      : command;
+    const send = (instanceId: string, command: unknown) => route({ seq: 1n, instanceId, command: owned(instanceId, command as Record<string, any>) } as Parameters<typeof route>[0], () => {});
     return { ports, dispatch, send };
   };
 

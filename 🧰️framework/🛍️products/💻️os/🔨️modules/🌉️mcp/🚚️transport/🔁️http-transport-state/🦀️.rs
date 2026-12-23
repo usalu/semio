@@ -17,9 +17,9 @@ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_server::mcp_server::McpServer;
 use std::io::{Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use super::http_authority::ConnectionTurn;
-use super::http_dispatch::{dispatch_owned_http, find_crlf_bounded, is_http_token_byte};
+use super::http_dispatch::{execute_prepared_http, prepare_owned_http, PreparedHttp, OwnedHttpResponse, find_crlf_bounded, is_http_token_byte};
 use super::http_surface::{EventLog, HttpConnectionKey, HttpState, HttpTerminalConnection, HttpTerminalReason, HttpTransportOptions};
 use super::websocket_codec::{ClientWebSocketFrame, decode_client_websocket_frame, encode_server_websocket_frame, websocket_server_header};
 
@@ -171,6 +171,7 @@ pub(crate) enum HttpConnectionPhase {
     ReadHttp,
     ParseHttp,
     DispatchHttp,
+    WaitHttp,
     Write(HttpAfterWrite),
     ReadWebSocket,
     ParseWebSocket,
@@ -249,6 +250,7 @@ pub(crate) struct HttpConnection {
     pub bridge: BridgeSession,
     pub(crate) last_progress_ms: u64,
     pub(crate) header_deadline_ms: u64,
+    pub(crate) pending: Option<PreparedHttp>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -285,11 +287,27 @@ pub(crate) struct HttpTransportState {
     pub(crate) response_credits: FixedByteCredits,
     pub(super) http: HttpState,
     pub bridge: BridgeHandle,
+    worker_tx: Option<mpsc::SyncSender<(HttpConnectionKey, PreparedHttp)>>,
+    worker_rx: mpsc::Receiver<(HttpConnectionKey, Result<OwnedHttpResponse, HttpTerminalReason>)>,
+    worker_active: Option<HttpConnectionKey>,
+    worker: Option<std::thread::JoinHandle<()>>,
 }
 
 impl HttpTransportState {
-    pub(crate) fn new(listener: TcpListener, server: Option<McpServer>, options: &HttpTransportOptions, events: Arc<Mutex<EventLog>>, bridge: BridgeHandle) -> Self {
-        Self {
+    pub(crate) fn new(listener: TcpListener, server: Option<McpServer>, options: &HttpTransportOptions, events: Arc<Mutex<EventLog>>, bridge: BridgeHandle) -> Result<Self, GatewayError> {
+        let http = HttpState { server: server.map(|server| Arc::new(Mutex::new(server))), admission: options.admission.clone(), bridge_admission: options.bridge_admission.clone(), requests: Default::default(), allowed_origins: Arc::new(options.allowed_origins.clone()), events };
+        let worker_http = http.clone();
+        let (worker_tx, jobs) = mpsc::sync_channel::<(HttpConnectionKey, PreparedHttp)>(1);
+        let (results, worker_rx) = mpsc::sync_channel(1);
+        let worker = http.server.is_some().then(|| {
+            std::thread::Builder::new().name("semio-mcp-http".into()).stack_size(semio_framework_async::WORKER_STACK_BYTES).spawn(move || {
+                while let Ok((key, request)) = jobs.recv() {
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute_prepared_http(&worker_http, request))).unwrap_or(Err(HttpTerminalReason::Io));
+                    if results.send((key, result)).is_err() { break; }
+                }
+            })
+        }).transpose().map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot start HTTP worker: {error}")))?;
+        Ok(Self {
             listener: Some(listener),
             connections: semio_framework_async_slots::boxed_slots(HTTP_CONNECTION_CAPACITY, || None),
             terminal: FixedOwnerRing::new(),
@@ -301,9 +319,13 @@ impl HttpTransportState {
             io_cursor: 0,
             request_credits: FixedByteCredits::new(HTTP_CONNECTION_CAPACITY * HTTP_REQUEST_BYTES),
             response_credits: FixedByteCredits::new(HTTP_CONNECTION_CAPACITY * HTTP_RESPONSE_BYTES),
-            http: HttpState { server: server.map(|server| Arc::new(Mutex::new(server))), admission: options.admission.clone(), allowed_origins: Arc::new(options.allowed_origins.clone()), events },
+            http,
             bridge,
-        }
+            worker_tx: worker.as_ref().map(|_| worker_tx),
+            worker_rx,
+            worker_active: None,
+            worker,
+        })
     }
 
     fn active_connections(&self) -> usize {
@@ -311,6 +333,39 @@ impl HttpTransportState {
     }
 
     pub(crate) fn drive_one(&mut self, now_ms: u64) -> HttpTurn {
+        match self.worker_rx.try_recv() {
+          Ok((key, result)) => {
+            if self.worker_active != Some(key) {
+                self.fail_worker();
+                return HttpTurn::MoreWork;
+            }
+            self.worker_active = None;
+            if let Some(mut connection) = self.connections.get_mut(key.slot as usize).and_then(Option::take) {
+                if connection.key == key {
+                    if self.mode == HttpTransportMode::Closing {
+                        self.terminalize(connection, HttpTerminalReason::Cancelled);
+                    } else {
+                        match result {
+                            Ok(response) => match self.finish_http_response(&mut connection, response) {
+                                ConnectionTurn::Keep(phase) => { connection.phase = phase; self.connections[key.slot as usize] = Some(connection); }
+                                ConnectionTurn::Terminal(reason) => self.terminalize(connection, reason),
+                                ConnectionTurn::Close => self.release_connection(connection),
+                            },
+                            Err(reason) => self.terminalize(connection, reason),
+                        }
+                    }
+                } else {
+                    self.connections[key.slot as usize] = Some(connection);
+                }
+            }
+            return HttpTurn::MoreWork;
+          }
+          Err(mpsc::TryRecvError::Disconnected) if self.worker.is_some() => {
+            self.fail_worker();
+            return HttpTurn::MoreWork;
+          }
+          Err(_) => {}
+        }
         if self.terminal_policy == HttpTerminalPolicy::Close {
             if let Some(owner) = self.terminal.pop_front() {
                 owner.close();
@@ -318,10 +373,18 @@ impl HttpTransportState {
             }
         }
         if self.mode == HttpTransportMode::Closing {
-            if let Some(index) = self.connections.iter().position(Option::is_some) {
+            self.http.requests.close();
+            if let Some(index) = self.connections.iter().position(|slot| slot.as_ref().is_some_and(|connection| self.worker_active != Some(connection.key))) {
                 let connection = self.connections[index].take().expect("terminal connection slot disappeared");
                 self.terminalize(connection, HttpTerminalReason::Cancelled);
                 return HttpTurn::MoreWork;
+            }
+            if self.worker_active.is_some() { return HttpTurn::PollReadiness; }
+            self.worker_tx.take();
+            if let Some(worker) = self.worker.take() {
+                if worker.join().is_err() && self.terminal_result.is_none() {
+                    self.terminal_result = Some(GatewayError::new(GatewayErrorCode::Internal, "http worker panicked"));
+                }
             }
             self.listener.take();
             if self.terminal.len() != 0 {
@@ -332,6 +395,18 @@ impl HttpTransportState {
         }
         if self.mode == HttpTransportMode::Closed {
             return HttpTurn::Complete(Ok(()));
+        }
+
+        if self.worker_active.is_none() {
+            if let Some(connection) = self.connections.iter_mut().flatten().find(|connection| connection.pending.is_some()) {
+                let request = connection.pending.take().expect("pending request disappeared");
+                let key = connection.key;
+                match self.worker_tx.as_ref().expect("HTTP worker closed").try_send((key, request)) {
+                    Ok(()) => { self.worker_active = Some(key); return HttpTurn::MoreWork; }
+                    Err(mpsc::TrySendError::Full((_, request))) => { connection.pending = Some(request); return HttpTurn::PollReadiness; }
+                    Err(mpsc::TrySendError::Disconnected((_, request))) => { connection.pending = Some(request); self.fail_worker(); return HttpTurn::MoreWork; }
+                }
+            }
         }
 
         if let Some(index) = self.next_non_io_connection() {
@@ -354,6 +429,21 @@ impl HttpTransportState {
             slot.as_ref()
                 .is_some_and(|connection| matches!(connection.phase, HttpConnectionPhase::ParseHttp | HttpConnectionPhase::DispatchHttp | HttpConnectionPhase::ParseWebSocket | HttpConnectionPhase::DrainBridgeOutbox | HttpConnectionPhase::Write(_)))
         })
+    }
+
+    fn fail_worker(&mut self) {
+        if let Some(key) = self.worker_active.take() {
+            if let Some(connection) = self.connections.get_mut(key.slot as usize).and_then(Option::take) {
+                if connection.key == key {
+                    self.terminalize(connection, HttpTerminalReason::Io);
+                } else {
+                    self.connections[key.slot as usize] = Some(connection);
+                }
+            }
+        }
+        self.worker_tx.take();
+        if let Some(worker) = self.worker.take() { let _ = worker.join(); }
+        self.begin_failure(GatewayError::new(GatewayErrorCode::Internal, "http worker stopped"));
     }
 
     fn accept_one(&mut self, now_ms: u64) -> HttpTurn {
@@ -393,6 +483,7 @@ impl HttpTransportState {
                     bridge: BridgeSession { id: None, outbox: None, opening: false, inbound: None },
                     last_progress_ms: now_ms,
                     header_deadline_ms: now_ms.saturating_add(HTTP_SLOWLORIS_MS),
+                    pending: None,
                 });
                 HttpTurn::MoreWork
             }
@@ -415,6 +506,7 @@ impl HttpTransportState {
                 HttpTurn::MoreWork
             }
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => HttpTurn::MoreWork,
+            Err(_) if self.worker_active.is_some() => HttpTurn::PollReadiness,
             Err(_) => HttpTurn::Parked,
         }
     }
@@ -436,6 +528,7 @@ impl HttpTransportState {
             HttpConnectionPhase::ReadHttp | HttpConnectionPhase::ReadWebSocket => self.read_one_page(&mut connection, now_ms),
             HttpConnectionPhase::ParseHttp => self.parse_one_http_token(&mut connection),
             HttpConnectionPhase::DispatchHttp => self.dispatch_one_request(&mut connection),
+            HttpConnectionPhase::WaitHttp => ConnectionTurn::Keep(HttpConnectionPhase::WaitHttp),
             HttpConnectionPhase::Write(_) => self.write_one_page(&mut connection, now_ms),
             HttpConnectionPhase::ParseWebSocket => self.parse_one_websocket_frame(&mut connection),
             HttpConnectionPhase::DrainBridgeOutbox => self.drain_one_bridge_frame(&mut connection),
@@ -444,7 +537,7 @@ impl HttpTransportState {
             ConnectionTurn::Keep(next) => {
                 connection.phase = next;
                 self.connections[index] = Some(connection);
-                if matches!(self.connections[index].as_ref().expect("connection just retained").phase, HttpConnectionPhase::ReadHttp | HttpConnectionPhase::ReadWebSocket | HttpConnectionPhase::DrainBridgeOutbox) {
+                if matches!(self.connections[index].as_ref().expect("connection just retained").phase, HttpConnectionPhase::ReadHttp | HttpConnectionPhase::ReadWebSocket | HttpConnectionPhase::DrainBridgeOutbox | HttpConnectionPhase::WaitHttp) {
                     HttpTurn::PollReadiness
                 } else {
                     HttpTurn::MoreWork
@@ -461,21 +554,28 @@ impl HttpTransportState {
         }
     }
 
+    /// 🔚️ Ends the bridge session a connection holds and frees the admission it consumed.
+    fn release_bridge(&mut self, connection: &mut HttpConnection) {
+        let id = connection.bridge.id.take();
+        if let Some(id) = id {
+            self.bridge.unregister(id);
+        }
+        if id.is_some() || std::mem::take(&mut connection.bridge.opening) {
+            self.http.bridge_admission.release();
+        }
+    }
+
     fn release_connection(&mut self, mut connection: HttpConnection) {
         self.request_credits.release(connection.ingress.len());
         self.response_credits.release(connection.egress.len() + connection.bridge_egress.as_ref().map_or(0, BridgeWriteCursor::credited_bytes));
-        if let Some(id) = connection.bridge.id.take() {
-            self.bridge.unregister(id);
-        }
+        self.release_bridge(&mut connection);
         let _ = connection.stream.shutdown(Shutdown::Both);
     }
 
     pub(crate) fn terminalize(&mut self, mut connection: HttpConnection, reason: HttpTerminalReason) {
         self.request_credits.release(connection.ingress.len());
         self.response_credits.release(connection.egress.len() + connection.bridge_egress.as_ref().map_or(0, BridgeWriteCursor::credited_bytes));
-        if let Some(id) = connection.bridge.id.take() {
-            self.bridge.unregister(id);
-        }
+        self.release_bridge(&mut connection);
         let owner = HttpTerminalConnection { key: connection.key, peer: connection.peer, stream: Some(connection.stream), ingress: connection.ingress, egress: connection.egress, bridge_egress: connection.bridge_egress, reason };
         self.retain_terminal(owner);
     }
@@ -592,11 +692,23 @@ impl HttpTransportState {
         if request_end > connection.ingress.len() {
             return ConnectionTurn::Keep(HttpConnectionPhase::ReadHttp);
         }
-        let response = match dispatch_owned_http(&self.http, &connection.parser, &connection.ingress[..request_end]) {
-            Ok(response) => response,
+        if !connection.peer.ip().to_canonical().is_loopback() && connection.parser.path.as_deref().is_some_and(|path| path.starts_with("/bridge")) {
+            return ConnectionTurn::Terminal(HttpTerminalReason::Unsupported);
+        }
+        let response = match prepare_owned_http(&self.http, &connection.parser, &connection.ingress[..request_end]) {
+            Ok(PreparedHttp::Immediate(response)) => response,
+            Ok(prepared) => { connection.pending = Some(prepared); return ConnectionTurn::Keep(HttpConnectionPhase::WaitHttp); }
             Err(reason) => return ConnectionTurn::Terminal(reason),
         };
+        self.finish_http_response(connection, response)
+    }
+
+    fn finish_http_response(&mut self, connection: &mut HttpConnection, response: OwnedHttpResponse) -> ConnectionTurn {
+        let Some(request_end) = connection.parser.request_end() else { return ConnectionTurn::Terminal(HttpTerminalReason::Malformed) };
         if response.bytes.len() > HTTP_RESPONSE_BYTES || self.response_credits.try_acquire(response.bytes.len(), ()).is_err() {
+            if response.upgrade {
+                self.http.bridge_admission.release();
+            }
             return ConnectionTurn::Terminal(HttpTerminalReason::Capacity);
         }
         let trailing = connection.ingress.split_off(request_end);

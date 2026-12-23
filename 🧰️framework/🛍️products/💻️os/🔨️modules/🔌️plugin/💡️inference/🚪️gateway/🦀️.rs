@@ -73,7 +73,7 @@ impl JsonWriteSource for InferenceEnvelopeSource{
 pub struct ArtifactInferenceGateway{
  pub operation:u64,pub generation:u64,pub pointer:usize,pub length:usize,pub stage:u8,
  pub parser:Option<JsonGrammarCursor<Value>>,pub decoding:Option<NativeDecodeContinuation>,pub root:Option<Value>,
- pub request:Option<WireArtifactInferenceRequest>,pub field:usize,pub required:u32,pub nested:usize,pub position:usize,pub born:bool,pub dependency:usize,
+ pub request:Option<WireArtifactInferenceRequest>,pub field:usize,pub required:u32,pub nested:usize,pub position:usize,pub widest_capacity:usize,born:bool,pub dependency:usize,
  execution_work_spent:u64,normal_progress:RetainedCloneProgress,retained_route:Option<Box<dyn RetainedArtifactInference>>,pub discarded_execution:Option<ArtifactInferenceExecution>,pub writer:Option<JsonWriteCursor<InferenceEnvelopeSource>>,pub encoding:Option<NativeEncodeContinuation>,pub wire:Option<String>,pub active:Option<Box<dyn ErasedSnapshotRetirement>>,pub child_live:bool,pub closing:bool,intermediate:bool,partial_ready:bool,
  /// 🖼️ Where the header JSON ends in the job input; the segments it describes follow.
  pub body:usize,
@@ -84,7 +84,7 @@ pub struct ArtifactInferenceGateway{
 }
 impl ArtifactInferenceGateway{
  const JSON_UNITS_PER_STEP:usize=64;
- pub fn new(operation:u64,generation:u64,source:&[u8])->Self{Self{operation,generation,pointer:source.as_ptr()as usize,length:source.len(),stage:0,parser:None,decoding:None,root:None,request:None,field:0,required:0,nested:0,position:0,born:false,dependency:0,execution_work_spent:0,normal_progress:Default::default(),retained_route:None,discarded_execution:None,writer:None,encoding:None,wire:None,active:None,child_live:false,closing:false,intermediate:false,partial_ready:false,body:semio_framework::split_inference_frame(source).map_or(0,|(header,_)|semio_framework::INFERENCE_FRAME_PREFIX_BYTES+header.len()),payload:(0,0),emitted:0,chunk:None}}
+ pub fn new(operation:u64,generation:u64,source:&[u8])->Self{Self{operation,generation,pointer:source.as_ptr()as usize,length:source.len(),stage:0,parser:None,decoding:None,root:None,request:None,field:0,required:0,nested:0,position:0,widest_capacity:0,born:false,dependency:0,execution_work_spent:0,normal_progress:Default::default(),retained_route:None,discarded_execution:None,writer:None,encoding:None,wire:None,active:None,child_live:false,closing:false,intermediate:false,partial_ready:false,body:semio_framework::split_inference_frame(source).map_or(0,|(header,_)|semio_framework::INFERENCE_FRAME_PREFIX_BYTES+header.len()),payload:(0,0),emitted:0,chunk:None}}
  /// 📄️ The canonical payload the request frame carries in `source`.
  pub fn canonical<'a>(&self,source:&'a [u8])->&'a [u8]{&source[self.payload.0..self.payload.0+self.payload.1]}
  pub fn matches(&self,operation:u64,generation:u64,source:&[u8])->bool{self.operation==operation&&self.generation==generation&&self.pointer==source.as_ptr()as usize&&self.length==source.len()}
@@ -137,6 +137,11 @@ impl ArtifactInferenceGateway{
   if self.parser.is_some(){return admit(&mut self.parser,&mut self.active,effect);}if self.root.is_some(){return admit(&mut self.root,&mut self.active,effect);}if self.request.is_some(){return admit(&mut self.request,&mut self.active,effect);}if self.writer.is_some(){return admit(&mut self.writer,&mut self.active,effect);}if self.wire.is_some(){return admit(&mut self.wire,&mut self.active,effect);}if self.chunk.is_some(){return admit(&mut self.chunk,&mut self.active,effect);}
   if self.decoding.is_some()||self.encoding.is_some(){if grant.maximum_depth==0{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"original inference continuation requires depth"));}if self.decoding.is_some(){self.decoding=None;}else{self.encoding=None;}return Ok(RetainedCloneStep::Progress(item()));}Ok(RetainedCloneStep::Complete(Default::default()))
  }
+ /// 🐘️ Refuses, by name and size, a member whose exact buffer no turn's memory grant seen so far could hold; without this the run would never advance.
+ pub fn fits_one_turn(member:&str,size:usize,widest_capacity:usize)->Result<(),ValueError>{
+  if size<=widest_capacity{return Ok(());}
+  Err(ValueError::new(ValueRefusalKind::AllocationFailed,format!("{}: member `{member}` has {size} bytes, one turn grants {widest_capacity}",semio_framework::INFERENCE_MEMBER_TOO_LARGE)))
+ }
  /// 📦️ Copies one frame segment into an exactly reserved buffer, at most the granted bytes per turn.
  pub fn copy(source:&[u8],destination:&mut Vec<u8>,position:&mut usize,born:&mut bool,grant:RetainedCloneGrant)->Result<(bool,RetainedCloneProgress),ValueError>{
   if !*born{if grant.maximum_capacity_bytes<source.len(){return Ok((false,Default::default()));}destination.try_reserve_exact(source.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"inference original byte destination allocation failed"))?;*born=true;return Ok((false,RetainedCloneProgress{copied_items:1,retained_capacity_bytes:destination.capacity(),..Default::default()}));}
@@ -166,6 +171,7 @@ impl ArtifactInferenceGateway{
  }
  pub fn decode(&mut self,source:&[u8],grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{
   if grant.maximum_depth<2{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"original inference object requires admitted depth"));}
+  self.widest_capacity=self.widest_capacity.max(grant.maximum_capacity_bytes);
   if self.request.is_none(){self.request=Some(WireArtifactInferenceRequest{wire_version:0,owner:String::new(),artifact_kind:String::new(),artifact_schema:String::new(),artifact_schema_version:0,inference_schema:String::new(),inference_schema_version:0,algorithm_version:0,policy_version:0,revision:0,generation:0,source_dialect:String::new(),policy:Vec::new(),budgets:WireArtifactInferenceBudget{allocation_bytes:0,work_units:0,recursion_depth:0},retained:grant,cancellation_id:String::new(),previous_state:None,requested_cache_mode:WireArtifactInferenceCacheMode::Cold,canonical_payload:Vec::new(),dependencies:Vec::new()});return Ok(item());}
   let root=self.root.as_ref().ok_or_else(invalid)?;
   let Value::Object(members)=root else{return Err(invalid());};
@@ -188,7 +194,7 @@ impl ArtifactInferenceGateway{
    if !matches!(value,Value::Number(Number::UInt(_))){return Err(invalid());}
    self.payload=segment.ok_or_else(invalid)?;
   }else if matches!(index,12|16){
-   if index==16&&matches!(value,Value::Null){}else{let(offset,size)=segment.ok_or_else(invalid)?;let destination=match index{12=>&mut r.policy,_=>r.previous_state.get_or_insert_with(Vec::new)};let (done,receipt)=Self::copy(&source[offset..offset+size],destination,&mut self.position,&mut self.born,grant)?;if !done{return Ok(receipt);}self.position=0;self.born=false;self.required|=1<<index;self.field+=1;return Ok(receipt);}
+   if index==16&&matches!(value,Value::Null){}else{let(offset,size)=segment.ok_or_else(invalid)?;if !self.born{Self::fits_one_turn(if index==12{"policy"}else{"previousState"},size,self.widest_capacity)?;}let destination=match index{12=>&mut r.policy,_=>r.previous_state.get_or_insert_with(Vec::new)};let (done,receipt)=Self::copy(&source[offset..offset+size],destination,&mut self.position,&mut self.born,grant)?;if !done{return Ok(receipt);}self.position=0;self.born=false;self.required|=1<<index;self.field+=1;return Ok(receipt);}
   }else if index==13||index==14{
    let Value::Object(object)=value else{return Err(invalid());};let Some((axis,value))=object.iter().nth(self.nested)else{if self.nested!=if index==13{3}else{5}{return Err(invalid());}self.nested=0;self.required|=1<<index;self.field+=1;return Ok(item());};let Value::Number(Number::UInt(number))=value else{return Err(invalid());};
    if index==13{match axis{"allocationBytes"=>r.budgets.allocation_bytes=*number,"workUnits"=>r.budgets.work_units=*number,"recursionDepth"=>r.budgets.recursion_depth=u32::try_from(*number).map_err(|_|invalid())?,_=>return Err(invalid())}}
@@ -200,7 +206,7 @@ impl ArtifactInferenceGateway{
    if r.dependencies.capacity()==0&&!rows.is_empty(){let bytes=rows.len().checked_mul(size_of::<(String,Vec<u8>)>()).ok_or_else(invalid)?;if grant.maximum_capacity_bytes<bytes{return Ok(Default::default());}r.dependencies.try_reserve_exact(rows.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original dependency rows allocation failed"))?;return Ok(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:r.dependencies.capacity()*size_of::<(String,Vec<u8>)>(),..Default::default()});}
    if let Some(row)=rows.get_mut(self.dependency){let Value::Array(fields)=row else{return Err(invalid());};if fields.len()!=2{return Err(invalid());}
     if r.dependencies.len()==self.dependency{if !matches!(fields[0],Value::String(_)){return Err(invalid());}let Value::String(original)=std::mem::replace(&mut fields[0],Value::Null)else{unreachable!()};r.dependencies.push((original,Vec::new()));return Ok(item());}
-    let(offset,size)=segment.ok_or_else(invalid)?;let (done,receipt)=Self::copy(&source[offset..offset+size],&mut r.dependencies[self.dependency].1,&mut self.position,&mut self.born,grant)?;if done{self.dependency+=1;self.position=0;self.born=false;}return Ok(receipt);
+    let(offset,size)=segment.ok_or_else(invalid)?;if !self.born{Self::fits_one_turn(&r.dependencies[self.dependency].0,size,self.widest_capacity)?;}let (done,receipt)=Self::copy(&source[offset..offset+size],&mut r.dependencies[self.dependency].1,&mut self.position,&mut self.born,grant)?;if done{self.dependency+=1;self.position=0;self.born=false;}return Ok(receipt);
    }
   }else{let Value::Number(Number::UInt(number))=value else{return Err(invalid());};match index{0=>r.wire_version=u32::try_from(*number).map_err(|_|invalid())?,4=>r.artifact_schema_version=u32::try_from(*number).map_err(|_|invalid())?,6=>r.inference_schema_version=u32::try_from(*number).map_err(|_|invalid())?,7=>r.algorithm_version=u32::try_from(*number).map_err(|_|invalid())?,8=>r.policy_version=u32::try_from(*number).map_err(|_|invalid())?,9=>r.revision=*number,10=>r.generation=*number,_=>return Err(invalid())}}
   self.required|=1<<index;self.field+=1;Ok(item())

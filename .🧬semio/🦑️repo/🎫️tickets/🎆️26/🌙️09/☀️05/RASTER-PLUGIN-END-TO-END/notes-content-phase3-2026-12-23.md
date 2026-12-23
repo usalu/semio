@@ -55,3 +55,24 @@ Check in the browser (English and German):
 5. A layer of the old config without `shapeSides` is refused by the strict decoder; if the raster session config does not load, reset it.
 
 Open: the on-canvas text field shows bold text in regular weight (`TextOverlayStyle` has no weight).
+
+## Fault notice texts for the second wave (apply when mounting)
+
+`X/🧬️schema/📢️fault-notices/🦀️.rs`, rows for `raster_refusal_fault_notices()`, next to the other `raster.merge.*` rows:
+
+```rust
+            ("raster.merge-clipping-split", LocalizedLabel::native("A clipping stack can only be merged whole. Also select the other layers of the stack.", "Eine Schnittmaskengruppe lässt sich nur vollständig vereinen. Auch die übrigen Ebenen der Gruppe auswählen.")),
+```
+
+Layer styles (`raster.style.value`, `raster.style.member`, `raster.style.no-silhouette`, `raster.style.render-failed`): use the four rows in `notes-wave2-layer-styles-2026-12-23.md`.
+
+`X/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json`, add to `notFault` (UI ids, not refusals), keeping the list's order:
+
+```json
+"raster-inspector.style",
+"raster-shape-sides",
+```
+
+`raster-shape-sides` is already in the tree (first wave) and fails the coverage test now; the other identifiers count once their files exist, which they already do on disk, so both fixture entries can go in at the next edit phase.
+
+Not this session's, still unclassified: `raster.outline.*` and `raster.stroke-*-requires-retained-work` (`🎮️commands/🖊️stroke`), `raster.paint.alpha-locked` (`🧽️magic-erase`), `raster.tiles.*` and `raster-image-tiles-require-retained-work` (image tiles).

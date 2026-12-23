@@ -74,7 +74,7 @@ fn scene_request(fixture: &serde_json::Value) -> serde_json::Value {
 
 #[test]
 fn svg_export_splits_rear_mesh_edges_even_with_fill_disabled() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let geometry = &fixture["meshScene"];
     let asset_fixture = serde_json::json!({
@@ -89,7 +89,7 @@ fn svg_export_splits_rear_mesh_edges_even_with_fill_disabled() {
 
 #[test]
 fn svg_export_emits_smooth_silhouette_without_crease_edges() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let triangles = fixture["silhouette"]["triangles"].as_array().unwrap();
     let positions: Vec<_> = triangles.iter().flat_map(|triangle| triangle.as_array().unwrap().iter().cloned()).collect();
@@ -123,7 +123,7 @@ fn distant_perspective_faces_occlude_separated_segments() {
 
 #[test]
 fn svg_export_projects_exact_brep_trim_instead_of_fallback_mesh_lines() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let geometry = &fixture["meshScene"];
     let area = &fixture["brepScene"];
@@ -138,7 +138,7 @@ fn svg_export_projects_exact_brep_trim_instead_of_fallback_mesh_lines() {
 
 #[test]
 fn analytic_edges_in_the_gltf_frame_coincide_with_mesh_edges_in_the_scene_frame() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let corners = [[-30.0, -20.0, 0.0], [30.0, -20.0, 0.0], [30.0, 20.0, 0.0], [-30.0, 20.0, 0.0]];
     let gltf = |[x, y, z]: [f64; 3]| [x, z, -y];
     let edges: Vec<_> = (0..4).map(|index| {
@@ -221,7 +221,7 @@ fn outline_scan_and_cleanup_yield_in_bounded_steps() {
 
 #[test]
 fn svg_export_draws_the_outline_layer_over_visible_and_hidden_lines() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     for (index, scene) in fixture["outlineScenes"].as_array().unwrap().iter().enumerate() {
         let positions = scene["positions"].as_array().unwrap().len();

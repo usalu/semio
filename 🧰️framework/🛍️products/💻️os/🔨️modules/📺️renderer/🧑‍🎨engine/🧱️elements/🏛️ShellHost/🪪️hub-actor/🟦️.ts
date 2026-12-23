@@ -77,3 +77,17 @@ export function hubActorConnectingTextV1(locale: string): string {
     ? "Verbindung zum gemeinsamen Dokument wird hergestellt. Danach kann weiter bearbeitet werden."
     : "Connecting to the shared document. Editing continues once it is connected.";
 }
+
+/** 🪟️ A spawned program as the space panel lists it. */
+export type HubActorSpawnedEntryV1 = Readonly<{ id: string; pluginId: string; appId: string; instanceId: number }>;
+
+/** 🔎️ The spawned program that shows `shown`, when a spawned window and not the published session holds it. */
+export function hubActorSpawnedEntryV1<E extends HubActorSpawnedEntryV1>(entries: readonly E[], shown: Omit<HubActorSpawnedEntryV1, "id">): E | undefined {
+  return entries.find((entry) => entry.pluginId === shown.pluginId && entry.appId === shown.appId && entry.instanceId === shown.instanceId);
+}
+
+/** 🔁️ The panel's spawned programs with `shown` now held by `instanceId`; every other entry is the same object. */
+export function rebindSpawnedInstanceV1<E extends HubActorSpawnedEntryV1>(entries: readonly E[], shown: Omit<HubActorSpawnedEntryV1, "id">, instanceId: number): readonly E[] {
+  const held = hubActorSpawnedEntryV1(entries, shown);
+  return held === undefined ? entries : entries.map((entry) => (entry === held ? { ...entry, instanceId } : entry));
+}

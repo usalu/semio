@@ -17,6 +17,7 @@
     "https://semio.tech/framework/replication/retained-field-close-axes": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧬️schema/🎟️close-axes/🔣️.json",
     "semio.history.fold-backing-birth/v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🏗️birth/🧬️schema/🔣️.json",
     "semio.history.invariants.v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧬️schema/🪪️history-invariants/🔣️.json",
+    "semio.history.load.v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📥️load/🧬️schema/🔣️.json",
     "semio.protocol.original-history-read-limits.v1": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🎟️history-limits/🧬️schema/🔣️.json",
     "semio:original-wire-bytes": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🛬️retained/📦️bytes/🧬️schema/🔣️.json"
   }

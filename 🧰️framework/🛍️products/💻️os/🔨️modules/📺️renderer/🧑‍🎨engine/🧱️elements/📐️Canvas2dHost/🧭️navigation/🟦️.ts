@@ -108,7 +108,7 @@ function layerPoints(layer: CanvasLayerRecord): readonly (readonly [number, numb
 export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?: ReadonlySet<string>): readonly [number, number, number, number] | null {
   let bounds: [number, number, number, number] | null = null;
   for (const layer of layers) {
-    if (layer.role === "meta" || (ids && !(layer.id && ids.has(layer.id)))) continue;
+    if (layer.role === "meta" || layer.viewportAnchored || (ids && !(layer.id && ids.has(layer.id)))) continue;
     for (const [x, y] of layerPoints(layer)) {
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       bounds = bounds ? [Math.min(bounds[0], x), Math.min(bounds[1], y), Math.max(bounds[2], x), Math.max(bounds[3], y)] : [x, y, x, y];

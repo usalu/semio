@@ -81,6 +81,7 @@ pub use semio_os_flow_extensions::{
     FlowExtensionSurface, FlowTemplate, FlowTemplateRecord, FlowText, FlowTranslation, FlowTranslations,
 };
 
+pub use semio_os_flow_host_edits::{FlowHostGhostWidgets, FlowHostPorts, FlowHostGumball, FlowHostScreenPointer, FlowHostClusters};
 pub use semio_os_flow_host_core::{
     FLOW_SHARED_PAYLOAD_PART_SEPARATOR, FLOW_SHARED_PAYLOAD_PREFIX, FlowCoreError, FlowEvaluationStep, FlowHost, FlowHostClosePhase, FlowHostCloseRefusal, FlowHostCloseSlot, FlowHostScopeOutcome, FlowJsonField,
     FlowHostRetirement, FlowHostRetirementState, FlowWheelPlan, port_value_types_compatible, PortSide, resolve_flow_shared_payload,
@@ -95,7 +96,7 @@ pub use semio_os_flow_host_read::{
 pub use semio_os_flow_host_session::{
     ExtensionEvaluateFault, flow_backed_node_graph_extras, flow_evaluation_fingerprint, flow_eval_inline_continuation_fits, FLOW_EVAL_INLINE_CONTINUATION_RESERVE_US, flow_eval_publication_for, flow_eval_publication_ledger,
     flow_eval_step_ledger, flow_eval_tick_budget, FLOW_EVAL_TICK_ELAPSED_CEILING_US, FLOW_EVAL_TICK_STEP_BUDGET, flow_host_with_session, flow_host_with_session_cold, FlowBackedNodeGraphExtras,
-    FlowEvalPublication, FlowEvalPublicationLedger, FlowEvalSession, FlowEvalSessionState, FlowEvalWindowKey, FlowEvalWindowKeyWork, FlowEvalWindowKeyAdvance, FLOW_LEVEL_PAGE_LIMIT, FLOW_LEVEL_SLICE, FlowEvalStepLedger, FlowEvaluationWork, FlowEvaluationCompletion, FlowEvaluationPipeline, FlowEvaluationPrepared, FlowWorkPublication, original_window_latch, FlowPreviewMesh, FlowSnapshotIntakeFailure, io, merge_unanswered_eval_entries,
+    FlowEvalPublication, FlowEvalPublicationLedger, FlowEvalSession, FlowEvalSessionState, FlowEvalWindowKey, FlowEvalWindowKeyWork, FlowEvalWindowKeyAdvance, FLOW_LEVEL_PAGE_LIMIT, FlowEvalStepLedger, FlowEvaluationWork, FlowEvaluationCompletion, FlowEvaluationPipeline, FlowEvaluationPrepared, FlowWorkPublication, original_window_latch, FlowPreviewMesh, FlowSnapshotIntakeFailure, io, merge_unanswered_eval_entries,
     NodeEvalStatus, preview_tessellate_node_hash, record_flow_eval_step,
     reset_flow_eval_publication_ledger, reset_flow_eval_step_ledger, retire_invocation_reply_cold, unserved_flow_operator_kinds, on_demand_node_kind_requests, ON_DEMAND_REQUEST_TOPIC, initial_flow_status_json,
 };

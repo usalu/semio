@@ -87,9 +87,12 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
           break;
         }
         case "shellCommand": {
-          const { resultFrame } = applyInboundShellCommand(shellPortRef.current, frame.seq, frame.command);
-          if (resultFrame.ok) publishShellState(true);
-          send(resultFrame);
+          const asked = socketRef.current;
+          void applyInboundShellCommand(shellPortRef.current, frame.seq, frame.command, send, frame.approved).then(({ resultFrame }) => {
+            if (disposed || socketRef.current !== asked) return;
+            if (resultFrame.ok) publishShellState(true);
+            send(resultFrame);
+          });
           break;
         }
         case "approvalRequested": {
@@ -145,7 +148,7 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
             send({ variant: "appFrames", inReplyTo: frame.seq, instanceId: frame.instanceId, frames: [encodeShellAppFrame(shellAppFault("channel.not-wired", error instanceof Error ? error.message : "malformed AppCommand payload"))] });
             break;
           }
-          void answerAgentAppCommand(request, onAppCommandRef.current).then(send);
+          void answerAgentAppCommand(request, onAppCommandRef.current, send).then(send);
           break;
         }
       }

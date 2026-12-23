@@ -5,7 +5,7 @@ mod tests;
 use super::DocumentOriginalReadWake;
 use semio_plugin_decl_tool_records::ArtifactToolRegistration;
 use semio_plugin_decl_views::AppOperationContext;
-use semio_framework_job::{Operation, StepContext};
+use semio_framework_job::{Generation, Operation, OperationId, StepContext};
 use semio_plugin_actor_host::{Host, RetainedOriginalHost};
 
 /// 🔗️ The current mount's source coordinates before they enter the paid context.
@@ -15,6 +15,7 @@ pub struct DocumentOriginalReadAdmission<'a> {
     document: &'a str,
     operation: Operation,
     revision: [u8; 32],
+    work: (OperationId, Generation),
 }
 
 /// 🪪️ A revocable instance epoch scoped to a single mounted document and command.
@@ -27,15 +28,17 @@ pub struct DocumentOriginalReadAuthority {
     operation: u64,
     generation: u64,
     revision: [u8; 32],
+    work_operation: u64,
+    work_generation: u64,
 }
 
 impl<'a> DocumentOriginalReadAdmission<'a> {
     pub fn for_tool(
         registration: &ArtifactToolRegistration, instance: u32, host: &'a Host,
-        document: &'a str, operation: Operation, revision: [u8; 32], wake: Option<&'a DocumentOriginalReadWake>,
+        document: &'a str, operation: Operation, revision: [u8; 32], wake: Option<&'a DocumentOriginalReadWake>, work: (OperationId, Generation),
     ) -> Option<Self> {
         (registration.permits_document_original_read() && host.instance_id() == instance && !document.is_empty() && document.len() <= 256)
-            .then_some(Self { host, wake, document, operation, revision })
+            .then_some(Self { host, wake, document, operation, revision, work })
     }
 
     pub fn capture(self) -> DocumentOriginalReadAuthority {
@@ -44,7 +47,7 @@ impl<'a> DocumentOriginalReadAdmission<'a> {
         let mut document = [0; 256];
         document[..length].copy_from_slice(self.document.as_bytes());
         DocumentOriginalReadAuthority {
-            host, wake: self.wake.map(DocumentOriginalReadWake::alias), document, length, operation: self.operation.operation.0, generation: self.operation.generation.0, revision: self.revision,
+            host, wake: self.wake.map(DocumentOriginalReadWake::alias), document, length, operation: self.operation.operation.0, generation: self.operation.generation.0, revision: self.revision, work_operation: self.work.0 .0, work_generation: self.work.1 .0,
         }
     }
 }
@@ -59,7 +62,7 @@ impl DocumentOriginalReadAuthority {
     }
 
     pub(super) fn matches_work(&self, cx: &StepContext<'_>) -> bool {
-        self.operation == cx.operation().0 && self.generation == cx.generation().0
+        self.work_operation == cx.operation().0 && self.work_generation == cx.generation().0
     }
 
     pub(super) fn wake(&self) -> Option<&DocumentOriginalReadWake> { self.wake.as_ref() }

@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package semio.pixels.colour.v1;
+
+// ⛔️ Why an image with an embedded colour profile is not imported.
+enum ColourRefusal {
+  COLOUR_REFUSAL_UNSPECIFIED = 0;
+  PROFILE_UNSUPPORTED = 1;
+  PROFILE_DAMAGED = 2;
+}

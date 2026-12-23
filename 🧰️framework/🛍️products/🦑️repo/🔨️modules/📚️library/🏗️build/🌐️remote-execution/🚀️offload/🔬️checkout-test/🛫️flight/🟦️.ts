@@ -1,0 +1,78 @@
+import type {SealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🟦️.ts";
+import {checkoutTestCoversV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
+import type {CheckoutTestImplementationPortV1,CheckoutTestPromotionV1,CheckoutTestPromotionEndV1} from "../👷️worker/🟦️.ts";
+
+/** 🔌️ What one flight runs: `prove` says whether the sealed implementation is exactly the live tree (and why not, `unavailable` when it cannot run), `promote` brings it there. */
+export type ImplementationFlightPortsV1=Readonly<{prove(signal:AbortSignal):Promise<SealedLiveExactV1>;promote(signal:AbortSignal):Promise<CheckoutTestPromotionV1>;now():number}>;
+
+type Slot={cut:string;sinceMs:number;promoting:boolean;held:number;answer?:CheckoutTestPromotionV1;readonly control:AbortController;readonly done:Promise<CheckoutTestPromotionV1>;finish(answer:CheckoutTestPromotionV1):void};
+
+const slotOf=(cut:string):Slot=>{let finish!:Slot["finish"];const done=new Promise<CheckoutTestPromotionV1>(accept=>{finish=accept;});return{cut,sinceMs:0,promoting:false,held:0,control:new AbortController(),done,finish};};
+const detailOf=(error:unknown):string=>String((error as Error)?.message??error).slice(-300);
+const cursorsOf=(cut:string):CheckoutTestCutV1|undefined=>{try{const value=JSON.parse(cut);return value!==null&&typeof value==="object"&&!Array.isArray(value)?value as CheckoutTestCutV1:undefined;}catch{return undefined;}};
+/** 🧭️ Whether the waiting cut already covers the one asked now, so that the waiting one stays. */
+const holdsNewer=(waiting:string,asked:string):boolean=>{const have=cursorsOf(waiting),need=cursorsOf(asked);return have!==undefined&&need!==undefined&&checkoutTestCoversV1(need,have).covered;};
+
+/** 🛫️ The single flight of a sealed implementation: at most one run in flight and one waiting, the waiting one for the newest cut asked (an older waiting cut is dropped and its callers get the answer of the newest one). A run proves first and promotes only what it cannot prove. A run is cancelled when every caller that holds it cancelled. What a run ended with is remembered per cut only to be observed (never for a cut the replica did not publish): every `promote` proves again, and with `fresh` it takes only a run that starts after the call.
+ * @see ./🧪️vectors.json
+ * @see ./🐍️.py */
+export function createImplementationFlightV1(ports:ImplementationFlightPortsV1):CheckoutTestImplementationPortV1{
+ let settled:string|undefined,failed:Readonly<{cut:string;atMs:number;detail:string}>|undefined,running:Slot|undefined,queued:Slot|undefined;
+ const listeners=new Set<(end:CheckoutTestPromotionEndV1)=>void>(),waiting=new Set<()=>void>();
+ const turn=():void=>{const woken=[...waiting];waiting.clear();for(const wake of woken)wake();};
+ const run=async(slot:Slot):Promise<void>=>{
+  running=slot;slot.sinceMs=ports.now();
+  const signal=slot.control.signal;
+  let answer:CheckoutTestPromotionV1;
+  try{
+   const proven=await ports.prove(signal).then(proof=>proof.exact,()=>false);
+   if(proven&&!signal.aborted)answer={ready:true,detail:""};
+   else{signal.throwIfAborted();slot.promoting=true;turn();answer=await ports.promote(signal);}
+  }catch(error){answer={ready:false,detail:detailOf(error)};}
+  if(answer.ready){settled=slot.cut==="none"?undefined:slot.cut;failed=undefined;}else if(!signal.aborted){failed={cut:slot.cut,atMs:ports.now(),detail:answer.detail};if(settled===slot.cut)settled=undefined;}
+  slot.answer=answer;running=undefined;
+  const next=queued;queued=undefined;
+  if(next!==undefined)void run(next);
+  else if(!signal.aborted)for(const listener of listeners)try{listener({cut:slot.cut,...answer});}catch{}
+  slot.finish(answer);turn();
+ };
+ const hold=(slot:Slot,signal:AbortSignal):Promise<CheckoutTestPromotionV1>=>{
+  slot.held++;
+  return new Promise((accept,reject)=>{
+   const drop=():void=>{
+    if(--slot.held===0){slot.control.abort(signal.reason);if(queued===slot){queued=undefined;slot.answer={ready:false,detail:detailOf(signal.reason)};slot.finish(slot.answer);turn();}}
+    reject(signal.reason);
+   };
+   if(signal.aborted){drop();return;}
+   signal.addEventListener("abort",drop,{once:true});
+   void slot.done.then(answer=>{signal.removeEventListener("abort",drop);accept(answer);});
+  });
+ };
+ const live=():Slot|undefined=>running?.control.signal.aborted?undefined:running;
+ const slotFor=(cut:string):Slot|undefined=>live()?.cut===cut?running:queued?.cut===cut?queued:undefined;
+ return Object.freeze({
+  promote(cut:string,signal:AbortSignal,fresh=false):Promise<CheckoutTestPromotionV1>{
+   if(!fresh&&live()?.cut===cut)return hold(running!,signal);
+   if(running===undefined){const slot=slotOf(cut),held=hold(slot,signal);void run(slot);return held;}
+   if(queued===undefined)queued=slotOf(cut);else if(!holdsNewer(queued.cut,cut))queued.cut=cut;
+   return hold(queued,signal);
+  },
+  prove:(signal:AbortSignal):Promise<SealedLiveExactV1>=>ports.prove(signal),
+  observe(cut:string){
+   if(settled===cut)return{state:"sealed"} as const;
+   if(slotFor(cut)!==undefined)return{state:"promoting",sinceMs:running!.sinceMs} as const;
+   return failed?.cut===cut?{state:"failed",atMs:failed.atMs,detail:failed.detail} as const:undefined;
+  },
+  checked(cut:string,signal:AbortSignal):Promise<CheckoutTestPromotionV1|undefined>{
+   const slot=slotFor(cut);
+   if(slot===undefined)return Promise.resolve(settled===cut?{ready:true,detail:""}:undefined);
+   return new Promise(accept=>{
+    const finish=(answer:CheckoutTestPromotionV1|undefined):void=>{waiting.delete(look);signal.removeEventListener("abort",stop);accept(answer);};
+    const stop=():void=>finish(undefined),look=():void=>{if(slot.answer!==undefined)finish(slot.answer);else if(running?.promoting===true)finish(undefined);else waiting.add(look);};
+    if(signal.aborted){accept(undefined);return;}
+    signal.addEventListener("abort",stop,{once:true});look();
+   });
+  },
+  subscribe(listener:(end:CheckoutTestPromotionEndV1)=>void):()=>void{listeners.add(listener);return()=>{listeners.delete(listener);};},
+ });
+}

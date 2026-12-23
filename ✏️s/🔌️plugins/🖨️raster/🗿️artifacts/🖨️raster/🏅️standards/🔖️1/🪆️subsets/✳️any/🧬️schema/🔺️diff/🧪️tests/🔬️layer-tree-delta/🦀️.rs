@@ -84,7 +84,12 @@ async fn removal_inverse_reinserts_the_base_subtree_at_its_base_address() {
     let inverse = inverse_layers(&delta, &base);
     assert_eq!((inverse.inserted.len(), inverse.inserted[0].index, layer_node_id(&inverse.inserted[0].layer).to_string()), (1, 1, "g".to_string()));
     same(apply(&inverse, &after), tree(), "the inverse restores the removed subtree");
-    assert!(sum(&delta, &inverse).is_empty(), "remove then reinsert is nothing");
+    let total = sum(&delta, &inverse);
+    assert!(total.moved.is_empty() && total.modified.is_empty(), "remove then reinsert neither moves nor patches");
+    assert_eq!(total.removed, vec![RasterLayerRemoval { id: "g".into(), parent_id: None, index: 1 }], "remove then reinsert stays one replacement");
+    assert_eq!(total.inserted.iter().map(|row| (row.parent_id.clone(), row.index, layer_node_id(&row.layer).to_string())).collect::<Vec<_>>(), vec![(None, 1, "g".to_string())]);
+    same(apply(&total, &base), tree(), "the replacement restores the base");
+    retire_delta(total);
     retire_delta(inverse);
     semio_s_artifact_raster_raster_model::retire_raster_layers(after);
     semio_s_artifact_raster_raster_model::retire_raster_layers(base);
@@ -125,6 +130,31 @@ async fn every_pair_of_moves_absorbs_to_the_sequential_result_and_inverts() {
     }
     semio_s_artifact_raster_raster_model::retire_raster_layers(base);
     assert!(checked > 1000, "the sweep covers every move pair, got {checked}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn moves_and_removals_inside_a_layer_that_also_leaves_compose_and_invert() {
+    let nested = || vec![group_layer("g", vec![group_layer("h", vec![pixel_layer("b")])]), pixel_layer("d")];
+    let cases: [(&str, &dyn Fn(&[RasterLayerNode]) -> RasterDiff, &dyn Fn(&[RasterLayerNode]) -> RasterDiff); 3] = [
+        ("a group moves into the group that just left it", &|state| diff_move_layer(state, "h", None, 1), &|state| diff_move_layer(state, "g", Some("h".into()), 1)),
+        ("a layer is removed from a group that moved", &|state| diff_move_layer(state, "g", None, 1), &|state| diff_remove_layer(state, "b")),
+        ("a layer leaves a group that left its parent", &|state| diff_move_layer(state, "h", None, 0), &|state| diff_move_layer(state, "b", None, 0)),
+    ];
+    for (name, first, second) in cases {
+        let base = nested();
+        let first = delta_of(first(&base));
+        let middle = apply(&first, &base);
+        let second = delta_of(second(&middle));
+        let after = apply(&second, &middle);
+        let total = sum(&first, &second);
+        same(apply(&total, &base), after.iter().cloned().collect(), name);
+        let inverse = inverse_layers(&total, &base);
+        same(apply(&inverse, &after), nested(), name);
+        retire_delta(inverse);
+        for layers in [middle, after, base] {
+            semio_s_artifact_raster_raster_model::retire_raster_layers(layers);
+        }
+    }
 }
 
 #[semio_framework_async_macros::async_test]

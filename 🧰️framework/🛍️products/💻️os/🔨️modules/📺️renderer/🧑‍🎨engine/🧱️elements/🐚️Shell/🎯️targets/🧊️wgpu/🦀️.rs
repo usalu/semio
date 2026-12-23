@@ -177,6 +177,7 @@ pub use semio_renderer_wgpu_shell_session::*;
 pub use semio_renderer_wgpu_shell_window_actions::*;
 pub use semio_renderer_wgpu_shell_actions::*;
 pub use semio_renderer_wgpu_shell_pointer::*;
+pub use semio_renderer_wgpu_shell_keys::{PointerDeferred, PointerKeyboard};
 pub use semio_renderer_wgpu_shell_view_paint::*;
 pub use semio_renderer_wgpu_shell_view_chrome::*;
 pub use semio_renderer_wgpu_shell_view_overlays::*;

@@ -13,6 +13,7 @@
     {"id": "set-text-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "label", "value": "über"}},
     {"id": "reset-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "b", "value": null}},
     {"id": "reconnect", "row": {"operation": "reconnect", "synapseId": "s1", "sourceNodeId": "slider", "sourcePortId": "number", "targetNodeId": "add", "targetPortId": "a"}},
+    {"id": "move-frame", "row": {"operation": "moveFrame", "gestureId": "annotation-1", "nodeId": "frame-a", "dx": 40, "dy": -8}},
     {"id": "insert-wired", "row": {"operation": "insertWired", "neuronKind": "math.add", "x": 240, "y": -12, "nodeId": "slider", "portId": "number", "direction": "output", "newPortId": "a"}}
   ],
   "refused": [
@@ -29,6 +30,7 @@
     {"id": "param-without-key", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "", "value": 1}},
     {"id": "reconnect-without-wire", "row": {"operation": "reconnect", "synapseId": "", "sourceNodeId": "slider", "sourcePortId": "number", "targetNodeId": "add", "targetPortId": "a"}},
     {"id": "dissolve-extra-field", "row": {"operation": "dissolveCluster", "nodeId": "cluster_1", "name": "x"}},
+    {"id": "move-frame-without-press", "row": {"operation": "moveFrame", "nodeId": "frame-a", "dx": 40, "dy": -8}},
     {"id": "insert-wired-sideways", "row": {"operation": "insertWired", "neuronKind": "math.add", "x": 240, "y": -12, "nodeId": "slider", "portId": "number", "direction": "left", "newPortId": "a"}},
     {"id": "insert-wired-without-port", "row": {"operation": "insertWired", "neuronKind": "math.add", "x": 240, "y": -12, "nodeId": "slider", "portId": "number", "direction": "output"}}
   ]

@@ -189,6 +189,7 @@ pub struct Grid2dWireAssignment {
     y: u32,
     pinned: Option<String>,
     allowed: Vec<String>,
+    masked: Option<bool>,
 }
 
 #[derive(DslEnum, DslOwnedReceiving, RetireOwned)]
@@ -250,7 +251,7 @@ fn receive_operation(operation: Grid2dWireOperation) -> Grid2dMutation {
         Grid2dWireOperation::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
         Grid2dWireOperation::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction.0, allowed }),
         Grid2dWireOperation::ReplaceContent { content } => Grid2dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
-        Grid2dWireOperation::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(|Grid2dWireAssignment { x, y, pinned, allowed }| WfcCellAssignment2d { x, y, pinned, allowed }).collect() }),
+        Grid2dWireOperation::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(|Grid2dWireAssignment { x, y, pinned, allowed, masked }| WfcCellAssignment2d { x, y, pinned, allowed, masked }).collect() }),
     }
 }
 

@@ -255,7 +255,9 @@ mod socket {
         assert_eq!((rows[0].peak_rss_bytes, rows[0].wall_ms, rows[0].cpu_ms), (123456789, 500, 6));
         let mut component = UnixStream::connect(&endpoint).unwrap();
         component.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-        writeln!(component, "{}", json(&ADMISSION)["requests"]["valid"][0]).unwrap();
+        let mut linked = json(&ADMISSION)["requests"]["valid"][0].clone();
+        linked["emitsLink"] = true.into();
+        writeln!(component, "{linked}").unwrap();
         let mut answer = String::new();
         BufReader::new(component).read_line(&mut answer).unwrap();
         let refusal: Value = serde_json::from_str(&answer).unwrap();

@@ -23,6 +23,7 @@ name = "semio_os_flow"
 path = "🦀️.rs"
 
 [dependencies]
+semio-os-flow-host-edits = { path = "../../🖥️host/✒️host-edits/📦️packages/🦀️rust" }
 semio-os-flow-geometry = { path = "../../🌐️geometry/📦️packages/🦀️rust" }
 semio-os-flow-mesh = { path = "../../🎒️mesh/📦️packages/🦀️rust" }
 semio-os-flow-drawing = { path = "../../🖍️drawing/📦️packages/🦀️rust" }

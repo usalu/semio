@@ -177,7 +177,7 @@ export function selectionText(locale: Locale, selection: string): string {
 /** 🔭️ The last cell a grid shows: fifty rows and ten columns beyond the used range. */
 export const gridEnd = (usedRows: number, usedColumns: number) => `${columnName(usedColumns + 9)}${usedRows + 50}`;
 
-const physicalKeys: Record<string, string> = { "=": "Equal", "-": "Minus", "]": "BracketRight", "/": "Slash" };
+const physicalKeys: Record<string, string> = { "=": "Equal", "-": "Minus", "]": "BracketRight", "/": "Slash", plus: "Shift+Equal", "~": "Backquote" };
 
 /** ⌨️ A declared shortcut (`mod+alt+=`) as the Playwright key press of a platform. */
 export function keyPress(declared: string, apple: boolean): string {

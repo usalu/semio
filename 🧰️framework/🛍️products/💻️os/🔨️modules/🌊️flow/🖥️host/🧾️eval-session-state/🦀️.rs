@@ -45,33 +45,13 @@ pub use semio_os_flow_host_source::window_latch::FlowEvalWindowTickLatch;
 /// must cost nothing to retire, and a window id is the caller's string, never the session's.
 pub fn flow_eval_window_key(window_id:&str)->u64{semio_os_flow_host_source::window_key::FlowEvalWindowKey::cold(window_id).fingerprint()}
 
-/// 📄️ Which instance of a level is shown and what there is to step through: `item` of `items`, `round` of `rounds`, whether a repeat asks for `more` rounds, and how
-/// many asked instances are `ready`.
-#[derive(Clone, Copy, Default)]
-pub(super) struct FlowLevelPage {
-    pub(super) item: usize,
-    pub(super) items: usize,
-    pub(super) round: usize,
-    pub(super) rounds: usize,
-    pub(super) more: bool,
-    pub(super) ready: usize,
-}
-
-/// 🚶️ The cluster level one window asks for and how far its instances are walked: the request, the cluster body and input it started from, the cursor and the rows
-/// published so far.
-pub(super) struct FlowLevelWalk {
-    pub(super) picks: Vec<(String, usize, usize)>,
+/// 🪆️ The cluster level one window asks for and the values the evaluations recorded inside it.
+pub(super) struct FlowLevels {
+    pub(super) picks: Vec<neural_engine::LevelPick>,
     pub(super) count: usize,
-    pub(super) origin: Option<(Tree, Dictionary)>,
-    pub(super) depth: usize,
-    pub(super) input: Option<Dictionary>,
-    pub(super) carry: Option<Dictionary>,
-    pub(super) row: usize,
-    pub(super) rows: Vec<(String, semio_framework_pack_json::Value)>,
-    pub(super) page: FlowLevelPage,
-    pub(super) done: usize,
-    pub(super) total: usize,
-    pub(super) finished: bool,
+    pub(super) records: Vec<neural_engine::LevelRecord>,
+    pub(super) served: bool,
+    pub(super) settled: bool,
 }
 
 /// 🧵️ In-process evaluation session: neural cache, incremental baseline, eval output, and status — one per app instance, never serialized.
@@ -122,7 +102,7 @@ pub struct FlowEvalSessionState {
     /// ⏹️ The graph whose evaluation a person cancelled; no tick runs until it is resumed or the graph changes.
     pub(super) halted_evaluation: Option<u64>,
     /// 🚶️ The walk through the cluster level a window has open; `None` at the top level.
-    pub(super) level_walk: Option<Box<FlowLevelWalk>>,
+    pub(super) levels: Option<Box<FlowLevels>>,
     /// ⏱️ In-flight operator evaluation progress, keyed by the extension's node hash.
     pub eval_progress_by_hash: HistoryFoldIndex<u64, PreviewEvalProgress>,
     /// 📏️ Fingerprint of the mesh packs the preview last published — lets tessellation land without

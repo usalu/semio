@@ -1,5 +1,6 @@
 //! 🪟️ LAW: the Display palette is a targetable drag source and closed World3d owners retire.
 
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use semio_renderer_wgpu_fixtures::shell::host_test_shell;
 use super::*;
 use semio_renderer_wgpu_dock::DockNode;

@@ -394,6 +394,9 @@ between("prop","        if self.state.trail.len() > frame.trail_mark {","       
                 if self.state.backtrack_path.len() < PREVIEW_ITEM_LIMIT && self.state.backtrack_path.last() != Some(&removed.node) {
                     self.state.backtrack_path.push(removed.node);
                 }
+                if self.state.trail.last().is_none_or(|next| next.node != removed.node) {
+                    break;
+                }
             }
             return;
         }

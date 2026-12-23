@@ -34,6 +34,7 @@ serde_json = "1.0.140"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 semio-framework-async = { workspace = true, features = ["entrypoint"] }
+semio-os-mcp-foundation = { path = "../../../../../../../../🔨️modules/🌉️mcp/🧱️foundation/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]

@@ -27,7 +27,7 @@ fn fixture_catalog() -> Arc<Catalog> {
 /// 🧫️ A real server over the deterministic note+cad catalog, with a recording notification sink
 /// bound exactly the way a live transport binds its own — nothing here is a bespoke double.
 fn server_with_sink() -> (McpServer, Arc<RecordingSink>) {
-    let principal = AgentPrincipal::from_scope_names("agent:local", "local agent", &["artifact.write".to_string()], None);
+    let principal = AgentPrincipal::from_scope_names("agent:local", "local agent", &["artifact.write".to_string(), "artifact.read".to_string()], None);
     let server = build_server_from_catalog(fixture_catalog(), principal, Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), GatewayRuntime::default());
     let sink = Arc::new(RecordingSink::new());
     let slot = notification_slot();

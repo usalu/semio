@@ -2,9 +2,64 @@
 
 use super::*;
 
-impl FlowHost {
+/// 🖱️ The tree layout reorganize, the screen pointer, the graph edits drain and the selection.
+pub trait FlowHostScreenPointer {
     /// 🌳️ Recomputes widget positions from the current graph using layered tree layout.
-    pub fn reorganize(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>{
+    fn reorganize(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>;
+
+    /// 🌳️ Lays out the selected widgets among themselves and leaves the others where they are.
+    fn reorganize_selection(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>;
+
+    /// 🪟️ The eased camera move that brings the selection out from under the floating controls, given as a JSON list of surface rectangles `[x0, y0, x1, y1]`; `null` when nothing covers it.
+    fn view_shift_clearing_json(&self, obscured_json: &str) -> String;
+
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "pointer-event handler mirroring this file's other screen-space input methods (pointer_move_screen/pointer_up_screen/wheel_screen) — position + button + modifier-key flags is the natural shape for this UI event, not a bundling candidate on its own without also restructuring its siblings"
+    )]
+    fn pointer_down_screen(&mut self, sx: f64, sy: f64, button: u8, shift: bool, ctrl_or_meta: bool, alt: bool, pan: bool);
+
+    fn pointer_move_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool);
+
+    fn widget_drag_active(&self) -> bool;
+
+    /// 🪢️ The new wire last released where there was nothing, as `semio.dag.wire-drop/v1`; `null` when there is none.
+    fn take_wire_drop_json(&mut self) -> String;
+
+    fn pointer_up_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool);
+
+    fn pointer_cancel_screen(&mut self);
+
+    /// 🔗️ Drains the graph edits the last gesture performed as the `nodeGraphEdit` arguments the renderer dispatches
+    /// (`dag::dag_graph_edit_rows_json`: `connect`, `disconnect`, `move` — the node-graph gesture record of design §13.3 —
+    /// `setSlider`, `insertPort`). The journal narrates EVERY content change a gesture makes, so the renderer never
+    /// re-publishes the whole fixture; a plain click, a marquee, a pan and a press that grabbed nothing journal nothing
+    /// and are owed no dispatch at all.
+    fn take_graph_edits_json(&mut self) -> String;
+
+    fn set_selection_options(&mut self, method: &str, mode: &str);
+
+    fn selection_preview_points_json(&self) -> String;
+
+    fn selection_preview_crossing(&self) -> bool;
+
+    fn selection_preview_method(&self) -> &str;
+
+    fn preselect_widget_ids_json(&self) -> String;
+
+    fn cancel_area_select(&mut self) -> bool;
+
+    fn delete_selection(&mut self) -> Result<(), FlowCoreError>;
+
+    /// ✅️ Whether the canvas has any committed node, edge, or handle selection.
+    fn has_selection(&self) -> bool;
+
+    fn select_all(&mut self);
+}
+
+impl FlowHostScreenPointer for FlowHost {
+    /// 🌳️ Recomputes widget positions from the current graph using layered tree layout.
+    fn reorganize(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>{
         let mut dag=DagHost::from_host_snapshot_without_layout(self.build_dag_host_snapshot_v1());dag.viewport.canvas_theme=self.dag.viewport.canvas_theme;
         dag.viewport.reduced_motion=self.dag.viewport.reduced_motion;dag.graph.scene.locale=self.dag.graph.scene.locale.clone();
         dag.graph.reorganize(opts,control)?;self.begin_change();self.dag=dag;self.refresh_node_facts();self.sync_from_dag();
@@ -16,7 +71,7 @@ impl FlowHost {
     }
 
     /// 🌳️ Lays out the selected widgets among themselves and leaves the others where they are.
-    pub fn reorganize_selection(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>{
+    fn reorganize_selection(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>{
         self.begin_change();
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
         let baseline = self.dag.graph.node_positions();
@@ -36,7 +91,7 @@ impl FlowHost {
     }
 
     /// 🪟️ The eased camera move that brings the selection out from under the floating controls, given as a JSON list of surface rectangles `[x0, y0, x1, y1]`; `null` when nothing covers it.
-    pub fn view_shift_clearing_json(&self, obscured_json: &str) -> String {
+    fn view_shift_clearing_json(&self, obscured_json: &str) -> String {
         let rects: Vec<Vec<f64>> = semio_framework_pack_json::from_json_str(obscured_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default();
         let obscured: Vec<[f64; 4]> = rects.iter().filter_map(|rect| <[f64; 4]>::try_from(rect.as_slice()).ok()).collect();
         self.dag.graph.view_shift_clearing(&self.dag.viewport, &obscured).map_or_else(|| "null".to_string(), |shift| format!("{{\"x\":{},\"y\":{},\"zoom\":{},\"durationMs\":{}}}", shift.to.0, shift.to.1, shift.zoom, shift.duration_ms))
@@ -46,7 +101,7 @@ impl FlowHost {
         clippy::too_many_arguments,
         reason = "pointer-event handler mirroring this file's other screen-space input methods (pointer_move_screen/pointer_up_screen/wheel_screen) — position + button + modifier-key flags is the natural shape for this UI event, not a bundling candidate on its own without also restructuring its siblings"
     )]
-    pub fn pointer_down_screen(&mut self, sx: f64, sy: f64, button: u8, shift: bool, ctrl_or_meta: bool, alt: bool, pan: bool) {
+    fn pointer_down_screen(&mut self, sx: f64, sy: f64, button: u8, shift: bool, ctrl_or_meta: bool, alt: bool, pan: bool) {
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
         if pan {
             self.pan_anchor = Some((sx, sy, self.host_snapshot.camera.x, self.host_snapshot.camera.y));
@@ -69,7 +124,7 @@ impl FlowHost {
         self.sync_from_dag();
     }
 
-    pub fn pointer_move_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {
+    fn pointer_move_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
         if let Some((start_sx, start_sy, cam_x, cam_y)) = self.pan_anchor {
             let zoom = self.host_snapshot.camera.zoom;
@@ -83,16 +138,16 @@ impl FlowHost {
         self.sync_from_dag();
     }
 
-    pub fn widget_drag_active(&self) -> bool {
+    fn widget_drag_active(&self) -> bool {
         self.dag.pointer.widget_drag_active()
     }
 
     /// 🪢️ The new wire last released where there was nothing, as `semio.dag.wire-drop/v1`; `null` when there is none.
-    pub fn take_wire_drop_json(&mut self) -> String {
+    fn take_wire_drop_json(&mut self) -> String {
         self.dag.pointer.take_wire_drop_json().unwrap_or_else(|| "null".to_string())
     }
 
-    pub fn pointer_up_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {
+    fn pointer_up_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
         self.pan_anchor = None;
         self.dag.viewport.set_viewport(self.viewport_w, self.viewport_h, self.viewport_dpr);
@@ -101,7 +156,7 @@ impl FlowHost {
         self.commit_gesture_history();
     }
 
-    pub fn pointer_cancel_screen(&mut self) {
+    fn pointer_cancel_screen(&mut self) {
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
         self.pan_anchor = None;
         self.dag.pointer_cancel_screen();
@@ -125,36 +180,36 @@ impl FlowHost {
     /// `setSlider`, `insertPort`). The journal narrates EVERY content change a gesture makes, so the renderer never
     /// re-publishes the whole fixture; a plain click, a marquee, a pan and a press that grabbed nothing journal nothing
     /// and are owed no dispatch at all.
-    pub fn take_graph_edits_json(&mut self) -> String {
+    fn take_graph_edits_json(&mut self) -> String {
         let edits = self.dag.graph.take_graph_edits();
         let refusal = self.dag.graph.take_journal_refusal();
         dag::dag_graph_edit_rows_json(&edits, refusal)
     }
 
-    pub fn set_selection_options(&mut self, method: &str, mode: &str) {
+    fn set_selection_options(&mut self, method: &str, mode: &str) {
         self.dag.graph.set_selection_options(method, mode, true, true, true);
     }
 
-    pub fn selection_preview_points_json(&self) -> String {
+    fn selection_preview_points_json(&self) -> String {
         self.dag.graph.selection_preview_points_json()
     }
 
-    pub fn selection_preview_crossing(&self) -> bool {
+    fn selection_preview_crossing(&self) -> bool {
         self.dag.graph.selection_preview_crossing()
     }
 
-    pub fn selection_preview_method(&self) -> &str {
+    fn selection_preview_method(&self) -> &str {
         self.dag.graph.selection_preview_method()
     }
 
-    pub fn preselect_widget_ids_json(&self) -> String {
+    fn preselect_widget_ids_json(&self) -> String {
         semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
             ("ids".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&self.dag.graph.preselect_widget_ids()))),
             ("removedIds".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&self.dag.graph.preselect_removed_widget_ids()))),
         ]))
     }
 
-    pub fn cancel_area_select(&mut self) -> bool {
+    fn cancel_area_select(&mut self) -> bool {
         let cancelled = self.dag.graph.cancel_area_select();
         if cancelled {
             self.sync_from_dag();
@@ -162,7 +217,7 @@ impl FlowHost {
         cancelled
     }
 
-    pub fn delete_selection(&mut self) -> Result<(), FlowCoreError> {
+    fn delete_selection(&mut self) -> Result<(), FlowCoreError> {
         if !self.dag.graph.has_selection() {
             return Ok(());
         }
@@ -180,11 +235,11 @@ impl FlowHost {
     }
 
     /// ✅️ Whether the canvas has any committed node, edge, or handle selection.
-    pub fn has_selection(&self) -> bool {
+    fn has_selection(&self) -> bool {
         self.dag.graph.has_selection()
     }
 
-    pub fn select_all(&mut self) {
+    fn select_all(&mut self) {
         self.dag.graph.select_all();
         self.sync_from_dag();
     }

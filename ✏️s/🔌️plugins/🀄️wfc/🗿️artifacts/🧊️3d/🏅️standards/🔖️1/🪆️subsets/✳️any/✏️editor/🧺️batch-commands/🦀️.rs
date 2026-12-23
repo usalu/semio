@@ -55,6 +55,11 @@ fn fault(code: &'static str, message: &'static str) -> Fault {
     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
 }
 
+/// 🚫️ The refusal of a pin that `slots` of the targeted slots exclude by their restriction; nothing of the edit is applied.
+pub fn excluded_tile(slots: usize) -> Fault {
+    fault("wfc3d.slot.tile-excluded", "A restriction excludes this tile. Change or lift the restriction first.").with_param("count", slots.to_string())
+}
+
 fn batch(mutations: Vec<Wfc3dMutation>) -> Emit<Wfc3dMutation, Wfc3dConfigMutation> {
     if mutations.is_empty() {
         Emit::default()
@@ -108,6 +113,7 @@ pub struct Wfc3dSlotEdit {
     pins: Vec<u16>,
     restrictions: Vec<u16>,
     changes: usize,
+    excluded: usize,
 }
 
 impl Wfc3dSlotEdit {
@@ -145,7 +151,7 @@ impl Wfc3dSlotEdit {
         let set = tiles.iter().filter_map(|tile| words.get(tile).copied()).collect();
         let everything = named.is_empty();
         let shown = if kind == SlotEditKind::Keep { scope.shown.clone() } else { BTreeMap::new() };
-        Ok(Some(Self { kind, named, by_target, wanted: HashSet::new(), indexed: 0, everything, matched: 0, tiles, set, words, shown, pins: Vec::new(), restrictions: Vec::new(), changes: 0 }))
+        Ok(Some(Self { kind, named, by_target, wanted: HashSet::new(), indexed: 0, everything, matched: 0, tiles, set, words, shown, pins: Vec::new(), restrictions: Vec::new(), changes: 0, excluded: 0 }))
     }
 
     /// 📊️ The named ids and slots read so far.
@@ -173,9 +179,8 @@ impl Wfc3dSlotEdit {
                 match self.kind {
                     SlotEditKind::Pin => {
                         if !restricted.is_empty() && !restricted.contains(&self.tiles[0]) {
-                            restriction = 0;
-                        }
-                        if slot.pinned_tile_id.as_ref() != Some(&self.tiles[0]) {
+                            self.excluded += 1;
+                        } else if slot.pinned_tile_id.as_ref() != Some(&self.tiles[0]) {
                             pin = self.set[0];
                         }
                     }
@@ -196,7 +201,13 @@ impl Wfc3dSlotEdit {
                         }
                     }
                     SlotEditKind::Keep => {
-                        pin = self.shown.get(&slot.id).filter(|tile| slot.pinned_tile_id.as_ref() != Some(*tile)).and_then(|tile| self.words.get(tile).copied()).unwrap_or(KEEP_PIN);
+                        if let Some(tile) = self.shown.get(&slot.id).filter(|tile| slot.pinned_tile_id.as_ref() != Some(*tile)) {
+                            if !restricted.is_empty() && !restricted.contains(tile) {
+                                self.excluded += 1;
+                            } else {
+                                pin = self.words.get(tile).copied().unwrap_or(KEEP_PIN);
+                            }
+                        }
                     }
                 }
             }
@@ -211,6 +222,7 @@ impl Wfc3dSlotEdit {
             self.everything = true;
             self.pins.clear();
             self.restrictions.clear();
+            self.excluded = 0;
             return false;
         }
         true
@@ -220,6 +232,9 @@ impl Wfc3dSlotEdit {
     pub fn finish(self, document: &Wfc3dSnapshot) -> Result<Emit<Wfc3dMutation, Wfc3dConfigMutation>, Fault> {
         if self.kind != SlotEditKind::Keep && self.matched == 0 {
             return Err(fault("wfc3d.selection.empty", "Select at least one slot."));
+        }
+        if self.excluded > 0 {
+            return Err(excluded_tile(self.excluded));
         }
         if self.changes == 0 {
             return Ok(Emit::default());
@@ -233,11 +248,7 @@ impl Wfc3dSlotEdit {
                     UNPIN => Some(unpin_slot(slot.id.clone())),
                     _ => Some(pin_slot(slot.id.clone(), self.tiles[0].clone())),
                 };
-                if self.kind == SlotEditKind::Pin {
-                    mutations.extend(restrict.into_iter().chain(pinned));
-                } else {
-                    mutations.extend(pinned.into_iter().chain(restrict));
-                }
+                mutations.extend(pinned.into_iter().chain(restrict));
             }
             return Ok(batch(mutations));
         }
@@ -247,11 +258,7 @@ impl Wfc3dSlotEdit {
             let set = if self.kind == SlotEditKind::Restrict { self.set.clone() } else { Vec::new() };
             set_slot_restrictions(layout.clone(), pack_tile_sets(&[set]), pack_slot_words(&self.restrictions))
         });
-        if self.kind == SlotEditKind::Pin {
-            mutations.extend(restrictions.into_iter().chain(pins));
-        } else {
-            mutations.extend(pins.into_iter().chain(restrictions));
-        }
+        mutations.extend(pins.into_iter().chain(restrictions));
         Ok(batch(mutations))
     }
 
@@ -280,8 +287,9 @@ pub fn batch_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, config
     }
     let emit = match command {
         Wfc3dEditorCommand::CollapseSelectedSlots { ids } => {
+            let slots = targets(ids)?;
             let effects = scope.run_effects()?;
-            Wfc3dRunScopes::set(scope.instance, Some(targets(ids)?));
+            Wfc3dRunScopes::set(scope.instance, Some(slots));
             Emit { effects, ..Default::default() }
         }
         Wfc3dEditorCommand::Solve => {

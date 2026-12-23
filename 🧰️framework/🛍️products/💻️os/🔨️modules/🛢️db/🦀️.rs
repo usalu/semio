@@ -27,7 +27,8 @@ pub mod security {
 }
 
 pub mod storage {
-    pub use db_io_core::{DB_IO_OPERATION_PAGES, DB_IO_PAGE_BYTES, DbIoPageWriter, DbIoPages, DbIoTaskKind, PayloadStorage, WalStorage};
+    pub use db_io_core::{DB_IO_OPERATION_PAGES, DB_IO_PAGE_BYTES, DbIoPageWriter, DbIoPages, DbIoPayloadSource, DbIoTaskKind, PayloadStorage, WalStorage};
+    pub use db_io_driver::{close_db_io_payload_source, open_db_io_payload_source, read_db_io_payload_source};
     #[cfg(feature = "claimed-backend-laws")]
     pub use db_io_core::claimed_backend;
     pub use db_io_driver::DbStorageOpenRejected;

@@ -124,6 +124,36 @@ fn mount_presence_operation<A: ArtifactApp>(app: &mut VcsArtifactApp<A>, cx: &mu
     panic!("original publication cancellation lease was never admitted")
 }
 
+pub(super) async fn retained_ephemeral_after_document_edit<A: ArtifactApp<Presence = PublicationPresence, PresenceMutation = PublicationPresenceMutation> + Default>(_factory: std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<A::Snapshot, A::Mutation>>, mutation: fn() -> A::Mutation) {
+    let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut app = artifact_app_laws::new_app::<A>(protocol::ActorId("fixture".into()), policy, &mut identity).await;
+    app.bind_instance_id(7).await;
+    artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, scope.cx()).unwrap();
+    let before = app.stores.presence_store.local_read().unwrap();
+    let mut mounted = mount_presence_operation(&mut app, scope.cx());
+    let Some(ArtifactToolCompletionValue::Emit(_, ephemeral)) = mounted.publication.as_mut() else { unreachable!() };
+    ephemeral.presence.push(semio_plugin_testing_fixtures_publication::publication_fixture::presence::mutations::ChangePublicationPresence { revision: 1 }.into());
+    app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![mutation()], transaction: None }, &mut identity).await.expect("the intervening document edit lands");
+    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+        publish_mounted_fixture_unit(&mut app, &mut mounted, policy.maintenance, scope.cx());
+        if mounted.stage == MountedTypedCommandFullOperationStage::AwaitingAck { break; }
+    }
+    let mut page = present_mounted_page(&mut mounted, policy.preparation, scope.cx()).expect("the rejected completion presents its fault page");
+    assert_eq!(page.lane, TypedOperationResultLane::Fault);
+    assert_eq!(semio_plugin_decl_app::tool_contract::decode_typed_operation_fault_page(page.bytes()).code.as_str(), "interactive-job.stale");
+    let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, scope.cx()).expect("original page closes");
+    assert!(mounted.acknowledge_result_page(token).unwrap());
+    retire_acknowledged_mounted_page(&mut mounted, policy.close, scope.cx());
+    assert!(std::ptr::eq(before.get(), app.stores.presence_store.local()), "a stale completion publishes no presence");
+    close_mounted(&mut mounted, &app.tools.tool_cancellations, "ephemeral publication freshness", policy.close, scope.cx());
+    assert!(mounted.terminal_is_empty());
+    assert_eq!(app.tools.tool_cancellations.active_operation_count(), 0);
+    close_app(&mut app, "ephemeral publication freshness", scope.cx());
+    scope.retire();
+}
+
 pub(super) async fn retained_stale_window_publication<A: ArtifactApp, W: semio_plugin_window_config::WindowConfigOwner>(view: semio_framework::ViewModel, mutation: fn() -> W::Mutation) {
     use semio_plugin_window_config::WindowConfigMutation;
     let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🥇️tool-latest-wins.json")).unwrap();

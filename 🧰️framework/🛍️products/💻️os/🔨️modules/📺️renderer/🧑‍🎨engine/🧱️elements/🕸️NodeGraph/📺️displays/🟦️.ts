@@ -11,6 +11,7 @@ export const DISPLAY_COLUMNS = 4;
 export const DISPLAY_POINTS = 64;
 export const DISPLAY_CHARS = 40;
 export const DISPLAY_LIMIT = 24;
+export const DISPLAY_IMAGE_CHARS = 2_000_000;
 const TREE_DEPTH = 3;
 const PANEL_MINIMUM = 140;
 const PANEL_MAXIMUM = 240;
@@ -81,6 +82,8 @@ export function displayContent(kind: AppCatalogueDisplay["kind"], value: unknown
   const text: DisplayContent = { kind: "text", text: scalar(value) };
   if (kind === "image") {
     const src = typeof value === "string" ? value : typeof record?.src === "string" ? record.src : typeof record?.value === "string" ? record.value : "";
+    if (src.length > DISPLAY_IMAGE_CHARS) return { kind: "text", text: clipped(src) };
+    if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(src)) return { kind: "image", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(src.replace(/\p{Surrogate}/gu, "\uFFFD"))}` };
     return src.startsWith("data:image/") ? { kind: "image", src } : text;
   }
   if (kind === "color") {

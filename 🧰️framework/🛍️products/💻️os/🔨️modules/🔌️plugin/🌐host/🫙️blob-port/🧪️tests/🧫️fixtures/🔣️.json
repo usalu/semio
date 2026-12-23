@@ -1,0 +1,18 @@
+{
+  "cancelAfter": 2,
+  "blobs": [
+    { "seed": 11, "length": 1, "address": "12414ed4100d1cf184b2002a5084c3e8762688b62e2393a33739a3c26261b84e" },
+    { "seed": 12, "length": 4096, "address": "9d80d0cd207f94daa9758272871217c7b94a7af201945e47d917bd2c6fca954e" },
+    { "seed": 13, "length": 65536, "address": "86ef5d33126cda873645fbfc02a5673e113b7d7b6235a230ba49f23cd0caa76a" },
+    { "seed": 14, "length": 300, "address": "67e8007f91accb05e500b97339d40282cb027298777af9f29572e2383fea79b4" }
+  ],
+  "latch": [
+    { "do": "arm", "revision": 1, "missing": false, "dispatch": false },
+    { "do": "arm", "revision": 1, "missing": true, "dispatch": true },
+    { "do": "arm", "revision": 1, "missing": true, "dispatch": false },
+    { "do": "arm", "revision": 2, "missing": true, "dispatch": true },
+    { "do": "arm", "revision": 2, "missing": true, "dispatch": false },
+    { "do": "retry" },
+    { "do": "arm", "revision": 2, "missing": true, "dispatch": true }
+  ]
+}

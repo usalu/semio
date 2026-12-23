@@ -29,6 +29,7 @@ fn every_variant() -> Vec<BitmapMutation> {
         pin_solution(vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }]),
         restore_pins(vec![BitmapPinnedPixel { x: 1, y: 0, color: 0 }]),
         change_solver(crate::schema::snapshot::BitmapSolver::default()),
+        restrict_pixels(vec![crate::schema::snapshot::BitmapPixel { x: 0, y: 0 }], vec![crate::schema::snapshot::BitmapRestrictedPixel { x: 0, y: 0, color: 1 }]),
     ]
 }
 

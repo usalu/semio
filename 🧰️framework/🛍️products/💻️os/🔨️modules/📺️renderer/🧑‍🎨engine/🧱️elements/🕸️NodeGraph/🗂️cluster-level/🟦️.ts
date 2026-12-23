@@ -207,9 +207,12 @@ export function clusterLevel(scene: NodeGraphScene, path: readonly string[], ope
   const { rows, page } = levelRows(scene, path);
   const faults = Object.entries(rows).flatMap(([id, row]) => (typeof (row as Json).error === "string" ? [[id, { status: "error", message: (row as Json).error }]] : []));
   const values = Object.keys(rows).length ? { evalJson: JSON.stringify(rows), statusJson: JSON.stringify(Object.fromEntries(faults)) } : {};
+  const capabilities = parseObject(scene.capabilitiesJson);
+  const provisional = Object.entries(rows).flatMap(([id, row]) => ((row as Json).provisional === true ? [id] : []));
+  const marked = { capabilitiesJson: JSON.stringify({ ...capabilities, evaluation: { ...(capabilities.evaluation as Json | undefined), provisional } }) };
   const { interactionDomain: domain, evalJson: _eval, statusJson: _status, computingJson: _computing, previewOffJson, ...rest } = scene;
   const hidden = JSON.parse(previewOffJson || "[]") as readonly string[];
   const level = path.map((id) => `${id}${CLUSTER_LEVEL_SEPARATOR}`).join("");
   const interaction = domain ? { interactionDomain: { ...domain, nodeTargetPrefix: `${domain.nodeTargetPrefix}${level}`, edgeTargetPrefix: `${domain.edgeTargetPrefix}${level}`, handleTargetPrefix: `${domain.handleTargetPrefix}${level}` } } : {};
-  return { crumbs, page, ports: { inputs: boundaryPorts(tree, "input"), outputs: boundaryPorts(tree, "output") }, scene: { ...rest, ...interaction, ...values, selection: levelSelection(scene.selection, path), previewOffJson: JSON.stringify(levelSelection(hidden, path)), nodes, edges, hostSnapshotJson: JSON.stringify(hostSnapshot), viewport: { x: 0, y: 0, zoom: 1 } } };
+  return { crumbs, page, ports: { inputs: boundaryPorts(tree, "input"), outputs: boundaryPorts(tree, "output") }, scene: { ...rest, ...marked, ...interaction, ...values, selection: levelSelection(scene.selection, path), previewOffJson: JSON.stringify(levelSelection(hidden, path)), nodes, edges, hostSnapshotJson: JSON.stringify(hostSnapshot), viewport: { x: 0, y: 0, zoom: 1 } } };
 }

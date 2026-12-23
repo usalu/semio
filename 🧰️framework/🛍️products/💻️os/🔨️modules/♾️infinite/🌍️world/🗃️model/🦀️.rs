@@ -49,6 +49,10 @@ pub use source_layers::*;
 mod registries;
 pub use registries::*;
 
+#[path = "🧱️instance-batch/🦀️.rs"]
+mod instance_batch;
+pub use instance_batch::*;
+
 #[path = "🖍️tool-run-trace-layer/🦀️.rs"]
 mod tool_run_trace_layer;
 pub use tool_run_trace_layer::*;

@@ -260,3 +260,39 @@ Already known and still open from the inventory (not re-verified here): pivot ta
 - Source-level only. Nothing was compiled or run. The merged view omits staged parts that are not landed (integration-8 base split, xlsx-multi-user, speed, atomic-gesture, native-grid), so a few paths may differ in the full repo.
 - Every verdict cites the file and line in the merged view. Most line numbers come from `grep -n` at the time of this audit. Entries marked `≈` or given as ranges in item 2 and item 3 are approximate and should be re-checked before editing.
 - Not traced to end: keyboard routing of Ctrl+D and Ctrl+R to `fill::planned`; the generic "no artifact opens this file" message; the framework cancel path between job steps; the space and library listing UI (not in the merged tree).
+
+## Second pass: `features-large`, key press to stored event, three editors (2026-12-23, read only; nothing compiled or run)
+
+The base, Strict and Transitional editors route the same command ids to the same `handle`, grid view, table queries and paste hooks. The only difference found in `command_from_action` is the name of the unhandled-action fault.
+
+| First browser run | In source now | Where |
+|---|---|---|
+| Formula bar entry | worked in the merged build | `browser-1223.md` |
+| Broken formula message | fixed: the shell keeps the guest's fault code | `PluginRuntime/🚚️handle-turn-drive` |
+| Paste of text | fixed: a bound paste chord reaches the browser's paste event | `ShellHost/🔎️command-bar/🎯️chord` |
+| Insert row | fixed: chorded commands declare their arguments hidden; chords are `mod+plus`, `mod+-` | `🎮️commands/lines.rs` |
+| Merge | fixed: the shell answers the table summary query; all three editors serve it | `draft-query.ts`, `document_query` |
+| Typing past the last row | implemented, not run | cell grid |
+
+Items above: 2, 3, 4, 6, 7, 8, 9, 13 and the compact layout of 12 are closed in source. Item 1: paste and fill do not check validation, as in Excel; no change.
+
+Names: command and argument labels are built from an English and a German string, and palette commands take their accessible name from them. Commands outside the palette are stated by the grid, the formula bar, dialogs or programs. Fixed in this pass: the `Store Invalid Entry` command declared six arguments with raw identifiers as labels; they are now hidden.
+
+Still missing:
+
+| Severity | What |
+|---|---|
+| High (verification) | None of the fixes above has run in a browser, and the browser pane opens the Transitional editor only; Strict has no run at all |
+| Medium | Item 11, thumbnails: no framework mechanism exists (large) |
+| Medium | `insert-cell` value is not editable field by field in history (second landing) |
+| Low | Accessible names of toolbar and dialog controls were not audited control by control; needs a screen-reader or accessibility-tree run |
+| Low | A document replaced by a remote load or folder sync does not pass the typed-entries gate (see `browser-1223.md`) |
+
+## Third pass: names, roles and keyboard paths (2026-12-23, `features-large`)
+
+Law: `✏️editor/🧪️tests/♿️names/names.test.ts` (`bun test`), 13 pass. It reads every English and German name pair the editor declares, checks that each guest `button`, `input`, `select` and `toggle` is built with a name, checks every JSX control of the cell grid, and renders the picture question in both languages.
+
+- Guest dialogs and panels are built by shared helpers that require a name; no unnamed control was found. Notices (growth, export, spill) are texts without controls.
+- Grid: name box, formula bar, view tools, size fields, zoom, merge warning (`alertdialog`), resize separators, selection and fill handles, filter and list buttons all carry names; the only fix of this and the previous pass is the hidden `Store Invalid Entry` arguments.
+- Keyboard: resize separators and the fill handle take focus and arrow keys; the selection handles are pointer and touch only (`tabIndex -1`), Shift with arrows is their keyboard path; escape closes view tools and the merge warning.
+- Limit: guest dialogs are checked from their declarations, not rendered (no build); a screen-reader run is still open. The rule-order buttons are named "Move rule n up/down" ("Regel n nach oben/unten"); the arrow is an icon only.

@@ -1,0 +1,10 @@
+{
+  "image": { "width": 300, "height": 200, "seed": 21 },
+  "cancelAfterWrites": 2,
+  "trigger": [
+    { "cause": "open", "revision": 1, "images": true, "dispatch": true },
+    { "cause": "rerender", "revision": 1, "images": true, "dispatch": false },
+    { "cause": "remoteEdit", "revision": 2, "images": true, "dispatch": true },
+    { "cause": "imagesRemoved", "revision": 3, "images": false, "dispatch": false }
+  ]
+}

@@ -128,7 +128,7 @@
   "shortcuts": {
     "bold": "mod+b",
     "italic": "mod+i",
-    "general": "ctrl+shift+0",
+    "general": "ctrl+shift+~",
     "number": "ctrl+shift+1",
     "currency": "ctrl+shift+4",
     "percentage": "ctrl+shift+5",
@@ -138,8 +138,8 @@
     "fillDown": "mod+d",
     "note": "shift+f2",
     "link": "mod+k",
-    "insertRows": "mod+alt+=",
-    "deleteRows": "mod+alt+-"
+    "insertRows": "mod+plus",
+    "deleteRows": "mod+-"
   },
   "codes": {"formula": "stdio.xlsx.formula.", "rejected": "stdio.xlsx.validation.rejected", "locked": "stdio.xlsx.cell-locked", "lines": "stdio.xlsx.lines-locked", "format": "stdio.xlsx.format.protected"},
   "commands": ["sort-descending", "filter-clear-all", "table-open", "rules-conditional", "rules-validation", "import-delimited", "export-delimited", "insert-columns", "delete-columns"],

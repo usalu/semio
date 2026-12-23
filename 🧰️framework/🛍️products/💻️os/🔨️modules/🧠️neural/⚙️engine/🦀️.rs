@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
+use semio_framework_value_ordered::ordered::SharedOwner;
 use protocol::causal::transition::HistoryFoldIndex;
 /// 🔮️ Test-only: production moved to `ToValue`/`FromValue` below (RUNTIME-DEPENDENCY-ELIMINATION-FOR-S-PLUGINS-AND-ARTIFACTS, 26/09/01, tenth-seam pass — see `📓️orderedmap-tenth-seam.md`).
 #[cfg(test)]
@@ -13,10 +14,10 @@ use semio_framework_value::ValueType;
 
 pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation};
 pub use semio_os_kernel_neural_engine_registry::{OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
-pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
+pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
 pub use semio_os_kernel_neural_engine_registry as registry;
 pub use semio_os_kernel_neural_engine_budgeted as evaluation;
-pub use evaluation::function::{CALL_KIND, DEFAULT_REPEAT_ROUNDS, MAXIMUM_RECURSION_DEPTH, MAXIMUM_REPEAT_ROUNDS, Mode, FAULT_CODES, FAULT_KEY, channel_name, error_fault, failure_of, fault, function_tree, is_function, is_metadata, mode_of};
+pub use evaluation::function::{CALL_KIND, DEFAULT_REPEAT_ROUNDS, MAXIMUM_RECURSION_DEPTH, MAXIMUM_REPEAT_ROUNDS, Mode, FAULT_CODES, FAULT_KEY, FAULT_LEVELS_KEPT, MESSAGE_BYTES_KEPT, bounded_fault, bounded_message, channel_name, error_fault, failure_of, fault, function_tree, is_function, is_metadata, mode_of};
 use evaluation::function::{Invocation, Item, Next, accepts_literal, caught_failure};
 
 // #region 🔖️Evaluator
@@ -24,11 +25,18 @@ use evaluation::function::{Invocation, Item, Next, accepts_literal, caught_failu
 /// 🔄️ Topological evaluation over a neural tree.
 pub struct Evaluator<'a> {
     registry: &'a Registry,
+    levels: Option<&'a std::sync::Mutex<LevelRecorder>>,
 }
 
 impl<'a> Evaluator<'a> {
     pub fn new(registry: &'a Registry) -> Self {
-        Self { registry }
+        Self { registry, levels: None }
+    }
+
+    /// 📼️ Records the values inside the open levels of `recorder` while walking, as the step-wise evaluator does.
+    pub fn observing(mut self, recorder: &'a std::sync::Mutex<LevelRecorder>) -> Self {
+        self.levels = Some(recorder);
+        self
     }
 
     pub fn evaluate(&self, tree: &Tree, seeds: &HashMap<String, Dictionary>) -> Result<HistoryFoldIndex<String, Dictionary>, EvalError> {
@@ -153,8 +161,9 @@ impl<'a> Evaluator<'a> {
                     dictionary.retire_cold();
                 }
                 if let Some(channels) = invocation.take_child() {
-                    channels.retire_cold();
+                    record_level(self.levels, &stack[..depth], stack[depth].neuron(), channels, invocation.instance(), invocation.rounds());
                 }
+                let walk = &mut stack[depth];
                 match invocation.advance() {
                     Next::Continue => walk.invocation = Some(invocation),
                     Next::Run => {
@@ -163,6 +172,8 @@ impl<'a> Evaluator<'a> {
                         stack.push(Walk::new(body, order_of(&mut orders, body)?));
                     }
                     Next::Done => {
+                        finish_level(self.levels, &stack[..depth], stack[depth].neuron(), invocation.instance() + 1);
+                        let walk = &mut stack[depth];
                         let id = walk.neuron().id.clone();
                         walk.outputs.insert(id, invocation.take_result()).retire_cold();
                         invocation.retire_cold();
@@ -291,6 +302,9 @@ impl<'a> Evaluator<'a> {
                 spent += 1;
             }
         }
+        if let Some(mut recorder) = self.levels.and_then(|levels| levels.lock().ok()) {
+            recorder.former.drain(..).for_each(LevelRecord::retire_cold);
+        }
         let mut walks = stack.into_iter();
         let root_walk = walks.next().expect("the root walk stays");
         for walk in walks {
@@ -360,6 +374,37 @@ impl<'a> Evaluator<'a> {
 }
 
 /// 🧵️ One tree being walked: the document itself or the body of a running function.
+/// 🔭️ The depth of the open level the call `neuron` runs, and its path, when the calls above run the shown instances.
+fn observed_level(recorder: &LevelRecorder, callers: &[Walk<'_>], neuron: &Neuron) -> Option<(usize, String)> {
+    let depth = callers.len();
+    if recorder.picks.get(depth)?.id != neuron.id {
+        return None;
+    }
+    for (level, caller) in callers.iter().enumerate() {
+        let invocation = caller.invocation.as_ref();
+        if recorder.picks[level].id != caller.neuron().id || invocation.is_some_and(|invocation| invocation.instance() != recorder.focus(level, invocation.rounds())) {
+            return None;
+        }
+    }
+    Some((depth, callers.iter().map(|caller| caller.neuron().id.as_str()).chain([neuron.id.as_str()]).collect::<Vec<_>>().join("/")))
+}
+
+fn record_level(levels: Option<&std::sync::Mutex<LevelRecorder>>, callers: &[Walk<'_>], neuron: &Neuron, channels: EvalChannels, instance: usize, rounds: bool) {
+    let Some(mut recorder) = levels.and_then(|levels| levels.lock().ok()) else { return channels.retire_cold() };
+    let Some((depth, path)) = observed_level(&recorder, callers, neuron).filter(|(depth, _)| recorder.wants(*depth, instance, rounds)) else { return channels.retire_cold() };
+    while let Some(at) = recorder.replaced(&path, depth, instance, rounds) {
+        recorder.records.swap_remove(at).retire_cold();
+    }
+    recorder.records.push(LevelRecord { path, instance, total: instance + 1, rounds, stale: false, channels: SharedOwner::from_cold(channels) });
+}
+
+fn finish_level(levels: Option<&std::sync::Mutex<LevelRecorder>>, callers: &[Walk<'_>], neuron: &Neuron, total: usize) {
+    let Some(mut recorder) = levels.and_then(|levels| levels.lock().ok()) else { return };
+    if let Some((_, path)) = observed_level(&recorder, callers, neuron) {
+        recorder.finish(|recorded| recorded == path, total);
+    }
+}
+
 struct Walk<'a> {
     tree: &'a Tree,
     order: Rc<Vec<usize>>,
@@ -685,6 +730,10 @@ mod input_law;
 mod reuse;
 
 #[cfg(test)]
+#[path = "⏱️evaluation/🧪️tests/🪜️fault-path/🦀️.rs"]
+mod fault_path;
+
+#[cfg(test)]
 #[path = "🧪️tests/🚦️owned-controls/🦀️.rs"]
 mod owned_value_controls;
 
@@ -692,3 +741,7 @@ mod owned_value_controls;
 #[path = "🧪️tests/🌲️canonical/🦀️.rs"]
 mod canonical_projection;
 // #endregion 🔖️Tests
+
+#[cfg(test)]
+#[path = "⏱️evaluation/🧪️tests/🔭️levels/🦀️.rs"]
+mod level_laws;

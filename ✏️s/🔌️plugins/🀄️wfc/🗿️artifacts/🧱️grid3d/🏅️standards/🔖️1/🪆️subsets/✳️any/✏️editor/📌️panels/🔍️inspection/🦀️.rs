@@ -264,12 +264,17 @@ fn candidate_rows(facts: &Facts<'_>, cells: &[Cell]) -> Vec<Row> {
         .enumerate()
         .map(|(index, tile)| {
             let count = possible.iter().filter(|left| left.contains(&index)).count();
+            let barred = cells.iter().any(|&cell| cell_selection::excludes(document, cell, &tile.id));
             let state = match (count, cells.len()) {
+                _ if barred => facts.text("Unavailable: the restriction excludes it", "Nicht verfügbar: die Einschränkung schließt sie aus").to_owned(),
                 (0, _) => facts.text("Excluded", "Ausgeschlossen").to_owned(),
                 (_, 1) => facts.text("Candidate", "Kandidat").to_owned(),
                 (count, total) => format!("{} {count}/{total}", facts.text("Candidate in", "Kandidat in")),
             };
-            let mut row = Row::new(format!("candidate.{}", tile.id), facts.name(index), format!("{state} · {} {} · {}", facts.text("weight", "Gewicht"), tile.weight, facts.media(&tile.media))).button("pin", facts.text("Pin", "Anheften"), "pin-cells", vec![("tileId", Arg::Text(tile.id.clone()))]);
+            let mut row = Row::new(format!("candidate.{}", tile.id), facts.name(index), format!("{state} · {} {} · {}", facts.text("weight", "Gewicht"), tile.weight, facts.media(&tile.media)));
+            if !barred {
+                row = row.button("pin", facts.text("Pin", "Anheften"), "pin-cells", vec![("tileId", Arg::Text(tile.id.clone()))]);
+            }
             let mut toggled: BTreeSet<&str> = restriction.clone();
             if !toggled.remove(tile.id.as_str()) {
                 toggled.insert(tile.id.as_str());

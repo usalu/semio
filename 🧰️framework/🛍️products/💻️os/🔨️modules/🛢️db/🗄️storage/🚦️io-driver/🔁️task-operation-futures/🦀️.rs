@@ -281,8 +281,9 @@ pub fn process_isolated_law(law: &str) -> bool {
     }
     const ISOLATED_LAW_WATCHDOG: std::time::Duration = std::time::Duration::from_secs(300);
     let executable = std::env::current_exe().expect("process-isolated law resolves its test executable");
-    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
-    let log_path = std::env::temp_dir().join(format!("semio-db-isolated-law-{}-{nonce}.log", std::process::id()));
+    static LAUNCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let launch = LAUNCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let log_path = std::env::temp_dir().join(format!("semio-db-isolated-law-{}-{launch}.log", std::process::id()));
     let log = std::fs::File::create(&log_path).expect("process-isolated law creates its child log");
     let mut child = std::process::Command::new(executable)
         .args(["--exact", law, "--test-threads=1"])

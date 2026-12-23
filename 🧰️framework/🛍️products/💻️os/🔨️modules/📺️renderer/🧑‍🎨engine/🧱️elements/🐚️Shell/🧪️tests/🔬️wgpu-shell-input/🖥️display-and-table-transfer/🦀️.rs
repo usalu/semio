@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 /// 🖥️ Display and table transfer: published tree handle routing, the display transfer host fixture and laws and table surface transfers through the shell host.
 
 /// ⚖️ LAW: the production Shell host routes BOTH semantic targets of a published handle-driven

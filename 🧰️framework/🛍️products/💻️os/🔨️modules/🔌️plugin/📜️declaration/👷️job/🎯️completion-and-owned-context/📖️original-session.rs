@@ -693,7 +693,7 @@ mod tests {
         use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
         use semio_plugin_actor_host::{Host, requests::{RequestRegistry, RequestCloseStep}};
         use std::task::Waker;
-        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
         let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), grant, || Some(1), u64::MAX, 1 << 20);
         caller.retain_dispatch().unwrap();
         let registry = RequestRegistry::new();
@@ -739,7 +739,7 @@ mod tests {
         use semio_plugin_actor_host::{Host, requests::{RequestRegistry, RequestCloseStep}};
         use std::{sync::Arc,task::{Wake,Waker}};
         struct Signal; impl Wake for Signal { fn wake(self:Arc<Self>) {} }
-        let grant=semio_framework_value::RetainedCloneGrant { maximum_items:64,maximum_copy_bytes:4096,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64 };
+        let grant=semio_framework_value::RetainedCloneGrant { maximum_items:64,maximum_copy_bytes:65_536,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64 };
         let mut caller=OriginalJobFixtureCaller::admit(OperationId(92),Generation(1),grant,||Some(1),u64::MAX,1<<20);
         caller.retain_dispatch().unwrap();
         let registry=RequestRegistry::new();
@@ -751,21 +751,21 @@ mod tests {
         let semio_framework::kernel::Effect::DocumentOriginalOpen{req,..}=&effects[0] else { panic!("open effect") };
         registry.append_chunk(*req,&[1,2,3],false,1024);
         for candidate in [&foreign,&wake] {
-            caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut receiver,candidate,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
+            caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut receiver,candidate,effect); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
             if candidate.will_wake(&foreign) { assert!(receiver.is_pending()); }
         }
         assert!(receiver.is_disconnected());
         let mut late=Some(Ok(vec![7]));
-        assert!(registry.accept_document_original(*req,&mut late).is_none());
+        assert!(registry.accept_document_original(*req,&mut late).ok().flatten().is_none());
         assert!(late.is_some());
         let mut cleanup=host.original_abandon_retained(&open,wake.clone()).unwrap();
-        caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut cleanup,&wake,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
+        caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut cleanup,&wake,effect); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
         assert!(cleanup.is_pending());
         let first = registry.drain();
         let [semio_framework::kernel::Effect::DocumentOriginalAbandon { req: first_cleanup, open_req: first_open }] = first.as_slice() else { panic!("first open reconciliation") };
         let mut queued=host.original_open_retained("doc".into(),"queued".into(),[1;32],wake.clone()).unwrap();
         let queued_open=queued.original_open_identity().unwrap();
-        caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut queued,&wake,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
+        caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut queued,&wake,effect); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
         assert!(queued.is_disconnected());
         let mut queued_cleanup=host.original_abandon_retained(&queued_open,wake.clone()).unwrap();
         let second = registry.drain();
@@ -782,8 +782,11 @@ mod tests {
         }
         assert_eq!(registry.cancel_instance_step(&mut cursor), RequestCloseStep::Complete);
         for target in [&mut receiver,&mut cleanup,&mut queued,&mut queued_cleanup] {
-            for _ in 0..64 { if target.terminal_is_empty(){break} caller.retirement_turn(grant,|cx| { let demand=target.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| {let result=target.close_step(effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})?;Ok(()) }).unwrap(); }
+            let mut closer = OriginalJobFixtureCaller::admit(OperationId(92), Generation(1), grant, || Some(1), u64::MAX, 1 << 20);
+            closer.retain_dispatch().unwrap();
+            for _ in 0..64 { if target.terminal_is_empty(){break} closer.retirement_turn(grant,|cx| { let demand=target.close_demands(cx.retained_grant().maximum_copy_bytes)?; eprintln!("[TRACE-RX] demand={demand:?} pending={} disconnected={}", target.is_pending(), target.is_disconnected()); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| {let result=target.close_step(effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})?;Ok(()) }).unwrap(); }
             assert!(target.terminal_is_empty());
+            closer.retire(grant);
         }
         caller.retire(grant);
     }

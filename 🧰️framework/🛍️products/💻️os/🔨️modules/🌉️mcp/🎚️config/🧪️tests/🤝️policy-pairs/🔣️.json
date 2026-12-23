@@ -1,0 +1,14 @@
+{
+  "rule": "Each case patches the shipped driver policy and operation policy by JSON pointer. A pair under which no operation could be issued is refused at start, naming both files, the field, what is there and what the reserves take; field null means the pair starts.",
+  "cases": [
+    { "name": "shipped", "driver": {}, "operation": {}, "field": null },
+    { "name": "fuel-below-the-reserves", "driver": { "/root/operationFuel": 1000000000 }, "operation": {}, "field": "root.operationFuel", "available": 1000000000, "reserved": 2011000000 },
+    { "name": "fuel-just-above-the-reserves", "driver": { "/root/operationFuel": 2011000001 }, "operation": {}, "field": null },
+    { "name": "items-equal-to-the-reserves", "driver": { "/operation/maximumItems": 4292608 }, "operation": {}, "field": "operation.maximumItems", "available": 4292608, "reserved": 4292608 },
+    { "name": "items-just-above-the-reserves", "driver": { "/operation/maximumItems": 4292609 }, "operation": {}, "field": null },
+    { "name": "copy-bytes-below-the-reserves", "driver": { "/operation/maximumCopyBytes": 1048576 }, "operation": {}, "field": "operation.maximumCopyBytes", "available": 1048576, "reserved": 570425344 },
+    { "name": "execution-fuel-taken-by-cleanup", "driver": { "/root/operationExecutionFuel": 10000000 }, "operation": {}, "field": "root.operationExecutionFuel", "available": 10000000, "reserved": 10000000 },
+    { "name": "cleanup-deeper-than-the-operation", "driver": {}, "operation": { "/cleanup/retained/maximumDepth": 65 }, "field": "operation.maximumDepth", "available": 64, "reserved": 65 },
+    { "name": "guest-cleanup-leaves-the-host-no-time", "driver": {}, "operation": { "/infrastructure/maximumCleanupMicroseconds": 500000 }, "field": "cleanup.maximumMicroseconds", "available": 500000, "reserved": 500000 }
+  ]
+}

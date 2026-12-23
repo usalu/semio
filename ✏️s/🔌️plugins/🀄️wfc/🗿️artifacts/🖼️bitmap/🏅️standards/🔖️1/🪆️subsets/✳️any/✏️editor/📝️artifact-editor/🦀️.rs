@@ -11,7 +11,7 @@ impl ArtifactEditor for BitmapEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 37]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 38]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.bitmap.solve.internal-error", LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen.")),
             ("wfc.bitmap.solve.budget-exhausted", LocalizedLabel::native("The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.")),
@@ -47,6 +47,7 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.inference.pin-outside-output", LocalizedLabel::native("A pinned pixel lies outside the output.", "Ein angehefteter Pixel liegt außerhalb der Ausgabe.")),
             ("wfc.bitmap.inference.unreachable-pin", LocalizedLabel::native("A pinned colour is not the anchor of any learned pattern, so it cannot be produced.", "Eine angeheftete Farbe ist der Anker keines gelernten Musters und lässt sich nicht erzeugen.")),
             ("wfc.bitmap.inference.unreachable-ground", LocalizedLabel::native("The ground colour is not the anchor of any learned pattern, so the ground cannot be applied.", "Die Bodenfarbe ist der Anker keines gelernten Musters, der Boden lässt sich nicht anwenden.")),
+            ("wfc.bitmap.pin.color-excluded", LocalizedLabel::native("{count} pixel(s) do not allow this colour. Change or lift the restriction first.", "{count} Pixel erlauben diese Farbe nicht. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc.bitmap.cells.required", LocalizedLabel::native("Select at least one output pixel first.", "Zuerst mindestens ein Ausgabepixel wählen.")),
             ("wfc.bitmap.restrict.colors-required", LocalizedLabel::native("Keep at least one colour allowed.", "Mindestens eine Farbe erlaubt lassen.")),
             ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Der Lösevorgang wurde abgebrochen.")),
@@ -332,11 +333,11 @@ impl BitmapEditor {
                 BitmapEditorCommand::FillRegion { x, y, color } => Self::fill_region(doc, cfg, *x, *y, *color),
                 BitmapEditorCommand::PinCells { cells, color } => {
                     let color = Self::palette_color(doc, *color)?;
-                    Ok(Emit::mutations(hand::pin(doc.snapshot, &Self::required_cells(doc, cells, selection)?, color)))
+                    Ok(Emit::mutations(hand::pin(doc.snapshot, &Self::required_cells(doc, cells, selection)?, color).map_err(pin_solution::excluded_fault)?))
                 }
                 BitmapEditorCommand::PinCandidate { slot } => {
                     let color = Self::palette_color(doc, slot.saturating_sub(1))?;
-                    Ok(Emit::mutations(hand::pin(doc.snapshot, &Self::required_cells(doc, &[], selection)?, color)))
+                    Ok(Emit::mutations(hand::pin(doc.snapshot, &Self::required_cells(doc, &[], selection)?, color).map_err(pin_solution::excluded_fault)?))
                 }
                 BitmapEditorCommand::RestrictCells { cells, colors } => {
                     if colors.is_empty() {
@@ -360,7 +361,7 @@ impl BitmapEditor {
                     let pixels = pixels.as_deref().ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
                     let shown = pin_solution::solved_colors(doc.snapshot, pixels, None)?;
                     let cells = (!cells.is_empty()).then(|| interaction::addressed_cells(doc.snapshot, cells, None));
-                    Ok(Emit::mutations(hand::keep(doc.snapshot, cells.as_deref(), &shown)))
+                    Ok(Emit::mutations(hand::keep(doc.snapshot, cells.as_deref(), &shown).map_err(pin_solution::excluded_fault)?))
                 }
                 BitmapEditorCommand::CollapseSelected { cells } => Self::collapse(doc, view_state, &Self::required_cells(doc, cells, selection)?),
                 BitmapEditorCommand::SelectStep { action } => {

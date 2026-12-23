@@ -45,8 +45,49 @@ pub(super) struct MemoryPageOwner {
 }
 
 pub(super) struct MemoryPayloadOwner {
+    pub generation: u64,
     pub hash: ContentHash,
     pub pages: DbIoPages,
+}
+
+/// 📦️ Admitted payload sources, each pinning one payload slot at one owner generation.
+#[derive(Default)]
+pub(super) struct MemoryPayloadSources {
+    table: DbIoPayloadSourceTable<(usize, u64)>,
+}
+
+impl MemoryPayloadSources {
+    pub fn open(&mut self, backend: DbIoBackendControl, index: usize, generation: u64, length: u64) -> Result<DbIoPayloadSource, DbError> {
+        self.table.open(backend, length, (index, generation))
+    }
+
+    pub fn get(&mut self, key: DbIoPayloadSourceKey) -> Result<(u64, usize, u64), DbError> {
+        self.table.get(key).map(|(length, pinned)| (length, pinned.0, pinned.1))
+    }
+
+    pub fn close(&mut self, key: DbIoPayloadSourceKey) -> Result<(), DbError> {
+        self.table.close(key)
+    }
+
+    pub fn pinned(&self, index: usize, generation: u64) -> bool {
+        self.table.pins(|pinned| *pinned == (index, generation))
+    }
+
+    pub fn reclaim_step(&mut self) -> bool {
+        self.table.reclaim_step()
+    }
+
+    pub fn reclaim(&mut self) {
+        self.table.reclaim();
+    }
+
+    pub fn clear(&mut self) {
+        self.table.clear();
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.table.is_empty()
+    }
 }
 
 pub(super) struct MemoryLeaseOwner {
@@ -61,6 +102,8 @@ pub(super) struct MemoryDbIoExecutor {
     pub wal: std::sync::Mutex<Box<[Option<MemoryWalOwner>]>>,
     pub(super) snapshots: std::sync::Mutex<Box<[Option<MemoryPageOwner>]>>,
     pub(super) payloads: std::sync::Mutex<Box<[Option<MemoryPayloadOwner>]>>,
+    pub(super) payload_sources: std::sync::Mutex<MemoryPayloadSources>,
+    pub(super) payload_generation: std::sync::atomic::AtomicU64,
     pub catalog: std::sync::Mutex<Option<(DbIoPages, EpochFence)>>,
     pub(super) index_runs: std::sync::Mutex<Box<[Option<MemoryPageOwner>]>>,
     pub leases: std::sync::Mutex<Box<[Option<MemoryLeaseOwner>]>>,
@@ -94,6 +137,8 @@ impl Default for MemoryDbIoExecutor {
             wal: std::sync::Mutex::new(memory_fixed_none_box(DB_IO_MEMORY_OWNERS)),
             snapshots: std::sync::Mutex::new(memory_fixed_none_box(DB_IO_MEMORY_OWNERS)),
             payloads: std::sync::Mutex::new(memory_fixed_none_box(DB_IO_MEMORY_OWNERS)),
+            payload_sources: std::sync::Mutex::default(),
+            payload_generation: std::sync::atomic::AtomicU64::new(0),
             catalog: std::sync::Mutex::new(None),
             index_runs: std::sync::Mutex::new(memory_fixed_none_box(DB_IO_MEMORY_OWNERS)),
             leases: std::sync::Mutex::new(memory_fixed_none_box(DB_IO_MEMORY_OWNERS)),

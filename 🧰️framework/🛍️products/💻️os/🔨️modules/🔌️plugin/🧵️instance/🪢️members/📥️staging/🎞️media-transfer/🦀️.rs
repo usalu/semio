@@ -52,7 +52,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             let exported = produced.ok_or_else(|| ValueError::invariant("media export produced no result"))??;
             return Ok(exported);
         }
-        let archive = document_archive(&*self.stores,&*self.child_composition).await?;
+        let archive = self.child_composition.document_archive(&*self.stores).await?;
         whole_document_media(port, A::DOCUMENT_SCHEMA.to_string(), &archive).await.map(Some).map_err(Into::into)
     }
 

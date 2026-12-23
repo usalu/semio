@@ -5566,6 +5566,7 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -5729,6 +5730,7 @@ dependencies = [
  "semio-os-flow-geometry",
  "semio-os-flow-host",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -5748,6 +5750,9 @@ name = "semio-os-flow-artifact-nodes"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-io-base64",
+ "semio-framework-mesh-engine",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel-neural-engine",
@@ -5834,6 +5839,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-drawing",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -5875,6 +5881,22 @@ dependencies = [
  "semio-os-kernel-neural-engine",
  "semio-ui-declaration",
  "semio-ui-styling",
+]
+
+[[package]]
+name = "semio-os-flow-host-edits"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-flow-flow",
+ "semio-framework-canvas",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-ordered",
+ "semio-os-flow-host-core",
+ "semio-os-flow-operators",
+ "semio-os-infinite",
+ "semio-os-kernel-neural-engine",
 ]
 
 [[package]]
@@ -5943,6 +5965,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-framework-value-persistent",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
  "semio-os-kernel-neural-engine",
@@ -6083,6 +6106,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
  "semio-os-infinite",
  "serde_json",
@@ -6103,6 +6127,7 @@ dependencies = [
  "semio-os-flow-drawing",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
  "semio-os-infinite",
 ]
@@ -6877,6 +6902,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-owned",
+ "semio-framework-value-ordered",
  "semio-os-kernel-neural-engine-budgeted",
  "semio-os-kernel-neural-engine-model",
  "semio-os-kernel-neural-engine-registry",
@@ -7099,6 +7125,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-io",
@@ -8373,6 +8400,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
@@ -9058,6 +9086,8 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-plugin-mounted-owner",

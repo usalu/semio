@@ -8,7 +8,7 @@ use semio_os_mcp_catalog::catalog::{CapabilityDefinition, Catalog};
 use semio_os_mcp_consent::approval_coordinator::{ApprovalCoordinator, ApprovalRequest, ApprovalResolution};
 use semio_os_mcp_foundation::audit::{AgentAuditEvent, AuditDecision, AuditSink, AuditSinks, ClientInfo, SENSITIVE_KEYS, hash_input, redact_input};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, IdempotencyStore, SessionHandle, mint_id};
+use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, IdempotencyStore, SessionHandle, mint_id, request_fingerprint};
 use semio_os_mcp_foundation::reports::{InvocationReport, InvocationStatus, PreparedActionReport, RevisionStamp};
 use semio_os_mcp_inference_hub::hub_wire::is_hub_inference_route;
 use semio_os_mcp_port::channel_port::{NOTICE_WARNING_PREFIX, VIEW_SESSION_WARNING, OwnedViewModel, ViewReply, ViewRequest, exchange_blocking, exchange_scoped_blocking, FrameworkHistoryAction, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DeferredAction, ExecutionClass, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, PreviewMode, DocumentReplacement, SagaMember, SagaMemberResult, SagaRecord, SagaReport, SagaViewRun, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, LIVE_REPLACEMENT_WARNING, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
@@ -118,9 +118,25 @@ pub struct ActionAdapter {
     history_undo_port: Mutex<Option<Arc<dyn HistoryUndoPort>>>,
     approvals: Mutex<Option<Arc<ApprovalCoordinator>>>,
     follow_ups: Mutex<Option<(std::sync::Weak<ActionAdapter>, Arc<dyn FollowUpJobs>)>>,
-    used_replacement_approvals: Mutex<std::collections::BTreeSet<String>>,
+    used_replacement_approvals: Mutex<std::collections::VecDeque<String>>,
     notices: Mutex<NoticeLog>,
+    inference_runs: Arc<std::sync::atomic::AtomicUsize>,
 }
+
+/// 🚥️ The guest inference runs one gateway executes at once; each holds a large-stack thread and a guest instance.
+pub const INFERENCE_CONCURRENT_RUNS: usize = 4;
+
+/// 🎟️ One admitted guest inference run; dropping it frees its place.
+pub struct InferencePermit(Arc<std::sync::atomic::AtomicUsize>);
+
+impl Drop for InferencePermit {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+/// 🗳️ How many spent replacement approvals are remembered, oldest first out.
+pub const USED_REPLACEMENT_APPROVALS: usize = 1024;
 
 /// 📣️ Notices kept per artifact.
 pub const NOTICES_PER_ARTIFACT: usize = 32;
@@ -180,7 +196,7 @@ pub(crate) const INSTANCE_BUSY_MAX_ATTEMPTS: u32 = 3;
 impl ActionAdapter {
     pub fn new(channel: Box<ArtifactChannels>, handles: Arc<HandleTable>, idempotency: Arc<IdempotencyStore>, audit: Arc<AuditSinks>, auto_approve: AutoApprovePolicy, client: ClientInfo) -> Self {
         let policy = PolicyEngine::new(handles.clone(), auto_approve);
-        Self { views: Mutex::default(), channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None), follow_ups: Mutex::new(None), used_replacement_approvals: Mutex::default(), notices: Mutex::default() }
+        Self { views: Mutex::default(), channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None), follow_ups: Mutex::new(None), used_replacement_approvals: Mutex::default(), notices: Mutex::default(), inference_runs: Arc::default() }
     }
 
     //#region 🧵️FollowUps
@@ -244,6 +260,21 @@ impl ActionAdapter {
     //#endregion 🧵️FollowUps
 
     //#region 💡️Inference
+    /// 🚥️ Admits one more guest inference run, or refuses while [`INFERENCE_CONCURRENT_RUNS`] are running.
+    pub fn admit_inference_run(&self) -> Result<InferencePermit, GatewayError> {
+        self.inference_runs.fetch_update(Ordering::AcqRel, Ordering::Acquire, |running| (running < INFERENCE_CONCURRENT_RUNS).then_some(running + 1)).map_err(|_| {
+            GatewayError::new(GatewayErrorCode::BudgetExceeded, format!("{INFERENCE_CONCURRENT_RUNS} inference runs are already running")).with_details(serde_json::json!({
+                "reason": "inferenceConcurrency",
+                "limit": INFERENCE_CONCURRENT_RUNS,
+                "remedy": {
+                    "en": "Read a running job with job_get until it ends, or stop it with job_cancel, then run again.",
+                    "de": "Eine laufende Berechnung mit job_get bis zum Ende lesen oder mit job_cancel beenden, dann erneut starten.",
+                },
+            })).retryable()
+        })?;
+        Ok(InferencePermit(Arc::clone(&self.inference_runs)))
+    }
+
     /// ⚖️ The one shared decision layer this adapter already owns — handed out (never copied) so a
     /// facet outside the mutation protocol enforces the SAME granted-scope set against the SAME
     /// `HandleTable`, rather than standing up a second, disjoint policy engine of its own.
@@ -339,7 +370,7 @@ impl ActionAdapter {
         let identity=format!("semio.mcp.owner-history/v1\0{}\0{}\0{}\0{}\0{}\0{}",session.0,hub_origin,route,scope.space_id,scope.document_id,semio_framework_pack_json::to_json_string(handle));
         let idempotency_key=framework_hash::hash_bytes(identity.as_bytes())[..32].to_owned();
         let member=UndoMember::HubInferenceApproval(HubInferenceApprovalUndoMemberV1 {hub_origin:hub_origin.into(),route:route.into(),space_id:scope.space_id.clone(),document_id:scope.document_id.clone(),idempotency_key,payload:handle.clone()});
-        let payload = serde_json::to_value(UndoRecord { members: vec![member] }).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
+        let payload = serde_json::to_value(UndoRecord { members: vec![member], undone: false }).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
         Ok(self.handles.mint(HandleKind::Undo, session.clone(), Attachment::Other { label: "hub-inference-approval".into() }, payload, now_ms))
     }
     //#endregion 💡️Inference
@@ -417,6 +448,7 @@ impl ActionAdapter {
             replayed: false,
             job_id: None,
             untrusted,
+            untrusted_warnings: serde_json::Value::Null,
         })
     }
 
@@ -469,6 +501,16 @@ impl ActionAdapter {
         }
         let capability = catalog.get(capability_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, "unknown capability"))?;
         self.policy.authorize_scopes(principal, capability)?;
+        self.view_target_instance(catalog, capability_id, target)
+    }
+
+    /// 🪟️ The guest instance of an editor's view session. The caller has authorized the view tool itself; every verb it
+    /// runs is authorized on its own, so the verb that only names the guest is not asked for.
+    pub fn view_target_instance(&self, catalog: &Catalog, capability_id: &str, target: &semio_os_mcp_port::channel_port::ActionTarget) -> Result<u32, GatewayError> {
+        if target.instance_id.is_none() && target.plugin_id.is_none() && target.app_id.is_none() && target.artifact_ref.is_none() && target.window_id.is_none() && target.mode_id.is_none() {
+            return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "target must name at least one selector"));
+        }
+        let capability = catalog.get(capability_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, "unknown capability"))?;
         let mut target = target.clone();
         if let semio_os_mcp_catalog::catalog::CapabilityOwner::Plugin { plugin_id, app_id, mode_id, .. } = &capability.owner {
             if target.plugin_id.as_ref().is_some_and(|id| id != plugin_id)
@@ -618,11 +660,14 @@ impl ActionAdapter {
         Ok(PreparedActionReport {
             prepared_handle,
             capability_id: capability_id.to_string(),
-            expected_revision: Some(baseline),
+            expected_revision: Some(baseline.clone()),
             preview: match history {
                 Some(action) => serde_json::json!({ "history": action, "warnings": warnings, "untrusted": untrusted }),
                 None if deferred => serde_json::json!({ "deferred": true, "opsCount": ops.op_counts(), "warnings": ["Execution is deferred until invocation."], "untrusted": untrusted }),
-                None => serde_json::json!({ "opsCount": ops.op_counts(), "warnings": warnings, "untrusted": untrusted }),
+                None => {
+                    let (own, quoted) = split_warnings(&warnings, Some(&baseline), capability.artifact_kind.as_deref());
+                    serde_json::json!({ "opsCount": ops.op_counts(), "warnings": own, "untrustedWarnings": quoted, "untrusted": untrusted })
+                }
             },
             expires_at_ms: now_ms.saturating_add(HandleKind::Prepared.default_ttl_ms()),
         })
@@ -647,39 +692,22 @@ impl ActionAdapter {
         if request.prepared_handle.is_some() && (request.capability_id.is_some() || request.input.is_some() || request.context.is_some()) {
             return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "prepared actions retain their capability, input and caller context"));
         }
-        match &request.idempotency_key {
-            Some(key) => {
-                let failure: std::cell::RefCell<Option<GatewayError>> = std::cell::RefCell::new(None);
-                let placeholder_capability_id = request.capability_id.clone().or_else(|| request.prepared_handle.clone()).unwrap_or_default();
-                let report = self.idempotency.get_or_insert_with(&principal.id, key, now_ms, || match self.invoke_uncached(catalog, principal, session, &request, instance, now_ms) {
-                    Ok(report) => report,
-                    Err(error) => {
-                        let failed = InvocationReport {
-                            invocation_id: self.next_invocation_id(),
-                            capability_id: placeholder_capability_id.clone(),
-                            status: InvocationStatus::Failed,
-                            affected_resources: Vec::new(),
-                            revision_before: None,
-                            revision_after: None,
-                            diff_uri: None,
-                            warnings: vec![error.message.clone()],
-                            undo_token: None,
-                            postconditions: Vec::new(),
-                            replayed: false,
-                            job_id: None,
-                            untrusted: serde_json::Value::Null,
-                        };
-                        *failure.borrow_mut() = Some(error);
-                        failed
-                    }
-                });
-                match failure.into_inner() {
-                    Some(error) => Err(error),
-                    None => Ok(report),
-                }
-            }
-            None => self.invoke_uncached(catalog, principal, session, &request, instance, now_ms),
-        }
+        let run = || {
+            self.invoke_uncached(catalog, principal, session, &request, instance, now_ms).map(|mut report| {
+                let artifact_kind = catalog.get(&report.capability_id).and_then(|capability| capability.artifact_kind.as_deref());
+                let (own, quoted) = split_warnings(&report.warnings, report.revision_after.as_ref(), artifact_kind);
+                report.warnings = own;
+                report.untrusted_warnings = quoted;
+                report
+            })
+        };
+        let Some(key) = &request.idempotency_key else { return run() };
+        let fingerprint = request_fingerprint("action_invoke", &serde_json::json!({ "capabilityId": request.capability_id, "preparedActionHandle": request.prepared_handle, "input": request.input, "expectedRevision": request.expected_revision, "context": request.context, "instance": instance }));
+        let unreadable = |error: serde_json::Error| GatewayError::new(GatewayErrorCode::Internal, format!("unreadable retained invocation report: {error}"));
+        let (value, replayed) = self.idempotency.run(&principal.id, key, &fingerprint, now_ms, &active_request_cancel_requested, || run().and_then(|report| serde_json::to_value(report).map_err(unreadable)))?;
+        let mut report: InvocationReport = serde_json::from_value(value).map_err(unreadable)?;
+        report.replayed = replayed;
+        Ok(report)
     }
 
     /// 🚀️ The real, always-fresh invocation logic — resolve/prepare → Approve → revision check →
@@ -824,6 +852,7 @@ impl ActionAdapter {
                 replayed: false,
                 job_id: None,
                 untrusted: record.untrusted.clone(),
+                untrusted_warnings: serde_json::Value::Null,
             };
             self.record_audit(
                 AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &record.capability_id, raw_input: &record.input },
@@ -859,6 +888,7 @@ impl ActionAdapter {
                     replayed: false,
                     job_id: None,
                     untrusted: record.untrusted.clone(),
+                    untrusted_warnings: serde_json::Value::Null,
                 }),
                 other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected framework history frame {other:?}"))),
             })
@@ -880,6 +910,7 @@ impl ActionAdapter {
                 replayed: false,
                 job_id: None,
                 untrusted: record.untrusted.clone(),
+                untrusted_warnings: serde_json::Value::Null,
             })
         } else {
             match self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms) {
@@ -890,7 +921,10 @@ impl ActionAdapter {
                     }
                     Ok(AppFrame::TransactionCommitted { edit_id, relay, output, follow_up, .. }) => {
                         if replacement_handle {
-                            self.used_replacement_approvals.lock().expect("used approval lock poisoned").extend(replacing.handle.clone());
+                            let mut used = self.used_replacement_approvals.lock().expect("used approval lock poisoned");
+                            used.extend(replacing.handle.clone());
+                            let surplus = used.len().saturating_sub(USED_REPLACEMENT_APPROVALS);
+                            used.drain(..surplus);
                         }
                         let job_id = follow_up.then(|| self.begin_follow_up(FollowUp { instance: record.instance, txn_id: txn_id.clone(), capability: capability.clone(), summary: replacing.summary.clone(), principal: principal.clone(), session: session.clone(), expires_at_ms: now_ms.saturating_add(HandleKind::Approval.default_ttl_ms()) })).flatten();
                         let after = match self.exchange_one(record.instance, AppCommand::ReadHistory) {
@@ -901,7 +935,7 @@ impl ActionAdapter {
                             Some(output) => untrusted_capability_output(output, Some(&after), capability.artifact_kind.as_deref()),
                             None => record.untrusted.clone(),
                         };
-                        let undo_record = UndoRecord { members: vec![UndoMember::LocalGuestTransaction { instance: record.instance, transaction_id: txn_id.clone() }] };
+                        let undo_record = UndoRecord { members: vec![UndoMember::LocalGuestTransaction { instance: record.instance, transaction_id: txn_id.clone() }], undone: false };
                         let undo_token = self.handles.mint(HandleKind::Undo, session.clone(), Attachment::Capability { capability_id: record.capability_id.clone() }, serde_json::to_value(&undo_record).unwrap_or_default(), now_ms);
                         Ok(InvocationReport {
                             invocation_id: invocation_id.clone(),
@@ -917,6 +951,7 @@ impl ActionAdapter {
                             replayed: false,
                             job_id,
                             untrusted,
+                            untrusted_warnings: serde_json::Value::Null,
                         })
                     }
                     Ok(other) => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from TransactionCommit: {other:?}"))),
@@ -1106,7 +1141,7 @@ impl ActionAdapter {
                 details: serde_json::json!({
                     "approvalHandle": approval_handle,
                     "channels": { "elicitation": "no approval coordinator is bound to this gateway", "shell": "no approval coordinator is bound to this gateway" },
-                    "remedy": "this build wires the coordinator in `run_stdio`/`run_http`; a server constructed without one can never resolve an approval",
+                    "remedy": { "en": "This server was built without an approval coordinator and can never ask anyone; start the gateway with `semio-os-mcp stdio` or `http`.", "de": "Dieser Server wurde ohne Freigabe-Koordinator gebaut und kann niemanden fragen; das Gateway mit `semio-os-mcp stdio` oder `http` starten." },
                 }),
             };
         };
@@ -1170,7 +1205,10 @@ impl ActionAdapter {
                 return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "a saga takes one view-only member, because a view run cannot be undone; invoke the others with action_invoke after the commit"));
             }
             let view_run = record.session_run.map(|view_state| SagaViewRun { input: record.input, view_state });
-            members.push(SagaMember { prepared_handle: handle.clone(), capability_id: record.capability_id, instance: record.instance, ops: record.ops, view_run });
+            if !record.ops.children.is_empty() && members.iter().any(|member: &SagaMember| member.instance == record.instance && !member.ops.children.is_empty()) {
+                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "a saga takes one member with child operations per artifact; invoke the others with action_invoke after the commit"));
+            }
+            members.push(SagaMember { prepared_handle: handle.clone(), capability_id: record.capability_id, instance: record.instance, ops: record.ops, baseline: record.baseline, view_run });
         }
         let payload = serde_json::to_value(&SagaRecord { members }).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
         Ok(self.handles.mint(HandleKind::Transaction, session.clone(), Attachment::Other { label: "saga".into() }, payload, now_ms))
@@ -1192,20 +1230,33 @@ impl ActionAdapter {
             return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "handle is not a saga transaction handle"));
         }
         let saga: SagaRecord = serde_json::from_value(record.payload).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
-
-        let mut prepared_txn_ids: Vec<(usize, String)> = Vec::new();
-        for (index, member) in saga.members.iter().enumerate() {
-            if member.ops.is_empty() {
-                continue;
+        let consumed = || GatewayError::new(GatewayErrorCode::InputInvalid, "the saga or one of its prepared actions was already consumed, cancelled or expired");
+        if !self.handles.revoke(saga_handle) {
+            return Err(consumed());
+        }
+        if !saga.members.iter().fold(true, |claimed, member| self.handles.revoke(&member.prepared_handle) && claimed) {
+            return Err(consumed());
+        }
+        for member in &saga.members {
+            let current = match self.exchange_one(member.instance, AppCommand::ReadHistory)? {
+                AppFrame::HistorySnapshot(revision) => revision,
+                other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReadHistory: {other:?}"))),
+            };
+            if current != member.baseline {
+                return Err(GatewayError::new(GatewayErrorCode::RevisionConflict, format!("{} was previewed against a head that moved; prepare it again", member.capability_id)).with_details(serde_json::json!({ "expected": member.baseline, "actual": current })));
             }
+        }
+
+        let units = saga_units(&saga.members);
+        let mut prepared_txn_ids: Vec<(usize, String)> = Vec::new();
+        for (index, unit) in units.iter().enumerate() {
             let origin = MutationOrigin::Agent { principal: principal.id.clone(), invocation_id: format!("{saga_handle}-{index}") };
-            match self.transaction_prepare_with_retry(member.instance, member.ops.clone(), origin, now_ms) {
+            match self.transaction_prepare_with_retry(unit.instance, unit.ops.clone(), origin, now_ms) {
                 Ok(txn_id) => prepared_txn_ids.push((index, txn_id)),
                 Err(error) => {
                     for (rollback_index, txn_id) in prepared_txn_ids.iter().rev() {
-                        let _ = self.exchange_one(saga.members[*rollback_index].instance, AppCommand::TransactionRollback { txn_id: txn_id.clone() });
+                        let _ = self.exchange_one(units[*rollback_index].instance, AppCommand::TransactionRollback { txn_id: txn_id.clone() });
                     }
-                    self.handles.revoke(saga_handle);
                     return Err(error);
                 }
             }
@@ -1214,7 +1265,7 @@ impl ActionAdapter {
         let mut committed: Vec<(usize, String, String)> = Vec::new();
         let mut commit_error: Option<GatewayError> = None;
         for (index, txn_id) in prepared_txn_ids.iter().rev() {
-            match self.exchange_one(saga.members[*index].instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
+            match self.exchange_one(units[*index].instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
                 Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
                     commit_error = Some(unacknowledged_relay_error(&edit_id, &relay));
                     committed.push((*index, txn_id.clone(), edit_id));
@@ -1244,17 +1295,16 @@ impl ActionAdapter {
         if let Some(error) = commit_error {
             let mut compensation_failed = false;
             for (index, txn_id, _edit_id) in &committed {
-                if self.exchange_one(saga.members[*index].instance, AppCommand::TransactionUndo { group_id: txn_id.clone() }).is_err() {
+                if self.exchange_one(units[*index].instance, AppCommand::TransactionUndo { group_id: txn_id.clone() }).is_err() {
                     compensation_failed = true;
                 }
             }
             let committed_indices: std::collections::BTreeSet<usize> = committed.iter().map(|(index, ..)| *index).collect();
             for (index, txn_id) in &prepared_txn_ids {
                 if !committed_indices.contains(index) {
-                    let _ = self.exchange_one(saga.members[*index].instance, AppCommand::TransactionRollback { txn_id: txn_id.clone() });
+                    let _ = self.exchange_one(units[*index].instance, AppCommand::TransactionRollback { txn_id: txn_id.clone() });
                 }
             }
-            self.handles.revoke(saga_handle);
             if compensation_failed {
                 return Err(
                     GatewayError::new(GatewayErrorCode::CompensationFailed, "compensation of already-committed saga members failed; manual recovery required").with_details(serde_json::json!({ "originalError": error.to_tool_error_payload() }))
@@ -1263,17 +1313,17 @@ impl ActionAdapter {
             return Err(error);
         }
 
-        self.handles.revoke(saga_handle);
-        let artifact_ids = self.artifacts_of(committed.iter().map(|(index, ..)| saga.members[*index].instance)).into_iter().collect();
+        let artifact_ids = self.artifacts_of(committed.iter().map(|(index, ..)| units[*index].instance)).into_iter().collect();
         let undo_record = UndoRecord {
+            undone: false,
             members: committed
                 .iter()
-                .map(|(index, txn_id, _)| UndoMember::LocalGuestTransaction { instance: saga.members[*index].instance, transaction_id: txn_id.clone() })
+                .map(|(index, txn_id, _)| UndoMember::LocalGuestTransaction { instance: units[*index].instance, transaction_id: txn_id.clone() })
                 .collect(),
         };
         let undo_token = self.handles.mint(HandleKind::Undo, session.clone(), Attachment::Other { label: "saga".into() }, serde_json::to_value(&undo_record).unwrap_or_default(), now_ms);
 
-        let mut ordered: Vec<(usize, String)> = committed.into_iter().map(|(index, _, edit_id)| (index, edit_id)).collect();
+        let mut ordered: Vec<(usize, String)> = committed.into_iter().flat_map(|(index, _, edit_id)| units[index].members.iter().map(move |member| (*member, edit_id.clone()))).collect();
         ordered.extend(saga.members.iter().enumerate().filter(|(_, member)| member.view_run.is_some() && member.ops.is_empty()).map(|(index, _)| (index, String::new())));
         ordered.sort_by_key(|(index, _)| *index);
         let members: Vec<SagaMemberResult> =
@@ -1283,12 +1333,26 @@ impl ActionAdapter {
     //#endregion 🔖️Saga
 
     //#region 🔖️UndoRedo
+    /// 🚦️ Claims the token's next direction, so a repeated or concurrent undo or redo runs once.
+    fn turn_undo_token(&self, session: &SessionHandle, undo_token: &str, now_ms: u64, redo: bool) -> Result<UndoRecord, GatewayError> {
+        let internal = |error: serde_json::Error| GatewayError::new(GatewayErrorCode::Internal, error.to_string());
+        self.handles.transition(undo_token, session, now_ms, |record| {
+            if record.kind != HandleKind::Undo {
+                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "handle is not an undo handle"));
+            }
+            let mut undo: UndoRecord = serde_json::from_value(record.payload.clone()).map_err(internal)?;
+            if undo.undone != redo {
+                let (en, de) = if redo { ("These edits are not undone; there is nothing to redo.", "Diese Änderungen sind nicht zurückgenommen; es gibt nichts wiederherzustellen.") } else { ("These edits are already undone.", "Diese Änderungen sind bereits zurückgenommen.") };
+                return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, en).with_details(serde_json::json!({ "reason": if redo { "notUndone" } else { "alreadyUndone" }, "message": { "en": en, "de": de } })));
+            }
+            undo.undone = !redo;
+            record.payload = serde_json::to_value(&undo).map_err(internal)?;
+            Ok(undo)
+        })
+    }
+
     fn fan_out(&self, session: &SessionHandle, undo_token: &str, now_ms: u64, redo: bool) -> Result<UndoRedoReport, GatewayError> {
-        let record = self.handles.resolve(undo_token, session, now_ms)?;
-        if record.kind != HandleKind::Undo {
-            return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "handle is not an undo handle"));
-        }
-        let undo: UndoRecord = serde_json::from_value(record.payload).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
+        let undo = self.turn_undo_token(session, undo_token, now_ms, redo)?;
         let mut warnings = Vec::new();
         for member in &undo.members {
             let result = match member {
@@ -1320,6 +1384,7 @@ impl ActionAdapter {
             }
         }
         if !undo.members.is_empty() && warnings.len() == undo.members.len() {
+            let _ = self.turn_undo_token(session, undo_token, now_ms, !redo);
             return Err(GatewayError::new(GatewayErrorCode::SideEffectRejected, "undo/redo failed for every member").with_details(serde_json::json!({ "warnings": warnings })));
         }
         let mut artifact_ids = self.artifacts_of(undo.members.iter().filter_map(|member| match member {
@@ -1350,6 +1415,40 @@ impl ActionAdapter {
 
 //#region 🧪️Tests
 //#endregion 🧪️Tests
+
+/// 🧾️ The warnings the gateway itself wrote stay plain; every other one quotes the editor and travels enveloped.
+fn split_warnings(warnings: &[String], revision: Option<&RevisionStamp>, artifact_kind: Option<&str>) -> (Vec<String>, serde_json::Value) {
+    const OWN: [&str; 3] = [NO_CHANGE_WARNING, VIEW_SESSION_WARNING, LIVE_REPLACEMENT_WARNING];
+    let (own, quoted): (Vec<String>, Vec<String>) = warnings.iter().cloned().partition(|warning| OWN.contains(&warning.as_str()));
+    let quoted = if quoted.is_empty() { serde_json::Value::Null } else { untrusted_capability_output(serde_json::json!(quoted), revision, artifact_kind) };
+    (own, quoted)
+}
+
+/// 🧩️ The one guest transaction of one instance: a guest holds a single pending transaction, so the members on it
+/// commit together.
+struct SagaUnit {
+    instance: u32,
+    ops: PreparedOps,
+    members: Vec<usize>,
+}
+
+/// 🧺️ The members that change something, one unit per instance, operations in the order the members were bound.
+fn saga_units(members: &[SagaMember]) -> Vec<SagaUnit> {
+    let mut units: Vec<SagaUnit> = Vec::new();
+    for (index, member) in members.iter().enumerate().filter(|(_, member)| !member.ops.is_empty()) {
+        match units.iter_mut().find(|unit| unit.instance == member.instance) {
+            Some(unit) => {
+                unit.ops.document.extend(member.ops.document.iter().cloned());
+                unit.ops.config.extend(member.ops.config.iter().cloned());
+                unit.ops.draft.extend(member.ops.draft.iter().cloned());
+                unit.ops.children.extend_from_slice(&member.ops.children);
+                unit.members.push(index);
+            }
+            None => units.push(SagaUnit { instance: member.instance, ops: member.ops.clone(), members: vec![index] }),
+        }
+    }
+    units
+}
 
 /// 🪪️ One guest identity: two resolved targets naming the same guest must share one session instance.
 fn same_guest(left: &semio_os_mcp_port::channel_port::ActionTarget, right: &semio_os_mcp_port::channel_port::ActionTarget) -> bool {

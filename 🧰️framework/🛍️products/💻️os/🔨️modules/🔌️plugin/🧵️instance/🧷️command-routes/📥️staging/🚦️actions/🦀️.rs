@@ -500,6 +500,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         let context = meta.view_state.as_deref().ok_or_else(|| plugin_sdk_fault("addressed action requires the caller's explicit language and terminology context"))?;
         semio_plugin_reactor_app::admit_addressed_action_view(context, &invocation.address)?;
+        if matches!(address.action_id.as_str(), "copy" | "cut" | "paste") {
+            return self.preview_clipboard(&address.action_id, DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()), meta, cx).await;
+        }
         let definition = self
             .tools.registry
             .get(&address.action_id)
@@ -560,11 +563,40 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.finish_agent_lane_preview(command_id, kind, meta, cx).await
     }
 
+    /// 📋️ Previews one `copy`, `cut` or `paste` from the app's own clipboard hooks over the current document and selection:
+    /// the copied fragment rides the result, the operations ride the transaction, and no clipboard is ever written.
+    async fn preview_clipboard(&mut self, verb: &str, arguments: DslValue, meta: &ActionMeta, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
+        if let Some(fault) = X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, verb) { return Err(fault.into()); }
+        if A::ROLE == AppRole::Viewer && viewer_rejects_action(verb) { return Err((viewer_read_only_fault(verb)).into()); }
+        let maximum_bytes = self.tools.qualified_tool_proof(&*self.stores, verb)?.contract().max_output_bytes;
+        self.as_render().refresh_cache().await?;
+        let (snapshot, config, history) = self.history.command_cache_inputs();
+        let interaction = self.interaction.interaction_state(&*self.stores).await;
+        let operation = semio_plugin_decl_views::AppOperationContext { app_instance_id: meta.instance_id, parent_document_id: self.stores.store.envelope().id.clone(), operation_id: 0, generation: 0, canonical_base_revision: self.stores.store.content_revision(), retained: self.mounted_policy.maintenance, authoring_seed: self.stores.authoring_seed(&meta.actor) };
+        let mut document = ArtifactView::with_operation(snapshot.as_ref(), history.as_ref(), operation);
+        document.children = ChildContentView::clone(&self.child_composition.child_content_root);
+        let emit = A::clipboard_emit(verb, Some(&arguments), &document, &semio_plugin_decl_views::ConfigView { snapshot: config.as_ref(), window: None }, &interaction)?;
+        if emit.effects.is_empty() && !emit.has_artifact_mutations() && emit.config_mutations.is_empty() && emit.child_preparations.is_empty() {
+            return Err((agent_lane_no_effect_fault(verb, &emit.effects)).into());
+        }
+        self.publish_agent_lane_preview(verb, ActionKind::Clipboard, meta, emit, Default::default(), 0, maximum_bytes).await
+    }
+
     /// 🧺️ Publishes only preview op bytes; the later transaction owns their application.
     async fn finish_agent_lane_preview(&mut self, action_id: &str, kind: semio_framework::ActionKind, meta: &ActionMeta, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
         if self.original_typed_command.pending()&&self.original_typed_command.metadata.is_none()&&self.original_typed_command.operation.is_none(){cx.with_original_retirement(|cx|self.original_typed_command.close_step(cx))?;return Ok(None)}
         let maximum_bytes=self.tools.agent_lane_preview.as_ref().unwrap().maximum_bytes;
-        let Some((mut emit,ephemeral,job_steps))=self.tools.advance_agent_lane_preview(action_id, cx)?else{return Ok(None)};
+        let Some((emit,ephemeral,job_steps))=self.tools.advance_agent_lane_preview(action_id, cx)?else{return Ok(None)};
+        self.publish_agent_lane_preview(action_id, kind, meta, emit, ephemeral, job_steps, maximum_bytes).await
+    }
+
+    /// 📤️ The result of one previewed emission: the op bytes a transaction carries, the held view lanes and every
+    /// clipboard write as the result's own `clipboard` payload.
+    async fn publish_agent_lane_preview(&mut self, action_id: &str, kind: semio_framework::ActionKind, meta: &ActionMeta, mut emit: Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>, ephemeral: semio_plugin_decl_app::app_emission::EphemeralEmit<A>, job_steps: u64, maximum_bytes: usize) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
+        let clipboard = emit.effects.iter().rev().find_map(|effect| match effect {
+            semio_framework::kernel::Effect::ClipboardWrite { fragment } => Some(semio_framework_value::ToValue::to_value(fragment)),
+            _ => None,
+        });
         let interaction_verbs = semio_plugin_interaction::interaction_topology::take_inline_interaction_verbs(&mut emit.effects);
         let publication = AgentLanePublication {
             carried_ops: emit.artifact_mutation_count() + emit.config_mutations.len() + emit.draft_mutations.len() + emit.child_emits.len(),
@@ -624,7 +656,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             _ => None,
         }).collect();
         let replacement = match emit.effects.iter().find(|effect| replaces && matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. })) {
-            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.stores.stamp_load_document_identity(semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() })? {
+            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.child_composition.keep_load_effect(&*self.stores, semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() }).await? {
                 semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some(DslValue::Object(vec![("pack".into(), DslValue::Bytes(pack)), ("spr".into(), DslValue::Bytes(spr))])),
                 _ => return Err((plugin_sdk_fault("the identity stamp answered something other than a document load")).into()),
             },
@@ -668,6 +700,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         ]);
         if let (DslValue::Object(fields), Some(replacement)) = (&mut result.output, replacement) {
             fields.push(("replacement".into(), replacement));
+        }
+        if let (DslValue::Object(fields), Some(clipboard)) = (&mut result.output, clipboard) {
+            fields.push(("clipboard".into(), clipboard));
         }
         Ok(Some(result))
     }

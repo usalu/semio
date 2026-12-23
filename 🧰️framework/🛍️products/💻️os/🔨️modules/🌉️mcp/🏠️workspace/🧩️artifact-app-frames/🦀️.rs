@@ -131,36 +131,29 @@ pub fn bind_inference_document(declared: &semio_framework::ContributedInferenceM
             }),
         };
     }
-    if binding.encoding != semio_framework::INFERENCE_ARTIFACT_PACK_BASE64 {
+    if binding.encoding != semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER {
         return Err(Fault {
             code: "app.command.rejected".to_string(),
-            message: format!("`{}` declares artifact binding encoding `{}`, which this gateway has no writer for (it writes `{}` and `{}`)", declared.inference_schema, binding.encoding, semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, semio_framework::INFERENCE_ARTIFACT_PACK_BYTES),
+            message: format!("`{}` declares artifact binding encoding `{}`, which this gateway has no writer for (it writes `{}` and `{}`)", declared.inference_schema, binding.encoding, semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, semio_framework::INFERENCE_ARTIFACT_PACK_BYTES),
         });
     }
-    let mut body = if command.canonical_payload.is_empty() {
-        semio_framework_pack_json::json!({})
-    } else {
-        semio_framework_pack_json::parse_bytes(&command.canonical_payload, semio_framework_pack_json::JsonMemberPolicy::Replace).map_err(|error| Fault { code: "app.command.rejected".to_string(), message: format!("`{}` payload is not a JSON object: {error}", declared.inference_schema) })?
-    };
-    let Some(object) = body.as_object_mut() else {
-        return Err(Fault { code: "app.command.rejected".to_string(), message: format!("`{}` payload is not a JSON object", declared.inference_schema) });
-    };
-    if object.contains_key(&binding.field) {
-        return Ok(semio_framework_pack_json::to_string(&body).into_bytes());
+    let body = if command.canonical_payload.is_empty() { b"{}".to_vec() } else { command.canonical_payload.clone() };
+    if binding.required && command.artifact_document.is_none() {
+        return Err(Fault {
+            code: "app.command.rejected".to_string(),
+            message: format!("`{}` is artifact-bound: name the artifact to run it on with `artifactId`", declared.inference_schema),
+        });
     }
-    match command.artifact_document.as_ref() {
-        Some(document) => {
-            object.insert(binding.field.clone(), semio_framework_pack_json::json!({ "pack": encode_base64(&document.pack), "spr": encode_base64(&document.spr) }));
-        }
-        None if binding.required && object.is_empty() => {
-            return Err(Fault {
-                code: "app.command.rejected".to_string(),
-                message: format!("`{}` is artifact-bound: name the artifact to run it on with `artifactId`, or supply `payload.{}` yourself", declared.inference_schema, binding.field),
-            })
-        }
-        None => {}
-    }
-    Ok(semio_framework_pack_json::to_string(&body).into_bytes())
+    Ok(body)
+}
+
+/// 🧳️ The dependency members of one inference request: every owned member of the bound document and, for a parameterised binding, its snapshot pack.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn inference_dependencies<'c>(declared: &semio_framework::ContributedInferenceMetadata, command: &'c InferCommand) -> Vec<(String, &'c [u8])> {
+    let Some(document) = command.artifact_document.as_ref() else { return Vec::new() };
+    let member = declared.payload.as_ref().and_then(|contract| contract.artifact_binding.as_ref()).is_some_and(|binding| binding.encoding == semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER);
+    let own = member.then(|| (semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), document.pack.as_slice()));
+    own.into_iter().chain(document.children.iter().map(|(name, pack)| (name.clone(), pack.as_slice()))).collect()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -205,13 +198,58 @@ impl PluginArtifactChannel {
 
     /// 📖️ The guest session's live canonical `pack`/`spr` pair — one synchronous guest turn, no reply to wait on.
     pub fn read_artifact_pair(&mut self, instance: u32) -> Result<(Vec<u8>, Vec<u8>), Fault> {
-        match self.exchange_one_real(instance, store::AppCommand::ReadDocument { seq: 0 })? {
-            store::AppFrame::Document { pack, spr, .. } => Ok((pack, spr)),
-            store::AppFrame::Error { fault, .. } => Err(decode_guest_fault(&fault)),
-            other => Err(Self::not_wired("ReadArtifact", format!("unexpected real AppFrame variant {other:?}"))),
+        self.read_artifact_pair_scoped(instance, &ActivationScope::detached())
+    }
+
+    /// 📖️ [`Self::read_artifact_pair`] under `scope`'s progress and cancel.
+    pub fn read_artifact_pair_scoped(&mut self, instance: u32, scope: &ActivationScope) -> Result<(Vec<u8>, Vec<u8>), Fault> {
+        let value = self.read_state_whole(instance, serde_json::json!({ "part": "files" }), scope)?;
+        store::decode_document_files(&value).map_err(|refusal| Self::not_wired("ReadArtifact", format!("{refusal:?}")))
+    }
+
+    /// 🪓️ One `ReadState` value of any size, joined from bounded pieces. It starts again when the value changes underneath,
+    /// reports the joined share as it goes, and releases the guest's held value when it is cancelled.
+    pub fn read_state_whole(&mut self, instance: u32, query: serde_json::Value, scope: &ActivationScope) -> Result<Vec<u8>, Fault> {
+        self.read_state_in_pieces(instance, query, store::CHUNKED_READ_BYTES, scope)
+    }
+
+    /// 🧩️ [`Self::read_state_whole`] with pieces of at most `piece_bytes`.
+    pub fn read_state_in_pieces(&mut self, instance: u32, query: serde_json::Value, piece_bytes: u64, scope: &ActivationScope) -> Result<Vec<u8>, Fault> {
+        for _ in 0..CHUNKED_READ_ATTEMPTS {
+            let mut join = store::ChunkedReadJoin::default();
+            loop {
+                if let Err(fault) = scope.checkpoint() {
+                    let release = serde_json::json!({ "part": query["part"], "release": true });
+                    let _ = self.exchange_one_real(instance, store::AppCommand::ReadState { seq: 0, query: release.to_string().into_bytes() });
+                    return Err(fault);
+                }
+                let mut piece = query.clone();
+                piece["offset"] = join.offset().into();
+                piece["length"] = piece_bytes.into();
+                let answer = match self.exchange_one_real_scoped(instance, store::AppCommand::ReadState { seq: 0, query: piece.to_string().into_bytes() }, scope)? {
+                    store::AppFrame::State { state, .. } => state,
+                    store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
+                    other => return Err(unexpected_frame("ReadState", other)),
+                };
+                match join.push(&answer) {
+                    Ok(done) => {
+                        let _ = scope.advance(ActivationPhase::ReadingDocument, join.fraction());
+                        if done {
+                            return join.finish().map_err(|refusal| Self::not_wired("ReadState", format!("{refusal:?}")));
+                        }
+                    }
+                    Err(store::ChunkedReadRefusal::Changed) => break,
+                    Err(refusal) => return Err(Self::not_wired("ReadState", format!("{refusal:?}"))),
+                }
+            }
         }
+        Err(Fault { code: semio_os_mcp_port::channel_port::READ_KEPT_CHANGING_FAULT_CODE.to_string(), message: format!("the value changed during each of {CHUNKED_READ_ATTEMPTS} reads") })
     }
 }
+
+/// 🔁️ How often a read that keeps changing underneath starts again.
+#[cfg(not(target_arch = "wasm32"))]
+const CHUNKED_READ_ATTEMPTS: usize = 4;
 
 /// 🚨️ The fault a guest answered, or a named refusal for a frame this command never expects.
 #[cfg(not(target_arch = "wasm32"))]
@@ -220,6 +258,19 @@ fn unexpected_frame(command: &str, frame: store::AppFrame) -> Fault {
         store::AppFrame::Error { fault, .. } => decode_guest_fault(&fault),
         other => PluginArtifactChannel::not_wired(command, format!("unexpected real AppFrame variant {other:?}")),
     }
+}
+
+/// 🪟️ Whether a previewing guest's refusal means the verb has no transaction to preview and runs statefully in the view
+/// session: it changes only view state, or in this state only presents something.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn runs_in_view_session_instead(fault_code: &str) -> bool {
+    fault_code == AGENT_LANE_VIEW_ONLY_FAULT_CODE || fault_code == COMMAND_NO_EFFECT_FAULT_CODE
+}
+
+/// 🎞️ The preview of such a verb: no operation, marked to run in the view session.
+#[cfg(not(target_arch = "wasm32"))]
+fn view_session_preview() -> AppFrame {
+    AppFrame::Emit { ops: PreparedOps::default(), warnings: vec![VIEW_SESSION_WARNING.to_string()], output: None }
 }
 
 /// ⏳️ The packed `ArtifactCommand` of one document history verb.
@@ -233,8 +284,34 @@ fn history_verb_wire(verb: &str, args: &serde_json::Value) -> Vec<u8> {
     ]))
 }
 
+/// 📖️ The head edit id and command cursor of a `revision` state part; `None` when the bytes are not one.
+#[cfg(not(target_arch = "wasm32"))]
+fn revision_of(bytes: &[u8]) -> Option<(String, String)> {
+    let value: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    Some((value["headEditId"].as_str()?.to_string(), value["cursor"].as_u64()?.to_string()))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod revision_part_tests {
+    #[test]
+    fn a_revision_part_reads_as_the_shared_cases_say() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/revision-part.json")).expect("corpus");
+        for case in cases.as_array().expect("cases") {
+            let read = super::revision_of(case["part"].to_string().as_bytes());
+            assert_eq!(read.map(|(head, cursor)| serde_json::json!({ "headEditId": head, "cursor": cursor })), (!case["stamp"].is_null()).then(|| case["stamp"].clone()), "{}", case["id"]);
+        }
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
+    /// 🏷️ The guest's revision stamp, read through the constant-size `revision` state part instead of the whole history patch.
+    fn read_revision_stamp(&mut self, instance: u32, scope: &ActivationScope) -> Result<RevisionStamp, Fault> {
+        let bytes = self.read_state_whole(instance, serde_json::json!({ "part": "revision" }), scope)?;
+        let (head_edit_id, cursor) = revision_of(&bytes).ok_or_else(|| Self::not_wired("ReadState", "the revision part is not a revision"))?;
+        Ok(RevisionStamp { artifact_id: self.stamped_artifact_id(), head_edit_id, cursor })
+    }
+
     fn read_history_patch(&mut self, instance: u32, scope: &ActivationScope) -> Result<serde_json::Value, Fault> {
         match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
             store::AppFrame::HistorySnapshot { history_patch, .. } => store::pack_rt::decode_wire_value(&history_patch).map(serde_json::Value::from).map_err(|error| Self::not_wired("decoding HistoryPatch", error)),
@@ -246,7 +323,10 @@ impl PluginArtifactChannel {
         let command = if matches!(verb, "revertToCommand" | "setHistoryCommandFilter") {
             let arguments = action_input_arguments(args).map_err(|detail| Self::not_wired("HistoryVerb", detail))?;
             let invocation = self.addressed_action_invocation(&format!("framework.{verb}"), || Ok(arguments))?;
-            let view_state = semio_os_mcp_port::channel_port::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native);
+            let mut view = semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native);
+            view.active_mode_id = Some(invocation.address.mode_id.clone());
+            view.window_instances = vec![semio_framework::ViewWindowInstance { id: invocation.address.window_instance_id.clone(), window_kind_id: invocation.address.window_instance_id.clone() }];
+            let view_state = semio_os_mcp_port::channel_port::OwnedViewModel::from(view);
             store::AppCommand::Command { seq: 0, command: store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&invocation)), view_state: store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&view_state)) }
         } else {
             store::AppCommand::ArtifactCommand { seq: 0, command: history_verb_wire(verb, args) }
@@ -255,6 +335,17 @@ impl PluginArtifactChannel {
             store::AppFrame::Invocation { .. } => Ok(()),
             other => Err(unexpected_frame("HistoryVerb", other)),
         }
+    }
+
+    /// 📥️ Plays the host for a history verb that crossed a document load; answers whether a document was loaded back.
+    fn load_restored_documents(&mut self, instance: u32, scope: &ActivationScope) -> Result<bool, Fault> {
+        let restored = self.take_restored_documents();
+        for effect in &restored {
+            let semio_framework::kernel::Effect::LoadDocument { pack, .. } = effect else { continue };
+            let archive = ::semio_framework_async::poll::resolve_ready(store::decode_document_archive_bytes(pack)).map_err(|error| Self::not_wired("decoding the restored document", error))?;
+            self.load_archive_carrier(instance, archive, scope)?;
+        }
+        Ok(!restored.is_empty())
     }
 
     fn hold_view_lanes(&mut self, instance: u32, txn_id: &str, lanes: ViewLanes) {
@@ -321,18 +412,7 @@ impl ArtifactChannel for PluginArtifactChannel {
             let frame = match command {
                 AppCommand::View(ViewRequest::Run { capability_id, input, view_state }) => AppFrame::View(self.run_view_verb(instance, &capability_id, &input, view_state, scope)?),
                 AppCommand::View(ViewRequest::ReadSelection) => AppFrame::View(ViewReply::Selection(self.read_view_selection(instance, scope)?)),
-                AppCommand::ReadHistory => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
-                    store::AppFrame::HistorySnapshot { history_patch, .. } => {
-                        let value = store::pack_rt::decode_wire_value(&history_patch).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
-                        let patch: semio_framework::kernel::HistoryPatch = semio_framework_value::FromValue::from_value(value).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
-                        AppFrame::HistorySnapshot(RevisionStamp {
-                            artifact_id: self.stamped_artifact_id(),
-                            head_edit_id: patch.upserts.iter().find(|entry| entry.applied).map(|entry| entry.action_id.clone()).unwrap_or_default(),
-                            cursor: patch.cursor.to_string(),
-                        })
-                    }
-                    other => return Err(Self::not_wired("ReadHistory", format!("unexpected real AppFrame variant {other:?}"))),
-                },
+                AppCommand::ReadHistory => AppFrame::HistorySnapshot(self.read_revision_stamp(instance, scope)?),
                 AppCommand::FrameworkHistory { action } => {
                     let command = framework_history_wire(action);
                     match self.exchange_one_real_scoped(instance, store::AppCommand::ArtifactCommand { seq: 0, command }, scope)? {
@@ -340,19 +420,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                         store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                         other => return Err(Self::not_wired("FrameworkHistory", format!("unexpected real AppFrame variant {other:?}"))),
                     }
-                    match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
-                        store::AppFrame::HistorySnapshot { history_patch, .. } => {
-                            let value = store::pack_rt::decode_wire_value(&history_patch).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
-                            let patch: semio_framework::kernel::HistoryPatch = semio_framework_value::FromValue::from_value(value).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
-                            AppFrame::HistorySnapshot(RevisionStamp {
-                                artifact_id: self.stamped_artifact_id(),
-                                head_edit_id: patch.upserts.iter().find(|entry| entry.applied).map(|entry| entry.action_id.clone()).unwrap_or_default(),
-                                cursor: patch.cursor.to_string(),
-                            })
-                        }
-                        store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
-                        other => return Err(Self::not_wired("ReadHistory", format!("unexpected real AppFrame variant {other:?}"))),
-                    }
+                    AppFrame::HistorySnapshot(self.read_revision_stamp(instance, scope)?)
                 },
                 AppCommand::PureCommand { capability_id, input, view_state } => {
                     let arguments = action_input_arguments(&input).map_err(|detail| Self::not_wired("PureCommand", detail))?;
@@ -362,17 +430,17 @@ impl ArtifactChannel for PluginArtifactChannel {
                         let invocation = self.addressed_action_invocation(&capability_id, || Ok(arguments))?;
                         semio_framework::kernel::PureInvocation::Action(invocation)
                     };
-                    let request = semio_framework::kernel::PureCommandRequest { invocation, view_state, expected_document_witness: None };
+                    let mut request = semio_framework::kernel::PureCommandRequest { invocation, view_state: view_state.as_deref().cloned(), expected_document_witness: None };
                     let command = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&request));
-                    match self.exchange_one_real_scoped(
-                        instance,
-                        store::AppCommand::PureCommand { seq: 0, command, head: Vec::new() },
-                        scope,
-                    )? {
+                    drop(request.view_state.take().map(semio_os_mcp_port::channel_port::OwnedViewModel::from));
+                    let reply = self.exchange_one_real_scoped(instance, store::AppCommand::PureCommand { seq: 0, command, head: Vec::new() }, scope);
+                    match reply {
+                    Err(fault) if runs_in_view_session_instead(&fault.code) => view_session_preview(),
+                    reply => match reply? {
                         store::AppFrame::Emit { document_ops, config_ops, draft_ops, child_ops, output, .. } => {
                             let (ops, warnings) = headless_agent_ops(PreparedOps { document: ops_pack_lane(document_ops)?, config: ops_pack_lane(config_ops)?, draft: ops_pack_lane(draft_ops)?, children: child_ops });
                             let mut replacement = None;
-                            let output = if output.is_empty() {
+                            let output: Option<serde_json::Value> = if output.is_empty() {
                                 None
                             } else {
                                 let mut value = store::pack_rt::decode_wire_value(&output).map_err(|error| Self::not_wired("decoding command output", error))?;
@@ -399,12 +467,13 @@ impl ArtifactChannel for PluginArtifactChannel {
                         }
                         store::AppFrame::Error { fault, .. } => {
                             let fault = decode_guest_fault(&fault);
-                            if fault.code != AGENT_LANE_VIEW_ONLY_FAULT_CODE && fault.code != COMMAND_NO_EFFECT_FAULT_CODE {
+                            if !runs_in_view_session_instead(&fault.code) {
                                 return Err(fault);
                             }
-                            AppFrame::Emit { ops: PreparedOps::default(), warnings: vec![VIEW_SESSION_WARNING.to_string()], output: None }
+                            view_session_preview()
                         }
                         other => return Err(Self::not_wired("PureCommand", format!("unexpected real AppFrame variant {other:?}"))),
+                    },
                     }
                 }
                 AppCommand::ReplaceDocument { pack, spr } => {
@@ -432,7 +501,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                 AppCommand::TransactionCommit { txn_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionCommit { seq: 0, txn_id: txn_id.clone() }, scope)? {
                     store::AppFrame::TransactionCommitted { txn_id, edit_id } => {
                         self.apply_held_view_lanes(instance, &txn_id, scope)?;
-                        AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output: None }
+                        AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output: None, follow_up: false }
                     }
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionCommit", format!("unexpected real AppFrame variant {other:?}"))),
@@ -461,14 +530,16 @@ impl ArtifactChannel for PluginArtifactChannel {
                 },
                 AppCommand::ExportMedia { port, document, document_spr } => self.export_media_scoped(instance, port, document, document_spr, scope)?,
                 AppCommand::ReadArtifact => {
-                    let (pack, spr) = self.read_artifact_pair(instance)?;
+                    let (pack, spr) = self.read_artifact_pair_scoped(instance, scope)?;
                     AppFrame::Artifact { pack, spr }
                 }
                 AppCommand::ReadChildHeads => AppFrame::ChildHeads(self.read_child_heads(instance, scope)?),
                 AppCommand::ReadHistoryPatch => AppFrame::State(self.read_history_patch(instance, scope)?),
                 AppCommand::HistoryVerb { verb, args } => {
+                    self.take_restored_documents();
                     self.run_history_verb(instance, &verb, &args, scope)?;
-                    AppFrame::State(self.read_history_patch(instance, scope)?)
+                    let patch = self.read_history_patch(instance, scope)?;
+                    AppFrame::State(if self.load_restored_documents(instance, scope)? { self.read_history_patch(instance, scope)? } else { patch })
                 }
                 AppCommand::ReadConfigState => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadConfig { seq: 0 }, scope)? {
                     store::AppFrame::Config { pack, spr, ops, .. } => AppFrame::State(serde_json::json!({ "ops": ops, "pack": encode_base64(&pack), "spr": encode_base64(&spr) })),
@@ -478,15 +549,12 @@ impl ArtifactChannel for PluginArtifactChannel {
                     store::AppFrame::Draft { pack, spr, ops, .. } => AppFrame::State(serde_json::json!({ "ops": ops, "pack": encode_base64(&pack), "spr": encode_base64(&spr) })),
                     other => return Err(unexpected_frame("ReadDraft", other)),
                 },
+                AppCommand::ReadSnapshotPack { query } => AppFrame::SnapshotPack(self.read_state_whole(instance, query, scope)?),
                 AppCommand::ReadWindowConfigState => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadWindowConfigs { seq: 0 }, scope)? {
                     store::AppFrame::WindowConfigs { entries, .. } => AppFrame::State(entries.iter().map(|entry| serde_json::json!({ "windowId": entry.window_id, "windowKindId": entry.window_kind_id, "envelope": encode_base64(&entry.envelope_pack) })).collect()),
                     other => return Err(unexpected_frame("ReadWindowConfigs", other)),
                 },
-                AppCommand::ReadDecodedState { query } => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadState { seq: 0, query: query.to_string().into_bytes() }, scope)? {
-                    store::AppFrame::State { state, .. } => AppFrame::State(serde_json::from_slice(&state).map_err(|error| Self::not_wired("decoding the app state", error))?),
-                    store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
-                    other => return Err(unexpected_frame("ReadState", other)),
-                },
+                AppCommand::ReadDecodedState { query } => AppFrame::State(serde_json::from_slice(&self.read_state_whole(instance, query, scope)?).map_err(|error| Self::not_wired("decoding the app state", error))?),
                 AppCommand::ReadConflictState => self.conflict_state(instance, store::AppCommand::ReadConflicts { seq: 0 }, scope)?,
                 AppCommand::ResolveConflict { conflict_id, resolution } => {
                     self.conflict_write(instance, store::AppCommand::ResolveConflict { seq: 0, conflict_id, resolution }, scope)?;
@@ -504,5 +572,17 @@ impl ArtifactChannel for PluginArtifactChannel {
 
     fn activate(&mut self, instance: u32, scope: &ActivationScope) -> Result<(), Fault> {
         self.ensure_instance_scoped(instance, scope)
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod view_session_refusal_laws {
+    /// 🪟️ Which preview refusals send a verb to the view session, as the language-neutral corpus names them.
+    #[test]
+    fn preview_refusals_route_to_the_view_session_as_the_corpus_says() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/view-only-refusals.json")).expect("corpus");
+        for row in rows.as_array().expect("rows") {
+            assert_eq!(super::runs_in_view_session_instead(row["code"].as_str().expect("code")), row["viewSession"] == true, "{row}");
+        }
     }
 }

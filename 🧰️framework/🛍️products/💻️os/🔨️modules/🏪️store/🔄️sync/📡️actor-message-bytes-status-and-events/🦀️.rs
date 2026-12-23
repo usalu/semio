@@ -66,7 +66,7 @@ pub fn artifact_actor_message_bytes(message: &ArtifactActorMsg) -> Option<usize>
                 return None;
             }
             add(&mut bytes, field(archive.len())?)?;
-            optional_text(&mut bytes, references.as_ref())?;
+            string_vec(&mut bytes, references)?;
         }
         ArtifactActorMsg::PresenceHeartbeat { peer } => {
             text(&mut bytes, &peer.actor)?;

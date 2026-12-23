@@ -41,7 +41,7 @@ pub use owned_semio_boundary::{SEMIO_OWNED_ADMIT_ACTOR_INPUT_EXPORT,SEMIO_OWNED_
 
 #[path = "🔎️binary-decoder-and-module-parser/🦀️.rs"]
 mod binary_decoder_and_module_parser;
-use binary_decoder_and_module_parser::{Decoder, ModuleParser};
+use binary_decoder_and_module_parser::{Decoder, ModuleParser, parse_interrupted};
 
 #[path = "🧭️instruction-shape/🦀️.rs"]
 mod instruction_shape;

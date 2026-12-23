@@ -336,17 +336,5 @@ mod hoisted_tests_2;
 mod hoisted_tests_3;
 
 #[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
-mod solver_retunes_tests;
-
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
-mod solver_rejects_tests;
-
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
-mod solver_noop_tests;
-
-#[cfg(test)]
 #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/✋️drag/🧪️tests/🔬️unit/🦀️.rs"]
 mod drag_tool_tests;

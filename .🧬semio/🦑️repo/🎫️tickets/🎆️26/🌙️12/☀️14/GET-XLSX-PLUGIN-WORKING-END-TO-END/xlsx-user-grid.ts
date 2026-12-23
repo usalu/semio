@@ -7,8 +7,10 @@ import type { Locator } from "playwright";
 import { matrix, session, type Verdict as SessionVerdict } from "./xlsx-window-model-harness.ts";
 import { fixture, keyPress, oracle, position, selectionText, type Delimited, type Expectation, type Locale } from "./xlsx-user-workbook.ts";
 
-export const editorId = "s.stdio.xlsx@ecma-376/transitional#editor";
-export const viewerId = "s.stdio.xlsx@ecma-376/transitional#viewer";
+/** 🗣️ The dialect whose apps a run drives; `XLSX_DIALECT=strict` seats the Strict editor. */
+const dialect = process.env.XLSX_DIALECT ?? "transitional";
+export const editorId = `s.stdio.xlsx@ecma-376/${dialect}#editor`;
+export const viewerId = `s.stdio.xlsx@ecma-376/${dialect}#viewer`;
 export const apple = process.platform === "darwin";
 export const mod = apple ? "Meta" : "Control";
 const deadline = Number(process.env.XLSX_JOURNEY_TIMEOUT_MS ?? 20 * 60_000);
@@ -35,7 +37,8 @@ async function seat(locale: Locale, journey: string, out: string) {
   const { page } = s;
   const labels = fixture.labels[locale];
   const alerts: string[] = [];
-  await page.exposeFunction("__journeyAlert", (line: string) => { if (!alerts.includes(line)) alerts.push(line); });
+  const awaited: string[] = [];
+  await page.exposeFunction("__journeyAlert", (line: string) => { if (!alerts.includes(line) && !awaited.some(code => line.startsWith(code))) alerts.push(line); });
   await page.addInitScript(() => {
     new MutationObserver(() => {
       for (const element of document.querySelectorAll('[data-semio-transient-notice][role="alert"]')) (window as unknown as { __journeyAlert: (line: string) => void }).__journeyAlert(`${element.getAttribute("data-notice-code") ?? ""}|${(element.textContent ?? "").trim().slice(0, 240)}`);
@@ -82,8 +85,9 @@ async function seat(locale: Locale, journey: string, out: string) {
   const selection = (sheet: string) => owner(sheet).locator('[data-slot="table-selection"]').innerText({ timeout: 2_000 }).then(text => text.trim(), () => "");
   const node = (key: string) => page.locator(`[data-ui-node-key="${key}"], [id$="/${key}"]`).first();
 
+  /** 👁️ Brings a cell on screen: a mounted row may lie off screen, so it is scrolled into view before it is read. */
   const reveal = async (sheet: string, ref: string) => {
-    if ((await cell(sheet, ref).count()) > 0) return;
+    if ((await cell(sheet, ref).count()) > 0) return void (await cell(sheet, ref).first().scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(() => undefined));
     let jumped = false;
     const found = await until(30_000, async () => {
       if ((await cell(sheet, ref).count()) > 0) return true;
@@ -197,6 +201,7 @@ async function seat(locale: Locale, journey: string, out: string) {
     const found = await until(30_000, async () => (await s.notices()).slice(before).some(line => line.startsWith(code)));
     assert(found, `no refusal ${code}: ${JSON.stringify((await s.notices()).slice(before))}`);
     await page.waitForTimeout(500);
+    awaited.push(code);
     for (let at = alerts.length - 1; at >= 0; at -= 1) if (alerts[at]!.startsWith(code)) alerts.splice(at, 1);
     s.faults.splice(faults, s.faults.length - faults, ...s.faults.slice(faults).filter(fault => !fault.includes(code) && !/refus/iu.test(fault)));
   };
@@ -227,6 +232,8 @@ async function seat(locale: Locale, journey: string, out: string) {
     assert.deepEqual(s.verdicts.filter(verdict => verdict.status === "fail"), []);
     const started = performance.now();
     const opened = await s.openViaPicker(bytes, name, 1, editorId);
+    await grid(sheet).waitFor({ timeout: 180_000 });
+    measure("open after the file is chosen, as polled", opened.chosenAt);
     assert(opened.opened.length > 0, `${name} does not open: ${JSON.stringify(opened.notes)}`);
     assert(await until(180_000, async () => (await page.locator(`[id="playground.navbar.roles.editor"][data-app-id=${JSON.stringify(editorId)}]`).isVisible()) && (await grid(sheet).isVisible())), `the editor shows no grid named ${sheet}`);
     measure("open", started);

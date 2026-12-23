@@ -54,7 +54,8 @@ impl Wfc3dInferenceJob {
                         return self.stage_preview(context);
                     }
                     if self.restore_done {
-                        self.child = self.restore.as_mut().expect("restore job").take_job();
+                        let child = self.restore.as_mut().expect("restore job").take_job();
+                        self.child = child.map(|child| self.publishing(child));
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
                         self.restore_done = false;
                         self.model = None;
@@ -84,7 +85,7 @@ impl Wfc3dInferenceJob {
             if context.is_cancelled() {
                 return Wfc3dInferenceJobRun::Cancelled;
             }
-            if context.now_us().is_some_and(|now_us| self.preview_due(now_us / 1_000)) {
+            if context.now_us().is_some_and(|now_us| self.preview_due(now_us / 1_000, context.should_yield())) {
                 return self.stage_preview(context);
             }
             if context.should_yield() {
@@ -127,12 +128,12 @@ impl Wfc3dInferenceJob {
 
 impl Wfc3dInferenceJob {
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
-    fn step_value<'a>(&'a mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+    pub(super) fn step_value<'a>(&'a mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::JobOutcomeBorrow;
         if self.publication.as_ref().is_some_and(|publication| publication.needs_retirement()) {
             return self.retire_delivered(context);
         }
-        if context.is_cancelled() {
+        if context.is_cancelled() || (self.closing && self.restore.is_none() && self.child.is_none()) {
             return Ok(JobOutcomeBorrow::admit_cancelled(context)?);
         }
         if context.operation() != self.operation.operation || context.generation() != self.operation.generation {
@@ -157,7 +158,7 @@ impl Wfc3dInferenceJob {
                 self.lent = Wfc3dInferenceJobLent::Restore;
                 Ok(result)
             }
-            Wfc3dInferenceJobRun::StepOutput => { self.encode_one(context)?; Ok(None) }
+            Wfc3dInferenceJobRun::StepOutput => { self.encode_turn(context)?; Ok(None) }
             Wfc3dInferenceJobRun::StepChild => {
                 let result = self.child.as_mut().expect("WFC child").step_value(context)?;
                 let end = if matches!(result, Some(JobOutcomeBorrow::Complete { .. })) {
@@ -211,6 +212,7 @@ impl InteractiveJob for Wfc3dInferenceJob {
     }
 
     fn begin_close(&mut self) {
+        self.closing = true;
         if let Some(restore) = self.restore.as_mut() {
             restore.begin_close();
         }

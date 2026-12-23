@@ -22,4 +22,15 @@ def lent(case):
     return out
 
 
-print(json.dumps([{"lent": lent(case)} for case in fixture["cases"]]))
+def waiting(run):
+    low = run["lowSeconds"]
+    return run["waitedSeconds"] >= limit and low is not None and low >= limit and run["observed"] * 10000 < run["reserved"] * share
+
+
+def rivals(case):
+    rows = sorted((run for run in case["runs"] if waiting(run)), key=lambda run: (run["priority"] != "top", -run["waitedSeconds"], run["id"]))
+    winner = rows[0]["id"] if rows else None
+    return [run["id"] for run in case["runs"] if waiting(run) and run["id"] != winner and math.ceil(run["observed"]) < run["reserved"]]
+
+
+print(json.dumps([{"lent": lent(case)} for case in fixture["cases"]] + [{"lent": rivals(case)} for case in fixture["rivals"]]))

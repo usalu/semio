@@ -76,6 +76,9 @@ use entry_lifecycle_and_retirement::*;
 #[path = "📨️event-dispatch/🦀️.rs"]
 mod event_dispatch;
 use event_dispatch::*;
+#[path = "🧵️spawned-jobs/🦀️.rs"]
+mod spawned_jobs;
+use spawned_jobs::*;
 #[path = "🛑️control-response/🦀️.rs"]
 mod control_response;
 

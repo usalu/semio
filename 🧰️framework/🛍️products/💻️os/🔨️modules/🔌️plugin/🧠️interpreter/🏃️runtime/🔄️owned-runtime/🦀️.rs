@@ -18,6 +18,12 @@ impl OwnedRuntime {
         Ok(OwnedCompiledGuest { artifact: Arc::new(artifact), codec_origin: Arc::new(OwnedCodecOriginCell::new()), actor_preparation: None })
     }
 
+    /// 🛑️ [`Self::compile_component`] that stops with an error once `keep_going` answers `false`.
+    pub fn compile_component_observed(&self, bytes: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<OwnedCompiledGuest, PluginHostError> {
+        let artifact = OwnedSemioArtifact::parse_observed(bytes, keep_going).map_err(|error| PluginHostError::Plugin(error.to_string()))?;
+        Ok(OwnedCompiledGuest { artifact: Arc::new(artifact), codec_origin: Arc::new(OwnedCodecOriginCell::new()), actor_preparation: None })
+    }
+
     /// 🏃️ A fresh instance of `compiled` whose app channel is admitted ([`admit_owned_channel`]).
     pub fn instantiate_actor(&self, compiled: &OwnedCompiledGuest) -> Result<OwnedGuestInstance, PluginHostError> {
         let artifact = &compiled.artifact;
@@ -395,7 +401,7 @@ impl OwnedRuntime {
 
     /// ⏮️ Restores `state` from an owned host checkpoint [`Self::checkpoint_actor`] framed.
     pub fn restore_actor(&self, state: &mut OwnedGuestInstance, checkpoint: &[u8]) -> Result<(), PluginHostError> {
-        if state.original_core.is_some(){return Err(PluginHostError::NativeIo(operation_authority::refusal(4)))}
+        if state.original_core.is_some(){return Err(PluginHostError::native_io(operation_authority::refusal(4)))}
         if checkpoint.get(..8) != Some(OWNED_CHECKPOINT_MAGIC) {
             return Err(PluginHostError::Plugin("invalid owned host checkpoint header".to_string()));
         }

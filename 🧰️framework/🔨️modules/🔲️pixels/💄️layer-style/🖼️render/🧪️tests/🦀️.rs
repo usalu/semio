@@ -1,0 +1,122 @@
+//! 🧪️ The shared layer style cases through the chunked renderer and the shared stack compositor; librsvg checks the same
+//! samples in TypeScript.
+use super::*;
+use semio_framework_pixels::compositing::layers::RasterStackMask;
+use serde_json::Value;
+
+fn fixture() -> Value {
+    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture parses")
+}
+
+fn number(value: &Value) -> u32 {
+    value.as_u64().expect("whole number") as u32
+}
+
+fn style(value: &Value) -> LayerStyle {
+    semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("style decodes")
+}
+
+fn solid(key: &str, width: u32, height: u32, color: [u8; 4]) -> (String, RasterSourceLease) {
+    (key.into(), RasterSourceLease::Contiguous(RasterLease(Arc::new(RasterImage { width, height, pixels: color.repeat((width * height) as usize) }))))
+}
+
+fn layer(id: &str, key: &str) -> RasterStackLayer {
+    RasterStackLayer { id: id.into(), visible: true, clipping: false, opacity: 1.0, blend_mode: CompositeBlend::Normal, transform: transform(IDENTITY), mask: None::<RasterStackMask>, content: RasterStackContent::Pixel { width: None, height: None, image_key: Some(key.into()) } }
+}
+
+fn input(data: &Value) -> RasterStackInput {
+    let color: [u8; 4] = std::array::from_fn(|channel| number(&data["color"][channel]) as u8);
+    RasterStackInput { layers: vec![layer("card", "card")], images: vec![solid("card", number(&data["rect"]["width"]), number(&data["rect"]["height"]), color)] }
+}
+
+fn styles(value: &Value) -> BTreeMap<String, LayerStyle> {
+    BTreeMap::from([("card".to_string(), style(value))])
+}
+
+fn composite(input: RasterStackInput) -> Vec<u8> {
+    let mut job = RasterStackJob::new(input);
+    job.frame([-32.0, -32.0], [64, 64]);
+    while !job.advance(TURN, &mut RetainedWorkLedger::new(STOCK), &mut None).expect("composite advances").done {
+        assert!(job.last_turn_work() > 0);
+    }
+    job.into_result(&mut BlockingTurns::new(65536)).expect("composite result").image.pixels
+}
+
+fn styled(input: RasterStackInput, styles: BTreeMap<String, LayerStyle>, budget: usize) -> Vec<u8> {
+    let mut job = StyledStackJob::new(input, styles, Some([-32.0, -32.0]));
+    let mut previous = 0;
+    loop {
+        let progress = job.advance(budget).expect("styles advance");
+        assert!(progress.completed >= previous && progress.completed <= progress.total);
+        previous = progress.completed;
+        if progress.done {
+            break;
+        }
+    }
+    composite(job.take_input().expect("styled stack"))
+}
+
+fn pixel(pixels: &[u8], x: usize, y: usize) -> [u8; 4] {
+    std::array::from_fn(|channel| pixels[(y * 64 + x) * 4 + channel])
+}
+
+#[test]
+fn shared_cases_match_their_samples_for_every_budget() {
+    let data = fixture();
+    for case in data["cases"].as_array().expect("cases") {
+        let output = styled(input(&data), styles(&case["style"]), TURN);
+        assert_eq!(output, styled(input(&data), styles(&case["style"]), 97), "{}", case["name"]);
+        for sample in case["samples"].as_array().expect("samples") {
+            let row: Vec<u32> = sample.as_array().expect("sample").iter().map(number).collect();
+            let actual = pixel(&output, row[0] as usize, row[1] as usize);
+            assert!(actual.iter().zip(&row[2..]).all(|(a, b)| u32::from(*a).abs_diff(*b) <= 1), "{} at {},{}: {actual:?}", case["name"], row[0], row[1]);
+        }
+    }
+}
+
+#[test]
+fn refused_styles_are_refused() {
+    for refused in fixture()["refused"].as_array().expect("refused") {
+        assert!(style(refused).validate().is_err(), "{refused}");
+    }
+}
+
+#[test]
+fn an_unstyled_stack_is_untouched() {
+    let data = fixture();
+    assert_eq!(styled(input(&data), BTreeMap::new(), 1), composite(input(&data)));
+}
+
+#[test]
+fn clipped_layers_stay_inside_the_content_of_a_styled_base() {
+    let data = fixture();
+    let mut stack = input(&data);
+    let mut paint = layer("paint", "paint");
+    paint.clipping = true;
+    stack.layers.push(paint);
+    stack.images.push(solid("paint", 64, 64, [0, 255, 0, 255]));
+    let output = styled(stack, styles(&data["cases"][2]["style"]), TURN);
+    assert_eq!(pixel(&output, 32, 32), [0, 255, 0, 255]);
+    assert_eq!(pixel(&output, 18, 32), [0, 0, 255, 255]);
+}
+
+#[test]
+fn the_outline_width_is_measured_on_the_canvas_of_a_scaled_group() {
+    let data = fixture();
+    let mut stack = input(&data);
+    let children = std::mem::take(&mut stack.layers);
+    stack.layers.push(group("frame".into(), transform([2.0, 0.0, 0.0, 2.0, 0.0, 0.0]), children));
+    let output = styled(stack, styles(&data["cases"][2]["style"]), TURN);
+    assert_eq!(pixel(&output, 4, 32), [0, 0, 255, 255]);
+    assert_eq!(pixel(&output, 3, 32), [0, 0, 0, 0]);
+}
+
+#[test]
+fn cancelling_stops_before_anything_is_published() {
+    let data = fixture();
+    let mut job = StyledStackJob::new(input(&data), styles(&data["cases"][1]["style"]), None);
+    assert!(!job.advance(1).expect("one turn").done);
+    job.cancel();
+    assert_eq!(job.advance(1), Err(PixelEditError::Cancelled));
+    assert!(job.take_input().is_err());
+}

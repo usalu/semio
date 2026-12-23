@@ -59,10 +59,18 @@ pub fn extension_manifest_json() -> String {
         translations_json: include_str!("🌐️translations/🔣️.json"),
         members: flow_extension_sdk::FlowExtensionMembers {
             controls: vec![flow_extension_sdk::FlowControl { operator: "math.expression".into(), channel: "formula".into(), kind: flow_extension_sdk::FlowControlKind::Text, min: None, max: None, step: None, choices: Vec::new(), accept: Vec::new() }],
+            displays: displays(),
             ..Default::default()
         },
     })
     .expect("the extension's own translations file reads")
+}
+
+/// 📊️ What a node output of this extension shows: generated and counted number series as plots.
+fn displays() -> Vec<flow_extension_sdk::FlowDisplay> {
+    use flow_extension_sdk::{FlowDisplay, FlowDisplayKind};
+    let plot = |operator: &str, channel: &str| FlowDisplay { kind: FlowDisplayKind::Chart, operator: Some(operator.into()), channel: Some(channel.into()), value_type: None };
+    vec![plot("math.randomList", "numbers"), plot("math.cumulativeSum", "sums"), plot("math.histogram", "counts")]
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.

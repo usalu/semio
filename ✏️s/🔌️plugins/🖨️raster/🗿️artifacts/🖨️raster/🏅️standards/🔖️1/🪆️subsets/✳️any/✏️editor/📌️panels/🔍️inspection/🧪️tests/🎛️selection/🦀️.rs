@@ -3,6 +3,7 @@ use super::*;
 
 #[test]
 fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
     document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
@@ -49,6 +50,7 @@ fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
 
 #[test]
 fn inspector_pixel_actions_match_the_neutral_semantic_contract() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
     for kind in ["pixel", "group"] {
         let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
@@ -84,6 +86,7 @@ fn inspector_pixel_actions_match_the_neutral_semantic_contract() {
 
 #[test]
 fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
     let mut document: RasterDocument = semio_framework_pack_json::from_json_str(r#"{"schema":"raster.document","id":"inspection","title":"Inspection","canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[{"kind":"pixel","id":"paint.foreground","name":"123","mask":null,"width":32,"height":32,"imageKey":null},{"kind":"pixel","id":"paint.background","name":"Background","mask":null,"width":64,"height":64,"imageKey":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
@@ -145,6 +148,7 @@ fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
 
 #[semio_framework_async_macros::async_test]
 async fn inspector_mask_dimensions_resolve_the_attached_image() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
     let width=fixture["maskImageExtent"]["width"].as_u64().unwrap() as u32;
     let height=fixture["maskImageExtent"]["height"].as_u64().unwrap() as u32;
@@ -163,6 +167,7 @@ async fn inspector_mask_dimensions_resolve_the_attached_image() {
 
 #[test]
 fn inspector_adjustment_parameters_are_localized_bounded_live_controls() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let editing:serde_json::Value=serde_json::from_str(include_str!("../../../../🎛️controls/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
@@ -186,6 +191,7 @@ fn inspector_adjustment_parameters_are_localized_bounded_live_controls() {
 
 #[test]
 fn inspector_offers_localized_merge_only_for_supported_sibling_selection() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🎮️commands/🫳️merge-down/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["cases"][0]["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
@@ -206,6 +212,7 @@ fn inspector_offers_localized_merge_only_for_supported_sibling_selection() {
 
 #[test]
 fn inspector_offers_every_other_group_as_a_keyboard_drop_target() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let group=|id:&str,children:serde_json::Value|serde_json::json!({"kind":"group","id":id,"name":id,"visible":true,"locked":false,"opacity":1,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"children":children});
     let layers=serde_json::json!([group("home",serde_json::json!([group("moved",serde_json::json!([group("inner",serde_json::json!([]))]))])),group("away",serde_json::json!([]))]);
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&layers.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -220,6 +227,7 @@ fn inspector_offers_every_other_group_as_a_keyboard_drop_target() {
 
 #[test]
 fn inspector_protection_controls_follow_the_neutral_capabilities() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for labels in [&RasterPlayLabels::NATIVE_EN,&RasterPlayLabels::NATIVE_DE] {
@@ -247,6 +255,7 @@ fn inspector_protection_controls_follow_the_neutral_capabilities() {
 
 #[test]
 fn inspector_layer_actions_are_localized_and_protection_aware() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
     let protection:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&protection["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -278,6 +287,7 @@ fn inspector_layer_actions_are_localized_and_protection_aware() {
 
 #[test]
 fn inspector_layer_transform_controls_use_localized_commit_bindings(){
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/📐️change-layer-transform/🧪️tests/🔣️.json")).unwrap();
     for kind in ["pixel","group"] {
         let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind));let id=layer_node_id(&document.layers[0]).to_owned();
@@ -299,6 +309,7 @@ fn inspector_layer_transform_controls_use_localized_commit_bindings(){
 
 #[test]
 fn inspector_exposes_semantic_selection_actions() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
     document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
@@ -328,6 +339,7 @@ fn inspector_exposes_semantic_selection_actions() {
 
 #[test]
 fn inspector_offers_document_sections_only_without_a_selection() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
     document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
     let id = layer_node_id(&document.layers[0]).to_owned();
@@ -352,6 +364,7 @@ fn inspector_offers_document_sections_only_without_a_selection() {
 
 #[test]
 fn inspector_renders_a_masked_pixel_layer_within_the_list_and_document_capacities() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
     let selection: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
     let mask = selection["cases"].as_array().unwrap().iter().find_map(|case| case.get("mask")).unwrap();

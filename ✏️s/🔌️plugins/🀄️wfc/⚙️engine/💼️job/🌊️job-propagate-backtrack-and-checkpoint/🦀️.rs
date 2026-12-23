@@ -10,82 +10,106 @@ enum Recovery {
 }
 
 impl<T: Topology + Clone> WfcJob<T> {
-    fn acquire_source(&mut self) {
+    fn acquire_source(&mut self) -> bool {
         let Some(source) = self.pop_queue() else {
             self.state.stage = WfcStage::DetectContradiction;
-            return;
+            return false;
         };
         if self.state.propagation_wave.len() < PREVIEW_ITEM_LIMIT {
             self.state.propagation_wave.push(source);
         }
-        self.state.arc_cursor = Some(ArcCursor::new(source, self.topology.out_arc_bound(source)));
+        self.state.arc_cursor = Some(ArcCursor { source, raw_index: 0, raw_bound: self.topology.out_arc_bound(source), target: None });
+        true
     }
 
+    /// 🌊️ One unit of constraint propagation: folds the source's candidates into the arc's support, then restricts the target.
     pub(super) fn propagate_one(&mut self) {
         if self.state.contradiction.is_some() {
             self.state.stage = WfcStage::DetectContradiction;
             return;
         }
-        if self.state.arc_cursor.is_none() {
-            self.acquire_source();
+        if self.state.arc_cursor.is_none() && !self.acquire_source() {
             return;
         }
         let cursor = self.state.arc_cursor.as_mut().expect("arc cursor");
-        if cursor.target.is_none() {
-            if cursor.raw_index == cursor.raw_bound {
-                self.state.arc_cursor = None;
+        let source = cursor.source;
+        let mut arc = match cursor.target {
+            Some(arc) => arc,
+            None => {
+                if cursor.raw_index == cursor.raw_bound {
+                    self.state.arc_cursor = None;
+                    return;
+                }
+                let raw = cursor.raw_index;
+                cursor.raw_index += 1;
+                let Some((node, relation)) = self.topology.out_arc_at(source, raw) else { return };
+                self.state.support.clear();
+                self.state.support.resize(self.model.pattern_count().div_ceil(64), 0);
+                let source_bits = if self.state.support.is_empty() { 0 } else { self.state.domains[source.index()].word(0) };
+                ArcTarget { node, relation, source_word: 0, source_bits, gathered: false, restrict_word: 0, removed: 0, removed_word: 0, changed: false }
+            }
+        };
+        if !arc.gathered {
+            self.gather_support(source, &mut arc);
+        }
+        if arc.gathered && self.restrict_target(&mut arc) {
+            self.finish_arc(arc);
+            return;
+        }
+        self.state.arc_cursor.as_mut().expect("arc cursor").target = Some(arc);
+    }
+
+    fn gather_support(&mut self, source: NodeId, arc: &mut ArcTarget) {
+        let words = self.state.support.len();
+        let domain = &self.state.domains[source.index()];
+        let mut budget = UNIT_ROW_WORDS;
+        loop {
+            while arc.source_bits == 0 {
+                arc.source_word += 1;
+                if arc.source_word >= words {
+                    arc.gathered = true;
+                    return;
+                }
+                arc.source_bits = domain.word(arc.source_word);
+            }
+            if budget < words {
                 return;
             }
-            let raw = cursor.raw_index;
-            cursor.raw_index += 1;
-            if let Some((target, relation)) = self.topology.out_arc_at(cursor.source, raw) {
-                cursor.target = Some(target);
-                cursor.relation = Some(relation);
-                cursor.allowed = Some(PatternSet::with_word_capacity(self.model.pattern_count()));
+            budget -= words;
+            let pattern = PatternId::from_index(arc.source_word * 64 + arc.source_bits.trailing_zeros() as usize);
+            arc.source_bits &= arc.source_bits - 1;
+            for (support, &allowed) in self.state.support.iter_mut().zip(self.model.allowed(arc.relation, pattern).words()) {
+                *support |= allowed;
             }
-            return;
         }
+    }
 
-        let word_count = self.model.pattern_count().div_ceil(64);
-        if cursor.allowed_word < word_count {
-            if cursor.allowed_pattern < self.model.pattern_count() {
-                let pattern = PatternId::from_index(cursor.allowed_pattern);
-                cursor.allowed_pattern += 1;
-                if self.state.domains[cursor.source.index()].get(pattern) {
-                    cursor.allowed_accumulator |= self.model.allowed(cursor.relation.expect("relation"), pattern).word(cursor.allowed_word);
+    fn restrict_target(&mut self, arc: &mut ArcTarget) -> bool {
+        let mut budget = UNIT_PATTERNS;
+        loop {
+            while arc.removed != 0 {
+                if budget == 0 {
+                    return false;
                 }
-            } else {
-                cursor.allowed.as_mut().expect("allowed domain").push_word(cursor.allowed_accumulator);
-                cursor.allowed_word += 1;
-                cursor.allowed_pattern = 0;
-                cursor.allowed_accumulator = 0;
+                budget -= 1;
+                let pattern = PatternId::from_index(arc.removed_word * 64 + arc.removed.trailing_zeros() as usize);
+                arc.removed &= arc.removed - 1;
+                self.remove_pattern(arc.node, pattern, true);
+                arc.changed = true;
             }
-            return;
+            if arc.restrict_word == self.state.support.len() {
+                return true;
+            }
+            arc.removed_word = arc.restrict_word;
+            arc.removed = self.state.domains[arc.node.index()].word(arc.restrict_word) & !self.state.support[arc.restrict_word];
+            arc.restrict_word += 1;
         }
+    }
 
-        let target = cursor.target.expect("target");
-        if cursor.removed_word != 0 {
-            let bit = cursor.removed_word.trailing_zeros() as usize;
-            cursor.removed_word &= cursor.removed_word - 1;
-            let pattern = PatternId::from_index(cursor.removed_word_index * 64 + bit);
-            let _ = cursor;
-            self.remove_pattern(target, pattern, true);
-            self.state.arc_cursor.as_mut().expect("arc cursor").changed = true;
-            return;
-        }
-        if cursor.restrict_word < word_count {
-            let word_index = cursor.restrict_word;
-            cursor.restrict_word += 1;
-            let old = self.state.domains[target.index()].word(word_index);
-            let new = old & cursor.allowed.as_ref().expect("allowed domain").word(word_index);
-            cursor.removed_word = old & !new;
-            cursor.removed_word_index = word_index;
-            return;
-        }
-
-        self.state.compatibility_edges += 1;
-        if cursor.changed {
-            self.state.revisions[target.index()] += 1;
+    fn finish_arc(&mut self, arc: ArcTarget) {
+        let target = arc.node;
+        self.state.compatibility_edges = self.state.compatibility_edges.saturating_add(1);
+        if arc.changed {
             if self.state.domain_counts[target.index()] == 0 {
                 self.state.contradiction = Some(target);
             } else {
@@ -93,7 +117,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                 self.push_entropy(target);
             }
         }
-        self.state.arc_cursor.as_mut().expect("arc cursor").clear_arc();
+        self.state.arc_cursor.as_mut().expect("arc cursor").target = None;
     }
 
     fn wiped_node(&self) -> Option<NodeId> {
@@ -137,8 +161,8 @@ impl<T: Topology + Clone> WfcJob<T> {
                 Recovery::Backtrack => {
                     self.state.backtrack_path.clear();
                     self.state.backtrack_frame = self.state.decisions.pop();
-                    self.state.backtracks += 1;
-                    self.state.attempt_backtracks += 1;
+                    self.state.backtracks = self.state.backtracks.saturating_add(1);
+                    self.state.attempt_backtracks = self.state.attempt_backtracks.saturating_add(1);
                     self.state.stage = WfcStage::BacktrackTrailEntry;
                 }
                 Recovery::Restart => {
@@ -166,12 +190,16 @@ impl<T: Topology + Clone> WfcJob<T> {
             return;
         };
         if self.state.trail.len() > frame.trail_mark {
-            let removed = self.state.trail.pop().expect("trail past frame mark");
-            self.add_pattern(removed.node, removed.pattern);
-            self.state.revisions[removed.node.index()] += 1;
-            self.push_entropy(removed.node);
-            if self.state.backtrack_path.len() < PREVIEW_ITEM_LIMIT && self.state.backtrack_path.last() != Some(&removed.node) {
-                self.state.backtrack_path.push(removed.node);
+            for _ in 0..UNIT_PATTERNS.min(self.state.trail.len() - frame.trail_mark) {
+                let removed = self.state.trail.pop().expect("trail past frame mark");
+                self.add_pattern(removed.node, removed.pattern);
+                self.push_entropy(removed.node);
+                if self.state.backtrack_path.len() < PREVIEW_ITEM_LIMIT && self.state.backtrack_path.last() != Some(&removed.node) {
+                    self.state.backtrack_path.push(removed.node);
+                }
+                if self.state.trail.last().is_none_or(|next| next.node != removed.node) {
+                    break;
+                }
             }
             return;
         }
@@ -187,7 +215,6 @@ impl<T: Topology + Clone> WfcJob<T> {
             return;
         }
         self.remove_pattern(frame.node, frame.candidate, true);
-        self.state.revisions[frame.node.index()] += 1;
         if self.state.domain_counts[frame.node.index()] == 0 {
             self.state.contradiction = Some(frame.node);
             self.state.stage = WfcStage::DetectContradiction;
@@ -230,15 +257,14 @@ impl<T: Topology + Clone> WfcJob<T> {
                 ensure_materialization_space(&build.bytes, build.byte_limit, CHECKPOINT_FIXED_HEADER_BYTES, b"wfc-checkpoint-byte-limit-exceeded")?;
                 build.bytes.extend_from_slice(CHECKPOINT_MAGIC);
                 let fields: [u64; CHECKPOINT_HEADER_U64_FIELDS] = [
-                    self.state.operation_id,
-                    self.state.base_revision,
-                    self.state.generation,
                     self.state.operation_seed,
                     self.state.preview_sequence,
                     self.state.topology_nodes as u64,
                     self.state.model_fingerprint,
                     self.state.pins_digest,
                     self.state.restrictions_digest,
+                    self.state.topology_digest,
+                    config_digest(&self.config),
                     u64::from(build.terminal),
                     self.state.rng.state[0],
                     self.state.rng.state[1],
@@ -332,9 +358,13 @@ impl<T: Topology + Clone> WfcJob<T> {
                 }
             }
             CheckpointPhase::Done => {
+                ensure_materialization_space(&build.bytes, build.byte_limit, CHECKPOINT_TRAILER_BYTES, b"wfc-checkpoint-byte-limit-exceeded")?;
+                put_u64(&mut build.bytes, build.digest);
                 return Ok(Some(std::mem::take(&mut build.bytes)));
             }
         }
+        build.digest = fold_checkpoint(build.digest, &build.bytes[build.digested..]);
+        build.digested = build.bytes.len();
         Ok(None)
     }
 
@@ -402,7 +432,7 @@ impl<T: Topology + Clone> WfcJob<T> {
             Ok(sequence) => sequence.max(self.state.preview_sequence),
             Err(_) => return self.stage_fault(WFC_INTERNAL_ERROR.as_bytes().to_vec()),
         };
-        self.state.preview_sequence = sequence + 1;
+        self.state.preview_sequence = sequence.saturating_add(1);
         self.operation.preview_sequence = self.state.preview_sequence;
         let preview = self.preview(sequence);
         self.reset_preview_delta();

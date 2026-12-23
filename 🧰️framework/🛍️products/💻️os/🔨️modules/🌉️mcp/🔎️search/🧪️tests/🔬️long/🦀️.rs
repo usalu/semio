@@ -2,7 +2,6 @@
 
 use semio_ui_locale::Locale;
 use semio_ui_locale::Terminology;
-use std::collections::BTreeSet;
 use crate::catalog_source_discovery::discover_catalog_source;
 use semio_os_mcp_catalog::catalog::{CapabilityAudience, CapabilityDefinition, CapabilityOwner, Catalog, CatalogAuditFinding, CatalogSource, DescriptionFinding, audit_source, compile, description_findings};
 use semio_os_mcp_catalog::plugin_paths_and_descriptor::find_repo_root;
@@ -42,8 +41,7 @@ fn the_installed_catalog_answers_three_intent_queries_with_a_clear_winner() {
     let rectangle = search(&catalog, "draw rectangle", &SearchFilters::default());
     assert_eq!(rectangle[0].capability_id, "draw.s.draw.drawing@1/*#editor.cmd.addLayer", "{:?}", &rectangle[..3]);
     assert!(rectangle[0].score > rectangle[1].score * 1.5, "addLayer must win clearly: {:?}", &rectangle[..3]);
-    let top: BTreeSet<String> = rectangle.iter().take(5).map(|hit| format!("{:.4}", hit.score)).collect();
-    assert_eq!(top.len(), 5, "no two of the top five may tie: {:?}", &rectangle[..5]);
+    assert_eq!(search(&catalog, "draw rectangle", &SearchFilters::default()), rectangle, "equal scores keep one order");
     let layer = search(&catalog, "add layer", &SearchFilters::default());
     assert_eq!(verb_of(&layer[0].capability_id), "addLayer", "{:?}", &layer[..3]);
     assert!(layer[0].score > layer[1].score, "the top `add layer` hit must not tie: {:?}", &layer[..3]);

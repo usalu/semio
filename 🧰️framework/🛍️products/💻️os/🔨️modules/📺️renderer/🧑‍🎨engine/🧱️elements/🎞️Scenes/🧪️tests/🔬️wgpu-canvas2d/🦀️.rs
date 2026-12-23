@@ -682,6 +682,41 @@ fn layout_path_records_paint_their_geometry_in_record_order() {
 }
 //#endregion 🖊️ScenePath
 
+/// 📌️ The shared React fixture: under a tight, a zoomed-in and a panned-out camera a `viewportAnchored` record paints exactly where
+/// its coordinates name screen pixels, the glyphs React puts at `screen`.
+#[test]
+fn a_viewport_anchored_record_paints_at_the_same_screen_position_under_every_camera() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let fixture: Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/📌️viewport-anchored/🔣️.json")).unwrap();
+    let number = |value: &Value| value.as_f64().unwrap() as f32;
+    let [width, height] = [number(&fixture["viewport"][0]), number(&fixture["viewport"][1])];
+    let paint = |surface: &str, anchored: bool, viewport: Viewport| {
+        let mut layer = fixture["layer"].clone();
+        layer["viewportAnchored"] = anchored.into();
+        let node = canvas_scene(surface, json!([layer]).to_string());
+        mutate_scene_state(surface, |state| state.viewport = viewport);
+        let mut draw = semio_ui_draw_contract::DrawList::default();
+        let mut atlas = semio_ui_text::FontAtlas::builtin();
+        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+        let theme = Theme::default();
+        let (mut scroll, mut collapsed, mut selects) = (HashMap::new(), HashMap::new(), HashMap::new());
+        {
+            let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
+            render_canvas_2d(&node, Rect::new(0.0, 0.0, width, height), &mut ctx, None);
+        }
+        let glyphs: Vec<String> = draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).filter(|instance| instance.params[2] == semio_ui_draw_contract::KIND_AFFINE_GLYPH).map(|instance| format!("{instance:?}")).collect();
+        glyphs
+    };
+    let screen_pixels = paint("anchored-reference", false, Viewport { x: width / 2.0, y: height / 2.0, zoom: 1.0 });
+    assert!(!screen_pixels.is_empty(), "the notice paints glyphs");
+    for (index, camera) in fixture["cameras"].as_array().unwrap().iter().enumerate() {
+        let [zoom, e, f] = [number(&camera["matrix"][0]), number(&camera["matrix"][4]), number(&camera["matrix"][5])];
+        let viewport = Viewport { x: (width / 2.0 - e) / zoom, y: (height / 2.0 - f) / zoom, zoom };
+        assert_eq!(paint(&format!("anchored-{index}"), true, viewport), screen_pixels, "{}", camera["name"]);
+        assert_ne!(paint(&format!("moving-{index}"), false, viewport), screen_pixels, "{}", camera["name"]);
+    }
+}
+
 
 #[test]
 fn prepared_canvas_rasters_preserve_order_and_share_the_resident_key() {

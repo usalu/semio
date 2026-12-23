@@ -675,18 +675,6 @@ router.register("test-result-publication",ResultPublicationScript);
 /** 🏠️ Validates genuine Window catalog source admission, paired issuer identity and caller-funded closure. */
 class OriginalWindowCatalogScript extends BundleScript{async run(args:string[]):Promise<void>{if(args.length!==1||!['source','native'].includes(args[0]!))throw new Error('test-original-window-catalog source|native');const {originalWindowCatalogOracle}=await import('../../🪟️window/🎚️config/🏠️catalog/🧪️tests/🟦️.ts');originalWindowCatalogOracle();if(args[0]==='source')return;const native=readCargoTestPolicyV1(process.env),manifest=resolve(this.root,'Cargo.toml');await runAdmittedExactCargoLawsV1({control:exactCargoCallerControlV1(this.invocation,"exact-cargo:caller",0),invocation:this.invocation,policy:{...configuredExactCargoLawPolicyV1(),buildMilliseconds:240000,listMilliseconds:30000,lawMilliseconds:30000},cwd:this.repoRoot,env:process.env,manifestPaths:{'semio-plugin':manifest},groups:[{package:'semio-plugin',target:{kind:'lib'},cargoArgs:['--locked'],laws:['component::window_config::original_catalog_tests::original_window_catalog_sources_and_tickets_match_physical_original_grants']}]});}}
 router.register('test-original-window-catalog',OriginalWindowCatalogScript);
-/** 🫴️ Validates exact original artifact document source receiving against independent codecs and native custody laws. */
-class OriginalDocumentReceivingScript extends BundleScript {
- async run(args:string[]):Promise<void>{
-  if(args.length!==1||!["source","native"].includes(args[0]!))throw new Error("test-original-document-receiving source|native");
-  const file=resolve(this.root,"../../💡️inference/🫴️receiving/🧪️tests/🟦️.ts"),policy={version:1 as const,maximumElapsedMilliseconds:120000,output:{maximumBytes:1048576,maximumLines:4096}};
-  await runRepositoryCommand(this.invocation,process.execPath,["test",file],this.repoRoot,"original-document-receiving-source",policy);
-  if(args[0]==="source")return;
-  const native=readCargoTestPolicyV1(process.env),manifest=resolve(this.root,"Cargo.toml");assert.equal(resolve(native.manifestPath),manifest);
-  await runAdmittedExactCargoLawsV1({control:exactCargoCallerControlV1(this.invocation,"exact-cargo:caller",0),invocation:this.invocation,policy:configuredExactCargoLawPolicyV1(),cwd:this.repoRoot,env:process.env,manifestPaths:{"semio-plugin":manifest},groups:[{package:"semio-plugin",target:{kind:"lib"},cargoArgs:["--locked"],laws:["component::artifact_inference::document_receiving::tests::artifact_document_original_pair_receiving_preserves_exact_sources_and_physical_receipts","component::artifact_inference::document_receiving::tests::artifact_document_original_receiving_refusal_cancellation_and_foreign_source_retain_partial_custody"]}]});
- }
-}
-router.register("test-original-document-receiving",OriginalDocumentReceivingScript);
 if(isMainModuleV1(import.meta.url)) router.register("test-original-producer-source",OriginalProducerSourceScript);
 /** 🏛️ Verifies genuine Reserved registry body bytes, original CPU and physical source custody. */
 class ReservedRegistryScript extends BundleScript{

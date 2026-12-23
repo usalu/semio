@@ -89,12 +89,15 @@ pub fn admit_mutations(snapshot: &RasterSnapshot, mutations: &[RasterMutation], 
 /// ↔️ Judges resizing `layer_id` to `width × height`, only where that enlarges it.
 pub fn admit_resize(snapshot: &RasterSnapshot, layer_id: &str, width: u32, height: u32, locale: &str) -> Result<(), Fault> {
     let area = |width: u32, height: u32| u64::from(width) * u64::from(height);
-    if let Some(RasterLayerNode::Pixel { width: Some(old_width), height: Some(old_height), .. }) = find_layer(&snapshot.layers, layer_id) {
+    let mut replaced = 0;
+    if let Some(RasterLayerNode::Pixel { width: Some(old_width), height: Some(old_height), image_key, .. }) = find_layer(&snapshot.layers, layer_id) {
         if area(width, height) <= area(*old_width, *old_height) {
             return Ok(());
         }
+        replaced = image_key.as_deref().and_then(|key| snapshot.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>()).map_or(0, |image| image_bytes(&image));
     }
-    admit_new_image(snapshot, width, height, locale).map(|_| ())
+    let raw = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+    admit_exchange(held_bytes(snapshot), replaced, raw, width, height, locale).map(|_| ())
 }
 
 /// 📚️ Judges a whole document that replaces the open one. Its refusal names only the numbers, as no locale reaches here.

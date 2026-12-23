@@ -14,6 +14,7 @@ import {selectAffectedTestsV1} from "../../🔬️test-file/🎯️affected/🟦
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {writeDiagnosticLineV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {missingPinnedToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/📌️pinned/🔎️missing/🟦️.ts";
 import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
 import {rustGraphV1,rustSelectionsV1,rustTouchedCratesV1} from "../../🦀️rust-change/🟦️.ts";
 import {landCopyInputsV1,landMissingInputsV1} from "../📥️inputs/🟦️.ts";
@@ -197,13 +198,14 @@ export function landFailedTestNamesV1(output:string):readonly string[]{
  return Object.freeze([...new Set([...output.matchAll(/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/gmu)].map(match=>match[1]!.trim()).filter(Boolean))].sort());
 }
 
-/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; every other file that did not pass names its failing tests, its status and the tail of its output. */
+/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet, or whose failing run says a pinned test tool is not provisioned on its host, is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; every other file that did not pass names its failing tests, its status and the tail of its output. */
 export function landTestRowsV1(result:unknown,limits:LandPolicyV1=readLandPolicyV1()):Readonly<{lines:readonly string[];failures:readonly LandTestFailureV1[];notVerified:readonly LandNotVerifiedV1[];expired:readonly LandExpiredV1[]}>{
  const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];
  for(const row of (result as {files:readonly {file:string;status:string;error?:string;tail?:string;unverified?:readonly unknown[];notRun?:string}[]}).files)if(row.unverified!==undefined)notVerified.push({file:row.file,missing:row.error??""});
  else if(row.notRun==="capacity")expired.push({file:row.file,holder:row.error??""});
  else if(row.status!=="passed"){
-  const output=(row.error??"")+"\n"+(row.tail??""),detail=row.status+" "+output.split("\n").filter(Boolean).slice(-6).join(" | ");
+  const output=(row.error??"")+"\n"+(row.tail??""),detail=row.status+" "+output.split("\n").filter(Boolean).slice(-6).join(" | "),tool=missingPinnedToolV1(output);
+  if(tool!==undefined){notVerified.push({file:row.file,missing:"tool "+tool});continue;}
   lines.push(row.file+": "+detail);
   failures.push({file:row.file,names:landFailedTestNamesV1(output),timedOut:landTimedOutTestNamesV1(output),detail,bound:limits.gates.workspaceBound.some(marker=>output.includes(marker))});
  }
@@ -397,7 +399,10 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
   const run=(root:string)=>limitsRunV1(root,limitPaths,{...machine===undefined?{}:{store:machine.store},telemetry:limitsTelemetryDirectoryV1(input.root),debug:false,removed:limitRemoved,pathRoot:input.root,environment:ports.environment??process.env});
   const report=await run(input.overlay),over=report.rows.some(row=>(row.kind==="estimate"||row.kind==="predict")&&row.status==="over"),refused=over?limitsBudgetRefusalsV1(report,await run(input.root)):[],lines=[...limitsFormatV1(report,language),...limitsBudgetLinesV1(refused,language)];
   for(const line of lines)notice(line);
-  return {passed:!report.rows.some(row=>row.kind==="path"&&row.status==="over")&&!refused.length&&!limitsRefusalsV1(report).length,lines};
+  const {lockHoldersV1,lockIntroducedV1}=await import("../../🚧️limits/🔒️lock/🟦️.ts"),manifests=input.changeset.entries.filter(entry=>entry.op==="write"&&(entry.path==="Cargo.toml"||entry.path.endsWith("/Cargo.toml"))).map(entry=>entry.path);
+  const lagging=manifests.length?lockIntroducedV1(input.root,input.overlay,manifests,{holders:lockHoldersV1(input.root)}):[],lag=cut(lagging.map(row=>text("lock.introduced",{file:row.file,item:row.item,lock:String(row.detail.lock)})));
+  for(const line of lag)notice(line);
+  return {passed:!lagging.length&&!report.rows.some(row=>row.kind==="path"&&row.status==="over")&&!refused.length&&!limitsRefusalsV1(report).length,lines:[...lines,...lag]};
  });
  await timed("typecheck",scripts.length?undefined:"skip.scripts",async()=>judgeTypecheck(await viaFleet("typecheck",typecheckGate,pendingTypecheck,()=>(ports.typecheck??landTypecheckV1)(input.overlay,scripts,language,ports.signal))),"typecheck");
  await timed("rust",crates.length?undefined:"skip.rust",()=>(ports.rust??landRustV1)({root:input.root,overlay:input.overlay,changeset:input.changeset,language,crates,notice,...ports.environment?{environment:ports.environment}:{},signal:ports.signal}));

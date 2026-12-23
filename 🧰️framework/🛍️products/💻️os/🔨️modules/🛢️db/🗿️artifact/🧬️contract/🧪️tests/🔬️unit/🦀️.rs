@@ -163,3 +163,16 @@ fn durable_group_witness_api_exposes_store_owned_recovery_without_record_access(
     assert!(!witness_api.contains("fn cancel("));
 }
 //#endregion 🔖️Source laws
+
+/// 🪢️ Sharing a batch copies no envelope; the last handle gets the batch's own buffer back.
+#[semio_framework_async_macros::async_test]
+async fn shared_envelopes_outlive_the_batch_without_a_copy() {
+    let batch = CommandBatch::new(vec![envelope("op-1", &[], "alice", &[("x", serde_json::json!(1))]).await]).await.unwrap();
+    let shared = batch.share_envelopes();
+    let buffer = batch.envelopes.as_ptr();
+    assert_eq!(shared.as_ptr(), buffer);
+    drop(batch);
+    let owned = shared.into_vec();
+    assert_eq!(owned.as_ptr(), buffer);
+    assert_eq!(owned[0].mutation_id.0, "op-1");
+}

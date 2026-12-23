@@ -4,6 +4,8 @@ use crate::editor::flow::terminology::FlowPlayLabels;
 use crate::editor::flow::editor_vocabulary::{flow_graph_edge_target_id, flow_graph_node_target_id, pick_item, FLOW_INTERACTION_GRAPH, FLOW_PLAY_APP_ID};
 use crate::schema::{widget_id, widget_kind_label, widget_tree_label};
 use crate::FlowSnapshot;
+use semio_framework_value::DslValue;
+use semio_s_artifact_flow_flow_schema::FLOW_FRAME_KIND;
 use semio_ui_contract::Label;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -47,11 +49,12 @@ pub fn definition() -> PanelTabDefinition {
 /// or synapse list this render materialises, and every section stamps its full `total`.
 pub fn render(snapshot: &FlowSnapshot, labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let live=snapshot.read_source().map_err(|error|PluginAssemblyError::new("flow.source",error.into_message()))?;
-    render_live(&live, labels, windows)
+    render_live(&live, "[]", semio_plugin::Locale::En, labels, windows)
 }
 
-pub fn render_live(live: &dyn semio_framework_artifact_flow_flow::FlowSnapshotSource, labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    PanelTreeBuilder::new("flow-play-document")?
+pub fn render_live(live: &dyn semio_framework_artifact_flow_flow::FlowSnapshotSource, annotations: &str, locale: semio_plugin::Locale, labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let notes = outline(annotations, locale);
+    let mut builder = PanelTreeBuilder::new("flow-play-document")?
         .window_section_or_placeholder(
             windows,
             "flow-play-document.widgets",
@@ -69,9 +72,28 @@ pub fn render_live(live: &dyn semio_framework_artifact_flow_flow::FlowSnapshotSo
             live.synapses(),
             |synapse| pick_item(flow_graph_edge_target_id(&synapse.id), ui_label(format!("{} → {}", synapse.from, synapse.to))?, Some(format!("{} → {}", synapse.from_port, synapse.to_port)), "edge"),
             labels.none_placeholder.as_str(),
-        )?
-        .interaction_domain(FLOW_PLAY_APP_ID, FLOW_INTERACTION_GRAPH)?
-        .build()
+        )?;
+    if !notes.is_empty() {
+        let title = semio_plugin::surface_name(locale, "Comments and frames", "Kommentare und Rahmen");
+        builder = builder.window_section(windows, "flow-play-document.annotations", Some(ui_label(title)?), true, &notes, |(id, name, kind)| pick_item(flow_graph_node_target_id(id), ui_label(name)?, Some(kind.clone()), "node"))?;
+    }
+    builder.interaction_domain(FLOW_PLAY_APP_ID, FLOW_INTERACTION_GRAPH)?.build()
+}
+
+/// 🗒️ One outline row per comment and frame `json` lists: its id, the first line of its text and what it is.
+fn outline(json: &str, locale: semio_plugin::Locale) -> Vec<(String, String, String)> {
+    let Ok(rows) = semio_framework_pack_json::from_json_str::<DslValue>(json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Vec::new() };
+    rows.as_array()
+        .into_iter()
+        .flatten()
+        .map(|row| {
+            let text = |key: &str| row.get(key).and_then(DslValue::as_str).unwrap_or_default();
+            let (en, de) = if text("kind") == FLOW_FRAME_KIND { ("Frame", "Rahmen") } else { ("Comment", "Kommentar") };
+            let kind = semio_plugin::surface_name(locale, en, de).to_string();
+            let first: String = text("text").lines().next().unwrap_or_default().chars().take(40).collect();
+            (text("id").to_string(), if first.is_empty() { kind.clone() } else { first }, kind)
+        })
+        .collect()
 }
 //#endregion 🔖️Render
 

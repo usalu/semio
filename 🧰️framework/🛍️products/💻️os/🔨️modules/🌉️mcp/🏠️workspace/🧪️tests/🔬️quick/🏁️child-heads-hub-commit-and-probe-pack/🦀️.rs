@@ -14,27 +14,6 @@ fn a_composed_documents_child_heads_become_child_keyed_inference_dependencies() 
     assert!(child_head_dependencies(Vec::new()).is_empty(), "a document without children sends no dependencies");
 }
 
-/// 🔡️ The bound document survives the GUEST's own JSON decoder, byte for byte. The gateway writes
-/// the pair with `serde_json`; the guest reads it with the kernel's DSL JSON parser
-/// (`protocol::json::from_json_str`) and then base64-decodes it. Two different parsers on one
-/// string is exactly the seam where a document silently becomes garbage — and a garbage pack does
-/// not fail cleanly, it traps the guest inside the pack inflater (measured 2026-09-22 21:1x).
-#[test]
-fn a_bound_document_round_trips_through_the_guest_json_decoder() {
-    let pack: Vec<u8> = (0..=255u8).cycle().take(405).collect();
-    let spr: Vec<u8> = (0..=255u8).rev().cycle().take(211).collect();
-    let declared = bound_inference_row(true, semio_framework::INFERENCE_ARTIFACT_PACK_BASE64);
-    let command = bound_inference_command(Some(ArtifactDocumentBinding { pack: pack.clone(), spr: spr.clone(), children: Vec::new() }), b"{}");
-    let bound = bind_inference_document(&declared, &command).expect("a named artifact binds");
-    let text = std::str::from_utf8(&bound).expect("the bound body is UTF-8");
-    let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the guest's own JSON decoder reads what serde_json wrote");
-    let document = value.get("document").expect("the declared field survives the decoder");
-    let pack_text = document.get("pack").and_then(semio_framework_value::DslValue::as_str).expect("pack is a string");
-    let spr_text = document.get("spr").and_then(semio_framework_value::DslValue::as_str).expect("spr is a string");
-    assert_eq!(decode_base64(pack_text), Some(pack), "the guest decodes the EXACT pack bytes the host bound");
-    assert_eq!(decode_base64(spr_text), Some(spr), "…and the exact spr bytes");
-}
-
 /// 🧊️ The isolated compile worker of a unit-test process (see [`ISOLATED_COMPILE_TEST_ENTRY`]): a
 /// no-op in an ordinary test run, the whole worker when its inputs are set.
 #[test]

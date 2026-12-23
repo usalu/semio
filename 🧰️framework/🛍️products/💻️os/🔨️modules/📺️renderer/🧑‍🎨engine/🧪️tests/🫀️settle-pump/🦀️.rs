@@ -18,6 +18,7 @@
 //!   it withdrew was also the guest crossing funding the solve
 //!   (`📓️wgpu-dirty-scope-refresh-2026-09-14.md` §4).
 
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use super::*;
 use semio_framework::kernel::UiDirtyScope;
 use serde_json::Value;

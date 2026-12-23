@@ -290,7 +290,8 @@ mod tests {
         assert!(find_repo_root_with_override(Some(PathBuf::new())).is_err());
     }
 
-    use super::{missing_plugin_model_error, read_component_model_manifest, PluginRegistryEntry};
+    use super::{find_repo_root_with_override, missing_plugin_model_error, read_component_model_manifest, PluginRegistryEntry};
+    use std::path::{Path, PathBuf};
 
     #[test]
     fn model_manifest_binds_the_exact_mode_crate_and_plugin() {

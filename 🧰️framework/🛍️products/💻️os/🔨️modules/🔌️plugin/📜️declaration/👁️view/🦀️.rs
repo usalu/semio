@@ -5,8 +5,7 @@ extern crate semio_os_kernel as store;
 #[path = "../🪆️child/🦀️.rs"]
 pub mod child_view;
 #[doc(hidden)]
-#[path = "../🛠️tool-machine/🦀️.rs"]
-pub mod gesture_contract;
+pub use semio_plugin_decl_tool_contract::gesture_contract;
 #[doc(hidden)]
 #[path = "../🎮️command/🦀️.rs"]
 pub mod history_view;

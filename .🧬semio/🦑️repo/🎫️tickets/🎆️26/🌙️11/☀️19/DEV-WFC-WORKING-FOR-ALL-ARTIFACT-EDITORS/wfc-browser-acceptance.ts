@@ -23,7 +23,7 @@ type Window = { window: string; surface: string; read: "canvas" | "selection"; i
 type Inspector = { root: string; keys: { state: string; count: string; entropy: string }; states: Partial<Record<w.SlotState, w.Text>>; pin: string; toggle: string; release: string; keep: string; collapse: string; pinnedSummary: string; pinLabel: w.Text };
 type GraphStatus = w.LineWords & { line: string; states: w.Text[]; decided: w.Text; contradiction: w.Text };
 type Layout = { kind: "pixels" | "grid" | "fit" | "volume" | "orbit"; size: string; constants: Record<string, { file: string; pattern: string }> };
-type Variant = { variant: string; port: number; editor: string; preview: number; views: Window[]; heading: w.Text; multi: w.Text; inspector: Inspector; examples: { directory: string; ids: string[] }; handExample: string; contradictionExample: string; author: string; graph: boolean; graphStatus: GraphStatus | null; pinnedTree: boolean; layout: Layout; marquee: "rectangle" | "surface" | null; keyboard: { family: "grid" | "graph"; mask: boolean; depth: boolean }; drag: { select: string; lasso: string } | null; keep: { kind: "command"; verb: string } | { kind: "row"; key: string }; history: w.Form; authorForms: w.Form[]; workload: { action: string; axes: string[]; floor: number } };
+type Variant = { variant: string; port: number; editor: string; preview: number; views: Window[]; heading: w.Text; multi: w.Text; inspector: Inspector; examples: { directory: string; ids: string[] }; handExample: string; contradictionExample: string; author: string; graph: boolean; graphStatus: GraphStatus | null; pinnedTree: boolean; layout: Layout; marquee: "rectangle" | "surface" | null; keyboard: { family: "grid" | "graph"; mask: boolean; depth: boolean }; drag: { select: string; lasso: string } | null; keep: { kind: "command"; verb: string } | { kind: "row"; key: string }; history: w.Form; authorForms: w.Form[]; workload: { action: string; axes: string[]; floor: number }; tree: string; missing: w.Refusal; excludedNotice: w.Refusal; selectionLimit: { cells: number; code: string } | null; backtrackLimit: { example: string; forms: w.Form[]; kept: string[]; total: number; words: w.Text } | null };
 type Chords = { collapse: string; keep: string; release: string; all: string; mask: string; deeper: string; shallower: string; unboundOnGrids: string[]; grid: Record<"first" | "move" | "extend" | "pin" | "delete" | "backspace", string>; graph: Record<"pin" | "neighbours" | "connected", string> };
 type Cases = { chords: Chords; schema: string; timeoutMs: number; pauseHoldMs: number; maxSteps: number; steps: number[]; panels: { artifact: string; inspection: string; toolRun: string; history: string }; runStates: Record<string, w.Text>; variants: Variant[] };
 type Modifiers = ("Shift" | "Control" | "Meta")[];
@@ -120,6 +120,14 @@ async function summary(variant: Variant): Promise<{ text: string; pinned: number
   return { text: list.filter(item => item.id.includes(variant.inspector.root)).map(item => item.text).join("\n"), pinned: row ? w.firstInteger(row.text.replace(row.label, "")) : null };
 }
 const pinned = async (variant: Variant) => (await summary(variant)).pinned;
+const masked = async (variant: Variant) => variant.layout.kind === "volume" || variant.layout.kind === "grid" ? Number(w.rowByKey(await inspector(), variant.inspector.pinnedSummary)?.text.match(/\d+/gu)?.at(-1) ?? 0) : 0;
+const still = async (variant: Variant): Promise<w.Still> => ({ picture: await picture(variant), summary: (await summary(variant)).text, edits: (await ledger()).length });
+
+const notices = () => page.evaluate(() => [...document.querySelectorAll("[data-semio-transient-notice][data-notice-code]")].filter(node => node.getClientRects().length > 0).map(node => ({ code: node.getAttribute("data-notice-code")!, text: [...node.childNodes].filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent ?? "").join("").trim() })));
+const notice = async (code?: string) => (await waitUntil(async () => (await notices()).find(item => code === undefined || item.code === code) ?? null, item => item !== null, 8000, 100)).value;
+async function dismissNotices(): Promise<void> {
+  for (const button of await page.locator("[data-semio-transient-notice] button:visible").all()) await button.click({ timeout: 2000 }).catch(() => {});
+}
 
 const source = (file: string) => readFileSync(join(workspace, file), "utf8");
 const constant = (variant: Variant, name: string) => Number(new RegExp(variant.layout.constants[name]!.pattern, "u").exec(source(variant.layout.constants[name]!.file))![1]);
@@ -395,16 +403,15 @@ async function selectionStep(variant: Variant): Promise<void> {
 
   const size = await sizes(variant);
   const total = size.reduce((product, value) => product * value, 1);
-  const hand = w.rowByKey(await inspector(), variant.inspector.pinnedSummary);
-  const masked = variant.layout.kind === "volume" || variant.layout.kind === "grid" ? Number(hand?.text.match(/\d+/gu)?.at(-1) ?? 0) : 0;
+  const hidden = await masked(variant);
   await clearSelection(variant);
   await activate(views[0]!);
   await page.keyboard.press(mod + "+a");
-  const all = await awaitMany(variant, total - masked);
-  verdict(name + ".select-all", w.selectedAll(all, total, masked), { all, total, masked });
+  const all = await awaitMany(variant, total - hidden);
+  verdict(name + ".select-all", w.selectedAll(all, total, hidden), { all, total, hidden });
 
   if (variant.marquee === null) return;
-  if (variant.marquee === "surface") return surfaceDrags(variant, key!, total - masked);
+  if (variant.marquee === "surface") return surfaceDrags(variant, key!, total - hidden);
   await clearSelection(variant);
   const view = variant.views[0]!;
   const layout = await points(variant, view);
@@ -677,7 +684,7 @@ async function handChecks(variant: Variant): Promise<void> {
   verdict(name + ".pin-repaints-preview", before !== null && repainted !== null && repainted !== before, { before, repainted });
   if (variant.pinnedTree) {
     await clearSelection(variant);
-    const picked = await press(cases.panels.artifact, key!);
+    const picked = await press(cases.panels.artifact, fill(variant.tree, key!));
     const back = await waitUntil(() => heading(variant), value => value === key, 10000, 200);
     verdict(name + ".pinned-row-selects-slot", picked && back.ok, { key, shown: back.value });
   }
@@ -690,7 +697,7 @@ async function handChecks(variant: Variant): Promise<void> {
   verdict(name + ".release-pin", w.handEffect("release", full, released, fullPinned, releasedPinned), { released, releasedPinned });
 }
 
-const pinnedKeys = async () => (await rows(cases.panels.artifact)).flatMap(row => /(?:^|[./])(\d+:\d+)$/u.exec(row.id)?.[1] ?? []);
+const pinnedKeys = async () => (await rows(cases.panels.artifact)).flatMap(row => /(?:^|[./]|cell:)(\d+:\d+)$/u.exec(row.id)?.[1] ?? []);
 
 async function collapseSelectedCheck(variant: Variant): Promise<void> {
   const name = variant.variant + ".collapse-selected." + locale();
@@ -715,6 +722,161 @@ async function collapseSelectedCheck(variant: Variant): Promise<void> {
   const after = await pinned(variant);
   const added = listed === null ? null : (await pinnedKeys()).filter(key => !listed.includes(key));
   verdict(name + ".only-selected-changed", w.onlySelectedChanged(selected, outside, free, after, added), { selected, outside, free, after, added });
+}
+
+async function offered(key: string): Promise<boolean> {
+  const row = w.rowByKey(await inspector(), key);
+  return row !== null && await page.locator('[id="' + row.id + '"]').first().isEnabled().catch(() => false);
+}
+
+/** 🚧️ A pin keeps the restriction: an allowed tile pins, the excluded one is refused; the pinned slot is the same in the canvas, the second window, the artifact panel and the inspector. */
+async function pinRestrictionCheck(variant: Variant): Promise<void> {
+  const name = variant.variant + ".pin-restriction." + locale();
+  if (!verdict(name + ".example", await loadExample(variant, variant.handExample))) return;
+  const [key] = await openKeys(variant, 1);
+  if (!verdict(name + ".target-open", key !== undefined)) return;
+  await select(variant, key!);
+  const tiles = await tileNames(variant);
+  if (!verdict(name + ".restricted", tiles.length >= 2 && await press(cases.panels.inspection, fill(variant.inspector.toggle, tiles[0]!)), { tiles })) return;
+  await settledFacts(variant, value => value?.state === "restricted" || value?.state === "collapsed");
+  await select(variant, key!);
+  await press(cases.panels.inspection, fill(variant.inspector.pin, tiles.at(-1)!));
+  const held = await settledFacts(variant, value => value?.state === "pinned");
+  if (!verdict(name + ".allowed-tile-pinned", held?.state === "pinned", { held })) return;
+  const count = await pinned(variant);
+  const row = fill(variant.tree, key!);
+  await select(variant, key!);
+  verdict(name + ".tree-row-selected", w.treeSynced(await rows(cases.panels.artifact), row), { row });
+  await clearSelection(variant);
+  const views = variant.views.filter(view => !view.needsSolve);
+  const before = [];
+  for (const view of views) before.push(await look(view));
+  const picked = await press(cases.panels.artifact, row);
+  const named = await waitUntil(() => heading(variant), value => value === key, 10000, 200);
+  verdict(name + ".tree-selects-inspector", picked && named.ok, { key, shown: named.value });
+  for (const [index, view] of views.entries()) {
+    const after = await look(view);
+    verdict(name + ".tree-selects-" + view.window, w.selectionShown(before[index]!, after, fill(view.id, key!)), { before: before[index], after });
+  }
+  const refused = async (label: string, available: () => Promise<boolean>, act: () => Promise<unknown>) => {
+    await select(variant, key!);
+    await dismissNotices();
+    const usable = await available();
+    if (usable) await act();
+    const told = usable ? await notice(variant.excludedNotice.code) : null;
+    await sleep(cases.pauseHoldMs);
+    await select(variant, key!);
+    const after = await facts(variant);
+    const countAfter = await pinned(variant);
+    verdict(name + "." + label, w.excludedPinRefused(held, after, count, countAfter, usable, told, variant.excludedNotice, locale()), { held, after, count, countAfter, usable, told });
+  };
+  const button = fill(variant.inspector.pin, tiles[0]!);
+  await refused("excluded-tile-refused", () => offered(button), () => press(cases.panels.inspection, button));
+  if (variant.keyboard.family === "grid") await refused("excluded-digit-refused", async () => true, () => page.keyboard.press(cases.chords.grid.pin));
+  if (verdict(name + ".undo-pressed", await historyControl("undo"))) {
+    await select(variant, key!);
+    const back = await settledFacts(variant, value => value?.state !== "pinned");
+    verdict(name + ".restriction-back-after-undo", back !== null && (back.state === "restricted" || back.state === "collapsed"), { back });
+  }
+  await select(variant, key!);
+  await press(cases.panels.inspection, variant.inspector.release);
+}
+
+/** 🧱️ One excluded target among several selected slots refuses the whole pin. */
+async function severalTargetsCheck(variant: Variant): Promise<void> {
+  const name = variant.variant + ".pin-several." + locale();
+  if (!verdict(name + ".example", await loadExample(variant, variant.handExample))) return;
+  const chosen = await openKeys(variant, 2);
+  if (!verdict(name + ".two-open-slots", chosen.length === 2, { chosen })) return;
+  await select(variant, chosen[0]!);
+  const tiles = await tileNames(variant);
+  if (!verdict(name + ".one-restricted", tiles.length >= 2 && await press(cases.panels.inspection, fill(variant.inspector.toggle, tiles[0]!)), { tiles })) return;
+  await settledFacts(variant, value => value?.state === "restricted" || value?.state === "collapsed");
+  const each = async () => {
+    const list: (w.Facts | null)[] = [];
+    for (const key of chosen) list.push(await select(variant, key) === key ? await facts(variant) : null);
+    return list;
+  };
+  const before = await each();
+  const count = await pinned(variant);
+  const button = fill(variant.inspector.pin, tiles[0]!);
+  const refused = async (label: string, available: () => Promise<boolean>, act: () => Promise<unknown>) => {
+    if (!verdict(name + "." + label + "-selected", await selectBoth(variant, chosen), { chosen })) return;
+    await dismissNotices();
+    const usable = await available();
+    if (usable) await act();
+    const told = usable ? await notice(variant.excludedNotice.code) : null;
+    await sleep(cases.pauseHoldMs);
+    const after = await each();
+    const countAfter = await pinned(variant);
+    verdict(name + "." + label, w.excludedBatchRefused(before, after, count, countAfter, usable, told, variant.excludedNotice, locale(), 1), { before, after, count, countAfter, usable, told });
+  };
+  await refused("button-refused-whole", () => offered(button), () => press(cases.panels.inspection, button));
+  if (variant.keyboard.family === "grid") await refused("digit-refused-whole", async () => true, () => page.keyboard.press(cases.chords.grid.pin));
+  await select(variant, chosen[0]!);
+  await press(cases.panels.inspection, variant.inspector.release);
+}
+
+/** 🧯️ The own document of the cases, an example grown by free slots and an odd ring, stops at a backtrack budget of zero and keeps what it decided. */
+async function backtrackLimitCheck(variant: Variant): Promise<void> {
+  const own = variant.backtrackLimit;
+  if (!own) return;
+  const name = variant.variant + ".backtrack-limit." + locale();
+  if (!verdict(name + ".example", await loadExample(variant, own.example))) return;
+  for (const [index, entry] of own.forms.entries()) {
+    const before = (await ledger()).length;
+    const sent = await form(variant, entry);
+    if (!verdict(name + ".author." + index + "." + entry.action, sent && (await waitUntil(ledger, list => list.length === before + 1, 60000, 500)).ok, { entry })) return;
+  }
+  const scope = await startFill(variant);
+  if (!verdict(name + ".starts", scope !== null)) return;
+  const ended = await until(run => done(run) || run.state === "ready", cases.timeoutMs);
+  await panel(cases.panels.toolRun);
+  const said = await page.locator('[data-slot="panel"][id="framework.panelTab.' + cases.panels.toolRun + '"]').first().innerText({ timeout: 5000 }).catch(() => "");
+  if (ended?.state === "ready") await control("toolRunFinalize", scope!);
+  await until(done, 30000);
+  const kept: (w.Facts | null)[] = [];
+  for (const key of own.kept) kept.push(await select(variant, key) === key ? await settledFacts(variant, w.collapsedByHand) : null);
+  verdict(name + ".keeps-decided", w.keptAtBacktrackLimit(ended, kept, own.total, said, own.words, locale()), { ended, kept, said });
+}
+
+/** 🫙️ Collapse selected with nothing selected reports the missing selection before anything else. */
+async function collapseNothingCheck(variant: Variant): Promise<void> {
+  const name = variant.variant + ".collapse-nothing." + locale();
+  if (!verdict(name + ".example", await loadExample(variant, variant.handExample))) return;
+  const previous = (await readRun())?.scope ?? null;
+  const before = await still(variant);
+  await clearSelection(variant);
+  await activate(variant.views[0]!);
+  await dismissNotices();
+  await page.keyboard.press(g.playwrightChord(cases.chords.collapse, mod));
+  const told = await notice(variant.missing.code);
+  await sleep(cases.pauseHoldMs);
+  const run = (await readRun())?.scope ?? null;
+  const after = await still(variant);
+  verdict(name + ".names-missing-selection", w.refusedEmpty(told, variant.missing, locale(), previous, run, before, after), { told, previous, run, before, after });
+}
+
+/** 🏔️ The grown document takes select all, and loading an example over it is one step that undoes and redoes. */
+async function largeDocumentCheck(variant: Variant, total: number, large: string): Promise<void> {
+  const name = variant.variant + ".large." + locale();
+  await clearSelection(variant);
+  const hidden = await masked(variant);
+  await activate(variant.views[0]!);
+  await dismissNotices();
+  await page.keyboard.press(mod + "+a");
+  const refused = variant.selectionLimit !== null && total - hidden > variant.selectionLimit.cells;
+  const told = refused ? await notice(variant.selectionLimit!.code) : null;
+  const counted = refused ? null : await awaitMany(variant, total - hidden);
+  verdict(name + ".select-all", w.largeSelection(counted, total, hidden, variant.selectionLimit, told), { counted, total, hidden, told });
+  const other = variant.examples.ids.find(id => id !== variant.handExample)!;
+  if (!verdict(name + ".example-loads", await loadExample(variant, other), { other })) return;
+  const loaded = (await waitUntil(async () => (await summary(variant)).text, text => text !== "" && text !== large, 30000, 500)).value;
+  if (!verdict(name + ".undo-pressed", await historyControl("undo"))) return;
+  const undone = await waitUntil(async () => (await summary(variant)).text, text => text === large, 60000, 500);
+  if (!verdict(name + ".redo-pressed", undone.ok && await historyControl("redo"), { large, undone: undone.value })) return;
+  const redone = await waitUntil(async () => (await summary(variant)).text, text => text === loaded, 60000, 500);
+  verdict(name + ".example-is-one-undo-step", w.undoRedo(large, loaded, undone.value, redone.value), { large, loaded, undone: undone.value, redone: redone.value });
 }
 
 /** 🧪️ Pin pairs that cannot hold: learned-pattern gaps for the bitmap, otherwise every tile pair on neighbouring slots. */
@@ -792,7 +954,7 @@ async function pausedWorkload(variant: Variant): Promise<{ scope: string; run: w
     const archive = variant.graph && process.env.WFC_CONTROL_ARCHIVES ? join(process.env.WFC_CONTROL_ARCHIVES, variant.variant + "-" + size[0] + ".semio-archive") : null;
     if (archive) { if (!(await importDocument(archive, variant.variant + ".control-workload"))) return null; }
     else for (const entry of entries) if (!(await form(variant, entry))) { verdict(variant.variant + ".solve.workload-form", false, { entry }); return null; }
-    const untouched = { picture: await picture(variant), summary: (await summary(variant)).text, edits: (await ledger()).length };
+    const untouched = await still(variant);
     const scope = await startFill(variant);
     if (scope === null) return null;
     await control("toolRunPause", scope);
@@ -871,13 +1033,19 @@ async function solveCheck(variant: Variant): Promise<void> {
     verdict(name + ".resume", w.resumed(current, later), { current, later });
     await control("toolRunAbort", scope);
     const aborted = await until(done);
-    const after = { picture: await picture(variant), summary: (await summary(variant)).text, edits: (await ledger()).length };
+    const after = await still(variant);
     verdict(name + ".cancel-leaves-document-and-preview", w.cancelledCleanly(aborted, untouched, after), { aborted, untouched, after });
     if (variant.graph) {
       const cleared = await graphSample(variant, aborted!);
       verdict(name + ".graph-window-cleared", w.graphRunCleared(cleared.status), { status: cleared.status });
       if (words) verdict(name + ".graph-line-leaves-run", !["solving", "paused", undefined].includes(lineOf(variant, cleared)?.phase), { line: cleared.line });
     }
+    const fresh = await startFill(variant);
+    if (fresh !== null) await control("toolRunAbort", fresh);
+    const stopped = fresh === null ? null : await until(done);
+    const untouchedStill = await still(variant);
+    verdict(name + ".cancel-at-start", w.cancelledCleanly(stopped, after, untouchedStill), { stopped, after, untouchedStill });
+    await largeDocumentCheck(variant, work!.size.reduce((product, axis) => product * axis, 1), after.summary);
   } finally {
     const run = await readRun().catch(() => null);
     if (run && !done(run)) await control("toolRunAbort", run.scope).catch(() => false);
@@ -1025,7 +1193,7 @@ function scenario(variantId: string): TimeTravelScenarioV1<object> {
     context: () => ({}),
     prepare: async () => renderer === "react" ? null : { name: "wfc.scenario.react-required", prerequisite: "these observers read the React DOM", exempt: [] },
     beforeStep: async () => {}, afterSteps: async () => {},
-    steps: { 106: () => exampleStep(variant), 101: () => selectionStep(variant), 107: () => historyStep(variant), 102: async () => { for (const check of [handChecks, keyboardCheck, collapseSelectedCheck, contradictionCheck, solveCheck, reloadCheck, archiveCheck]) if (!cancelled.aborted) await check(variant); } },
+    steps: { 106: () => exampleStep(variant), 101: () => selectionStep(variant), 107: () => historyStep(variant), 102: async () => { for (const check of [handChecks, pinRestrictionCheck, severalTargetsCheck, keyboardCheck, collapseNothingCheck, collapseSelectedCheck, contradictionCheck, solveCheck, backtrackLimitCheck, reloadCheck, archiveCheck]) if (!cancelled.aborted) await check(variant); } },
     diagnostics: async () => ({ variant: variantId, run: await readRun(), shell: await readShell(page) }),
     exploreInventory: async () => ({ variant: variantId, shell: await readShell(page) }),
   };

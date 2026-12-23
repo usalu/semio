@@ -5,8 +5,7 @@ extern crate semio_renderer_wgpu_asset_authority as asset_authority;
 extern crate semio_renderer_wgpu_contracts as element_contracts;
 pub use semio_renderer_wgpu_host_base::mesh_assets;
 
-#[path = "../../../../🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs"]
-pub mod request;
+pub use semio_renderer_wgpu_icon_export_vector::{request, IconExportFormat, IconSvgExport, IconSvgModel, IconSvgParts, IconSvgRejected};
 #[path = "📷️png/🦀️.rs"]
 mod png;
 #[path = "🖍️raster/🦀️.rs"]
@@ -19,15 +18,11 @@ mod asset_source;
 pub use asset_source::IconExportAssetInput;
 #[path = "🎬️scene/🦀️.rs"]
 mod scene;
-#[path = "📐️svg/🦀️.rs"]
-mod svg;
 #[cfg(not(target_os = "wasi"))]
-#[path = "🖼️preview/🦀️.rs"]
-pub mod preview;
+pub use semio_renderer_wgpu_icon_export_vector::preview;
 pub use gpu::{IconGpuPngExport, IconGpuPngRejected};
-pub use scene::{IconExportFormat, IconExportPreparedScene, IconExportScenePreparation, IconExportSceneRejected};
+pub use scene::{IconExportPreparedScene, IconExportScenePreparation, IconExportSceneRejected};
 pub use scene::close_prepared;
-pub use svg::{IconSvgExport, IconSvgModel, IconSvgParts, IconSvgRejected};
 pub use semio_renderer_wgpu_asset_authority::icon_export_asset as asset;
 
 #[derive(Debug)]

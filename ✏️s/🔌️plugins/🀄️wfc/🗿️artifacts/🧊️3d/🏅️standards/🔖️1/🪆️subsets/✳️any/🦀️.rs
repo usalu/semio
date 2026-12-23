@@ -23,7 +23,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: WFC3D_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::wfc3d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration { descriptor: schema::wfc3d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: vec![crate::host::inferences::wfc3d_inference_service()] },
         io: io::io(),
         viewer: viewer_surface::<viewer::Wfc3dViewer, PA>(viewer::create_wfc3d_viewer()),
         editor: editor_surface::<editor::Wfc3dEditor, PA>(editor::create_wfc3d_editor()),

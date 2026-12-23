@@ -37,16 +37,24 @@ pub use config_and_shared_types::{
 
 #[path = "📨️wire-and-gateway-messages/🦀️.rs"]
 mod wire_and_gateway_messages;
-pub use wire_and_gateway_messages::{GatewayToShell, ShellToGateway};
+pub use wire_and_gateway_messages::{BridgeInstanceRef, GatewayToShell, ShellToGateway};
+
+#[path = "🚧️replacement-guard/🦀️.rs"]
+mod replacement_guard;
+pub use replacement_guard::{ReplacementGuard, AGENT_REPLACEMENT_HOLD_MS};
 
 #[path = "🧠️bridge-state-and-dialer/🦀️.rs"]
 mod bridge_state_and_dialer;
 pub use bridge_state_and_dialer::{
     agent_label, decode_inbound_shell_command, AgentApprovalState, AgentBridgeDialTurn,
     AgentBridgeDialer, AgentBridgePresence, AgentBridgeSocketState, AgentBridgeState,
-    AgentBridgeStatus, AgentBridgeVersionMismatch, AgentConversationEntry, AgentReplyState,
+    AgentBridgeStatus, AgentBridgeVersionMismatch, AgentArtifactCall, AgentSelectionRead, owns_agent_read, AgentConversationEntry, AgentReplyState,
     AgentToolCallState, InboundShellCommand, PendingAgentApproval, AGENT_CONVERSATION_MAX_ENTRIES,
 };
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔭️offer-discovery/🦀️.rs"]
+pub mod offer_discovery;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "../../🧪️tests/🔬️wgpu-unit/🦀️.rs"]

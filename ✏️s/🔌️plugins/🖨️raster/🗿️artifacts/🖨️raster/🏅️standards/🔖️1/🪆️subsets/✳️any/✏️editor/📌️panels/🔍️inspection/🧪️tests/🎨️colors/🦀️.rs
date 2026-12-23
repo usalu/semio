@@ -3,6 +3,7 @@ use super::*;
 
 #[test]
 fn colour_rows_offer_both_colours_their_commands_and_the_swatches() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️colors/🔣️.json")).unwrap();
     let defaults: Vec<&str> = fixture["swatches"].as_array().unwrap().iter().map(|color| color.as_str().unwrap()).collect();
     assert_eq!(defaults, DEFAULT_SWATCHES);

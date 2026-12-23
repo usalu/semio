@@ -1,3 +1,6 @@
+use semio_os_flow::FlowHostGhostWidgets as _;
+use semio_os_flow::FlowHostGumball as _;
+use semio_os_flow::FlowHostPorts as _;
 use semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation;
 
 /// 🪄️ Mesh component laws: the mesh gumball, component edits and quick actions.

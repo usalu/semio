@@ -13,6 +13,7 @@ fn body(name: &str, locked: bool) -> String {
 /// ✏️ Editable rows carry the `patchLayer` name commit the tree renames through; locked rows carry none.
 #[test]
 fn editable_rows_rename_in_place_and_locked_rows_do_not() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/✏️rename/🔣️.json")).expect("rename fixture");
     let action = fixture["action"].as_str().expect("action");
     for case in fixture["cases"].as_array().expect("cases") {

@@ -1,5 +1,6 @@
 //! 🔄️ 🔄️ Flow play app commands command — `reorganize`.
 
+use flow::FlowHostScreenPointer as _;
 use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
 use crate::editor::flow::edit_rules::ContentEdit;
@@ -9,6 +10,7 @@ use crate::{FlowMutation, FlowSnapshot};
 use flow::FlowEvalSession;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
+use semio_s_artifact_stdio_semio_flow::schema::{mutations::SemioFlowMutation, snapshot::SemioFlowSnapshot};
 
 //#region 🔖️Reorganize
 /// 🔄️ The reorganize document operations, extracted so the extension action can reuse them without
@@ -16,6 +18,11 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 🗺️ Lays the composed scene out left-to-right and publishes the new layout on the content child — nothing when the
 /// layout is already the host's own arrangement.
 pub fn reorganize_edit(composed: &FlowSnapshot, config: &FlowMainWindowConfig, session: &FlowEvalSession) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
+    Ok(flow_content_leaves_emit(&composed.content.child_id, reorganize_leaves(composed, config, session)?))
+}
+
+/// 📍️ The position leaves of that layout.
+fn reorganize_leaves(composed: &FlowSnapshot, config: &FlowMainWindowConfig, session: &FlowEvalSession) -> Result<Vec<SemioFlowMutation>, Fault> {
     let mut host = host_from_snapshot(composed, config, session);
     let mut progress = |_| true;
     let mut control = infinite_canvas::board::schema::layout::LayoutControl::new(100_000_000, &mut progress);
@@ -26,7 +33,7 @@ pub fn reorganize_edit(composed: &FlowSnapshot, config: &FlowMainWindowConfig, s
     for (id, x, y) in &positions {
         edit.set_position(id, *x, *y);
     }
-    Ok(flow_content_leaves_emit(&composed.content.child_id, edit.leaves))
+    Ok(edit.leaves)
 }
 //#endregion 🔖️Reorganize
 
@@ -35,7 +42,11 @@ pub fn reorganize_edit(composed: &FlowSnapshot, config: &FlowMainWindowConfig, s
 pub struct Reorganize {}
 
 pub fn handle(_payload: &Reorganize, doc: &ArtifactView<'_, FlowSnapshot>, cfg: &ConfigView<'_, NoConfig>, session: &mut FlowEvalSession) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
-    reorganize_edit(&crate::flow_composed_snapshot(doc.snapshot, &doc.children)?, &crate::editor::flow::modes::edit::windows::main::config::current(cfg), session)
+    let composed = crate::flow_composed_snapshot(doc.snapshot, &doc.children)?;
+    let mut leaves = reorganize_leaves(&composed, &crate::editor::flow::modes::edit::windows::main::config::current(cfg), session)?;
+    let content = doc.children.typed_read::<SemioFlowSnapshot>("content", &doc.snapshot.content.child_id)?;
+    semio_s_artifact_flow_flow_schema::follow_tidy_leaves(&content, &mut leaves);
+    Ok(flow_content_leaves_emit(&composed.content.child_id, leaves))
 }
 
 //#region 🧪️Tests

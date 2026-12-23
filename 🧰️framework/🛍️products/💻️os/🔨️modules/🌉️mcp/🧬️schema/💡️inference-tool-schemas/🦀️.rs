@@ -32,7 +32,7 @@ pub fn inference_list_output_schema() -> serde_json::Value {
 pub fn inference_get_input_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "artifactId": artifact_id_shape(), "inferenceSchema": { "type": "string" }, "pluginId": { "type": "string" } },
+        "properties": { "artifactId": artifact_id_shape(), "at": history_point_shape(), "inferenceSchema": { "type": "string" }, "pluginId": { "type": "string" } },
         "required": ["artifactId", "inferenceSchema"],
         "additionalProperties": false,
     })
@@ -127,7 +127,7 @@ pub fn inference_run_output_shape() -> serde_json::Value {
             "cancellationId": { "type": "string" },
             "complete": { "type": "boolean" },
             "contentStamp": snapshot_content_stamp_shape(),
-            "payload": {},
+            "untrusted": { "anyOf": [untrusted_content_shape_with(serde_json::json!({})), { "type": "null" }] },
             "payloadBytes": { "type": "integer", "minimum": 0 },
         },
         "required": ["jobId", "status", "artifactKind", "inferenceSchema"],

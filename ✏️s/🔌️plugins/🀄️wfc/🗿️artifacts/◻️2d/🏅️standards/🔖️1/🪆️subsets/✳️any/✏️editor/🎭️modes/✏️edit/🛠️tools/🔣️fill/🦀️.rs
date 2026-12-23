@@ -1392,7 +1392,7 @@ impl Wfc2dFillRunJob {
             child.begin_close();
             if let FillPhase::Run { child: slot, .. } = &mut self.phase { *slot = Some(child); }
             if matches!(failure, FillRunReason::BacktrackBudgetExhausted | FillRunReason::AttemptsExhausted) {
-                let decided = assigned.iter().enumerate().filter_map(|(node, pattern)| Some((node as u32, (*pattern)?))).collect();
+                let decided = self.ledger.decided().iter().map(|(node, pattern)| (*node, *pattern)).collect();
                 self.pending_failure = Some((failure, decided));
                 return FillRun::Yield;
             }

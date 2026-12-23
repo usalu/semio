@@ -197,6 +197,10 @@ impl SnapshotStorage for FaultStorage {
 
 #[cfg(any(test, feature = "testkit"))]
 impl PayloadStorage for FaultStorage {
+    async fn open_payload_source(&self, hash: &ContentHash) -> Result<db_io_core::DbIoPayloadSource, DbError> {
+        self.inner.payload().await.open_payload_source(hash).await
+    }
+
     async fn put(&self, bytes: DbIoPages) -> Result<ContentHash, DbError> {
         self.inner.payload().await.put(bytes).await
     }

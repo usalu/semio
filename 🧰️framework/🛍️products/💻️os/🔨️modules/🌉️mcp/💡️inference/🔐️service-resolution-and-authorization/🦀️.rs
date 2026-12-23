@@ -114,7 +114,21 @@ pub(super) fn job_reply(text: String, structured: serde_json::Value) -> CallTool
 }
 
 pub(super) fn page_value(page: &InferenceJobPageV1) -> serde_json::Value {
-    serde_json::to_value(page).unwrap_or(serde_json::Value::Null)
+    let mut value = serde_json::to_value(page).unwrap_or(serde_json::Value::Null);
+    let origin = serde_json::json!({ "artifactId": page.document_id, "artifactKind": page.artifact_kind });
+    if let Some(proposal) = value.get_mut("proposal") {
+        seal_proposal(proposal, &origin);
+    }
+    value
+}
+
+/// 🎁️ Moves what a proposal quotes from the document, its preview and the commit input, into an untrusted envelope.
+pub(super) fn seal_proposal(proposal: &mut serde_json::Value, origin: &serde_json::Value) {
+    let Some(members) = proposal.as_object_mut() else { return };
+    let quoted: serde_json::Map<String, serde_json::Value> = ["preview", "input"].iter().filter_map(|field| members.remove(*field).filter(|value| !value.is_null()).map(|value| (field.to_string(), value))).collect();
+    if !quoted.is_empty() {
+        members.insert("untrusted".to_string(), run_handler::untrusted_inference_value(origin, None, serde_json::Value::Object(quoted)));
+    }
 }
 
 pub(super) fn page_text(page: &InferenceJobPageV1) -> String {
@@ -125,7 +139,7 @@ pub(super) fn page_text(page: &InferenceJobPageV1) -> String {
 pub(super) fn guest_job_page(job_id: &str, after: u64) -> Result<InferenceJobPageV1, GatewayError> {
     let registry = job_registry();
     let (Some(snapshot), Some(journal), Some(job)) = (registry.snapshot(job_id), registry.events(job_id, after, INFERENCE_JOB_EVENT_PAGE_MAX_ITEMS), guest_job(job_id)) else {
-        return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no inference job {job_id} in this process")));
+        return Err(semio_os_mcp_wire::job_registry::no_such_job_error(job_id));
     };
     Ok(guest_page(job_id, &snapshot, &journal.events, journal.next_cursor, &job))
 }

@@ -25,10 +25,20 @@ fn a_job_shows_the_newest_partial_and_why_one_is_missing() {
             relay_inference_partial(&jobs, &job, &cancel.partial().unwrap());
         }
         let snapshot = jobs.snapshot(&job).unwrap().to_json();
-        assert_eq!(snapshot.get("partial").cloned().unwrap_or(serde_json::Value::Null), case["partial"], "{}", case["name"]);
+        assert_eq!(snapshot.get("partial").cloned().map_or(serde_json::Value::Null, unwrapped), case["partial"], "{}", case["name"]);
         let notes: Vec<_> = jobs.events(&job, 0, 64).unwrap().events.into_iter().filter(|event| !["accepted", "progress"].contains(&event.kind.as_str())).map(|event| event.kind).collect();
         assert_eq!(serde_json::json!(notes), case["notes"], "{}", case["name"]);
     }
+}
+
+/// 🎁️ The corpus names each partial by the value it carries; the value itself travels only inside the envelope.
+fn unwrapped(mut partial: serde_json::Value) -> serde_json::Value {
+    let members = partial.as_object_mut().unwrap();
+    assert!(!members.contains_key("payload"));
+    let untrusted = members.remove("untrusted").unwrap();
+    assert!(untrusted.is_null() || untrusted["provenance"]["source"] == "capability-output");
+    members.insert("payload".into(), untrusted["content"].clone());
+    partial
 }
 
 #[test]
@@ -44,7 +54,7 @@ fn a_partial_survives_cancellation_and_never_becomes_the_result() {
     let snapshot = jobs.snapshot(&job).unwrap().to_json();
     assert!(!stalled);
     assert_eq!(snapshot["status"], "CANCELLED");
-    assert_eq!(snapshot["partial"]["payload"], 1);
+    assert_eq!(snapshot["partial"]["untrusted"]["content"], 1);
     assert_eq!(snapshot["result"], serde_json::Value::Null);
 }
 

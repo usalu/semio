@@ -1,0 +1,263 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts	2026-12-23 05:02:34
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts	2026-12-23 05:02:34
+@@ -203,7 +203,7 @@
+  const cargoCwd=cwd,workspace=frameRootV1(snapshotWorkspaceV1(cwd,environment,environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||checkoutRootOfScriptV1()),cwd,environment.CARGO_MANIFEST_DIR),snapshotFramed=workspace!==undefined&&workspace===environment.SEMIO_UNIT_CACHE_SNAPSHOT_ROOT;let framed=false;
+  try{
+   const expanded=expandRustcArgumentsV1(argv,cwd),parsed=parseRustcUnitV1(expanded),frame=rustcBypassV1(parsed,expanded)===undefined?workspaceFrameV1({args:expanded,cwd,manifest:environment.CARGO_MANIFEST_DIR,workspace,source:parsed.source}):undefined;
+-  if(frame!==undefined){argv=frame.args;cwd=frame.cwd;environment={...environment,PWD:cwd};framed=true;}
++  if(frame!==undefined){argv=frame.args;cwd=frame.cwd;environment={...environment,PWD:cwd,CARGO_MANIFEST_DIR:frame.manifest,...environment.CARGO_MANIFEST_PATH===undefined?{}:{CARGO_MANIFEST_PATH:join(frame.manifest,basename(environment.CARGO_MANIFEST_PATH))}};framed=true;}
+  }catch{}
+  let moduleDeclined:string|undefined;
+  const moduleRemapped=async():Promise<readonly string[]|undefined>=>{
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts	2026-12-23 05:02:34
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts	2026-12-23 05:02:34
+@@ -204,7 +204,7 @@
+  const cargoCwd=cwd,workspace=frameRootV1(snapshotWorkspaceV1(cwd,environment,environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||checkoutRootOfScriptV1()),cwd,environment.CARGO_MANIFEST_DIR),snapshotFramed=workspace!==undefined&&workspace===environment.SEMIO_UNIT_CACHE_SNAPSHOT_ROOT;let framed=false;
+  try{
+   const expanded=expandRustcArgumentsV1(argv,cwd),parsed=parseRustcUnitV1(expanded),frame=rustcBypassV1(parsed,expanded)===undefined?workspaceFrameV1({args:expanded,cwd,manifest:environment.CARGO_MANIFEST_DIR,workspace,source:parsed.source}):undefined;
+-  if(frame!==undefined){argv=frame.args;cwd=frame.cwd;environment={...environment,PWD:cwd};framed=true;}
++  if(frame!==undefined){argv=frame.args;cwd=frame.cwd;environment={...environment,PWD:cwd,CARGO_MANIFEST_DIR:frame.manifest,...environment.CARGO_MANIFEST_PATH===undefined?{}:{CARGO_MANIFEST_PATH:join(frame.manifest,basename(environment.CARGO_MANIFEST_PATH))}};framed=true;}
+  }catch{}
+  let moduleDeclined:string|undefined;
+  const moduleRemapped=async():Promise<readonly string[]|undefined>=>{
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts	2026-12-23 05:02:34
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts	2026-12-23 05:02:34
+@@ -111,8 +111,8 @@
+  return Object.freeze([...args,`--remap-path-prefix=${outDir.replace(/[\\/]+$/u,"")}=${OUT_DIRECTORY_NAME}`]);
+ }
+ 
+-/** 🖼️ A compilation as one workspace-root frame: the working directory and the command line the compiler gets. */
+-export type FrameV1=Readonly<{cwd:string;args:readonly string[]}>;
++/** 🖼️ A compilation as one workspace-root frame: the working directory, the package directory as a path of the checkout and the command line the compiler gets. */
++export type FrameV1=Readonly<{cwd:string;manifest:string;args:readonly string[]}>;
+ 
+ const realPathV1=(path:string):string=>{try{return realpathSync(path);}catch{return path;}};
+ const inFrameV1=(root:string,path:string):boolean=>path===root||path.startsWith(root.endsWith(sep)?root:root+sep);
+@@ -148,7 +148,7 @@
+  }
+ }
+ 
+-/** 🖼️ The one frame every unit of a workspace is compiled in: the workspace root as working directory, the crate root named by its path below it and Cargo's own remap of the working directory moved to the root. A unit Cargo compiles in its package directory (a path dependency of another workspace, such as a plugin workspace) and the same unit compiled as a member of the root workspace then give the same compiler input, the same recorded names (the compiler hashes the remapped working directory into the crate hash, so a package directory named `.` and the root named `.` are two crates) and so the same bytes. Every path of the command line that is relative to the old directory becomes absolute. `undefined` when the unit is not compiled in its package directory, the package lies outside the workspace or the source is not inside it.
++/** 🖼️ The one frame every unit of a workspace is compiled in: the workspace root as working directory, the crate root named by its path below it and Cargo's own remap of the working directory moved to the root. A unit Cargo compiles in its package directory (a path dependency of another workspace, such as a plugin workspace) and the same unit compiled as a member of the root workspace then give the same compiler input, the same recorded names (the compiler hashes the remapped working directory into the crate hash, so a package directory named `.` and the root named `.` are two crates) and so the same bytes. Every path of the command line that is relative to the old directory becomes absolute. Cargo names the crate root by an absolute path when it lies outside the package directory (`[lib] path = "../lib.rs"`), and through the links of a closed workspace (`.cache/w/<digest>/...`) that path and the package directory hold the digest of the selection: both are named by the checkout file they alias, else every selection would compile the same crate again. `undefined` when the unit is not compiled in its package directory, the package lies outside the workspace or the source is not inside it.
+  * @see https://doc.rust-lang.org/cargo/reference/build-scripts.html#rustc-env */
+ export function workspaceFrameV1(input:Readonly<{args:readonly string[];cwd:string;manifest:string|undefined;workspace:string|undefined;source:string}>):FrameV1|undefined{
+  const {args,cwd,manifest,workspace,source}=input;
+@@ -162,7 +162,7 @@
+  const remapFrom=(spec:string):string=>{const cut=spec.lastIndexOf("=");if(cut<=0)return spec;const from=spec.slice(0,cut).replace(/[\\/]+$/u,"");return realPathV1(from)===here||from===cwd?root.replace(/[\\/]+$/u,"")+spec.slice(cut):spec;};
+  for(let index=0;index<args.length;index++){
+   const argument=args[index]!;
+-  if(argument===source&&!isAbsolute(argument)){rewritten.push(named);continue;}
++  if(argument===source){rewritten.push(named);continue;}
+   if(argument==="--remap-path-prefix"){rewritten.push(argument,remapFrom(args[++index]??""));continue;}
+   if(argument.startsWith("--remap-path-prefix=")){rewritten.push("--remap-path-prefix="+remapFrom(argument.slice(20)));continue;}
+   if(PATH_FLAGS_V1.has(argument)&&index+1<args.length){rewritten.push(argument,pathOptionV1(argument,args[++index]!,cwd));continue;}
+@@ -173,7 +173,7 @@
+   if(argument.startsWith("--codegen=")){rewritten.push("--codegen="+codegenPathV1(argument.slice(10),cwd));continue;}
+   rewritten.push(argument);
+  }
+- return Object.freeze({cwd:workspace,args:Object.freeze(rewritten)});
++ return Object.freeze({cwd:workspace,manifest:join(workspace,relative(root,package_)),args:Object.freeze(rewritten)});
+ }
+ 
+ const escapedV1=(path:string):string=>path.replaceAll(" ","\\ ");
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🐍️.py	2026-12-23 05:02:34
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🐍️.py	2026-12-23 05:02:34
+@@ -35,7 +35,7 @@
+     out=[];i=0
+     while i<len(args):
+         a=args[i]
+-        if a==source and not a.startswith("/"): out.append(named)
++        if a==source: out.append(named)
+         elif a=="--remap-path-prefix":
+             i+=1; out+=[a,remap(args[i] if i<len(args) else "")]
+         elif a.startswith("--remap-path-prefix="): out.append("--remap-path-prefix="+remap(a[20:]))
+@@ -56,7 +56,7 @@
+                 out.append("--codegen="+codegen(a[10:],cwd)); handled=True
+             if not handled: out.append(a)
+         i+=1
+-    return {"cwd":workspace,"args":out}
++    return {"cwd":workspace,"manifest":manifest,"args":out}
+ 
+ def escape(path): return path.replace(" ","\\ ")
+ def unescape(path): return path.replace("\\ "," ")
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🔣️.json	2026-12-23 05:02:34
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🔣️.json	2026-12-23 05:02:34
+@@ -37,6 +37,7 @@
+    ],
+    "expected": {
+     "cwd": "/work/ws",
++    "manifest": "/work/ws/crates/pkg",
+     "args": [
+      "--crate-name",
+      "pkg",
+@@ -85,6 +86,7 @@
+    ],
+    "expected": {
+     "cwd": "/work/ws",
++    "manifest": "/work/ws/crates/pkg",
+     "args": [
+      "crates/pkg/lib.rs",
+      "--out-dir=/work/ws/crates/pkg/deps",
+@@ -97,7 +99,7 @@
+    }
+   },
+   {
+-   "label": "an absolute crate root stays and a workspace root with a trailing slash is kept as given",
++   "label": "an absolute crate root is named below the workspace root and a workspace root with a trailing slash is kept as given",
+    "cwd": "/work/ws/crates/pkg",
+    "manifest": "/work/ws/crates/pkg",
+    "workspace": "/work/ws/",
+@@ -108,9 +110,27 @@
+    ],
+    "expected": {
+     "cwd": "/work/ws/",
++    "manifest": "/work/ws/crates/pkg",
+     "args": [
+-     "/work/ws/crates/pkg/src/lib.rs",
++     "crates/pkg/src/lib.rs",
+      "--remap-path-prefix=/work/ws=."
++    ]
++   }
++  },
++  {
++   "label": "an absolute crate root beside the package directory is named below the workspace root",
++   "cwd": "/work/ws/crates/pkg",
++   "manifest": "/work/ws/crates/pkg",
++   "workspace": "/work/ws",
++   "source": "/work/ws/crates/lib.rs",
++   "args": [
++    "/work/ws/crates/lib.rs"
++   ],
++   "expected": {
++    "cwd": "/work/ws",
++    "manifest": "/work/ws/crates/pkg",
++    "args": [
++     "crates/lib.rs"
+     ]
+    }
+   },
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🐍️.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🐍️.py	2026-12-23 05:07:39
+@@ -0,0 +1,12 @@
++#!/usr/bin/env python3
++"""🐍️ Independent model of the frame of a crate reached through a closed folder: the operating system resolves the links, the names are what is left below the checkout. Prints one JSON row per folder and case."""
++import json, os, sys
++
++document, checkout = json.load(open(sys.argv[1], encoding="utf8")), sys.argv[2]
++real = os.path.realpath(checkout)
++rows = []
++for folder in document["folders"]:
++    for case in document["frames"]:
++        reached = lambda path: os.path.relpath(os.path.realpath(os.path.join(checkout, ".cache", "w", folder, *path.split("/"))), real)
++        rows.append({"cwd": checkout, "manifest": os.path.join(checkout, reached(case["package"])), "args": [reached(case["source"]).replace(os.sep, "/")]})
++print(json.dumps(rows, ensure_ascii=False))
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🔣️.json	2026-12-23 05:03:30
+@@ -0,0 +1,20 @@
++{
++  "version": 1,
++  "description": "One checkout, two closed folders whose links alias it. The compiler input of a crate names the checkout file, never the closed folder it was reached through; a changed source is compiled again in every folder.",
++  "beschreibung": "Ein Checkout, zwei geschlossene Ordner, deren Links darauf zeigen. Die Compiler-Eingabe eines Crates nennt die Checkout-Datei, nie den geschlossenen Ordner, über den sie erreicht wurde; eine geänderte Quelle wird in jedem Ordner neu übersetzt.",
++  "folders": ["0000000001", "0000000002"],
++  "links": ["lib"],
++  "frames": [
++    { "label": "a crate root beside the package directory", "package": "lib/base/package", "source": "lib/base/base.rs", "manifest": "lib/base/package", "expected": "lib/base/base.rs" },
++    { "label": "a crate root inside the package directory", "package": "lib/mid/package", "source": "lib/mid/package/src/lib.rs", "manifest": "lib/mid/package", "expected": "lib/mid/package/src/lib.rs" }
++  ],
++  "applications": ["one", "two"],
++  "libraries": [
++    { "name": "base_unit", "directory": "lib/base", "dependencies": [], "source": "pub fn value() -> u32 { 1 }\n" },
++    { "name": "mid_unit", "directory": "lib/mid", "dependencies": ["base_unit"], "source": "pub fn value() -> u32 { base_unit::value() + 1 }\npub fn place() -> &'static str { env!(\"CARGO_MANIFEST_DIR\") }\n" }
++  ],
++  "embedding": "lib/mid/package",
++  "program": "fn main() { println!(\"{} {}\", mid_unit::value(), mid_unit::place()); }\n",
++  "output": "2",
++  "change": { "directory": "lib/base", "source": "pub fn value() -> u32 { 41 }\n", "output": "42" }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🪞️closed-folder/🟦️.ts	2026-12-23 05:07:39
+@@ -0,0 +1,76 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {join,resolve} from "node:path";
++import {fileURLToPath} from "node:url";
++import {closedWorkspaceV1,materializeClosedWorkspaceV1} from "../../../../../../🏗️build/🦀️cargo-closure/🟦️.ts";
++import {manifestClosureV1} from "../../../../🧮️manifest-closure/🟦️.ts";
++import {cargoScratchBaseV1} from "../../../🧪️tests/🏖️scratch/🟦️.ts";
++import {workspaceFrameV1} from "../../🟦️.ts";
++import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++/** 🪞️ Contract: a crate two closed workspaces share is compiled once. Each closed workspace is a folder of links named by the digest of its selection, and Cargo hands the wrapper paths through that folder; the unit is framed, keyed and compiled by the checkout paths behind the links, so the second workspace is served from the cache, a changed source is compiled again, and a crate that embeds its package directory embeds the one of the checkout. The operating system's own link resolution (through Python) and Cargo's verdicts are the oracles.
++ * @see ./🐍️.py
++ * @see https://doc.rust-lang.org/cargo/reference/workspaces.html */
++const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../../../📜️script.ts"),cargo=process.env.SEMIO_TEST_CARGO??"cargo";
++const pinned=/^\s*channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(resolve(here,"../../../../../../../../../../../rust-toolchain.toml"),"utf8"))![1]!;
++const scratch:string[]=[];
++afterAll(()=>{if(!process.env.SEMIO_TEST_KEEP)for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++
++function file(path:string,text:string):void{mkdirSync(resolve(path,".."),{recursive:true});writeFileSync(path,text);}
++const checkoutIn=(prefix:string):string=>{const root=realpathSync(mkdtempSync(join(cargoScratchBaseV1(),prefix)));scratch.push(root);const checkout=join(root,"ws");mkdirSync(checkout);return checkout;};
++
++test("a crate reached through two closed folders has one frame, the one the operating system resolves",()=>{
++ const checkout=checkoutIn("cf-");
++ for(const row of fixture.frames){mkdirSync(join(checkout,row.package),{recursive:true});file(join(checkout,row.source),"");}
++ for(const folder of fixture.folders){mkdirSync(join(checkout,".cache","w",folder),{recursive:true});for(const name of fixture.links)symlinkSync(join(checkout,name),join(checkout,".cache","w",folder,name),process.platform==="win32"?"junction":"dir");}
++ const frames=fixture.folders.flatMap(folder=>fixture.frames.map(row=>{
++  const through=(path:string):string=>join(checkout,".cache","w",folder,path),source=through(row.source);
++  return workspaceFrameV1({args:[source],cwd:join(checkout,row.package),manifest:through(row.package),workspace:checkout,source});
++ }));
++ expect(frames).toEqual(fixture.folders.flatMap(()=>fixture.frames.map(row=>({cwd:checkout,manifest:join(checkout,row.manifest),args:[row.expected]}))));
++ const oracle=spawnSync(requireTestToolV1("python"),["-I",join(here,"🐍️.py"),join(here,"🔣️.json"),checkout],{encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);expect(frames).toEqual(JSON.parse(oracle.stdout));
++});
++
++test.skipIf(process.platform==="win32")("the second closed workspace compiles only its own crate, and a changed shared source is compiled again",()=>{
++ const checkout=checkoutIn("cw-"),cache=join(checkout,"..","cache"),laneRoot=join(cache,"l","l1");mkdirSync(laneRoot,{recursive:true});
++ const manifest=(name:string,dependencies:readonly string[],prefix:string,target:string)=>`[package]\nname = "${name}"\nversion = "0.1.0"\nedition = "2021"\n${target}[dependencies]\n${dependencies.map(dependency=>`${dependency} = { path = "${prefix}${fixture.libraries.find(row=>row.name===dependency)!.directory}/package" }\n`).join("")}`;
++ const locked=(name:string,dependencies:readonly string[])=>`[[package]]\nname = "${name}"\nversion = "0.1.0"\n${dependencies.length===0?"":`dependencies = [\n${dependencies.map(dependency=>` "${dependency}",\n`).join("")}]\n`}`;
++ file(join(checkout,"Cargo.toml"),"[workspace]\nmembers = []\n");
++ file(join(checkout,".cargo","config.toml"),"[unstable]\nchecksum-freshness = true\n");
++ for(const library of fixture.libraries){
++  file(join(checkout,library.directory,"package","Cargo.toml"),manifest(library.name,library.dependencies,"../../../",`[lib]\npath = "../lib.rs"\n`));
++  file(join(checkout,library.directory,"lib.rs"),library.source);
++ }
++ const last=fixture.libraries.at(-1)!.name;
++ for(const application of fixture.applications){
++  const name=application+"_unit",home=join(checkout,"app",application);
++  file(join(home,"Cargo.toml"),`[workspace]\nresolver = "2"\nmembers = ["program"]\n`);
++  file(join(home,"Cargo.lock"),"# This file is automatically @generated by Cargo.\n# It is not intended for manual editing.\nversion = 4\n\n"+[...fixture.libraries.map(row=>({name:row.name,dependencies:row.dependencies})),{name,dependencies:[last]}].sort((left,right)=>left.name<right.name?-1:1).map(row=>locked(row.name,row.dependencies)).join("\n"));
++  file(join(home,"program","Cargo.toml"),manifest(name,[last],"../../../",""));
++  file(join(home,"program","src","main.rs"),fixture.program);
++ }
++ const environment:Record<string,string|undefined>={...process.env,RUSTC_WRAPPER:process.execPath,RUSTC:script,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:"l1",SEMIO_UNIT_CACHE_LANE_ROOT:laneRoot,SEMIO_UNIT_CACHE_SLOTS:"4",SEMIO_UNIT_CACHE_TOOLCHAIN:"test-toolchain",SEMIO_UNIT_CACHE_INNER:JSON.stringify(["rustc"]),SEMIO_UNIT_CACHE_WORKSPACE_ROOT:checkout,SEMIO_OFFLOAD:"never",SEMIO_CAS_ROOT:join(checkout,"..","cas"),CARGO_TARGET_DIR:join(laneRoot,"t"),CARGO_BUILD_BUILD_DIR:join(laneRoot,"b"),CARGO_TERM_COLOR:"never",CARGO_INCREMENTAL:"0",RUSTUP_TOOLCHAIN:pinned};
++ for(const key of Object.keys(environment))if(key.startsWith("SEMIO_FLEET_")||key.startsWith("SEMIO_REMOTE_CACHE_")||key==="SEMIO_WORKSPACE_ROOT")delete environment[key];
++ for(const key of["RUSTC_WORKSPACE_WRAPPER","CARGO_BUILD_RUSTC_WRAPPER","CARGO_MAKEFLAGS","MAKEFLAGS","MFLAGS","RUSTFLAGS","CARGO_ENCODED_RUSTFLAGS"])delete environment[key];
++ const events=():readonly Readonly<{crate:string;kind:string}>[]=>{const directory=join(cache,"x");return existsSync(directory)?readdirSync(directory).sort().flatMap(name=>readFileSync(join(directory,name),"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line) as {crate:string;kind:string})):[];};
++ const seen=(kind:string)=>events().filter(row=>row.kind===kind&&row.crate.endsWith("_unit")).map(row=>row.crate);
++ const build=(application:string)=>{
++  const root=closedWorkspaceV1({root:checkout,workspace:join(checkout,"app",application),closure:manifestClosureV1(checkout,[`app/${application}/program`],{scope:"package",tests:"all"})}),closed=materializeClosedWorkspaceV1(root,join(checkout,".cache","w"));
++  const before={compiled:seen("miss").length,served:seen("hit").length},run=spawnSync(cargo,["build","--locked","--offline","--manifest-path",closed.manifest],{cwd:checkout,env:environment as NodeJS.ProcessEnv,encoding:"utf8",maxBuffer:1<<26});
++  expect(run.status,run.stderr).toBe(0);
++  return{folder:closed.root,compiled:seen("miss").slice(before.compiled).sort(),served:seen("hit").slice(before.served).sort(),output:spawnSync(join(laneRoot,"t","debug",application+"_unit"),{encoding:"utf8"}).stdout.trim()};
++ };
++ const [one,two]=fixture.applications as [string,string],shared=fixture.libraries.map(row=>row.name).sort(),place=join(checkout,fixture.embedding);
++ const first=build(one),second=build(two);
++ expect(second.folder).not.toBe(first.folder);
++ expect(first).toMatchObject({compiled:[...shared,one+"_unit"].sort(),served:[],output:`${fixture.output} ${place}`});
++ expect(second).toMatchObject({compiled:[two+"_unit"],served:shared,output:`${fixture.output} ${place}`});
++ expect(build(two)).toMatchObject({compiled:[],served:[]});
++ file(join(checkout,fixture.change.directory,"lib.rs"),fixture.change.source);
++ const third=build(two);
++ expect(third).toMatchObject({compiled:[...shared,two+"_unit"].sort(),served:[],output:`${fixture.change.output} ${place}`});
++ expect(build(one)).toMatchObject({compiled:[one+"_unit"],served:shared,output:`${fixture.change.output} ${place}`});
++},300000);

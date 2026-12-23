@@ -132,6 +132,9 @@ export function publishOperationFault(receiver: number, error: SemioFaultError):
   return true;
 }
 
+/** 🎬️ Per-instance fan-out of the exact token each operation ended under, on its terminal or fault page, whichever call observed that page. */
+export const operationTerminalFanouts = new Map<number, OperationDiagnosticObservers<TypedOperationToken>>();
+
 /** 🏁️ Per-instance sinks that settle the waiter of one operation which ended in a fault: a fault page whose owning host call already returned must still end the input that started the operation, or that input stays pending forever. */
 export const operationFaultSettlers = new Map<number, Set<(operation: bigint, error: SemioFaultError) => void>>();
 
@@ -246,6 +249,7 @@ export class TypedOperationRouter {
         if (pending?.token.generation === page.token.generation) this.downloads.delete(key);
       }
       this.observe(call, page.token);
+      if (page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) operationTerminalFanouts.get(page.token.receiver)?.publish(page.token);
       const key = typedOperationOwnerKey(page.token), owner = this.owners.get(key);
       const fragment = typedOperationDiagnosticFragment(page);
       if (fragment) {

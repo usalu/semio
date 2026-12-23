@@ -17,8 +17,8 @@
         "outputSchema": "{}",
         "progressUnit": "cells",
         "artifactBinding": {
-          "field": "document",
-          "encoding": "artifact-pack-base64",
+          "field": "",
+          "encoding": "artifact-pack-member",
           "required": true
         },
         "commit": {

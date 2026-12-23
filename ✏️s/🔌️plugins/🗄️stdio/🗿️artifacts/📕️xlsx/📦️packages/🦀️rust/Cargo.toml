@@ -39,6 +39,12 @@ semio-s-artifact-stdio-xlsx-strict = { workspace = true }
 semio-s-artifact-stdio-xlsx-transitional = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-stdio-txt-schema = { path = "../../../🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-binary-snapshot = { path = "../../../💾️binary/🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-zip-inferences = { path = "../../../🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-snapshot-model = { path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-plugin-document-media = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
 serde_json = { workspace = true }
 semio-framework-async-macros = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
@@ -123,3 +129,7 @@ path = "../../🧪️tests/🔬️package-mutation-laws/🦀️.rs"
 [[test]]
 name = "array_creation_laws"
 path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️array-create/🦀️.rs"
+
+[[test]]
+name = "whole_pack_reopen"
+path = "../../🧪️tests/📚️whole-pack-reopen/🦀️.rs"

@@ -9,8 +9,8 @@ use crate::editor::grid2d::modes::edit::windows::preview::*;
 use crate::editor::grid2d::window::Grid2dWindowConfig;
 use crate::host::inferences::solve_with_clock;
 
-fn cached_json(commit: Grid2dInferenceCommit) -> String {
-    semio_framework_pack_json::to_json_string(&crate::editor::grid2d::modes::edit::tools::fill::Grid2dCachedSolve { source_revision: vec![0; 32], commit })
+fn cached_json(document: &Grid2dSnapshot, commit: Grid2dInferenceCommit) -> String {
+    semio_framework_pack_json::to_json_string(&crate::editor::grid2d::modes::edit::tools::fill::Grid2dCachedSolve::pack(document, &commit, [0; 32]))
 }
 
 fn drawn(document: &Grid2dSnapshot, solve_json: &str, payload: Option<&crate::editor::grid2d::modes::edit::tools::fill::Grid2dFillPayload>) -> String {
@@ -51,7 +51,7 @@ fn an_unsolved_pane_draws_one_ground_per_cell() {
 fn a_solved_vector_pane_draws_one_path_layer_per_connector() {
     let document = crate::examples::grid2d::pipes::document();
     let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the example solves");
-    let config = cached_json(commit.clone());
+    let config = cached_json(&document, commit.clone());
     let rendered = layers(&document, &config);
     assert!(!rendered.is_empty());
     assert!(rendered.iter().any(|layer| layer.get("segments").is_some()), "a vector tile must reach the canvas as a real path");
@@ -70,7 +70,7 @@ fn a_solved_vector_pane_draws_one_path_layer_per_connector() {
 fn a_solved_bitmap_pane_stays_inside_the_surface_budget() {
     let document = crate::examples::grid2d::terrain::document();
     let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the example solves");
-    let config = cached_json(commit.clone());
+    let config = cached_json(&document, commit.clone());
     let rendered = layers(&document, &config);
     let swatches = tile_layers(&rendered);
     assert_eq!(swatches.len(), 64, "64 assigned cells, one swatch each — the 1 024-rect form overflows the surface");
@@ -90,7 +90,7 @@ fn a_small_bitmap_board_still_draws_one_rect_per_pixel() {
     document.pinned.retain(|cell| cell.x < 2 && cell.y < 2);
     document.masked.retain(|cell| cell.x < 2 && cell.y < 2);
     let commit = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("the trimmed example solves");
-    let config = cached_json(commit.clone());
+    let config = cached_json(&document, commit.clone());
     assert_eq!(tile_layers(&layers(&document, &config)).len(), 4 * 16, "4 cells × a 4×4 bitmap each");
 }
 
@@ -98,7 +98,7 @@ fn a_small_bitmap_board_still_draws_one_rect_per_pixel() {
 fn a_cached_commit_that_contradicts_falls_back_to_the_bare_grid() {
     let document = crate::examples::grid2d::pipes::document();
     let contradicted = Grid2dInferenceCommit { assignments: Vec::new(), contradiction: true, entropy: Vec::new() };
-    let config = cached_json(contradicted);
+    let config = cached_json(&document, contradicted);
     assert_eq!(layers(&document, &config), layers(&document, ""));
 }
 
@@ -120,7 +120,7 @@ fn a_cache_from_another_document_is_dropped_rather_than_painted() {
     let pipes = crate::examples::grid2d::pipes::document();
     let terrain = crate::examples::grid2d::terrain::document();
     let solved = solve_with_clock(&pipes, semio_framework_job::logical_now_us).expect("pipes solves");
-    let config = cached_json(solved);
+    let config = cached_json(&pipes, solved);
     assert!(cached_commit(&pipes, &config, Some([0; 32])).is_some(), "its own document keeps the cache");
     assert!(cached_commit(&terrain, &config, Some([1; 32])).is_none(), "a foreign document drops it");
     let painted = layers(&terrain, &config);
@@ -161,7 +161,7 @@ fn cached_and_live_previews_obey_the_portable_source_revision_contract() {
         let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).expect("source");
         let current: Option<[u8; 32]> = serde_json::from_value(case["currentRevision"].clone()).expect("current");
         let commit = Grid2dInferenceCommit { assignments: vec![(0, 0, document.tiles[0].id.clone())], contradiction: false, entropy: Vec::new() };
-        let cache = Grid2dCachedSolve { source_revision: source_revision.clone(), commit };
+        let cache = Grid2dCachedSolve { source_revision: source_revision.clone(), ..Grid2dCachedSolve::pack(&document, &commit, [0; 32]) };
         let config = semio_framework_pack_json::to_json_string(&cache);
         let visible = case["visible"].as_bool().expect("visibility");
         assert_eq!(cached_commit(&document, &config, current).is_some(), visible, "cache {}", case["id"]);

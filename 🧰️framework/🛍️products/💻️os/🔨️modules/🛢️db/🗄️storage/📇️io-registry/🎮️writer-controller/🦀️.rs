@@ -97,7 +97,7 @@ pub fn controller_step([slot, generation]: [u64; 2]) -> WorkerMaintenanceStep {
         let Some(row) = row.as_ref().filter(|row| db_io_backend_parts(row.backend) == (slot as u16, generation)) else { return WorkerMaintenanceStep::Idle };
         (row.backend, row.waker.clone())
     };
-    let writer = if has_runnable_request(backend) {
+    let writer = if has_runnable_request(backend) || db_io_core::db_io_payload_source_release_pending(backend) {
         let result = crate::db_io_writer_release_lane_step(backend, &mut Context::from_waker(&waker));
         if let Err(error) = &result {
             fault_all_requested(backend, error);

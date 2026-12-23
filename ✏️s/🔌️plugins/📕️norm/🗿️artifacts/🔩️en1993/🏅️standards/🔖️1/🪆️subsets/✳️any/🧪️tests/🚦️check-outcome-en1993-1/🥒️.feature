@@ -204,13 +204,13 @@ Feature: EN 1993 check outcome of committed documents
       | pass-v30-94 | shared://🎪️showcase/🔣️.json | en1993.1-2.prot.fire-1 | pass | 0.713572983 | 2e-2 |
       | pass-v30-95 | shared://🎪️showcase/🔣️.json | en1993.1-2.nfi.fire-1 | pass | 0.113630248 | 2e-2 |
       | pass-v30-96 | shared://🎪️showcase/🔣️.json | en1993.1-2.prot.fire-ss | pass | 0.555795032 | 2e-2 |
-      | pass-v30-97 | shared://🎪️showcase/🔣️.json | en1993.1-2.theta.fire-ss | pass | 0.828591914 | 2e-2 |
+      | pass-v30-97 | shared://🎪️showcase/🔣️.json | en1993.1-2.theta.fire-ss | pass | 0.878563934 | 2e-2 |
       | pass-v30-98 | shared://🎪️showcase/🔣️.json | en1993.1-2.nfi.fire-ss | pass | 0.0454367685 | 2e-2 |
       | fail-v30-99 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.prot.fire-1 | fail | 9.1244837 | 2e-2 |
-      | fail-v30-100 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.theta.fire-1 | fail | 1.86996627 | 2e-2 |
+      | fail-v30-100 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.theta.fire-1 | fail | 1.561035086 | 2e-2 |
       | fail-v30-101 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.nfi.fire-1 | fail | 1.07809387 | 2e-2 |
       | pass-v30-102 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.prot.fire-ss | pass | 0.555795032 | 2e-2 |
-      | pass-v30-103 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.theta.fire-ss | pass | 0.828591914 | 2e-2 |
+      | pass-v30-103 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.theta.fire-ss | pass | 0.878563934 | 2e-2 |
       | pass-v30-104 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-2.nfi.fire-ss | pass | 0.0454367685 | 2e-2 |
       | fail-v30-105 | shared://🎪️showcase/🔣️.json | en1993.1-5.9.2.pp-1 | fail | 2.27353348 | 5e-2 |
       | fail-v30-106 | shared://📄️oracle-documents/families-fail/🔣️.json | en1993.1-5.9.2.pp-1 | fail | 2.27353348 | 5e-2 |

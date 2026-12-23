@@ -4,6 +4,9 @@
     "HistoryRead": {"type": "object", "required": ["version", "kind"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"enum": ["readHistoryPatch", "readConflictState"]}}},
     "HistoryVerb": {"type": "object", "required": ["version", "kind", "verb", "args"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "historyVerb"}, "verb": {"type": "string", "minLength": 1}, "args": {"type": "object"}}},
     "DecodedStateRead": {"type": "object", "required": ["version", "kind", "query"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "readDecodedState"}, "query": {"type": "object", "required": ["part"]}}},
+    "OwnerRead": {"type": "object", "required": ["version", "kind", "ownerPluginId", "ownerWindowId", "ownerArtifactRef"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"enum": ["readHistory", "readArtifact", "readLocalInteraction"]}, "ownerPluginId": {"type": "string", "minLength": 1}, "ownerWindowId": {"type": "string", "minLength": 1}, "ownerArtifactRef": {"type": "string", "minLength": 1}}},
+    "SnapshotPackRead": {"type": "object", "required": ["version", "kind", "query"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "readSnapshotPack"}, "query": {"type": "object", "required": ["part"]}}},
+    "SnapshotPack": {"type": "object", "required": ["version", "kind", "pack"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "snapshotPack"}, "pack": {"type": "string"}}},
     "ConflictResolve": {"type": "object", "required": ["version", "kind", "conflictId", "resolution"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "resolveConflict"}, "conflictId": {"type": "string", "minLength": 1}, "resolution": {"type": "integer", "minimum": 0, "maximum": 1}}},
     "MergePolicySet": {"type": "object", "required": ["version", "kind", "policy"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "setMergePolicy"}, "policy": {"type": "integer", "minimum": 0, "maximum": 2}}},
     "ViewRead": {"type": "object", "required": ["version", "kind"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"enum": ["readViewState", "readConfigState", "readDraftState", "readWindowConfigState"]}}},
@@ -89,7 +92,10 @@
         "editId": {
           "type": "string"
         },
-        "output": {}
+        "output": {},
+        "followUp": {
+          "type": "boolean"
+        }
       }
     },
     "PureCommand": {
@@ -102,6 +108,7 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "ownerPluginId": {"type": "string", "minLength": 1}, "ownerWindowId": {"type": "string", "minLength": 1}, "ownerArtifactRef": {"type": "string", "minLength": 1},
         "version": {
           "const": 1
         },
@@ -350,7 +357,7 @@
       }
     }
   },
-  "oneOf": [{"$ref": "#/$defs/HistoryRead"}, {"$ref": "#/$defs/HistoryVerb"}, {"$ref": "#/$defs/DecodedStateRead"}, {"$ref": "#/$defs/ConflictResolve"}, {"$ref": "#/$defs/MergePolicySet"}, {"$ref": "#/$defs/ViewRead"}, {"$ref": "#/$defs/ViewRun"}, {"$ref": "#/$defs/ModeRun"}, {"$ref": "#/$defs/State"}, 
+  "oneOf": [{"$ref": "#/$defs/HistoryRead"}, {"$ref": "#/$defs/OwnerRead"}, {"$ref": "#/$defs/HistoryVerb"}, {"$ref": "#/$defs/DecodedStateRead"}, {"$ref": "#/$defs/SnapshotPackRead"}, {"$ref": "#/$defs/SnapshotPack"}, {"$ref": "#/$defs/ConflictResolve"}, {"$ref": "#/$defs/MergePolicySet"}, {"$ref": "#/$defs/ViewRead"}, {"$ref": "#/$defs/ViewRun"}, {"$ref": "#/$defs/ModeRun"}, {"$ref": "#/$defs/State"}, 
     {
       "$ref": "#/$defs/Emit"
     },

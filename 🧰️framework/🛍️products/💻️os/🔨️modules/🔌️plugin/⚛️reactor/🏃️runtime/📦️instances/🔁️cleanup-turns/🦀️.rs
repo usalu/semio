@@ -119,10 +119,25 @@ fn runtime_live_cleanup_pump_cycle<PA: PluginApp + 'static>(cell: &std::sync::Ar
     }
     Ok(status)
 }
+/// 🧹️ Whether a live pump owes a caller event: a maintenance job is in flight, or the app holds a maintenance frontier.
+#[doc(hidden)]
+pub fn runtime_live_cleanup_pump_owes(in_flight: bool, app_settled: bool) -> bool {
+    in_flight || !app_settled
+}
+/// 🧺️ Whether repeating the live pump inside one turn can free what a waiting command needs: the app holds a frontier and one of its units quotes work. A frontier that quotes none is the command's own foreground state, which no repeat retires.
+#[doc(hidden)]
+pub fn runtime_live_cleanup_work_queued(app_settled: bool, unit_quotes_work: bool) -> bool {
+    !app_settled && unit_quotes_work
+}
+/// 💤️ An idle pump costs its turn nothing: no job session is born for an app with nothing to retire.
+fn runtime_live_cleanup_idle<PA: PluginApp + 'static>(cell: &RuntimeAppCell<PA>, pump: &RuntimeLiveCleanupPump<PA>) -> bool {
+    let in_flight = pump.session.is_some() || pump.rejected.is_some() || pump.outcome_pending || pump.resume_pending || pump.terminal;
+    !runtime_live_cleanup_pump_owes(in_flight, cell.instance.try_lock().is_ok_and(|instance| instance.app.maintenance_terminal_is_empty()))
+}
 fn run_runtime_live_cleanup_turn<PA:PluginApp+'static>(cell:&std::sync::Arc<RuntimeAppCell<PA>>,generation:semio_framework_job::Generation,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
     if cx.retirement_should_yield(){return Ok(())}
     let mut clock_source=cx.clock_source();let clock=runtime_callback_clock_begin(&mut clock_source);
-    let status=cx.with_original_native_weak_parent(cell,|cx|match cell.maintenance_pump.try_lock(){Ok(mut pump)=>runtime_live_cleanup_pump_cycle(cell,generation,&mut pump,cx),Err(_)=>Ok(RuntimeMaintenanceStatus::Ready)})?;
+    let status=cx.with_original_native_weak_parent(cell,|cx|match cell.maintenance_pump.try_lock(){Ok(mut pump) if runtime_live_cleanup_idle(cell,&pump)=>{pump.moved=false;cell.maintenance_pressure.store(false,Ordering::Relaxed);cell.maintenance_starved.store(false,Ordering::SeqCst);cell.deferred_retirement.set_waiting(false);Ok(RuntimeMaintenanceStatus::Ready)}Ok(mut pump)=>runtime_live_cleanup_pump_cycle(cell,generation,&mut pump,cx),Err(_)=>Ok(RuntimeMaintenanceStatus::Ready)})?;
     let elapsed=clock.and_then(|clock|runtime_callback_clock_elapsed(&mut clock_source,clock));
     runtime_live_cleanup_publish_turn(cell,status,elapsed);Ok(())
 }
@@ -146,16 +161,17 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         if !session.acknowledge_outcome(cx)?{return Ok(RuntimeMaintenanceStatus::Ready);}
         pump.outcome_pending=false;
         let Some(job) = session.checked_out_job_mut() else { return Ok(RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::CheckedOutJob)) };
-        if let Ok(mut reading) = cell.maintenance_last_reading.lock() { runtime_live_cleanup_observe_reading(&mut reading, pump.faulted, job.progress); }
-        let (status, credit_us) = runtime_live_cleanup_nonterminal_status(job.contended || cell.maintenance_repeat.load(Ordering::SeqCst), job.progress, &cell.maintenance_stalled_steps, &cell.maintenance_stall_since_us, semio_framework_job::default_now_us(), cell.instance_progress_epoch.load(Ordering::SeqCst), &cell.maintenance_seen_progress_epoch);
+        let (progress, contended) = (job.progress.take(), std::mem::take(&mut job.contended));
+        if let Ok(mut reading) = cell.maintenance_last_reading.lock() { runtime_live_cleanup_observe_reading(&mut reading, pump.faulted, progress); }
+        let (status, credit_us) = runtime_live_cleanup_nonterminal_status(contended || cell.maintenance_repeat.load(Ordering::SeqCst), progress, &cell.maintenance_stalled_steps, &cell.maintenance_stall_since_us, semio_framework_job::default_now_us(), cell.instance_progress_epoch.load(Ordering::SeqCst), &cell.maintenance_seen_progress_epoch);
         pump.pending_status = status;
-        pump.moved = matches!(job.progress, Some(PluginLifecycleStep::Progress(receipt)) if receipt.copied_items != 0);
-        cell.maintenance_starved.store(runtime_maintenance_reading(job.contended, job.progress) == RuntimeMaintenanceReading::Starved, Ordering::SeqCst);
+        pump.moved = matches!(progress, Some(PluginLifecycleStep::Progress(receipt)) if receipt.copied_items != 0);
+        cell.maintenance_starved.store(runtime_maintenance_reading(contended, progress) == RuntimeMaintenanceReading::Starved, Ordering::SeqCst);
         if matches!(status, RuntimeMaintenanceStatus::Fault(_)) {
             cell.maintenance_stall_credit_spent_us.store(credit_us, Ordering::SeqCst);
         }
         #[cfg(any(test, feature = "artifact-app-testing"))]
-        if matches!(job.progress, Some(semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::AwaitingInput { .. })) {
+        if matches!(progress, Some(semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::AwaitingInput { .. })) {
             cell.maintenance_probe_input_waits.fetch_add(1, Ordering::SeqCst);
         }
         pump.resume_pending=true;
@@ -551,7 +567,16 @@ pub fn plugin_deferred_live_cleanup_runnable<PA: PluginApp>(runtime: &PluginRunt
 pub fn plugin_live_cleanup_under_pressure<PA: PluginApp + 'static>(runtime: &PluginRuntime<PA>) -> bool {
     runtime.live_cleanup_pressure.get()
 }
-/// 🍽️ Whether any live instance still holds a maintenance frontier its cleanup pump has not retired, so a turn whose retained command waits may repeat the pump step; a contended instance counts as holding work.
+/// 🔁️ Whether a turn steps the live pump again: only while the previous step moved retained stock, and then only for a waiting command or a pressured instance. A unit that quotes work it cannot do therefore costs a turn one step, never [`LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN`].
+#[doc(hidden)]
+pub fn runtime_live_cleanup_repeats(moved: bool, command_waits: bool, under_pressure: bool) -> bool {
+    moved && (command_waits || under_pressure)
+}
+/// 🚚️ Whether the live pump stepped last moved retained stock.
+pub fn plugin_live_cleanup_moved<PA: PluginApp + 'static>(runtime: &PluginRuntime<PA>) -> bool {
+    runtime.live_cleanup_moved.get()
+}
+/// 🍽️ Whether any live instance has maintenance work queued ([`runtime_live_cleanup_work_queued`]), so a turn whose retained command waits may repeat the pump step; a contended instance counts as holding work.
 pub fn plugin_live_cleanup_has_work<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> bool {
     let Ok(instances) = runtime.instances.try_borrow() else { return false };
     let mut cursor = 0;
@@ -559,7 +584,10 @@ pub fn plugin_live_cleanup_has_work<PA: PluginApp>(runtime: &PluginRuntime<PA>) 
         if index < cursor { break; }
         cursor = index + 1;
         match cell.instance.try_lock() {
-            Ok(instance) => if !instance.app.maintenance_terminal_is_empty() { return true },
+            Ok(instance) => {
+                let app = &instance.app;
+                if runtime_live_cleanup_work_queued(app.maintenance_terminal_is_empty(), app.maintenance_retirement_demands(usize::MAX, u64::MAX).map_or(true, |demand| demand != Default::default())) { return true }
+            }
             Err(std::sync::TryLockError::WouldBlock) => return true,
             Err(std::sync::TryLockError::Poisoned(_)) => {}
         }
@@ -578,7 +606,7 @@ pub fn plugin_step_live_cleanup<PA: PluginApp + 'static>(runtime:&PluginRuntime<
     cx.with_original_retirement(|cx|{
     let instances=runtime.instances.try_borrow().map_err(|_|plugin_internal_fault("runtime instance authority is busy"))?;
     let Some((index,_,cell))=instances.next_entry_from(runtime.live_cleanup_cursor.get())else{runtime.live_cleanup_pressure.set(false);return Ok(false)};
-    runtime.live_cleanup_cursor.set((index+1)%PLUGIN_RUNTIME_INSTANCE_SLOTS);let stepped=plugin_step_live_cleanup_cell(cell,runtime.live_cleanup_repeat.get(),cx);runtime.live_cleanup_pressure.set(cell.maintenance_pressure.load(Ordering::Relaxed)&&!cell.maintenance_starved.load(Ordering::Relaxed));stepped
+    runtime.live_cleanup_cursor.set((index+1)%PLUGIN_RUNTIME_INSTANCE_SLOTS);let stepped=plugin_step_live_cleanup_cell(cell,runtime.live_cleanup_repeat.get(),cx);runtime.live_cleanup_pressure.set(cell.maintenance_pressure.load(Ordering::Relaxed)&&!cell.maintenance_starved.load(Ordering::Relaxed));runtime.live_cleanup_moved.set(cell.maintenance_pump.try_lock().is_ok_and(|pump|pump.moved));stepped
     })
 }
 
@@ -680,6 +708,27 @@ mod fault_reading_laws {
                 assert_eq!(matches!(status, RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::PriorOutcome)), expected.as_str() == Some("fault"), "{}", row["id"]);
             }
             caller.retire(stock);
+        }
+    }
+}
+
+#[cfg(test)]
+mod live_cleanup_scheduling_laws {
+    use super::*;
+    use semio_framework_value::serde_json;
+
+    #[test]
+    fn an_idle_pump_costs_nothing_and_a_waiting_command_repeats_only_over_queued_work() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("live-cleanup-scheduling-cases.json")).unwrap();
+        for row in law["owes"].as_array().unwrap() {
+            assert_eq!(runtime_live_cleanup_pump_owes(row["inFlight"].as_bool().unwrap(), row["appSettled"].as_bool().unwrap()), row["owes"].as_bool().unwrap(), "{}", row["id"]);
+        }
+        for row in law["steps"].as_array().unwrap() {
+            let flag = |name: &str| row[name].as_bool().unwrap();
+            assert_eq!(runtime_live_cleanup_repeats(flag("moved"), flag("commandWaits"), flag("underPressure")), flag("repeats"), "{}", row["id"]);
+        }
+        for row in law["repeats"].as_array().unwrap() {
+            assert_eq!(runtime_live_cleanup_work_queued(row["appSettled"].as_bool().unwrap(), row["unitQuotesWork"].as_bool().unwrap()), row["queued"].as_bool().unwrap(), "{}", row["id"]);
         }
     }
 }

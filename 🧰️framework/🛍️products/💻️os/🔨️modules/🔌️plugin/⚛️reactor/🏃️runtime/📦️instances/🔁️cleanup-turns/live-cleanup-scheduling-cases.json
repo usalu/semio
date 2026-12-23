@@ -1,0 +1,13 @@
+{
+  "owes": [
+    { "id": "idle-app", "inFlight": false, "appSettled": true, "owes": false },
+    { "id": "frontier-opens-a-job", "inFlight": false, "appSettled": false, "owes": true },
+    { "id": "job-in-flight-finishes", "inFlight": true, "appSettled": true, "owes": true },
+    { "id": "job-over-a-frontier", "inFlight": true, "appSettled": false, "owes": true }
+  ],
+  "repeats": [
+    { "id": "settled", "appSettled": true, "unitQuotesWork": false, "queued": false },
+    { "id": "live-preview-of-the-waiting-command", "appSettled": false, "unitQuotesWork": false, "queued": false },
+    { "id": "retired-stock-to-release", "appSettled": false, "unitQuotesWork": true, "queued": true }
+  ]
+}

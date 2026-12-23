@@ -509,6 +509,7 @@ fn native_document_admission_is_bound_to_verified_package_app_window_and_rendere
     let mut app = test_app(Vec::new(), Vec::new());
     app.io.artifact_schema = "s.test.document".into();
     let manifest = PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "s.test".into(),
         label: LocalizedLabel::data("Test"),
         version: "1.2.3".into(),
@@ -568,6 +569,7 @@ fn resolve_commands_tags_every_source() {
     let mode_command = CommandDefinition::bounded_catalog("focus", LocalizedLabel::data("Focus Mode"), "mode", ActionKind::View);
     let app = test_app(vec![app_command.clone()], vec![mode_command.clone()]);
     let plugin_manifest = PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "plugin".into(),
         label: LocalizedLabel::data("Plugin"),
         version: "0.0.0".into(),
@@ -600,6 +602,7 @@ fn identical_local_command_ids_have_collision_free_owner_keys() {
     let app =
         test_app(vec![CommandDefinition::bounded_catalog(local_id, LocalizedLabel::data("Refresh App"), "app", ActionKind::View)], vec![CommandDefinition::bounded_catalog(local_id, LocalizedLabel::data("Refresh Mode"), "mode", ActionKind::View)]);
     let plugin_manifest = PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "plugin".into(),
         label: LocalizedLabel::data("Plugin"),
         version: "0.0.0".into(),

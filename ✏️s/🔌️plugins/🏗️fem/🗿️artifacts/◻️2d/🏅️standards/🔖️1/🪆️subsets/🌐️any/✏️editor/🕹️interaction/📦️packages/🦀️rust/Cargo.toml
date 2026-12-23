@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-fem-2d-mesh-regions = { workspace = true }
 semio-framework-geometry = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/📐️geometry/📦️packages/🦀️rust" }
 machine = { workspace = true }
 semio-framework = { workspace = true }

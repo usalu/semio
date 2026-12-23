@@ -1,3 +1,5 @@
+import type { ShellAppCommandV1, ShellAppFrameV1 } from "@semio-tech/framework/mcp/channel";
+import type { AgentGuestOperationV1 } from "../../../../🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/📖️guest-calls/🟦️.ts";
 import { type Effect, GUEST_HOST_ANSWER_CEILING_BYTES, guestAnswerPages, type InvocationResponse, type PluginDispatchHintV1, type PluginManifest, SemioFaultError } from "@semio-tech/framework";
 import { AppChannelClient, decodeAppFrame, decodeFaultFromWire, faultDisplayMessage } from "@semio-tech/framework/app-channel";
 import { type AppFrameValue, type WindowConfigPackEntry } from "@semio-tech/framework/wire-contracts";
@@ -183,6 +185,8 @@ export class WgpuTypedOperationDrive {
 export type WgpuOperationPublication = {
   /** 🏁️ `true` for an `AppFrame::OperationCompleted`; `false` for a UI-progress frame and for the drain's own report. */
   readonly completed: boolean;
+  /** 🏗️ The typed operation a completion ends, decimal. */
+  readonly operation?: string;
   readonly uiScope?: NonNullable<InvocationResponse["uiScope"]>;
   readonly historyPatch?: NonNullable<InvocationResponse["historyPatch"]>;
   /** 🧯️ Why the standing drain stopped — the shell tells it as a notice; a refused completion is never silence. */
@@ -216,10 +220,10 @@ export function stashOperationPublication(instanceId: number, publication: WgpuO
 
 /** 🏁️ The publication one `AppChannelClient.onOperationCompleted` completion is — its scope and history patch, each
  * only when the frame carried one. */
-export function operationCompletionPublication(completion: { readonly uiScope?: unknown; readonly historyPatch?: unknown }): WgpuOperationPublication {
+export function operationCompletionPublication(completion: { readonly operation?: bigint; readonly uiScope?: unknown; readonly historyPatch?: unknown }): WgpuOperationPublication {
   const uiScope = completion.uiScope as InvocationResponse["uiScope"] | null;
   const historyPatch = completion.historyPatch as InvocationResponse["historyPatch"] | null;
-  return { completed: true, ...(uiScope ? { uiScope } : {}), ...(historyPatch && typeof historyPatch === "object" ? { historyPatch } : {}) };
+  return { completed: true, ...(completion.operation === undefined ? {} : { operation: String(completion.operation) }), ...(uiScope ? { uiScope } : {}), ...(historyPatch && typeof historyPatch === "object" ? { historyPatch } : {}) };
 }
 
 /** 🎞️ Queues the scope and history patch of one uncorrelated UI-progress `Invocation` frame the standing drain
@@ -393,6 +397,10 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   /** 🧾️ The instance's whole history projection (`AppCommand::ReadHistory` → `HistorySnapshot`), the browser twin of the
    * native shell's `read_history` — what a restored document archive re-reads its rows and head from. */
   readonly readHistory: (instanceId: number) => Promise<unknown>;
+  /** 📇️ Answers one shell-channel call the live guest serves alone. */
+  readonly answerGuestCall: (instanceId: number, artifactRef: string, command: ShellAppCommandV1, operation: AgentGuestOperationV1) => Promise<ShellAppFrameV1>;
+  /** 🔭️ The output one previewed invocation answers, decoded; `null` when it answers none. */
+  readonly previewOutput: (instanceId: number, request: Uint8Array) => Promise<unknown>;
   /** 🧬️ Calls this program's component `codec` interface on a live instance's actor, serialized with
    * its turns: the browser twin of the native `OwnedComponentDocumentCodec`. A guest fault rejects
    * with the fault's display message; a program with no live instance refuses. */

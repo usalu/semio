@@ -123,12 +123,12 @@ pub(super) fn headless_command_budget() -> semio_framework::kernel::Budget {
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) const COMMAND_RESUME_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
 
-/// ⏱️ How long one whole-document load ([`PluginArtifactChannel::load_document_archive`]) may keep polling
-/// before it cancels itself. A long history folds over many bounded polls, so this is longer than one
-/// command's [`COMMAND_RESUME_WALL_BUDGET`], and it leaves that budget for settling the cancel inside the MCP
-/// client's own 240 s per-call budget.
+/// ⏱️ How long one whole-document load ([`PluginArtifactChannel::load_document_archive`]) may keep polling without
+/// further completed work before it cancels itself. A long history folds over many bounded polls (a BIM genesis is
+/// ready after about 190 s), so this is longer than one command's [`COMMAND_RESUME_WALL_BUDGET`]; a load that keeps
+/// completing work is extended up to the maximum of `archive-load-budget.json`.
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) const DOCUMENT_LOAD_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(150);
+pub(super) const DOCUMENT_LOAD_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(210);
 
 /// ⏱️ How long closing one guest instance may take before it is abandoned instead of unwound, so no discard can freeze the MCP server.
 #[cfg(not(target_arch = "wasm32"))]

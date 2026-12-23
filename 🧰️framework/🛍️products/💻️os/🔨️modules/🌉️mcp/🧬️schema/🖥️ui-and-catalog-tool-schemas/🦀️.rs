@@ -13,7 +13,7 @@ pub fn ui_focus_input_schema() -> serde_json::Value {
 }
 
 pub fn ui_focus_output_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "ok": { "type": "boolean" }, "windowId": {} } })
+    serde_json::json!({ "type": "object", "properties": { "ok": { "type": "boolean" }, "shell": { "enum": ["attached", "headless"] }, "windowId": {} } })
 }
 
 pub fn ui_focus_output_schema() -> serde_json::Value {
@@ -34,7 +34,7 @@ pub fn ui_reveal_input_schema() -> serde_json::Value {
 }
 
 pub fn ui_reveal_output_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "ok": { "type": "boolean" }, "anchor": { "type": "string" }, "path": { "type": "array", "items": { "type": "string" } } } })
+    serde_json::json!({ "type": "object", "properties": { "ok": { "type": "boolean" }, "shell": { "enum": ["attached", "headless"] }, "anchor": { "type": "string" }, "path": { "type": "array", "items": { "type": "string" } } } })
 }
 
 pub fn ui_reveal_output_schema() -> serde_json::Value {

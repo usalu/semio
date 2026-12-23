@@ -882,7 +882,21 @@
                   "de": "Welche offene Zelle der Löser als Nächstes festlegt."
                 },
                 "group": "solver",
-                "order": 20
+                "order": 20,
+                "options": {
+                  "weighted-entropy": {
+                    "en": "Weighted entropy",
+                    "de": "Gewichtete Entropie"
+                  },
+                  "mrv": {
+                    "en": "Fewest options first",
+                    "de": "Wenigste Optionen zuerst"
+                  },
+                  "scanline": {
+                    "en": "Scanline",
+                    "de": "Zeilenweise"
+                  }
+                }
               }
             },
             "maxBacktracks": {
@@ -933,7 +947,25 @@
                       "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
                     },
                     "group": "solver",
-                    "order": 40
+                    "order": 40,
+                    "options": {
+                      "never": {
+                        "en": "Never",
+                        "de": "Nie"
+                      },
+                      "fixed": {
+                        "en": "Fixed",
+                        "de": "Fest"
+                      },
+                      "geometric": {
+                        "en": "Geometric",
+                        "de": "Geometrisch"
+                      },
+                      "luby": {
+                        "en": "Luby",
+                        "de": "Luby"
+                      }
+                    }
                   }
                 },
                 "base": {
@@ -1013,7 +1045,19 @@
                         "enum": [
                           "fixed",
                           "luby"
-                        ]
+                        ],
+                        "x-semio-ui": {
+                          "options": {
+                            "fixed": {
+                              "en": "Fixed",
+                              "de": "Fest"
+                            },
+                            "luby": {
+                              "en": "Luby",
+                              "de": "Luby"
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [

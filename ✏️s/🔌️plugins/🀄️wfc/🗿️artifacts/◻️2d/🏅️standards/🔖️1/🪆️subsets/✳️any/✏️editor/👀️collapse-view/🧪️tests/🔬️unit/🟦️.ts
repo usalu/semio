@@ -7,8 +7,7 @@ type Run = typeof fixture.run | undefined;
 const tiles = fixture.document.tiles.map((tile) => tile.id);
 
 const view = (slot: Slot, run: Run, solved: Record<string, string>) => {
-  const traced = run?.trace.filter((event) => !event.discarded && event.slotId === slot.id).at(-1)?.tileId;
-  const found = run ? (traced ?? (run.assignments as Record<string, string | null>)[slot.id] ?? undefined) : solved[slot.id];
+  const found = run ? ((run.assignments as Record<string, string | null>)[slot.id] ?? undefined) : solved[slot.id];
   const tile = slot.pinnedTileId ?? found;
   const open = run ? (run.open as Record<string, { count: number; tiles: string[] }>)[slot.id] : undefined;
   const authored = slot.pinnedTileId ? [slot.pinnedTileId] : tiles.filter((id) => !slot.allowedTileIds?.length || slot.allowedTileIds.includes(id));

@@ -1,3 +1,4 @@
+use semio_os_flow::FlowHostGumball as _;
 use super::*;
 use semio_framework_test_fixtures::repo_text;
 

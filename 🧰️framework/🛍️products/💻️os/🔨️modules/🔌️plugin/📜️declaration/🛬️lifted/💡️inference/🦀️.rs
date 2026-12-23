@@ -12,11 +12,19 @@ use semio_plugin_identity::ArtifactExecutableIdentity;
 #[path = "📸️snapshot-service/🦀️.rs"]
 mod snapshot_service;
 pub use snapshot_service::{require_inference_children, snapshot_inference_service, RequestChildren};
+#[path = "🧵️job-service/🦀️.rs"]
+mod job_service;
+pub use job_service::{retained_job_inference_service, InferenceJobTurn, RetainedInferenceJob, SeededInferenceRequest, INFERENCE_PARTIAL_INTERVAL_US};
 /// 🪆️ The `dependencies` key under which a composed document's owned child at `slot`/`child_id` travels with an inference
 /// request (design §20.15): its head snapshot pack.
 pub fn inference_child_dependency(slot: &str, child_id: &str) -> String {
     format!("child:{slot}/{child_id}")
 }
+/// 📄️ The bound artifact's snapshot pack among one request's dependencies (`semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER`); `None` when the caller named no artifact.
+pub fn inference_document_pack(dependencies: &[(String, Vec<u8>)]) -> Option<&[u8]> {
+    dependencies.iter().find(|(name, _)| name == semio_framework::INFERENCE_DOCUMENT_DEPENDENCY).map(|(_, pack)| pack.as_slice())
+}
+
 /// 🪪️ Stable native identity and version contract for one executable artifact inference.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ArtifactInferenceServiceMetadata {
@@ -244,7 +252,7 @@ impl ArtifactInferenceService {
     pub fn infer_with_context(&self,request:&ArtifactInferenceExecutionRequest<'_>,context:&dyn std::any::Any,cx:&mut ArtifactInferenceStepContext<'_>)->Result<ArtifactInferenceExecutionStep,ArtifactInferenceExecutionError>{match self.infer{ArtifactInferenceExecutable::Contextual(infer,_)=>infer(request,context,cx),_=>self.infer(request,cx)}}
     /// ♻️ Quotes only the actual child belonging to this original request and context.
     pub fn retirement_demands(&self,request:&ArtifactInferenceExecutionRequest<'_>,context:Option<&dyn std::any::Any>,copy:usize)->Result<RetirementDemand,ValueError>{match self.infer{ArtifactInferenceExecutable::Pure(_,demands)=>demands(request,copy),ArtifactInferenceExecutable::Contextual(_,demands)=>demands(request,context.ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original inference child requires its owning context"))?,copy),ArtifactInferenceExecutable::Retained(_)=>Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"inference retirement requires its retained gateway operation"))}}
-    pub fn identical_to(&self,other:&Self)->bool{self.metadata==other.metadata}
+    pub fn identical_to(&self,other:&Self)->bool{self.metadata==other.metadata&&match(self.infer,other.infer){(ArtifactInferenceExecutable::Pure(..),ArtifactInferenceExecutable::Pure(..))|(ArtifactInferenceExecutable::Contextual(..),ArtifactInferenceExecutable::Contextual(..))=>true,(ArtifactInferenceExecutable::Retained(a),ArtifactInferenceExecutable::Retained(b))=>a.size==b.size,_=>false}}
 }
 
 /// 🔑️ Lookup key intentionally excludes owner and versions: there can be only one owner

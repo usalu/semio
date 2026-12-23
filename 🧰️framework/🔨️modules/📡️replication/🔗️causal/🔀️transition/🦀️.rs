@@ -146,6 +146,8 @@ pub enum HistoryTransition {
     Repin { checkpoint_id: String, pinned_checkpoint_id: String, pins: Vec<TransitionPin> },
     /// ⌨️ Replaces the effective input of existing operations, non-destructively (history editing).
     Supersede(TransitionSupersede),
+    /// 📥️ A whole-document load, carrying the document on its other side.
+    Load(HistoryLoad),
 }
 
 /// 🧭️ The supersession a fold resolved for one operation: which transition installed it, who
@@ -251,11 +253,12 @@ pub enum HistoryTransitionKind {
     Checkout,
     Repin,
     Supersede,
+    Load,
 }
 
 impl HistoryTransitionKind {
     /// 📚️ Every kind, in wire-tag order.
-    pub const ALL: [HistoryTransitionKind; 7] = [Self::Revert, Self::Reinstate, Self::Commit, Self::Branch, Self::Checkout, Self::Repin, Self::Supersede];
+    pub const ALL: [HistoryTransitionKind; 8] = [Self::Revert, Self::Reinstate, Self::Commit, Self::Branch, Self::Checkout, Self::Repin, Self::Supersede, Self::Load];
 
     /// 🔤️ The kind's name, as the transition corpus and every twin spell it.
     pub fn name(self) -> &'static str {
@@ -267,6 +270,7 @@ impl HistoryTransitionKind {
             Self::Checkout => "checkout",
             Self::Repin => "repin",
             Self::Supersede => "supersede",
+            Self::Load => "load",
         }
     }
 }
@@ -282,6 +286,7 @@ impl HistoryTransition {
             Self::Checkout { .. } => HistoryTransitionKind::Checkout,
             Self::Repin { .. } => HistoryTransitionKind::Repin,
             Self::Supersede(_) => HistoryTransitionKind::Supersede,
+            Self::Load(_) => HistoryTransitionKind::Load,
         }
     }
 }
@@ -347,7 +352,8 @@ fn write_ids(out: &mut Vec<u8>, ids: &[MutationId]) {
 /// 🔃️ `tag varint | variant fields in declaration order` — the transition payload bytes. A
 /// `Supersede` (tag 6) writes `scope option | input count varint | (target str | replacement u8
 /// (0 = input: schema str, payload bytes; 1 = withdrawn))*` and must satisfy
-/// [`TransitionSupersede::validate`], which [`decode_history_transition`] enforces.
+/// [`TransitionSupersede::validate`], which [`decode_history_transition`] enforces. A `Load` (tag 7) writes `redo u8 |
+/// head option | edits varint | archive_bytes varint | archive bytes`.
 pub fn encode_history_transition(transition: &HistoryTransition) -> Vec<u8> {
     let mut out = Vec::new();
     match transition {
@@ -413,6 +419,14 @@ pub fn encode_history_transition(transition: &HistoryTransition) -> Vec<u8> {
                     InputReplacement::Withdrawn => out.push(1),
                 }
             }
+        }
+        HistoryTransition::Load(load) => {
+            semio_framework_replication_wire_core::write_varint_u64(&mut out, HISTORY_LOAD_TAG);
+            out.push(u8::from(load.redo));
+            write_optional_str(&mut out, &load.head);
+            semio_framework_replication_wire_core::write_varint_u64(&mut out, load.edits);
+            semio_framework_replication_wire_core::write_varint_u64(&mut out, load.archive_bytes);
+            semio_framework_replication_wire_core::write_bytes(&mut out, &load.archive);
         }
     }
     out

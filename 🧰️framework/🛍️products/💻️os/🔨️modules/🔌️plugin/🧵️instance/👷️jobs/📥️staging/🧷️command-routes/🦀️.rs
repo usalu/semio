@@ -73,12 +73,19 @@ impl<A: ArtifactApp> PendingReserved<A> {
 
     /// 🕰️ Hands one finished framework-reserved spawn-job to the app's commit queue. Nothing here
     /// suspends: the commit itself runs unit by unit in [`Self::step_framework_reserved_commit`].
-    /// Answers `false` for a job this app never admitted.
-    pub fn admit_framework_reserved_commit(&mut self, history: &mut CommandHistory<A>, job: u64, output: Result<Vec<u8>, Fault>) -> Result<bool, Fault> {
+    /// Answers `false` for a job this app never admitted. A job belongs to the document it was spawned on: once the
+    /// `content_revision` differs from the permit's base revision the result is refused, never applied to a state the
+    /// job did not see.
+    pub fn admit_framework_reserved_commit(&mut self, history: &mut CommandHistory<A>, content_revision: &[u8], job: u64, output: Result<Vec<u8>, Fault>) -> Result<bool, Fault> {
         let Some(pending) = self.pending_reserved.remove(job) else {
             return Ok(false);
         };
         if let Err(fault) = output {
+            self.retire_pending_reserved(pending);
+            return Err(fault);
+        }
+        if content_revision.get(..8) != Some(pending.permit.operation.base_revision.0.to_be_bytes().as_slice()) {
+            let fault = Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.stale-document"), format!("the document changed after `{}` was asked, so its result was not applied; ask again", pending.action));
             self.retire_pending_reserved(pending);
             return Err(fault);
         }

@@ -206,6 +206,11 @@ export class AppChannelClient {
     return this.documentReads.readDecodedState(query);
   }
 
+  /** 📸️ Reads a snapshot pack; see {@link DocumentReads.readSnapshotPack}. */
+  readSnapshotPack(query: unknown): Promise<Uint8Array> {
+    return this.documentReads.readSnapshotPack(query);
+  }
+
   /** 🗂️ Reads every window config envelope; see {@link DocumentReads.readWindowConfigs}. */
   readWindowConfigs(): Promise<readonly WindowConfigPackEntry[]> {
     return this.documentReads.readWindowConfigs();

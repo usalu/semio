@@ -40,7 +40,9 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
                 return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.tile.unknown-pin"), "No tile is armed and the document declares none."));
             };
             require_tile(document, &tile)?;
-            return Ok(Emit::mutations(manual_collapse::pin_slots(document, require_chosen(ids)?, &tile)));
+            let mutations = manual_collapse::pin_slots(document, require_chosen(ids)?, &tile)
+                .map_err(|barring| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.pin.tile-excluded"), "a restriction excludes the tile; change or lift the restriction first").with_param("count", barring.to_string()))?;
+            return Ok(Emit::mutations(mutations));
         }
         Wfc2dEditorCommand::RestrictSlots { ids, tile_ids } => {
             for tile in tile_ids {
@@ -379,6 +381,7 @@ impl ArtifactEditor for Wfc2dEditor {
             ("wfc2d.fill.args", LocalizedLabel::native("The fill result is missing.", "Das Füllergebnis fehlt.")),
             ("wfc2d.fill.payload", LocalizedLabel::native("The fill result could not be read.", "Das Füllergebnis konnte nicht gelesen werden.")),
             ("wfc2d.selection.no-slot", LocalizedLabel::native("Select at least one slot first.", "Zuerst mindestens einen Slot auswählen.")),
+            ("wfc2d.pin.tile-excluded", LocalizedLabel::native("Restrictions of {count} selected slot(s) exclude this tile. Change or lift them first.", "Einschränkungen von {count} gewählten Slot(s) schließen diese Kachel aus. Zuerst ändern oder aufheben.")),
             ("wfc2d.restrict.no-tile", LocalizedLabel::native("Keep at least one tile.", "Mindestens eine Kachel behalten.")),
             ("wfc2d.keep.nothing-shown", LocalizedLabel::native("Nothing left to keep. Solve first.", "Nichts zu übernehmen. Zuerst lösen.")),
             ("wfc2d.keep.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
@@ -702,3 +705,12 @@ pub fn render_with_selection(
     render_body_selected(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.original_tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view, selected)
 }
 //#endregion 🔖️Editor
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::Wfc2dEditor>>(crate::editor::wfc2d::create_wfc2d_editor).await;
+    }
+}

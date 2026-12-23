@@ -9,7 +9,7 @@ use semio_framework_pack_json::{json, parse, JsonMemberPolicy, Value as Json};
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_plugin::{ArtifactDocumentPayload, ArtifactInferenceExecution, ArtifactInferenceExecutionError, ArtifactInferenceExecutionRequest, ArtifactInferenceExecutionStep, ArtifactInferencePayloadContract, ArtifactInferenceService, ArtifactInferenceServiceMetadata, WireArtifactInferenceDiagnostic};
+use semio_plugin::{ArtifactInferenceExecution, ArtifactInferenceExecutionError, ArtifactInferenceExecutionRequest, ArtifactInferenceExecutionStep, ArtifactInferencePayloadContract, ArtifactInferenceService, ArtifactInferenceServiceMetadata, WireArtifactInferenceDiagnostic};
 use semio_s_artifact_flow_flow_schema::schema::snapshot::default_window_camera;
 use semio_s_artifact_flow_flow_schema::{working_from_flow_content_snapshot, FlowSnapshot};
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot;
@@ -21,12 +21,10 @@ const PARTIAL_INTERVAL_US: u64 = 100_000;
 /// 📏️ The largest output value a partial result repeats; the final result carries every value.
 const PARTIAL_OUTPUT_BYTES: usize = 512;
 
-/// 📥️ The bound artifact and the optional neuron the result is limited to.
+/// 📥️ The optional neuron the result is limited to; the bound artifact travels beside the body as its snapshot pack.
 #[derive(Clone, Debug, ToValue, FromValue)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FlowEvaluationRequest {
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<ArtifactDocumentPayload>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub neuron_id: Option<String>,
 }
@@ -308,9 +306,8 @@ fn refusal(code: &'static str, message: impl Into<String>) -> ArtifactInferenceE
 fn open_run(request: &ArtifactInferenceExecutionRequest<'_>, context: &GeometryInferenceContext) -> Result<FlowEvaluationRun, ArtifactInferenceExecutionError> {
     let text = std::str::from_utf8(request.canonical_payload).map_err(|error| refusal("flow.evaluation.request", error.to_string()))?;
     let parsed: FlowEvaluationRequest = semio_framework_pack_json::from_json_str(text, JsonMemberPolicy::Reject).map_err(|error| refusal("flow.evaluation.request", error.to_string()))?;
-    let document = parsed.document.ok_or_else(|| refusal("flow.evaluation.request", "name the artifact so `document` is bound"))?;
-    let (pack, _) = document.pair().map_err(|error| refusal("flow.evaluation.request", error))?;
-    let parent = <FlowSnapshot as ArtifactPack>::decode_pack(&pack).map_err(|error| refusal("flow.evaluation.document", format!("{error:?}")))?;
+    let pack = semio_plugin::inference_document_pack(request.dependencies).ok_or_else(|| refusal("flow.evaluation.request", "name the artifact to evaluate with `artifactId`"))?;
+    let parent = <FlowSnapshot as ArtifactPack>::decode_pack(pack).map_err(|error| refusal("flow.evaluation.document", format!("{error:?}")))?;
     let children = semio_plugin::RequestChildren(request.dependencies);
     semio_plugin::require_inference_children(&parent, &children)?;
     let child: SemioFlowSnapshot = semio_plugin::inference_child(&children, "content", &parent.content.child_id).map_err(|error| refusal("artifact-inference.child-decode", error.to_string()))?;
@@ -403,7 +400,7 @@ pub const FLOW_EVALUATION_INFERENCE_CONTRACT: ArtifactInferencePayloadContract =
     input_schema: include_str!("📥️request.json"),
     output_schema: include_str!("📤️result.json"),
     progress_unit: "neuron",
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: true }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: true }),
     commit: None,
 };
 

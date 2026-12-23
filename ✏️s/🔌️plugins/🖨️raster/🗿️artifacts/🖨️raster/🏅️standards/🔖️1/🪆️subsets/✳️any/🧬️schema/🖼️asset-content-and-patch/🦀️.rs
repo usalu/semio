@@ -215,6 +215,12 @@ pub fn raster_image_content_id(prefix: &str, image: &SemioImageSnapshot) -> Stri
     format!("{prefix}-{}", semio_framework_hash::hex_lower(&hash.finish().expect("canonical image hash completed")))
 }
 
+/// 🪪️ Whether `child` was minted from its own content under `key`, so writing the old samples back files the very same asset again.
+pub fn content_keyed(key: &str, child: &RasterAssetChild) -> bool {
+    let Some(digest) = key.strip_prefix("image-").filter(|digest| digest.len() == 16) else { return false };
+    child.child_id.strip_prefix("raster-asset-") == Some(digest) && child.target.artifact_id.strip_suffix("-image") == Some(key)
+}
+
 /// 🔓️ Attaches decoded image content without reading or writing a physical representation.
 pub fn mint_raster_image_child(asset_id: &str, image: &SemioImageSnapshot) -> RasterAssetChild {
     image_content_child_handle(asset_id, image).with_local_owner(std::sync::Arc::new(image.clone()))

@@ -13,8 +13,8 @@
   "apply": { "en": "Apply", "de": "Übernehmen" },
   "cancel": { "en": "Cancel", "de": "Abbrechen" },
   "keys": {
-    "en": "Enter edits, arrows move, Shift and arrows resize, Delete removes, Control D duplicates, Control C copies.",
-    "de": "Eingabe bearbeitet, Pfeiltasten verschieben, Umschalt und Pfeiltasten ändern die Größe, Entfernen löscht, Strg D dupliziert, Strg C kopiert."
+    "en": "Enter edits, arrows move, Shift and arrows resize, Delete removes. Control D duplicates, Control C copies, Control X cuts: a frame takes everything inside it along. With Alt held, or when some of what is inside is selected, only the frame and the selection are taken.",
+    "de": "Eingabe bearbeitet, Pfeiltasten verschieben, Umschalt und Pfeiltasten ändern die Größe, Entfernen löscht. Strg D dupliziert, Strg C kopiert, Strg X schneidet aus: ein Rahmen nimmt alles darin mit. Mit gedrückter Alt-Taste, oder wenn etwas darin ausgewählt ist, werden nur der Rahmen und die Auswahl genommen."
   },
   "colors": {
     "neutral": { "en": "Grey", "de": "Grau" },

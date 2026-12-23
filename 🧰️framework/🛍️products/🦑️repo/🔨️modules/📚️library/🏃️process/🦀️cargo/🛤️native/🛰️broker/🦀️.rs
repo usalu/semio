@@ -234,7 +234,7 @@ pub fn admission_would_wait(state: &State, waiting: &[Waiter], candidate: Waiter
 /// 🧊️ Admission freeze with hysteresis: freeze when the measured memory exceeds the budget or the swap-out rate its limit, resume below the resume fraction.
 pub fn admission_frozen(was_frozen: bool, actual_bytes: u64, budget_bytes: u64, swap_out_bytes_per_second: Option<u64>) -> bool {
     if actual_bytes > budget_bytes || swap_out_bytes_per_second.is_some_and(|rate| rate as f64 > number("swapOutBytesPerSecond")) { return true; }
-    was_frozen && actual_bytes as f64 >= number("resumeFraction") * budget_bytes as f64
+    was_frozen && budget_bytes > 0 && actual_bytes as f64 >= number("resumeFraction") * budget_bytes as f64
 }
 
 fn effective_profile(lto: Option<&str>, profile: &str) -> String {

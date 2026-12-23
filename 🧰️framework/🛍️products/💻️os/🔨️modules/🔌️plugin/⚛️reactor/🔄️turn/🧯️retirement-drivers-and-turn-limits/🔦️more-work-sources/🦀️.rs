@@ -38,6 +38,8 @@ pub struct TurnMoreWorkSources {
     pub ui_retirement: bool,
     /// 🛬️ A cold-pair or checkpoint-restored document still loads through the stepped archive load.
     pub document_load: bool,
+    /// 🧵️ A spawned job the host handed back still owes a turn.
+    pub spawned_jobs: bool,
 }
 
 impl TurnMoreWorkSources {
@@ -57,6 +59,7 @@ impl TurnMoreWorkSources {
         lifecycle: false,
         ui_retirement: false,
         document_load: false,
+        spawned_jobs: false,
     };
 
     /// 🔦️ Whether any source is armed — equal to the turn's `MoreWork` verdict.
@@ -80,6 +83,7 @@ impl TurnMoreWorkSources {
             (self.lifecycle, "lifecycle"),
             (self.ui_retirement, "ui_retirement"),
             (self.document_load, "document_load"),
+            (self.spawned_jobs, "spawned_jobs"),
         ]
         .into_iter()
         .filter_map(|(armed, name)| armed.then_some(name))

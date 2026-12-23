@@ -117,10 +117,16 @@ async fn declared_outcome_holds() {
     assert_eq!(declared_path, message.target, "remove-layer-asset/rejects-removing-an-asset-the-document-never-attached: the declared path must match the emitted target");
 }
 
-/// ⚖️ The concrete inverse's diffs sum to exactly the negative of the forward diff, restoring the committed before-snapshot.
+/// ⚖️ The rejected forward diff is empty, so its negative and the sum of the absent inverse diffs are empty too.
 #[semio_framework_async_macros::async_test]
 async fn inverse_sums_to_the_negative_diff() {
-    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation(), &before()).await;
+    let base = before();
+    let forward = <RasterMutation as protocol::ColdMutation<RasterSnapshot>>::diff(&mutation(), &base);
+    let negative = <RasterDiff as protocol::ColdDiffAlgebra<RasterSnapshot>>::inverse(forward.diff(), &base);
+    let inverse = inverse_raster_mutation(&base, &mutation()).expect("a rejected mutation is admitted without an inverse");
+    retire(base);
+    assert_eq!(negative, RasterDiff::default());
+    assert!(inverse.is_empty(), "nothing sums to the empty negative, got {inverse:?}");
 }
 
 fn runtime_fixture_text(relative: &str) -> &'static str {

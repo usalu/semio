@@ -37,6 +37,16 @@
           "type": "null"
         }
       ]
+    },
+    "exportReport": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LayoutExportReport"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {
@@ -113,6 +123,48 @@
               }
             }
           }
+        }
+      }
+    },
+    "LayoutExportLoss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "subject",
+        "count"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "LayoutExportReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "losses",
+        "more"
+      ],
+      "properties": {
+        "losses": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/LayoutExportLoss"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

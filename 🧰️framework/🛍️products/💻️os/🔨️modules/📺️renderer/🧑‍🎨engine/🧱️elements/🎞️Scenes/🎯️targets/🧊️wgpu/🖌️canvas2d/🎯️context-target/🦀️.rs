@@ -73,11 +73,12 @@ struct ContextLayer {
     selection_ids: Vec<String>,
     gumball: Option<ContextGumball>,
     gesture: Option<bool>,
+    viewport_anchored: Option<bool>,
 }
 
 impl ContextLayer {
     fn pickable(&self) -> bool {
-        self.id.is_some() && !matches!(self.role.as_deref(), Some("meta" | "overlay")) && self.overlay != Some(true) && self.visible != Some(false)
+        self.id.is_some() && !matches!(self.role.as_deref(), Some("meta" | "overlay")) && self.overlay != Some(true) && self.visible != Some(false) && self.viewport_anchored != Some(true)
     }
 
     fn mark_distance(&self, camera: &Affine, screen: [f64; 2]) -> Option<(u8, f64)> {
@@ -202,7 +203,7 @@ pub fn canvas_scene_content_bounds(canvas: &ui_scene::Canvas2dScene, selection_o
 fn content_bounds_of(layers: &[ContextLayer], selection_only: bool) -> Option<[f64; 4]> {
     let selected = context_target_of(layers, &Affine::IDENTITY, [f64::NEG_INFINITY; 2], 0.0).selected;
     let mut bounds: Option<[f64; 4]> = None;
-    for layer in layers.iter().filter(|layer| !matches!(layer.role.as_deref(), Some("meta" | "overlay")) && layer.visible != Some(false)) {
+    for layer in layers.iter().filter(|layer| !matches!(layer.role.as_deref(), Some("meta" | "overlay")) && layer.visible != Some(false) && layer.viewport_anchored != Some(true)) {
         if selection_only && !layer.id.as_ref().is_some_and(|id| selected.contains(id)) {
             continue;
         }

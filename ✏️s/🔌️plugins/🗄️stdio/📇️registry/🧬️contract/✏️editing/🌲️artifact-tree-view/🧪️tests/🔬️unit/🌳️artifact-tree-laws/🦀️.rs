@@ -144,3 +144,52 @@ fn the_framework_law_rejects_a_planted_mutating_artifact_row() {
         assert_eq!(findings, expected, "{}", case["id"]);
     }
 }
+
+fn row_ids(node: &BuiltNode, ids: &mut Vec<String>) {
+    if node.key.as_str().starts_with("artifact-tree.n.") {
+        ids.push(node.key.as_str().to_string());
+    }
+    node.children.iter().for_each(|child| row_ids(child, ids));
+}
+
+#[test]
+fn the_targets_walked_without_a_surface_are_the_rows_a_fully_opened_surface_mounts() {
+    let fixture = artifact_tree_fixture();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let _arena = ui_arena();
+        let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(semio_framework_pack_json::from_json_str::<DslValue>(case["json"].as_str().expect("json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture value"));
+        let tree = ProviderArtifactTree::new(&provider);
+        let walked = artifact_tree_targets(&tree, Locale::En, &semio_plugin::tree_targets::TreeTargetQuery::Page { from: 0, count: 256 });
+        assert!(!walked.more, "{}", case["id"]);
+        let mut chains = std::collections::BTreeMap::new();
+        for target in &walked.targets {
+            let chain = match &target.parent {
+                Some(parent) => format!("{}{TREE_WINDOW_PATH_SEPARATOR}{}", chains[parent], target.id),
+                None => ["artifact-tree.rows", target.id.as_str()].join(TREE_WINDOW_PATH_SEPARATOR),
+            };
+            chains.insert(target.id.clone(), chain);
+        }
+        let view = ViewModel {
+            tree_windows: chains.values().map(|node_key| TreeWindowRequest { body_key: ARTIFACT_TREE_BODY_KEY.into(), node_key: node_key.clone(), open: Some(true), offset: 0, rows: 64 }).collect(),
+            tree_viewport_rows: Some(256),
+            ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native)
+        };
+        let mut mounted = Vec::new();
+        row_ids(&render_artifact_tree(&tree, &view, "test.artifact-tree#editor").expect("artifact tree"), &mut mounted);
+        assert_eq!(walked.targets.iter().map(|target| target.id.clone()).collect::<Vec<_>>(), mounted, "{}", case["id"]);
+    }
+}
+
+#[test]
+fn reading_targets_of_a_million_row_artifact_is_bounded_by_the_query() {
+    use semio_plugin::tree_targets::{TreeTargetQuery, TREE_TARGET_CAP};
+    let provider = LazyPixels { count: 1_000_000 };
+    let tree = ProviderArtifactTree::new(&provider);
+    let reads = [("page", TreeTargetQuery::Page { from: 0, count: TREE_TARGET_CAP }, TREE_TARGET_CAP, true), ("named", TreeTargetQuery::Named(vec!["artifact-tree.n.0.999999".into(), "artifact-tree.n.0.1000000".into()]), 1, false), ("span", TreeTargetQuery::Span(vec!["artifact-tree.n.0.10".into(), "artifact-tree.n.0.20".into()]), 11, false)];
+    for (name, query, rows, more) in reads {
+        let started = std::time::Instant::now();
+        let answer = artifact_tree_targets(&tree, Locale::En, &query);
+        eprintln!("[tree-targets] {name} {} rows in {:?}", answer.targets.len(), started.elapsed());
+        assert_eq!((answer.targets.len(), answer.more), (rows, more), "{name}");
+    }
+}

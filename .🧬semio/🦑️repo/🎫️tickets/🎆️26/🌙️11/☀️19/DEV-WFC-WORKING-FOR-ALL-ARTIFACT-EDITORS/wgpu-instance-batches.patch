@@ -1,0 +1,291 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs
+@@ -82,6 +82,10 @@
+                 self.ensure_raster_texture_step(key, RasterUploadPixels::Scene(lease), descriptor.width, descriptor.height, candidate, expected).map_err(str::to_owned)?
+             }
+             PreparedRenderUpload::Mesh { key, version, lease } => self.ensure_mesh_step(key, *version, *lease).map_err(str::to_owned)?,
++            PreparedRenderUpload::InstanceRecords { key, count, first, records } => {
++                self.write_instance_records(key, *count, *first, records).map_err(str::to_owned)?;
++                true
++            }
+             #[allow(unreachable_patterns)]
+             _ => return Err("raw glyph, icon and raster uploads are testkit-only".to_string()),
+         };
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🦀️.rs
+@@ -3,7 +3,7 @@
+ use semio_ui_wgpu_device as gpu_device;
+ 
+ use semio_ui_wgpu_draw_execution::{
+-    FrameBuffers, MeshGpuTable, PreparedCompositeTarget, PreparedGroupTarget, RasterTextureAdmission, RasterTextureCancelFault, RasterTextureCleanupStep, RasterTextureStageFault, RasterTextureTable, RasterTextureWitness, RasterUploadPixels, SceneColorTarget, UiPipelines, SCENE_MIP_LEVELS,
++    FrameBuffers, MeshGpuTable, PreparedCompositeTarget, PreparedGroupTarget, RasterTextureAdmission, RasterTextureCancelFault, RasterTextureCleanupStep, RasterTextureStageFault, RasterTextureTable, RasterTextureWitness, RasterUploadPixels, RetainedInstanceBuffer, SceneColorTarget, UiPipelines, SCENE_MIP_LEVELS,
+ };
+ #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+ use semio_ui_prepared::OffscreenPresentToken;
+@@ -52,6 +52,10 @@
+ use readback::PreparedReadbackLayout;
+ 
+ #[cfg(test)]
++#[path = "../🧪️tests/🧱️retained-batches/🦀️.rs"]
++mod retained_batch_tests;
++
++#[cfg(test)]
+ #[path = "../🧪️tests/🔬️targets-wgpu-gpu-prepared-present/🦀️.rs"]
+ mod prepared_present_tests;
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧠️gpu-context-and-meshes/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧠️gpu-context-and-meshes/🦀️.rs
+@@ -15,6 +15,8 @@
+     depth_texture: Option<gpu_device::Texture>,
+     pub(super) depth_view: Option<gpu_device::TextureView>,
+     pub(super) mesh_store: MeshGpuTable,
++    /// 🧱️ The retained instance buffers of the batches, by batch id.
++    pub(super) instance_batches: std::collections::BTreeMap<String, RetainedInstanceBuffer>,
+     pub(super) raster_store: RasterTextureTable,
+     pub(super) scene_color: Option<SceneColorTarget>,
+     pub(super) composite_color: Option<PreparedCompositeTarget>,
+@@ -63,6 +65,7 @@
+             depth_texture: None,
+             depth_view: None,
+             mesh_store: MeshGpuTable::default(),
++            instance_batches: std::collections::BTreeMap::new(),
+             raster_store,
+             scene_color: None,
+             composite_color: None,
+@@ -192,7 +195,24 @@
+ 
+     pub fn mesh_index_count(&self,key:&str,version:u64)->Option<u32>{self.mesh_store.get_versioned(key,version).map(|mesh|mesh.index_count)}
+     pub fn mesh_observation(&self,key:&str,version:u64)->Option<crate::MeshGpuObservation>{self.mesh_store.get_versioned(key,version).map(|mesh|crate::MeshGpuObservation{source:mesh.original_source_lease(),index_count:mesh.index_count,index_bytes:mesh.index_buffer.as_ref().map_or(0,gpu_device::Buffer::size),vertex_bytes:mesh.vertex_buffer.as_ref().map_or(0,gpu_device::Buffer::size)})}
++
++    /// 🧱️ Writes one changed run of a batch into its retained buffer; a count of zero drops the batch.
++    pub fn write_instance_records(&mut self, key: &str, count: u32, first: u32, records: &[u8]) -> Result<(), &'static str> {
++        if count == 0 {
++            self.instance_batches.remove(key);
++            return Ok(());
++        }
++        if !self.instance_batches.contains_key(key) {
++            self.instance_batches.insert(key.to_owned(), RetainedInstanceBuffer::default());
++        }
++        self.instance_batches.get_mut(key).map_or(Ok(()), |batch| batch.write(&self.roots.device, &self.roots.queue, count, first, records))
++    }
+ 
++    /// 🔢️ The filled records of a retained batch, or `None` for a batch this context does not hold.
++    pub fn instance_batch_filled(&self, key: &str) -> Option<u32> {
++        self.instance_batches.get(key).map(RetainedInstanceBuffer::filled)
++    }
++
+     pub fn ensure_mesh_step(&mut self, key: &str, version: u64, lease: crate::kernel_3d_scene::Mesh3dLease) -> Result<bool, &'static str> {
+         self.mesh_store.ensure_mesh_step(&self.roots.device, &self.roots.queue, key, version, lease)
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/🧱️retained-instance-batches/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/🧱️retained-instance-batches/🦀️.rs
+@@ -15,12 +15,15 @@
+ }
+ 
+ impl RetainedInstanceBuffer {
+-    /// 🩹️ Writes `records` from index `first` of a batch of `count` instances. A new count starts the batch over; runs beyond the filled prefix must continue it, so that the prefix stays drawable while the rest arrives.
+-    pub fn write(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, count: u32, first: u32, records: &[World3dGpuInstance]) -> Result<(), &'static str> {
++    /// 🩹️ Writes the [`World3dGpuInstance`] bytes `records` from index `first` of a batch of `count` instances. A new count starts the batch over; runs beyond the filled prefix must continue it, so that the prefix stays drawable while the rest arrives.
++    pub fn write(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, count: u32, first: u32, records: &[u8]) -> Result<(), &'static str> {
+         if count > RETAINED_INSTANCE_CAPACITY {
+             return Err("retained instance batch exceeds its capacity");
+         }
+-        let end = u32::try_from(records.len()).ok().and_then(|length| first.checked_add(length)).filter(|end| *end <= count).ok_or("retained instance run leaves its batch")?;
++        if records.len() % size_of::<World3dGpuInstance>() != 0 {
++            return Err("retained instance run ends inside a record");
++        }
++        let end = u32::try_from(records.len() / size_of::<World3dGpuInstance>()).ok().and_then(|length| first.checked_add(length)).filter(|end| *end <= count).ok_or("retained instance run leaves its batch")?;
+         let filled = if count == self.count { self.filled } else { 0 };
+         if first > filled {
+             return Err("retained instance run skips records that were never written");
+@@ -33,11 +36,16 @@
+         self.count = count;
+         self.filled = filled.max(end);
+         if let Some(buffer) = self.buffer.as_ref().filter(|_| !records.is_empty()) {
+-            queue.write_buffer(buffer, u64::from(first) * size_of::<World3dGpuInstance>() as u64, bytemuck::cast_slice(records));
++            queue.write_buffer(buffer, u64::from(first) * size_of::<World3dGpuInstance>() as u64, records);
+         }
+         Ok(())
+     }
+ 
++    /// 🔢️ The number of filled records.
++    pub fn filled(&self) -> u32 {
++        self.filled
++    }
++
+     /// 🖼️ The filled records and their number, or `None` while nothing is drawable.
+     pub fn drawable(&self) -> Option<(gpu_device::BufferSlice<'_>, u32)> {
+         let buffer = self.buffer.as_ref().filter(|_| self.filled > 0)?;
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🛫️render-upload-and-eviction/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🛫️render-upload-and-eviction/🦀️.rs
+@@ -51,6 +51,13 @@
+         version: u64,
+         lease: Mesh3dLease,
+     },
++    /// 🧱️ One changed run of a retained instance batch: the records from index `first` of `count` instances; a count of zero drops the batch.
++    InstanceRecords {
++        key: String,
++        count: u32,
++        first: u32,
++        records: Vec<u8>,
++    },
+ }
+ 
+ /// 🧹️ UI-thread GPU cache invalidation selected during worker preparation.
+@@ -85,6 +92,7 @@
+             #[cfg(any(test, feature = "testkit"))]
+             Self::GlyphAtlas { pixels, .. } | Self::IconAtlas { pixels, .. } | Self::Raster { pixels, .. } => Ok(usize::from(!pixels.is_empty())),
+             Self::GlyphAtlasPages { pixels } | Self::IconAtlasPages { pixels } => pixels.next_close_copy_byte_demand(),
++            Self::InstanceRecords { records, .. } => Ok(usize::from(!records.is_empty())),
+             _ => Ok(0),
+         }
+     }
+@@ -99,6 +107,7 @@
+             Self::RasterPages { key, pixels } => pixels.terminal_is_empty() && key.capacity() == 0,
+             Self::SceneRaster { key, lease } => key.capacity() == 0 && lease.terminal_is_empty(),
+             Self::Mesh { key, .. } => key.capacity() == 0,
++            Self::InstanceRecords { key, records, .. } => records.capacity() == 0 && key.capacity() == 0,
+         }
+     }
+ 
+@@ -112,6 +121,7 @@
+             Self::RasterPages { key, pixels } => pixels.next_close_release_byte_demand(key),
+             Self::SceneRaster { key, lease } => if key.capacity() != 0 { Ok(if key.is_empty() { key.capacity() } else { 0 }) } else { lease.next_close_demand(0).map(|demand| demand.release_bytes) },
+             Self::Mesh { key, .. } => Ok(if key.is_empty() { key.capacity() } else { 0 }),
++            Self::InstanceRecords { key, records, .. } => if !records.is_empty() { Ok(0) } else if records.capacity() != 0 { prepared_vec_bytes(records) } else { Ok(if key.is_empty() { key.capacity() } else { 0 }) },
+         }
+     }
+ 
+@@ -131,6 +141,7 @@
+                 else { return prepared_close_poll(lease.close_step(grant.maximum_copy_bytes, effect)); }
+             }
+             Self::Mesh { key, .. } => { prepared_close_text(key); }
++            Self::InstanceRecords { key, records, .. } => { if !records.is_empty() || records.capacity() != 0 { return prepared_close_bytes(records, grant).map_err(Into::into); } else { prepared_close_text(key); } }
+         }
+         prepared_close_progress(demand.unwrap_or(0))
+     }
+@@ -144,6 +155,7 @@
+             Self::Raster { key, pixels, .. } => key.len().checked_add(pixels.len()),
+             Self::RasterPages { key, pixels } => key.len().checked_add(pixels.byte_len()),
+             Self::SceneRaster { key, .. } => key.len().checked_add(size_of::<semio_ui_raster_owner::SceneRasterLease>()),
++            Self::InstanceRecords { key, records, .. } => key.len().checked_add(records.len()),
+             Self::Mesh { key, lease, .. } => {
+                 let Ok(schema) = lease.schema() else { return Some(key.len()) };
+                 let bytes = usize::try_from(schema.vertices)
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🧱️retained-batches/🦀️.rs
+@@ -0,0 +1,26 @@
++//! 🧱️ Retained instance batches on a headless device: which runs a batch admits and how far it is drawable afterwards.
++
++use super::*;
++
++#[cfg(not(target_arch = "wasm32"))]
++#[test]
++fn retained_batch_writes_match_the_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let record = fixture["recordBytes"].as_u64().unwrap() as usize;
++    assert_eq!(record, size_of::<semio_ui_wgpu_draw_execution::World3dGpuInstance>());
++    let mut gpu = match semio_framework_async::block_on(GpuContext::headless(1, 1)) {
++        Ok(gpu) => gpu,
++        Err(reason) => {
++            eprintln!("skipped: no headless device: {reason}");
++            return;
++        }
++    };
++    for row in fixture["writes"].as_array().unwrap() {
++        let number = |key: &str| row[key].as_u64().unwrap() as u32;
++        let records = vec![0; number("records") as usize * record];
++        let accepted = gpu.write_instance_records("batch", number("count"), number("first"), &records).is_ok();
++        assert_eq!(accepted, row["accepted"].as_bool().unwrap(), "{row}");
++        assert_eq!(gpu.instance_batch_filled("batch"), row["filled"].as_u64().map(|filled| filled as u32), "{row}");
++    }
++    assert!(gpu.write_instance_records("batch", 1, 0, &vec![0; record - 1]).is_err());
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🧱️retained-batches/🔣️.json
+@@ -0,0 +1,85 @@
++{
++  "recordBytes": 128,
++  "writes": [
++    {
++      "id": "first run of a new batch",
++      "count": 12,
++      "first": 0,
++      "records": 4,
++      "accepted": true,
++      "filled": 4
++    },
++    {
++      "id": "next run continues the prefix",
++      "count": 12,
++      "first": 4,
++      "records": 4,
++      "accepted": true,
++      "filled": 8
++    },
++    {
++      "id": "a run that skips records is refused",
++      "count": 12,
++      "first": 9,
++      "records": 1,
++      "accepted": false,
++      "filled": 8
++    },
++    {
++      "id": "a changed run rewrites inside the prefix",
++      "count": 12,
++      "first": 2,
++      "records": 2,
++      "accepted": true,
++      "filled": 8
++    },
++    {
++      "id": "a run past the batch is refused",
++      "count": 12,
++      "first": 8,
++      "records": 5,
++      "accepted": false,
++      "filled": 8
++    },
++    {
++      "id": "the last run fills the batch",
++      "count": 12,
++      "first": 8,
++      "records": 4,
++      "accepted": true,
++      "filled": 12
++    },
++    {
++      "id": "a new count starts over",
++      "count": 16,
++      "first": 0,
++      "records": 4,
++      "accepted": true,
++      "filled": 4
++    },
++    {
++      "id": "a new count cannot start in the middle",
++      "count": 20,
++      "first": 4,
++      "records": 1,
++      "accepted": false,
++      "filled": 4
++    },
++    {
++      "id": "more instances than a batch holds are refused",
++      "count": 262145,
++      "first": 0,
++      "records": 1,
++      "accepted": false,
++      "filled": 4
++    },
++    {
++      "id": "a count of zero drops the batch",
++      "count": 0,
++      "first": 0,
++      "records": 0,
++      "accepted": true,
++      "filled": null
++    }
++  ]
++}

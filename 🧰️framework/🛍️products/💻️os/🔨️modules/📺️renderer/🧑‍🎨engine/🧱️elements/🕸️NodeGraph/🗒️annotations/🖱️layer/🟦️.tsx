@@ -7,8 +7,8 @@ import * as React from "../../../⚛️react-port/🟦️.ts";
 import { catalogueText } from "../../🧩️extension-texts/🟦️.ts";
 import LABELS from "../🗣️labels/🔣️.json";
 import {
-  ANNOTATION_COLORS, ANNOTATION_HUES, ANNOTATION_TINT, annotationBox, annotationCreateKey, annotationFragment, annotationKeyIntent, annotationLook, annotationMembers, boxIndex, clampAnnotationSize,
-  createOperation, deleteOperation, duplicateOperation, moveOperation, newAnnotation, nodeBoxes, paramOperation, parseAnnotations, viewRect,
+  ANNOTATION_COLORS, ANNOTATION_HUES, ANNOTATION_TINT, annotationBox, annotationCreateKey, annotationFragment, annotationKeyIntent, annotationLook, annotationMembers, annotationMoveOperation, annotationScope, boxIndex, clampAnnotationSize,
+  createOperation, deleteOperation, duplicateOperation, newAnnotation, nodeBoxes, paramOperation, parseAnnotations, viewRect,
   type Annotation, type AnnotationColor, type AnnotationKind, type AnnotationOperation, type Camera, type Size,
 } from "../🟦️.ts";
 
@@ -27,6 +27,8 @@ export type AnnotationLayerProps = {
   readonly request: AnnotationEditRequest | null;
   readonly onRequested: () => void;
   readonly onEdit: (operations: readonly AnnotationOperation[]) => void;
+  /** Selects `ids` and runs the app's copy or cut over that selection; without it only a lone annotation is copied. */
+  readonly onClipboard?: (verb: "copy" | "cut", ids: readonly string[]) => void;
   readonly onWheel?: (event: React.WheelEvent<HTMLElement>) => void;
 };
 
@@ -44,7 +46,7 @@ const tint = (color: AnnotationColor) => `color-mix(in srgb, ${ANNOTATION_HUES[c
 
 type Drag = { readonly id: string; readonly resize: boolean; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly members: readonly string[] };
 
-export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, size, editable, language, request, onRequested, onEdit, onWheel }: AnnotationLayerProps) {
+export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, size, editable, language, request, onRequested, onEdit, onClipboard, onWheel }: AnnotationLayerProps) {
   const annotations = React.useMemo(() => parseAnnotations(capabilitiesJson), [capabilitiesJson]);
   const boxes = React.useMemo(() => nodeBoxes(nodes), [nodes]);
   const near = React.useMemo(() => boxIndex(boxes), [boxes]);
@@ -89,12 +91,15 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
 
   const keyRef = React.useRef((_: React.KeyboardEvent, __: Annotation) => {});
   keyRef.current = (event, target) => {
-    const intent = annotationKeyIntent(event, target, annotationMembers(target, boxes, annotations), annotationToken());
+    const intent = annotationKeyIntent(event, target, annotationMembers(target, boxes, annotations), annotationToken(), selection);
     if (!intent) return;
     event.preventDefault();
     event.stopPropagation();
-    if (intent.type === "copy") void navigator.clipboard?.writeText(annotationFragment(target));
-    else if (!editable) return;
+    if (intent.type === "copy" || intent.type === "cut") {
+      if (intent.type === "cut" && !editable) return;
+      if (onClipboard) onClipboard(intent.type, intent.ids);
+      else if (intent.type === "copy") void navigator.clipboard?.writeText(annotationFragment(target));
+    } else if (!editable) return;
     else if (intent.type === "edit") setEditing(target.id);
     else onEdit(intent.operations);
   };
@@ -130,7 +135,7 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
     if (!target || (Math.abs(drag.dx) < 1 && Math.abs(drag.dy) < 1)) return;
     onEdit(drag.resize
       ? [paramOperation(target.id, "width", clampAnnotationSize(target.width + drag.dx)), paramOperation(target.id, "height", clampAnnotationSize(target.height + drag.dy))]
-      : [moveOperation(drag.members, Math.round(drag.dx), Math.round(drag.dy), annotationToken())]);
+      : [annotationMoveOperation(target, Math.round(drag.dx), Math.round(drag.dy), annotationToken())]);
   };
 
   const dragged = (annotation: Annotation): Annotation => {
@@ -186,11 +191,11 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
         <AnnotationEditor key={edited.id} annotation={edited} title={name(edited)} labels={labels} at={annotationLook(edited, camera, size, near).rect} size={size}
           onClose={() => setEditing(null)}
           onApply={(text, color) => {
-            const operations = [...(text === edited.text ? [] : [paramOperation(edited.id, "text", text)]), ...(color === edited.color ? [] : [paramOperation(edited.id, "color", color)])];
+            const operations = [...(text === null ? [] : [paramOperation(edited.id, "text", text)]), ...(color === null ? [] : [paramOperation(edited.id, "color", color)])];
             if (operations.length > 0) onEdit(operations);
             setEditing(null);
           }}
-          onDuplicate={() => { onEdit([duplicateOperation(annotationMembers(edited, boxes, annotations))]); setEditing(null); }}
+          onDuplicate={() => { onEdit([duplicateOperation(annotationScope(edited.id, annotationMembers(edited, boxes, annotations), selection, false))]); setEditing(null); }}
           onDelete={() => { onEdit([deleteOperation(edited.id)]); setEditing(null); }}
         />
       ) : null}
@@ -204,21 +209,23 @@ function AnnotationEditor({ annotation, title, labels, at, size, onApply, onClos
   readonly labels: ReturnType<typeof annotationLabels>;
   readonly at: { readonly left: number; readonly top: number };
   readonly size: Size;
-  readonly onApply: (text: string, color: AnnotationColor) => void;
+  readonly onApply: (text: string | null, color: AnnotationColor | null) => void;
   readonly onClose: () => void;
   readonly onDuplicate: () => void;
   readonly onDelete: () => void;
 }) {
   const [text, setText] = React.useState(annotation.text);
   const [color, setColor] = React.useState(annotation.color);
+  const [opened] = React.useState(annotation);
+  const apply = () => onApply(text === opened.text ? null : text, color === opened.color ? null : color);
   return (
     <form aria-label={title} data-annotation-editor={annotation.id} className="pointer-events-auto absolute z-50 flex w-64 flex-col gap-2 rounded-md border bg-background p-2 text-xs text-foreground shadow-md"
       style={{ left: Math.max(4, Math.min(at.left, size.w - 264)), top: Math.max(4, Math.min(at.top, size.h - 180)) }}
-      onSubmit={(event) => { event.preventDefault(); onApply(text, color); }}
+      onSubmit={(event) => { event.preventDefault(); apply(); }}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key === "Escape") onClose();
-        else if (event.key === "Enter" && !event.shiftKey && (event.target as Element).tagName === "TEXTAREA") { event.preventDefault(); onApply(text, color); }
+        else if (event.key === "Enter" && !event.shiftKey && (event.target as Element).tagName === "TEXTAREA") { event.preventDefault(); apply(); }
       }}
     >
       <textarea autoFocus aria-label={labels.text("text")} rows={3} className="w-full rounded-sm border bg-background p-1" value={text} onChange={(event) => setText(event.target.value)} onFocus={(event) => event.target.select()} />

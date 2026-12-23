@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package semio.pixels.export.v1;
+
+// 📏️ How large an image export is.
+message ScaleRequest {
+  optional uint32 percent = 1;
+  optional uint32 width = 2;
+  optional uint32 height = 3;
+  bool pixelated = 4;
+}

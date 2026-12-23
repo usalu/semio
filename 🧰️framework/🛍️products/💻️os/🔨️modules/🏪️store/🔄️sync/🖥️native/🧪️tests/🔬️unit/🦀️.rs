@@ -37,3 +37,109 @@ mod folder_golden {
     }
 
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+mod archive_images {
+    use crate::native_actor::ArtifactActor;
+    use semio_framework_blob_folder::BlobFolder;
+    use semio_framework_pixels_tiles::EncodeJob;
+    use semio_os_spr::ImageReference;
+    use semio_os_store_backbone::ChannelBackbone;
+    use semio_os_store_sync::{artifact_mailbox_pair, image_reference_lines, ArtifactActorConfig, ArtifactActorMsg, ArtifactEvent, PersistenceBinding};
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, RwLock};
+
+    const DOCUMENT: &str = "references-1";
+    const SCHEMA: &str = "s.test.root/1/*";
+
+    struct Folder(std::path::PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+            let path = std::env::temp_dir().join(format!("semio-references-{name}-{}-{nonce}", std::process::id()));
+            std::fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    async fn actor(folder: &Folder) -> (ArtifactActor, tokio::sync::broadcast::Receiver<ArtifactEvent>) {
+        let (_, remote) = ChannelBackbone::pair(DOCUMENT).await;
+        let (_, receiver) = artifact_mailbox_pair();
+        let (events, observed) = tokio::sync::broadcast::channel(64);
+        let pool = Arc::new(semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, 1)));
+        let actor_identity_grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 };
+        let config = ArtifactActorConfig { actor_identity_grant, document_id: DOCUMENT.into(), schema: SCHEMA.into(), bindings: vec![PersistenceBinding::Folder { path: folder.0.clone() }], watch_external: false, actor: "local".into() };
+        let mut actor = ArtifactActor::new(pool, config, remote, receiver, events, Arc::new(RwLock::new(None)), Arc::new(RwLock::new(None)), None, semio_framework_async::CancelToken::root_now()).await;
+        actor.setup_test().await;
+        (actor, observed)
+    }
+
+    async fn archive() -> Vec<u8> {
+        let spr = semio_os_store_text_io::text_format::empty_document_spr(DOCUMENT, SCHEMA).await;
+        semio_os_spr::encode_document_archive_bytes(&semio_os_spr::DocumentArchivePack { parent_pack: b"pack".to_vec(), parent_spr: spr, members: Vec::new() }).unwrap()
+    }
+
+    fn images() -> (Vec<ImageReference>, BTreeMap<[u8; 32], Vec<u8>>) {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🫧️blob-transfer/🧪️tests/🧫️fixtures/🖼️references/🔣️.json")).unwrap();
+        let mut blobs = BTreeMap::new();
+        let references = (0..fixture["images"].as_u64().unwrap())
+            .map(|at| {
+                let mut job = EncodeJob::new(1, 1).unwrap();
+                job.step(&[at as u8, (at >> 8) as u8, 7, 255], &mut blobs, usize::MAX).unwrap();
+                let image = job.result().unwrap();
+                ImageReference { root: image.root, width: image.width, height: image.height }
+            })
+            .collect();
+        (references, blobs)
+    }
+
+    fn place(folder: &BlobFolder, address: &[u8; 32], bytes: &[u8]) {
+        let path = folder.path(address);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn an_archive_of_thousands_of_images_is_written_only_with_all_of_them() {
+        let directory = Folder::new("all");
+        let (references, blobs) = images();
+        let store = BlobFolder::in_folder(&directory.0);
+        let last = references.last().unwrap().root;
+        for (address, bytes) in blobs.iter().filter(|(address, _)| **address != last) {
+            place(&store, address, bytes);
+        }
+        let (mut actor, _observed) = actor(&directory).await;
+        let lines = image_reference_lines(&references);
+        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: archive().await, references: lines }).await;
+        assert_eq!(actor.folder_writes_test(), 0, "one image of thousands is missing");
+        assert!(!actor.folder_write_acknowledgment_test().0);
+        place(&store, &last, &blobs[&last]);
+        actor.retry_folder_write_test().await;
+        assert_eq!(actor.folder_writes_test(), 1);
+        assert!(actor.folder_write_acknowledgment_test().0);
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn an_archive_with_a_line_that_cannot_be_read_is_not_written() {
+        let directory = Folder::new("broken");
+        let (mut actor, mut observed) = actor(&directory).await;
+        let good = format!("{}:1x1", "a".repeat(64));
+        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: archive().await, references: vec![good, "zz".into()] }).await;
+        assert_eq!(actor.folder_writes_test(), 0);
+        assert!(!actor.folder_write_acknowledgment_test().0);
+        let mut conflicts = Vec::new();
+        while let Ok(event) = observed.try_recv() {
+            if let ArtifactEvent::Conflict(message) = event {
+                conflicts.push(message.code.0);
+            }
+        }
+        assert!(conflicts.iter().any(|code| code == "blob.references-unreadable"), "{conflicts:?}");
+    }
+}

@@ -60,3 +60,16 @@ M4, 16 GB, 19 GB disk free at the halt; native-cargo.sh stops builds below 6 GB.
 
 ## Resumed 2026-12-23 03:00
 The user restarted the goal. Both guards run again. Memory grants above about 2900 MB are not admitted on this host: use NATIVE_MEMORY=2600. Builds share one queue (`native-cargo.sh`), so run `cargo check`/parse checks first and one test build per question.
+
+## Build rules (coordinator, 2026-12-23 04:37)
+- Never use `repo run`, `repo test` or other graph commands here: planning the graph reserves 6.4 GB and stops every build. Test TypeScript with `repo test-file <path>` or Bun in the copy; Rust only through native-cargo.sh.
+- Copy multi-crate changes into the build copy only between builds (.cache/native-mcp/running is empty), all files at once.
+- No local compile probes outside the queue. Batch test packages.
+
+## For the user's decision (collected 2026-12-23)
+- Approvals: the gateway asks a human before every agent action that deletes, removes, clears, replaces or resets, also when it can be undone. contract.md asks only for discarding a conflicting change, removing or quarantining a plugin and replacing a whole document. Kept strict; numbers per verb in report-editors.md.
+- Same-user trust boundary of the bridge offer (report-security.md): while no shell is attached, any program of the same OS user can read the offer; a browser shell's dev server gives it to any local account.
+- (11:58) test-each.py gives the build turn back as soon as its binaries are built; the tests run beside the next build. So a script must not change the build copy after test-each.py returns: undo probes in a new --hold turn, or do it before the tests start.
+- Decision 2026-12-23 12:34: saved documents additionally hold their current head snapshot (a verified cache of the history); opening no longer replays all edits. Owner: store agent. The full plugin wave waits for this, the decode fix, the light revision query and the refused-command answer.
+- Decision 2026-12-23 12:33: guest jobs on the open document get one general driver (undo, checkpoints and editor commands); design in report-jobs.md.
+- (12:52) Test sets: gateway and plugin models are used only as a matching pair from one state of the copy, .cache/native-mcp/sets/<n>/ (release manager: reliability agent). A change that needs guest and gateway goes into the copy only when both halves compile; nobody edits shared guest or gateway code in the copy between the gateway build and the note build of a set.

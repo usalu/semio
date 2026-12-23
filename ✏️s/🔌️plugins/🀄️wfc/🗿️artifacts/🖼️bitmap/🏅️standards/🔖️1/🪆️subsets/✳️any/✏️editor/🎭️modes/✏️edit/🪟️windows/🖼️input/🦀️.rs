@@ -45,12 +45,13 @@ pub fn owns_surface(surface_id: &str) -> bool {
 
 /// 🖱️ The pointer and camera verbs both canvas hosts dispatch at a `Canvas2d` surface unprompted. Every bitmap pane
 /// declares them, or the shell refuses each hover with `undeclared-action`; on the input pane they drive the brush.
+/// A press can fill a region and a release commits the stroke, so those two are mutations.
 pub fn canvas_actions() -> Vec<ActionDefinition> {
     let canvas = |id: &str, label: LocalizedLabel| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, ActionKind::View) };
     vec![
-        canvas("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand gedrückt")),
+        ActionDefinition { kind: ActionKind::Mutation, ..canvas("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand gedrückt")) },
         canvas("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand bewegt")),
-        canvas("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand losgelassen")),
+        ActionDefinition { kind: ActionKind::Mutation, ..canvas("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand losgelassen")) },
         canvas("canvasDoubleClick", LocalizedLabel::native("Canvas Double Click", "Leinwand-Doppelklick")),
         canvas("setCamera", LocalizedLabel::native("Sync Camera", "Kamera abgleichen")),
     ]

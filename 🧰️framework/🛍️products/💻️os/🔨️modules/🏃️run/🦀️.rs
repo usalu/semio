@@ -6,12 +6,12 @@
 //! inputs, document, and config are all unchanged since the last (sealed) run. Every node's frame
 //! script is `SetMergePolicy → LoadConfig → LoadDocumentArchive`, then `PollDocumentArchiveLoad*` →
 //! `AcknowledgeDocumentArchiveLoad` (the stepped, cancellable whole-document load), then `MediaIn* →
-//! (MediaOut+MediaFingerprint)* → ReadDocument → ReadConfig` (see `SpaceRunner::compute_node`);
+//! (MediaOut+MediaFingerprint)* → ReadState(files) → ReadConfig` (see `SpaceRunner::compute_node`);
 //! documents/configs are addressed by their node's own `artifact_ref`/`config_ref` string, never by a
 //! separate instance id.
 //!
 //! 🔒️ W5 Lane A ("non-destructive `SpaceRunner` rework"): a run is READONLY over its source. The
-//! `documents`/`configs` maps `SpaceRunner::run` reads are NEVER written back — `ReadDocument`/
+//! `documents`/`configs` maps `SpaceRunner::run` reads are NEVER written back — the document read/
 //! `ReadConfig`'s mutated bytes (whatever `MediaIn` importing changed) land in a `RunSink` instead
 //! (`🔖️RunContext` below), keyed by node id, a deliberately different key space than the source
 //! `artifact_ref`/`config_ref` maps so a caller cannot accidentally alias a run-owned path onto a

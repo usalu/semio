@@ -5,10 +5,21 @@ Difference = mean absolute channel error over white, 0 to 1. Reference = the car
 
 ## Ran and passed
 
-`layout-cargo.sh` in the frozen clone: card-host 10/10, layout-engine lib 15/15, engine-export lib 21/21,
-engine-export `cards` 5/5, layout-io 43/43 (lib 4, drawing birth 3, interchange 36).
+Combined `layout-cargo.sh` run in the frozen clone: card-host 10/10, layout-engine lib 15/15, engine-export 26/26
+(lib 21, `cards` 5), layout-io 45/45 (lib 4, drawing birth 3, interchange 38), editor-commands-tests 116/116.
+`stdio-cargo.sh`: drawing export 15/15, drawing import 5/5. `cargo check` of the gis drawing bridge passed.
 
-Oracles: `card-export-oracle.mjs` (exit 0, threshold 0.01 on the page) and `card-dxf-oracle.mjs` (report only).
+Oracles: `card-export-oracle.mjs` (exit 0, threshold 0.01 on the page) and `card-dxf-oracle.mjs` (exit 0; it fails when
+the upside-down rendering matches better, here 0.087 upright against 0.248).
+
+## Not run
+
+- Raster: its check stopped on a clone older than the raster sources (`Paint2dScene.text_edit`), so the change to
+  `page_drawing_cropped` is not compiled. Its DWG import tests were not run.
+- gis tests (only the check), `layout-engine-scene-tests`, the editor crates other than the commands tests.
+- No third-party DXF, DWG or IDML reader.
+- `layout-layout-command-runtime` does not compile: it registers `createPageDrawing`, whose module the commands crate
+  does not declare (nothing depends on the crate). Its new `importFile` row is therefore unverified.
 
 | Card | SVG (sharp) | PDF (pdf.js) | PNG (vs sharp reference) | PNG (vs laws raster) | DXF (own parser) |
 |---|---|---|---|---|---|
@@ -77,10 +88,25 @@ flip lives in the two drawing codecs only:
 | raster DWG import | its own flip removed (`page_drawing_cropped`) |
 
 The fixture is `🖊️drawing/🚪️io/🧫️fixtures/🔣️upright.json`. `card-dxf-oracle.mjs` renders `y`-up from `$EXTMAX` and fails
-when the upside-down rendering matches better. The gis and raster changes are not compiled: their workspaces were not
-built.
+when the upside-down rendering matches better. The gis bridge passes `cargo check`; the raster change is not compiled (see
+Not run).
 
-## Fixed while measuring
+## Image frames without a usable preview
+
+`layout_snapshot_to_scene` follows one rule (`linked_picture`): the link exists, is not marked missing and its preview is
+a base64 PNG, JPEG, GIF or SVG data URL whose bytes begin as that format does. Otherwise the frame is the placeholder
+rectangle (fill `0.92 0.88 0.84`, line `0.75 0.35 0.2`) and the export continues. `export_document` for svg, png, dxf and
+dwg adds the diagnostic `layout.export.image-placeholder` naming the link. Cases: `🔀️interchange/🧪️fixtures/🔣️pictures.json`.
+
+Export diagnostics are typed: `InterchangeDiagnostic { code, subject }` with no sentence; `export_losses(doc, format)`
+gives them all (`image-placeholder`, `image-dropped` for DXF and DWG, one card code per card frame), and
+`export_document` appends them.
+
+Limits:
+- The editor's retained download does not read them yet: the "last export warnings" record is the editor owner's.
+- PDF, STEP and IDML planning still refuse a frame whose link record is absent altogether.
+
+
 
 - `CardServices::outline` reported zero width for a space, which glued words together in the preview and every export
   (`outline_advances_count_spaces`).

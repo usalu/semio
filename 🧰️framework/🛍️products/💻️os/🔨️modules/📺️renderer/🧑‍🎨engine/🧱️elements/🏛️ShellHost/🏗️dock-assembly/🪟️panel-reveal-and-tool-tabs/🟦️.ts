@@ -14,7 +14,7 @@ import { FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔�
 import { leftoverInspectionRefreshScope, leftoverInspectionPanelHash } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
+import { agentModeTargetV1, createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
 import type { ShellCoreAfterCommandBar } from "../../🔎️command-bar/🟦️.tsx";
 import type { useDockModel } from "../🧱️dock-model-and-persistence/🟦️.ts";
 import type { useOverrideAnchorsAndIntroductionIds } from "../🎓️override-anchors-and-introduction/🟦️.ts";
@@ -119,9 +119,9 @@ export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWor
       const target = targetSessionOf(instanceId);
       return target ? agentViewPortsRef.current.resolvedTargetViewState(target, true) : null;
     }, changeMode: (instanceId, modeId) => {
-      const target = targetSessionOf(instanceId);
-      if (!target?.app.modes.some(mode => mode.id === modeId)) return false;
-      agentViewPortsRef.current.applyModeChange(modeId);
+      const target = agentModeTargetV1(sessionRef.current?.instanceId, spawnedAppsRef.current, instanceId, targetSessionOf(instanceId)?.app.modes.map(mode => mode.id) ?? [], modeId);
+      if (!target) return false;
+      agentViewPortsRef.current.applyModeChange(modeId, target.spawnedId);
       return true;
     }, ownsWindow: (instanceId, pluginId, windowId, windowKindId) => {
       if (!mountedWindowIdsRef.current.has(windowId)) return false;

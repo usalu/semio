@@ -1,7 +1,93 @@
 //! 🤝️ Paid actor-side custody of one shared-work subscriber port.
 
 use super::*;
-use semio_framework_tool_run::shared_work::{SharedWorkIdentity, SharedWorkUpdate};
+use semio_framework_tool_run::shared_work::{SharedWorkIdentity, SharedWorkMailbox, SharedWorkUpdate};
+use std::sync::TryLockError;
+
+/// 📥️ What one bounded observer poll of a port's shared-work mailbox found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SharedWorkPortPoll {
+    Update(SharedWorkUpdate, RetainedCloneProgress),
+    Waiting(RetainedCloneProgress),
+    Busy,
+    Closed,
+    Unbound,
+    Unavailable,
+}
+
+/// 🧾️ The fixed charge of one inline mailbox transition.
+fn mailbox_progress(copied_bytes: usize) -> RetainedCloneProgress {
+    RetainedCloneProgress { copied_items: 1, copied_bytes, ..Default::default() }
+}
+
+impl ToolRunJobPort {
+    /// 🔏️ Uses the mailbox lock as a non-blocking mutex; contention is retried on a later turn.
+    fn with_mailbox<R>(&self, apply: impl FnOnce(&mut Option<SharedWorkMailbox>) -> Result<R, ValueError>) -> Result<Option<R>, ValueError> {
+        match self.inner.shared.try_write() {
+            Ok(mut mailbox) => apply(&mut mailbox).map(Some),
+            Err(TryLockError::WouldBlock) => Ok(None),
+            Err(TryLockError::Poisoned(_)) => Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "shared worker mailbox is poisoned")),
+        }
+    }
+
+    /// 🎟️ Starts the port's inline mailbox for exactly one run and worker.
+    pub fn bind_shared_work(&self, run: ToolRunIdentity, worker: SharedWorkIdentity, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let bytes = size_of::<SharedWorkMailbox>();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return Ok(None); }
+        self.with_mailbox(|mailbox| {
+            if mailbox.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "shared worker mailbox is occupied")); }
+            *mailbox = Some(SharedWorkMailbox::bind(run, worker).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "shared worker does not serve this run's source"))?);
+            Ok(mailbox_progress(bytes))
+        })
+    }
+
+    /// 📣️ Coalesces one observation into the bound mailbox and wakes the observer.
+    pub fn publish_shared_work(&self, run: ToolRunIdentity, worker: SharedWorkIdentity, update: SharedWorkUpdate, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let bytes = size_of::<SharedWorkUpdate>();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return Ok(None); }
+        let published = self.with_mailbox(|mailbox| {
+            let mailbox = mailbox.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "shared worker mailbox is absent"))?;
+            if !mailbox.publish(run, worker, update) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "shared worker observation is stale")); }
+            Ok(mailbox_progress(bytes))
+        })?;
+        if published.is_some() { self.wake(); }
+        Ok(published)
+    }
+
+    /// 📥️ Takes the latest observation, or parks the observer until the next publication.
+    pub fn poll_shared_work(&self, grant: RetainedCloneGrant) -> SharedWorkPortPoll {
+        let bytes = size_of::<SharedWorkUpdate>();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return SharedWorkPortPoll::Busy; }
+        let poll = self.with_mailbox(|mailbox| {
+            let Some(mailbox) = mailbox.as_mut() else { return Ok(SharedWorkPortPoll::Unbound) };
+            if let Some(update) = mailbox.take() { return Ok(SharedWorkPortPoll::Update(update, mailbox_progress(bytes))); }
+            if mailbox.is_closed() { return Ok(SharedWorkPortPoll::Closed); }
+            self.wait();
+            Ok(SharedWorkPortPoll::Waiting(mailbox_progress(0)))
+        });
+        match poll {
+            Ok(Some(poll)) => poll,
+            Ok(None) => SharedWorkPortPoll::Busy,
+            Err(_) => SharedWorkPortPoll::Unavailable,
+        }
+    }
+
+    /// ✂️ Closes this observer's mailbox and wakes it so it can see the closure.
+    pub fn detach_shared_work(&self, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let bytes = size_of::<SharedWorkMailbox>();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return Ok(None); }
+        let detached = self.with_mailbox(|mailbox| Ok(if mailbox.as_mut().is_some_and(SharedWorkMailbox::detach) { mailbox_progress(bytes) } else { Default::default() }))?;
+        if detached.is_some() { self.wake(); }
+        Ok(detached)
+    }
+
+    /// 🧹️ Empties a detached mailbox so the port can serve a later binding.
+    pub fn retire_shared_work(&self, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let bytes = size_of::<SharedWorkMailbox>();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return Ok(None); }
+        self.with_mailbox(|mailbox| Ok(if mailbox.take().is_some() { mailbox_progress(bytes) } else { Default::default() }))
+    }
+}
 
 /// 🧳️ Holds one exact run's port alias until it is detached and transferred to retirement.
 #[derive(Default)]
@@ -90,31 +176,5 @@ impl Drop for SharedWorkActorSlot {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn retry_rejects_another_port_with_the_same_numeric_identity() {
-        let run = ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 7, run: 2 }, [19; 32]);
-        let worker = SharedWorkIdentity { app_instance_id: 7, base_revision: [19; 32], generation: 3, worker_id: 9 };
-        let port = ToolRunJobPort::default();
-        let other = ToolRunJobPort::default();
-        let grant = RetainedCloneGrant { maximum_items: 16, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 16 };
-        let one = RetainedCloneGrant { maximum_items: 1, ..grant };
-        let mut slot = SharedWorkActorSlot::default();
-        assert!(slot.admit(run, worker, &port, one).unwrap().unwrap().fits(one));
-        assert!(slot.admit(run, worker, &port, RetainedCloneGrant::default()).unwrap().is_some());
-        assert!(slot.admit(run, worker, &other, RetainedCloneGrant::default()).is_err());
-        assert!(slot.detach(one).unwrap().is_some());
-        assert!(!slot.is_detached());
-        assert!(slot.detach(one).unwrap().is_some());
-        assert!(slot.is_detached());
-        assert!(slot.retire_binding(grant).unwrap().is_some());
-        assert!(slot.take_owned_port(RetainedCloneGrant::default()).unwrap().is_none());
-        let (owned, progress) = slot.take_owned_port(grant).unwrap().unwrap();
-        assert!(progress.fits(grant));
-        assert!(Arc::ptr_eq(&owned.inner, &port.inner));
-        assert!(slot.terminal_is_empty());
-        drop(owned);
-    }
-}
+#[path = "🧪️tests/🤝️actor-subscription/🦀️.rs"]
+mod tests;

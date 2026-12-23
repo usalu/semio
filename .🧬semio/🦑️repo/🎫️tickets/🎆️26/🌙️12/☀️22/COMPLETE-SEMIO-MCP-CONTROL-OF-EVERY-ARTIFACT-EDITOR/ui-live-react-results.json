@@ -1,0 +1,806 @@
+[
+  {
+    "id": "ui.locale.set",
+    "result": "pass",
+    "args": {
+      "locale": "de"
+    },
+    "page": {
+      "added": [
+        "html lang=de",
+        "text Opening example Demo… Large examples can take a few minutes.Schließen",
+        "text Datei",
+        "text Bearbeiten",
+        "text Ansicht",
+        "text Aktionen",
+        "text Fenster",
+        "text Hilfe"
+      ],
+      "removed": [
+        "html lang=en",
+        "text Opening example Demo… Large examples can take a few minutes.Close",
+        "text File",
+        "text Edit",
+        "text View",
+        "text Actions",
+        "text Window",
+        "text Help"
+      ],
+      "pixels": "changed"
+    }
+  },
+  {
+    "id": "ui.theme.set",
+    "result": "pass",
+    "args": {
+      "themeId": "semio"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.appearance.set",
+    "result": "pass",
+    "args": {
+      "appearance": "dark"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "changed"
+    }
+  },
+  {
+    "id": "ui.layout.set",
+    "result": "pass",
+    "args": {
+      "layout": "tablet"
+    },
+    "page": {
+      "added": [],
+      "removed": [
+        "text Niemand sonst ist hier"
+      ],
+      "pixels": "changed"
+    }
+  },
+  {
+    "id": "ui.terminology.set",
+    "result": "pass",
+    "args": {
+      "terminology": "native"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.revealDelay.set",
+    "result": "pass",
+    "args": {
+      "delayMs": 750
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.keybinding.set",
+    "result": "pass",
+    "args": {
+      "controlId": "ui.introduction.skip",
+      "keys": "ctrl+alt+shift+9"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.keybinding.reset",
+    "result": "pass",
+    "args": {
+      "controlId": "ui.introduction.skip"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "shell.panelToggle",
+    "result": "pass",
+    "args": {
+      "anchor": "top-left",
+      "visible": true
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.panel.setSize",
+    "result": "pass",
+    "args": {
+      "anchor": "top-left",
+      "size": 320
+    },
+    "page": {
+      "added": [],
+      "removed": [
+        "text Opening example Demo… Large examples can take a few minutes.Schließen",
+        "status Opening example Demo… Large examples can take a few minutes.Schließen"
+      ],
+      "pixels": "changed"
+    }
+  },
+  {
+    "id": "shell.panel.tab",
+    "result": "pass",
+    "args": {
+      "anchor": "top-left",
+      "path": []
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.panel.setPathMemory",
+    "result": "pass",
+    "args": {
+      "panelKey": "ui-live",
+      "path": "leaf"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.tree.setOpenState",
+    "result": "pass",
+    "args": {
+      "treeId": "ui-live",
+      "open": true
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.dock.setOverride",
+    "result": "pass",
+    "args": {
+      "dock": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.dock.hydrate",
+    "result": "pass",
+    "args": {
+      "dock": {
+        "dock": null,
+        "panelsVisible": {
+          "bottom-left": false,
+          "bottom-middle": false,
+          "bottom-right": false,
+          "left-middle": false,
+          "right-middle": false,
+          "top-left": true,
+          "top-middle": false,
+          "top-right": false
+        }
+      }
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.window.focus",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.window.setTitle",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "title": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.window.setIcon",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "icon": "wrench"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.window.setActiveUtility",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "utilityId": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.window.setExtraWindows",
+    "result": "pass",
+    "args": {
+      "windows": [
+        {
+          "windowId": "ui-live-window",
+          "kind": "note-composite",
+          "params": {
+            "title": "ui-live"
+          }
+        }
+      ]
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.shell.setLayout",
+    "result": "pass",
+    "args": {
+      "layout": {
+        "children": [
+          {
+            "activeWindowId": null,
+            "children": [
+              {
+                "kind": "leaf",
+                "windowId": "note-composite"
+              }
+            ],
+            "kind": "stack"
+          },
+          {
+            "activeWindowId": null,
+            "children": [
+              {
+                "kind": "leaf",
+                "windowId": "note-navigator"
+              }
+            ],
+            "kind": "stack"
+          }
+        ],
+        "kind": "split",
+        "orientation": "horizontal",
+        "sizes": [
+          0.72,
+          0.28
+        ]
+      }
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.tool.setActive",
+    "result": "pass",
+    "args": {
+      "toolId": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "shell.action.fold",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "folded": true
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "shell.action.expand",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "actionId": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "shell.action.stageArg",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "actionId": "ui-live",
+      "argId": "value",
+      "value": 1
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "shell.action.reset",
+    "result": "pass",
+    "args": {
+      "windowId": "note-composite",
+      "actionId": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.command.expand",
+    "result": "pass",
+    "args": {
+      "commandId": "os.setLocale"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.command.stageArg",
+    "result": "pass",
+    "args": {
+      "commandId": "os.setLocale",
+      "argId": "locale",
+      "value": "en"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.command.reset",
+    "result": "pass",
+    "args": {
+      "commandId": "os.setLocale"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.app.setLabelOverride",
+    "result": "pass",
+    "args": {
+      "appId": "s.note.note@1/*#editor",
+      "labelKey": "windowKind.note-composite",
+      "value": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.example.setActive",
+    "result": "needs-human-approval"
+  },
+  {
+    "id": "ui.mobile.setPanelVisible",
+    "result": "pass",
+    "args": {
+      "visible": true
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.mobile.setPanelPath",
+    "result": "pass",
+    "args": {
+      "path": []
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.search.setOpen",
+    "result": "pass",
+    "args": {
+      "open": true
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.find.setOpen",
+    "result": "pass",
+    "args": {
+      "open": true
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.introduction.autoStart",
+    "result": "pass",
+    "args": {
+      "key": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.introduction.setStep",
+    "result": "pass",
+    "args": {
+      "stepIndex": 0
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.introduction.completeInteraction",
+    "result": "pass",
+    "args": {
+      "interactionIndex": 0
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.dialog.open",
+    "result": "pass",
+    "args": {
+      "dialogId": "finalizeHistoryEdit",
+      "seedArgs": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.dialog.close",
+    "result": "pass",
+    "args": {
+      "dialogId": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.notice.show",
+    "result": "pass",
+    "args": {
+      "notice": {
+        "message": "ui-live",
+        "kind": "info",
+        "expiresAtMs": null
+      }
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.notice.dismiss",
+    "result": "pass",
+    "args": {},
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.open.setFocusRole",
+    "result": "pass",
+    "args": {
+      "role": "editor"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.tutorial.setActive",
+    "result": "pass",
+    "args": {
+      "tutorialId": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.driver.setDraft",
+    "result": "pass",
+    "args": {
+      "draft": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "ui.theme.setDraft",
+    "result": "pass",
+    "args": {
+      "draft": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "sync.setBackboneUri",
+    "result": "pass",
+    "args": {
+      "uri": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "sync.setCardKind",
+    "result": "pass",
+    "args": {
+      "kind": "folder"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "sync.setDraftPath",
+    "result": "pass",
+    "args": {
+      "path": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "merge.setPolicy",
+    "result": "pass",
+    "args": {
+      "policy": "Vigilant"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "merge.selectConflict",
+    "result": "pass",
+    "args": {
+      "conflictId": null
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "merge.resolveConflict",
+    "result": "no-target"
+  },
+  {
+    "id": "plugin.setSessionError",
+    "result": "pass",
+    "args": {
+      "error": "ui-live"
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "plugin.setStatus",
+    "result": "fail",
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "`setPluginStatus` was refused: shell.unknown-target",
+      "details": {
+        "command": "setPluginStatus",
+        "fault": "shell.unknown-target",
+        "remedy": {
+          "de": "Mit ui_state die vorhandenen Kennungen lesen und eine davon übergeben.",
+          "en": "Read ui_state for the ids that exist now and pass one of them."
+        }
+      }
+    }
+  },
+  {
+    "id": "plugin.setSupervisorState",
+    "result": "needs-human-approval"
+  },
+  {
+    "id": "plugin.register",
+    "result": "fail",
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "`registerLoadedPlugin` was refused: shell.unknown-target",
+      "details": {
+        "command": "registerLoadedPlugin",
+        "fault": "shell.unknown-target",
+        "remedy": {
+          "de": "Mit ui_state die vorhandenen Kennungen lesen und eine davon übergeben.",
+          "en": "Read ui_state for the ids that exist now and pass one of them."
+        }
+      }
+    }
+  },
+  {
+    "id": "plugin.setActiveSession",
+    "result": "pass",
+    "args": {
+      "session": {
+        "appId": "s.note.note@1/*#editor",
+        "instanceId": 1,
+        "pluginId": "note"
+      }
+    },
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "host.setOpeningPreference",
+    "result": "no-target"
+  },
+  {
+    "id": "inference.clearDocumentPort",
+    "result": "no-target"
+  },
+  {
+    "id": "sync.setDocumentStatus",
+    "result": "refused-as-expected"
+  },
+  {
+    "id": "inference.setDocumentPort",
+    "result": "refused-as-expected"
+  },
+  {
+    "id": "merge.setConflicts",
+    "result": "refused-as-expected"
+  },
+  {
+    "id": "host.setStorageScope",
+    "result": "refused-as-expected"
+  },
+  {
+    "id": "ui.dock.reset",
+    "result": "pass",
+    "args": {},
+    "page": {
+      "added": [],
+      "removed": [],
+      "pixels": "same"
+    }
+  },
+  {
+    "id": "plugin.unregister",
+    "result": "no-target"
+  }
+]

@@ -133,3 +133,83 @@ Dependencies (bases against live and other stages, plus every named relative imp
 - **`stage-landqueue`** (lands directly after `stage-landfix`, whose policy it is stacked on): the remote port queues a gate on a worker for at most `gates.remote.queueSeconds` (600) from the gate's start, prints where it stands every poll (`remote.queued`, en and de), ends at once when cancelled and otherwise answers `queue-timeout`, so the gate runs on the hub. 0 keeps `if-idle` only. Test `🔮️predicted-wait` with vectors (accepted after waiting, cancelled, bound over): red before, 10 of 10 with the fleet-circuit tests after; the land tests touching fleet, remote, policy and texts: 8 of 8. Not type checked (in the driver's list) and not tried against a real queued worker. Effect to weigh: a landing may now spend up to 10 minutes queued before it runs a gate locally.
 - **`stage-unitkey` is stale again**: `📜️core.ts`, `📜️script.ts` and the unit-cache schema changed live (claimed by lane `unit-memory`). It needs a rebase once that lane is done; the driver skips it.
 - **Put-back requests** (coordinator's finding: a worker takes the gate, its memory gate refuses, the scheduler puts it back, and the client's separate `requeue` limit ended it): `stage-landqueue` and the driver now give queue and requeue one bound of queued time. New cases "taken, refused, put back, taken again" and "put back for good": red before, green after.
+
+## 23 December, 04:00 onwards: hub checks and the type check's real peak
+
+- **`stage-landqueue` is HELD, must not land as it is**: it would queue a type check on a worker with a booking of 3600 MB, while the check needs over 10 GB. Useful again once the declared need is right or type checks are kept off 16 GB machines.
+- **Type check peak** (physical footprint, sampled every 2 s on the hub): `stage-landfix` 10510 MB in one process (10962 MB tree); `serving-fix` 10241 MB (10729 MB). Filed as a blocker.
+- **`stage-landfix`**: every gate passed (typecheck, suite-law, declared tests, lock-sync).
+- **`serving-fix`**: typecheck and suite-law passed; lock-sync red as expected without landfix; tests red. The one file marked as caused by the stage failed to resolve `📡️replication/🧪️tests/🧪️history-load`, which another agent wrote during the check (not rerun yet).
+- **Landing plan rule**: a full check takes about 20 minutes and other agents keep editing, so a red test that comes from files outside the stage means **repeat**, not fix. Seen at 04:19: `📡️replication/🧪️tests/🧪️history-load` and its importer arrived live during the `serving-fix` check (neither is in that stage).
+
+## Why a library type check needs 10 GB and `sidecar-lease` 590 MB
+
+Read from the generated configurations and build info of the hub checks (nothing compiled for this):
+
+| | `sidecar-lease` | `landfix` (2 changed files) |
+|---|---|---|
+| extends | root `tsconfig.json` | `📚️library/📦️packages/🟦️typescript/tsconfig.json` (adds `allowJs`, types bun + node) |
+| root files | 2 | 33 (19 of them tests) |
+| files in the program | 831 (193 of the repo) | 8630 (7800 of the repo) |
+| peak | 590 MB, 40 s | 10510 MB, 186 s |
+
+The difference is the **size of the program**, not the incremental state: the roots' imports pull 7800 repo files into one program (4348 under `📚️library`, 1738 under `🏃️process`). Starting points for a cheaper check: cut the import edges that drag the whole library into a few changed files (test modules loaded by `await import` from production files are typed too), or split the library into project references so unchanged parts are read as declarations. Not measured: how much `allowJs` adds.
+
+## Overlay artefact `fixed.dir` (landing blocker, blocker g1-server-1341)
+
+The overlay mirrors `.cache` three levels deep as links, except `materialized` files, which are copies. `.cache/b/t/fixed.dir` (the record of the directory partition) was a link; the storage laws want a regular single-link file, so `🚢️fleet-status/🧪️tests` went red for unrelated stages. A copy also keeps overlay writes away from the live record. **`stage-overlaypin`** adds `fixed.dir` to `materialized` (policy + law test with a Python `lstat` oracle); lands directly after `stage-landfix`. It makes the held `stage-landqueue` stale (same policy file).
+- **Declared-need correction `stage-need`** (g1-server-1337): the cause was narrower than a stale default: declared and learned peaks above 8192 MB were discarded, so a 10.5 GB check fell back to 3600 MB. Now class `typecheck` 12288 MB (measured 10510), bounds up to 16384 MB (need rule and checkout-test `measured.maximumMegabytes`); vectors rewritten by their Python oracles. Effect: a library check is refused by 16 GB workers and runs on the hub; smaller programs are booked by their learned peak. A small program never measured is also kept off 16 GB machines until it has been.
+- **`serving-fix` rerun 05:53-05:56: green** (`🏗️build/🧪️tests`, 5 pass, 0 fail). Its red test was another agent's mid-check edit.
+- **Type program doubled by the overlay** (found by the fill-free-slots session): `🌎️hub` is a live link in the overlay, so its imports load a second copy of the library. Their fix `overlay-hub-stage` (hub becomes an overlay root) is merged with `stage-landfix` and `stage-overlaypin` as `check-hub` for the program test and a peak measurement. `stage-need`'s 12288 MB is provisional until that measurement.
+- **`compress` second check (05:56-07:08):** typecheck, rust, suite-law and declared tests passed; lock-sync red (waits for `landfix`).
+- **The "14 crates fail on live too"** are the **wasm32** family of `repo-cli`, `cargo-unit-hashes`, `cargo-gc-once` and their graph (selection recomputed without building: touched `repo-cas-reclaim`, callers those three). Their **native** group passed with 0 failing crates on g1-m20. `repo-cache-custody` was not selected; the 14 names are not recorded anywhere (blocker g1-server-1343).
+- **Overlay fix proof: not possible before landing.** `repo stage test` builds its overlay with the **live** land policy (`ports.policy??readLandPolicyV1()` in `🎭️stage-run`), so the staged `materialized` entry never applied: `fixed.dir` stayed a link and the `sidecar-lease` test stayed red. Evidence for the fix is its law test (red without it, green with it; the two JSON-import tests of that file fail in both runs, not examined). **Landing plan:** land `stage-landfix`, then `stage-overlaypin`, then check `sidecar-lease`; its `fleet-status` red should then be gone. The same applies to `overlay-hub-stage`: its effect on the program size shows only after it is live, unless the check reads the staged policy.
+
+## State of the packages at 07:30 (hub checks of 23 December; nothing landed)
+
+| stage | typecheck | suite-law | tests | rust | note |
+|---|---|---|---|---|---|
+| `stage-landfix` | passed | passed | passed | - | every gate passed; lands first |
+| `stage-overlaypin` | not run | not run | law test green | - | lands second |
+| `serving-fix-stage` | passed | passed | red one rerun green | - | |
+| `held-pass-stage` | passed | passed | passed | - | |
+| `sidecar-lease-stage` | passed | passed | `fleet-status` red (overlay artefact) | - | after overlaypin |
+| `stage-compress` | passed | passed | passed | passed (native) | |
+| `stage-landqueue` | - | - | - | - | **held**, stale after overlaypin |
+| `stage-need` | - | - | **not run** | - | provisional: remeasure after the hub-link fix |
+| `check-hub` (hub-link fix) | not run | - | not run | - | peak not remeasured |
+| `spoolpin`, `landdryrun`, `grant-program`, `cutoff`, `leases2` | not run | | | | checked by their own landing |
+| `stage-unitkey` | - | - | - | - | stale, needs rebase |
+
+Lock-sync is red in every check without `landfix`, as expected.
+- **`check-hub` before the hub-link fix is live** (fill-free-slots session, read in the code, nothing run): `land check` also builds its overlay with the live policy (only `overlay.inputs` is taken from the staged one), so a peak from `check-hub` would still show the double load. Measure after the change is live, or build an overlay with `landBuildOverlayV1(…, readLandPolicyV1(<staged policy>))` and type check there. The same holds for `stage-overlaypin`.
+
+## Landings, 23 December (state 13:07)
+
+| Stage | Result | Rollback point |
+|---|---|---|
+| `stage-landfix` | landed 08:37 | `stage-landfix-20261223T073730-bcbff8` |
+| `stage-overlaypin` | landed about 10:00 | `stage-overlaypin-20261223T090055-5bc7f5` |
+| `sidecar-lease-stage` | landed 10:15; `fleet-power` and `fleet-host` restarted once (10:26), then stable | `sidecar-lease-stage-20261223T091550-360085` |
+| hub-link fix (`cache-hits/stage-hublink`) | landed 11:24 | `overlay-hub-stage-20261223T102430-616843` |
+| `held-proof-stage` | landed 12:28; watch by its session found nothing | `held-proof-stage-20261223T112832-4a93f1` |
+| `missing-tool-stage` | landed 12:42 | `missing-tool-stage-20261223T114208-1f28a4` |
+| `stage-compress` | 12:43 refused: one test red (`remote-cache serve … announces its address`), everything else green; retried 13:05 | - |
+| `lock-dependents` (rebased copy) | 13:01 refused: type error in the stage (`gates/🟦️.ts:403`, `maximumRows`); sent back | - |
+
+- Type check with `🌎️hub` as an overlay root: largest compiler process 4.3 to 6.1 GB resident over five land checks, against 9.7 GB for one check before the fix (10.5 GB physical footprint overnight). `stage-need` now books 7168 MB.
+- The `compress` test is not caused by the stage: time to `listening` on an empty store at load 37 to 44 was 22.2, 12.7, 15.5 s on the live tree and 13.8, 17.1, 14.3 s on the staged tree; the test allows 20 s (`cache-hits-serve-timing.ts`, blocker `g1-server-1350`).
+- The land Rust gate waits its whole 29-minute fleet deadline before it runs a group locally (blocker `g1-server-1348`).
+- Mistake of mine: a `bun test` from an overnight check stayed alive from 02:36 to 10:30 at about 65 % of a core, because my stop pattern did not match it. Ended with its process group.
+
+## Landings, 23 December (state 14:20)
+
+| Stage | Result | Rollback point |
+|---|---|---|
+| `stage-compress` | landed 13:41 (25 files) with `SEMIO_LAND_RUST_REMOTE=never` | `stage-compress-20261223T124127-218955` |
+| `lock-dependents` (rebased, fixed by its author) | landed 13:56 | `stage-lockdependents-rebased-20261223T125645-72306f` |
+| `rust-wait-stage` | 14:09 refused: type error in its own test (`🏇️hedge/🟦️.ts:65`); sent back | - |
+| `lock-refresh-1-stage` | 14:13 refused: 12 of 20 lock bases changed live; sent back | - |
+
+- Cache server after `compress`: handed over at 13:47:51 without a failed 2 s health check; later health checks failed for about 9 s (13:55:50) and 13 s (13:56:04), same process. Its load profiles show write stalls over 5 s in 185 of 287 minutes on the old code (worst 65 s) and 16 of 21 on the new (worst 34 s); read and write p95 100 ms on both. Not new, not yet explained.
+- With the fleet wait switched off, `compress`' Rust step took 418 s (2880 s before); the local groups are cached (92 s and 199 s against 619 s and 647 s).

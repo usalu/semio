@@ -1,0 +1,215 @@
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🧭️value-cursor/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🧭️value-cursor/🦀️.rs
+@@ -155,6 +155,25 @@
+         Ok(())
+     }
+ 
++    /// 🚄️ Validates a run of inline string bytes and hands each completed scalar to `text`. It stops before the string's last byte and before any byte it cannot accept, so the string's end and every refusal stay single actions.
++    pub(super) fn admit_text_run(&mut self, maximum: usize, mut byte_at: impl FnMut(usize) -> Option<u8>, mut text: impl FnMut(char)) -> usize {
++        if self.closed || self.closing || self.fault.is_some() || self.sealed || self.pending.is_some() { return 0; }
++        let Some(&Expect::Utf8(mut remaining, mut cursor)) = self.stack.last() else { return 0 };
++        let mut consumed = 0;
++        while consumed < maximum && remaining > 1 {
++            let Some(byte) = byte_at(consumed) else { break };
++            let mut next = cursor;
++            let Ok(character) = next.admit(byte, self.offset) else { break };
++            if let Some(character) = character { text(character); }
++            cursor = next;
++            self.offset += 1;
++            remaining -= 1;
++            consumed += 1;
++        }
++        if let Some(top) = self.stack.last_mut() { *top = Expect::Utf8(remaining, cursor); }
++        consumed
++    }
++
+     pub fn seal(&mut self, bytes: u64) -> Result<(), PackRefusal> {
+         if self.closed || self.closing || self.fault.is_some() || self.initialized_roots != 2 || self.pending.is_some() || bytes != self.offset {
+             return Err(PackRefusal::RetainedMalformed { kind:ValueRefusalKind::InvariantViolated,what: "retained-value", offset: self.offset, detail: "seal position mismatch" });
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📜️record-body-cursor/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📜️record-body-cursor/🦀️.rs
+@@ -127,6 +127,16 @@
+         }
+         self.pending = Some((offset, value));
+         Ok(())
++    }
++
++    /// 🚄️ Forwards a run of inline string bytes to the value cursor while no byte or catalog token is pending.
++    pub(super) fn admit_text_run(&mut self, maximum: usize, byte_at: impl FnMut(usize) -> Option<u8>, text: impl FnMut(char)) -> usize {
++        if self.sealed || self.closing || self.fault.is_some() || self.pending.is_some() || self.catalog_complete_pending || self.phase != RetainedRecordBodyPhase::Value { return 0; }
++        let Some(value) = self.value.as_mut() else { return 0 };
++        let consumed = value.admit_text_run(maximum, byte_at, text);
++        self.offset += consumed as u64;
++        self.value_offset += consumed as u64;
++        consumed
+     }
+ 
+     pub fn seal(&mut self, bytes: u64) -> Result<(), PackRefusal> {
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs
+@@ -46,6 +46,10 @@
+    })();RetainedWorkOutcome{result,work}
+   },
+  }}
++ /// 🚄️ Consumes a run of inline string text from the original source; a staged Document source keeps its own single actions.
++ pub(super) fn text_run<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,range:(usize,usize),position:&mut usize,maximum:usize,text:impl FnMut(char))->usize{
++  let Self::Body(cursor)=self else{return 0};let start=range.0+*position;let consumed=cursor.admit_text_run(maximum.min((range.1-range.0).saturating_sub(*position)),|index|source.byte_at(start+index),text);*position+=consumed;consumed
++ }
+  pub(super) fn source_close_demands(&self)->Result<RetirementDemand,PackRefusal>{match self{Self::Body(cursor)=>cursor.source_close_demands(),Self::Document(owner)=>if let Some(cursor)=owner.driver(){if !cursor.terminal_is_empty(){return cursor.close_demands(usize::MAX)}Ok(RetirementDemand{release_bytes:size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}else{Ok(RetirementDemand{release_bytes:usize::from(owner.storage.is_some())*size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}}}
+  pub(super) fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,PackRefusal>{let grant=effect.grant();match self{
+   Self::Document(owner)=>owner.close_step(effect),
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs
+@@ -164,6 +164,11 @@
+    match self.copy{CopyPhase::Ready=>{work=1;return self.attach()},CopyPhase::Symbol{symbol,index,count}=>{work=1;let character=self.cursor.symbol_char(symbol,index).map_err(pack)?.ok_or_else(||invalid("original symbol scalar absent"))?;let FieldValue::Text(text)=&mut self.owned.scalar else{return Err(invalid("original symbol owner absent"))};if text.len()+character.len_utf8()>text.capacity(){return Err(invalid("original symbol exceeds its capacity"))}text.push(character);copied_bytes=character.len_utf8();self.copy=if index+1==count{CopyPhase::Ready}else{CopyPhase::Symbol{symbol,index:index+1,count}};return Ok(())},_=>{}}
+    if matches!(self.pending,Some(Token::Byte(_)))&&matches!(self.copy,CopyPhase::Bytes(_)){if let FieldValue::Bytes64(bytes)=&mut self.owned.scalar{if bytes.byte_backing_demand()?.capacity_bytes!=0{work=1;let progress=bytes.reserve_byte_backing(grant)?;self.add_capacity(0,progress.retained_capacity_bytes)?;return Ok(())}}}
+    if let Some(token)=self.pending.take(){work=1;let bytes=match token{Token::StringChar(c)=>c.len_utf8(),Token::Byte(_)|Token::TableBitmap{..}=>1,_=>0};let result=self.token(token);if result.is_ok(){copied_bytes=bytes}return result}
++   if let (CopyPhase::Inline(remaining),FieldValue::Text(text))=(self.copy,&mut self.owned.scalar){
++    let maximum=grant.maximum_copy_bytes.min(usize::try_from(effect.remaining_work_units()?/3).unwrap_or(usize::MAX));
++    let before=text.len();let consumed=if maximum>1{self.cursor.text_run(source,self.range,&mut self.position,maximum,|character|{text.push(character);work+=1})}else{0};
++    if consumed>0{work+=2*consumed as u128;copied_bytes=consumed;self.copy=CopyPhase::Inline(remaining-(text.len()-before));return Ok(())}
++   }
+    let parser_before=self.cursor.allocated_bytes();let turn=self.cursor.advance(source,self.range,&mut self.position,&mut self.sealed,demand.capacity_bytes,&mut effect.nested(grant));work=turn.work;let after=self.cursor.allocated_bytes();self.add_capacity(parser_before,after)?;if turn.result.is_ok(){copied_bytes=demand.copy_bytes}if let Some(token)=turn.result.map_err(pack)?{self.pending=Some(token)}Ok(())})();
+   let born=self.allocated-before;let progress=RetainedCloneProgress{copied_items:usize::from(result.is_ok()&&work>0||born>0||copied_bytes>0),copied_bytes,retained_capacity_bytes:born,..Default::default()};
+   let owed=work.saturating_sub(effect.performed_work()-recorded);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+@@ -43,6 +43,8 @@
+ }
+ fn invalid(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
+ fn metadata<T>()->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
++/// 🚄️ Most copy bytes one step turns into a text run when the caller funded the run's work.
++const RUN_COPY_CEILING:usize=1<<16;
+ fn grant_child(grant:RetainedCloneGrant)->RetainedCloneGrant{RetainedCloneGrant{maximum_depth:grant.maximum_depth.saturating_sub(1),..grant}}
+ fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
+ fn receipt(demand:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,released_bytes:demand.release_bytes}}
+@@ -188,6 +190,14 @@
+    Some(OwnedAdvanceSelection::Local{work})=>work.max(1),
+    None=>Self::STEP_WORK,
+   };
++  if selection.is_none()&&self.phase==4&&grant.maximum_copy_bytes>1{
++   let run=3*grant.maximum_copy_bytes.min(RUN_COPY_CEILING)as u64;
++   match native.with_effect(grant,run,|native,effect|self.step_in(source,native,body,effect)){
++    Ok(Some(turn))=>return turn,
++    Ok(None)=>{},
++    Err(error)=>return RetainedWorkOutcome{result:Err(error.into()),work:0},
++   }
++  }
+   match native.with_effect(grant,work,|native,effect|self.step_in(source,native,body,effect)){
+    Ok(Some(turn))=>turn,
+    Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
+@@ -51,12 +51,14 @@
+   let outer_grant=cx.retained_grant();
+   let body=outer_grant.maximum_copy_bytes;
+   let ready=cursor.is_ready();
++  let window=body.min(RECEIVING_RUN_BYTES).min(usize::try_from(cx.fuel_remaining()/4).unwrap_or(usize::MAX));
+   let quoted=(|| -> Result<_, ValueError> {
+    if ready {return Ok(None)}
+    let demand=cursor.demands(source,body)?;
+-   let work=cursor.step_work_demand(source,body)?;
++   let run=if demand.copy_bytes==0{0}else{window};
++   let work=cursor.step_work_demand(source,body)?.max(3*run as u64);
+    let items=cursor.step_item_demand(source,body)?;
+-   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:demand.copy_bytes.max(run),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+    Ok(Some((grant,semio_framework_value::invocation_extent(grant,work)?)))
+   })();
+   let quote=match quoted{Ok(quote)=>quote,Err(error)=>{*failure=Some(error.into());return false}};
+@@ -77,6 +79,9 @@
+  }
+ }
+ 
++/// 🚄️ Most wire bytes one hydration step offers a receiving cursor, so one step stays short enough to cancel.
++const RECEIVING_RUN_BYTES:usize=4096;
++
+ fn mutation_receiving_child(grant:RetainedCloneGrant,capacity:usize,overhead:usize)->Option<RetainedCloneGrant>{
+  if grant.maximum_items==0||grant.maximum_depth<2{return None}
+  Some(RetainedCloneGrant{maximum_depth:grant.maximum_depth.checked_sub(1)?,maximum_copy_bytes:grant.maximum_copy_bytes.checked_sub(overhead)?,maximum_capacity_bytes:grant.maximum_capacity_bytes.checked_sub(capacity)?,..grant})
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧪️tests/🦀️.rs
+@@ -243,3 +243,46 @@
+  }
+  assert!(failures.is_empty(),"{failures:#?}");
+ }
++
++/// 🚄️ Receives one operation with the hydration owner's exact grants, offering at most `window` wire bytes a step, and reports the outcome, the steps, the work and the close turns.
++fn receive_in_runs(wire:&[u8],window:usize)->(Result<OriginalMutation,String>,u64,u128,u64){
++ let huge=RetainedCloneGrant{maximum_items:usize::MAX,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:64};
++ let dispatch=OriginalSourceTurnIssuer::new().issue().unwrap();let mut callback=|_|true;let mut native=NativeDecodeControl::new(1<<30,&mut callback);
++ native.with_source_witness(Some(dispatch.witness()),|native|{
++  let mut bank=OperationBank::new(huge,huge,u64::MAX>>1,dispatch.identity());
++  let turn=OriginalMutation::admit_receiving(wire,(0,wire.len()),bank.grant());let(mut cursor,admitted)=turn.result.unwrap().unwrap();bank.debit(admitted,turn.work);
++  let body=1<<16;let mut steps=0u64;let before=native.actual_work();
++  while !cursor.is_ready(){
++   let quoted=cursor.demands(wire,body).and_then(|demand|Ok((demand,cursor.step_item_demand(wire,body)?,cursor.step_work_demand(wire,body)?)));
++   let(demand,items,work)=match quoted{Ok(quoted)=>quoted,Err(error)=>{let outcome=format!("{error:?}");std::mem::forget(cursor);return(Err(outcome),steps,native.actual_work()-before,0)}};
++   let run=if demand.copy_bytes==0{0}else{window};
++   let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:demand.copy_bytes.max(run),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++   let turn=bank.native(native,grant,semio_framework_value::invocation_extent(grant,work.max(3*run as u64)).unwrap().1,|native,grant|cursor.step(wire,native,body,grant));steps+=1;assert!(steps<50_000_000);
++   if let Err(error)=turn.result{let outcome=format!("{:?}",error.primary);std::mem::forget(cursor);return(Err(outcome),steps,native.actual_work()-before,0)}
++  }
++  let worked=native.actual_work()-before;
++  let mut output=None;let turn=cursor.take_into(&mut output,bank.grant());let progress=turn.result.unwrap();bank.debit(progress,turn.work);
++  let mut closes=0u64;while !cursor.terminal_is_empty(){bank.close(|effect|cursor.close_step(effect)).result.unwrap();closes+=1;assert!(closes<50_000_000);}
++  (Ok(output.unwrap()),steps,worked,closes)
++ })
++}
++
++/// 🚄️ LAW: an inline string received in runs yields the value, canonical bytes and refusal of single-byte actions, in fewer steps and never more work.
++#[test]
++fn original_receiving_runs_match_single_byte_actions(){
++ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🚄️runs/🔣️.json")).unwrap();
++ let windows:Vec<usize>=serde_json::from_value(fixture["windows"].clone()).unwrap();let invalid=fixture["invalidByte"].as_u64().unwrap()as u8;
++ for row in fixture["texts"].as_array().unwrap(){
++  let text=row["unit"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap()as usize);let value=OriginalMutation::Rename{text,items:Vec::new()};let wire=value.encode_op().unwrap();
++  let start=wire.windows(2).position(|pair|pair==&row["unit"].as_str().unwrap().repeat(2).as_bytes()[..2]).unwrap_or(wire.len()/2);
++  let mut broken=wire.clone();let at=start+(broken.len()-start)/2;broken[at]=invalid;
++  for bytes in [wire.clone(),broken,wire[..wire.len()*2/3].to_vec()]{
++   let(exact,exact_steps,exact_work,_)=receive_in_runs(&bytes,0);
++   for &window in &windows{
++    let(outcome,steps,work,_)=receive_in_runs(&bytes,window);
++    assert_eq!(outcome,exact,"window {window}");assert!(steps<=exact_steps&&work<=exact_work,"window {window}: {steps}/{exact_steps} steps, {work}/{exact_work} work");
++    if let Ok(received)=&outcome{assert_eq!(received.encode_op().unwrap(),bytes);if window==4096&&bytes.len()>8192{assert!(steps*100<exact_steps,"{steps} of {exact_steps} steps");}}
++   }
++  }
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧪️tests/🧫️fixtures/🚄️runs/🔣️.json
+@@ -0,0 +1,6 @@
++{
++  "schema": "semio.dsl.original-receiving.runs/v1",
++  "windows": [2, 3, 7, 64, 4096],
++  "texts": [{ "unit": "a", "repeat": 1 }, { "unit": "A", "repeat": 9000 }, { "unit": "é€😀x", "repeat": 900 }],
++  "invalidByte": 255
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧪️tests/🟦️runs.ts
+@@ -0,0 +1,25 @@
++/** 🚄️ The independent twin of the run receiving law: windowed UTF-8 validation yields the whole decode's text and refusal. */
++import { describe, expect, test } from "bun:test";
++import corpus from "./🧫️fixtures/🚄️runs/🔣️.json";
++
++const decode = (bytes: Uint8Array, window: number): string => {
++    const decoder = new TextDecoder("utf-8", { fatal: true });
++    let text = "";
++    for (let at = 0; at < bytes.length; at += window) text += decoder.decode(bytes.subarray(at, at + window), { stream: true });
++    return text + decoder.decode();
++};
++
++describe("original receiving runs", () => {
++    for (const { unit, repeat } of corpus.texts) {
++        const value = unit.repeat(repeat);
++        const bytes = new TextEncoder().encode(value);
++        for (const window of corpus.windows) {
++            test(`${repeat} x ${unit} in windows of ${window}`, () => {
++                expect(decode(bytes, window)).toBe(value);
++                const broken = bytes.slice();
++                broken[broken.length >> 1] = corpus.invalidByte;
++                expect(() => decode(broken, window)).toThrow();
++            });
++        }
++    }
++});

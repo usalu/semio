@@ -37,7 +37,9 @@ fn cancel_canvas_capture(input: &mut InputState<ActionDescriptor>) -> bool {
     true
 }
 
-impl<'ctx> PointerCtx<'ctx> {
+/// ⌨️ The keyboard, touch gesture and focus ring use-cases of the Shell.
+#[allow(async_fn_in_trait)]
+pub trait PointerKeyboard {
     /// 🪟️ Escape closes exactly the topmost overlay first — matches ui_wgpu's overlay-manager
     /// precedence (`EventRouter::close_topmost_overlay`, report-w1d-events-overlay.md: "Escape
     /// closes only the topmost") even though these ad-hoc chrome overlays predate that stack and
@@ -74,7 +76,136 @@ impl<'ctx> PointerCtx<'ctx> {
     ///
     /// 📌️ ticket §C5 item 3 — same shell-owned keyboard-routed draft-field idiom as
     /// `sync_card_kind` above, for the check-in message-prompt card.
-    pub fn handle_keyboard(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) {
+    fn handle_keyboard(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>);
+
+    /// 📋️⎋️ Dismissing the menu does NOT consume the chord. React's menu is a DOM popover: the
+    /// same Escape keydown closes it AND reaches `handleAppKeydown`, so the app's own binding still
+    /// fires — the reference journals `engagementAbort` for the `context-menu-dismiss` step
+    /// (`🗑️generated/parity-run-2/steps.json`), where this target journalled nothing at all
+    /// because `CloseMenu` returned here. `Consumed` is the menu's own navigation (arrows, Enter)
+    /// and stays consumed, exactly as React's menu stops propagation for those.
+    ///
+    /// ⌨️ Enter/Space press the chrome control the keyboard ring focused — through the same accessibility
+    /// activation a platform assistive technology and the browser mirror use, so all three press it alike.
+    ///
+    /// 🩸️ A CONTENT field's Enter/Escape commits it. The shell's own overlay query fields are not
+    /// content: claiming Escape here swallowed the quick-search palette's own Escape arm, so the
+    /// palette — already unable to close on its opening chord — had no keyboard route out at all.
+    ///
+    /// ⎋️ A dismissable layer closes on this very keydown and does NOT consume it — see
+    /// [`Self::dismiss_dismissable_layers`]. Dismissing here, ahead of `idle`, is what lets the
+    /// app's own Escape binding still fire under an open picker, as React's does.
+    ///
+    /// 👁️✏️🔁️ The `SHELL_SHORTCUT_ROWS` verbs that need the async funnel — the surface-role axis
+    /// (`mod+alt+e`/`mod+alt+v`) and the mode-cycle axis (`mod+alt+→`/`mod+alt+←`). They are
+    /// matched here, ahead of every app-declared chord, exactly as
+    /// `is_reserved_shell_chord` reserves them. Every other row of the same table is a synchronous
+    /// chrome-state transition answered by `handle_keyboard`'s own table dispatch below.
+    ///
+    /// 🎯️🕹️ Content-focus routing (w2-input-wiring): whenever the active window's retained
+    /// content — not chrome — is the one holding focus, real keys belong there via
+    /// `interpreter::dispatch_ui_event` (Escape/Tab/edit keys/clipboard chords/text), taking
+    /// priority over the idle-Escape-deactivate-utility and app-keybinding dispatch below, both
+    /// of which are chrome-level concerns. `content_has_focus` is this module's own best-effort
+    /// tracker (see its doc comment for the one documented gap: pointer-click-driven focus
+    /// changes, entirely inside the off-limits `interpreter` region, never reach it). `Tab`
+    /// reaching `dispatch_event` here is ALSO the full Tab-traversal fix: `events::EventRouter::
+    /// dispatch`'s own `KeyDown{key:"Tab"}` arm already calls `FocusState::focus_next`/
+    /// `focus_prev` internally — nothing else to wire for that. When content does NOT have
+    /// tracked focus, this is a no-operation and `handle_keyboard`'s keyboard ring
+    /// (`advance_keyboard_ring`) takes Tab below.
+    ///
+    /// 🧰️🛠️ Escape deactivates the focused window's active utility (P5) — and, when no utility is
+    /// active, the active MODE-LEVEL TOOL. Both rungs and their order are React's
+    /// (`🏛️ShellHost/🟦️.tsx` `handleAppKeydown`: utility first, then `SET_ACTIVE_TOOL_ACTION_ID` with
+    /// an empty id); the tool rung was missing here, so Escape left an armed tool armed.
+    ///
+    /// ⌨️ App-declared keybinding dispatch (Architecture Decision 8, P4) — NET-NEW for the wgpu
+    /// shell, which previously only handled hardcoded shell chords. Reserved shell chords still
+    /// win, now inside `match_app_keybinding` per CHORD exactly as React's own loop reserves them,
+    /// so a binding whose second chord is the shell's still fires on its first.
+    ///
+    /// ⌨️ An app binding that ANSWERED ends the ladder; one whose verb no mounted window owns
+    /// does NOT, because React's own keybinding loop `continue`s past an unresolved target and
+    /// its `mod+z`/`mod+shift+z` tail still runs. Measured live: after the journey's
+    /// `window-cap-close` steps the wgpu dock held zero windows, the app's own `undo`/`redo`/
+    /// `escape` bindings all resolved, every one became the unowned-chord banner, and the
+    /// framework tail below never ran — so `chord-escape`, `chord-undo` and `chord-redo`
+    /// journalled NOTHING where React journals `engagementAbort`, `undo` and `redo`
+    /// (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY, `📓️w12c`,
+    /// `🗑️generated/w12c-parity-run-17/wgpu/console.txt`'s `chord gate … docked=0`).
+    ///
+    /// 🖐️ A chord is a user gesture exactly as a click is: `mod+o` is the ONLY door the
+    /// import picker has, and a browser grants user activation to the task that handled the
+    /// key and to nothing after it (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+    ///
+    /// 🗨️ An open chrome dialog owns the keyboard before every rung below: a focused chrome control, a retained
+    /// content field, a shell chord or an app binding never takes a key from a modal — the finalize prompt of a
+    /// history edit is operated by keyboard alone ([`Self::handle_chrome_dialog_key`]).
+    ///
+    /// ⏪️ Framework-universal undo/redo chords — LAST, after the app-keybinding loop, so an app that
+    /// declares `mod+z` itself shadows them, exactly as React's `handleAppKeydown` orders its own
+    /// `mod+z`/`mod+shift+z`/`mod+y` tail. Routed through the same `dispatch_action` funnel the
+    /// History panel's Undo/Redo rows and the palette's `studio.undo`/`studio.redo` entries use, so
+    /// the three doors to the verb cannot diverge. Before this wave the wgpu shell had NO undo chord
+    /// at all: undo was reachable only by opening the palette and typing "undo".
+    /// ⌨️ Offers one key to the active window's keyed tool: React's `routeEngagementKey`. With nothing focused
+    /// the key belongs to the viewport, the emptied action line still takes keys, and a ring-focused chrome
+    /// control keeps Enter and Backspace.
+    async fn handle_engagement_key(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String>;
+
+    async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String>;
+
+    /// 🌪️ Asks for the hovered vortex marker's suggestions at `(x, y)` on a world surface, announcing the localized "no marker is focused" notice when none is — React's `openSuggestionsAt`. `false` when `(x, y)` is no world surface.
+    async fn open_world3d_suggestions_at(&mut self, x: f32, y: f32) -> Result<bool, String>;
+
+    /// 🖐️ A recognised touch gesture of a surface (a long press released in place, a double tap): offered to the plugin's touch hook and answered like a key, as an app action, an interaction selection or a framework verb.
+    async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String>;
+
+    /// ⌨️ Moves keyboard focus one stop along the ring: onto a chrome control (the accessibility focus the
+    /// platform adapter and the mirror set, painted as the focus ring) or onto a dock window (the active
+    /// window, whose own content focus takes the keyboard again).
+    fn advance_keyboard_ring(&mut self, forward: bool, input: &mut InputState<ActionDescriptor>);
+}
+
+impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
+    /// 🪟️ Escape closes exactly the topmost overlay first — matches ui_wgpu's overlay-manager
+    /// precedence (`EventRouter::close_topmost_overlay`, report-w1d-events-overlay.md: "Escape
+    /// closes only the topmost") even though these ad-hoc chrome overlays predate that stack and
+    /// aren't routed through it yet. A Select dropdown is the most local/transient overlay, so it
+    /// wins over the context menu; neither used to close on Escape at all before this fix.
+    ///
+    /// 🎓️ Tour keys take precedence over every other chord below (mirrors Escape closing the topmost
+    /// overlay above) and — unlike every other chord in this function — fire even while a field has
+    /// focus: React binds all three with `enableOnFormTags: true` (`UIIntroduction`), because a veil
+    /// that owns every pointer must always be answerable from the keyboard. The sync-attach card
+    /// still outranks them, since it is the one overlay painted above the tour.
+    ///
+    /// ⌨️ Hardcoded shell chords never fire while a text field (or the sync-attach draft buffer)
+    /// has focus — matches `os-shell.tsx`'s `isEditableEventTarget`/`useActionHotkey` (backed by
+    /// react-hotkeys-hook, which by default does not fire on form tags): "hotkeys never fire while
+    /// the user is typing". Previously these six chords fired unconditionally, so e.g. Ctrl+B while
+    /// typing in a focused Input would silently toggle the left panel instead of inserting "b".
+    ///
+    /// 🛡️ Every chord is now one row of `SHELL_SHORTCUT_ROWS` (the transcription of React's
+    /// `SHELL_KEYBINDINGS`) rather than an open-coded `meta && Char("b")` ladder: the palette/find
+    /// toggles, the three nav verbs, all eight panel anchors and the three window verbs resolve
+    /// through the same table `is_reserved_shell_chord` reserves, so a chord can no longer be
+    /// reserved-but-dead (which is exactly how the six missing panel anchors and the three window
+    /// verbs read before this wave).
+    ///
+    /// ⌨️ An ARMED Keybindings row swallows the next key event and becomes that row's override —
+    /// React's `chordFromKeyboardEvent` on the capture button, ahead of every other rung so a chord
+    /// being remapped never also fires its own verb.
+    ///
+    /// ⌨️ Tab/Shift+Tab walks the keyboard ring ([`Self::keyboard_ring`]) whenever nothing else claims
+    /// focus: every focusable chrome control, then every dock window. This renderer has no DOM, so
+    /// before this the chrome had no keyboard order at all and Tab only cycled windows. Content-level
+    /// Tab among a window's own widgets stays the retained content's (`EventRouter`), routed above.
+    ///
+    /// 📌️ ticket §C5 item 3 — same shell-owned keyboard-routed draft-field idiom as
+    /// `sync_card_kind` above, for the check-in message-prompt card.
+    fn handle_keyboard(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) {
         if self.chrome.chrome_build.dialog_open() && self.input.handle_chrome_dialog_key(&action, modifiers, &mut self.chrome, &mut self.settle) {
             return;
         }
@@ -398,7 +529,7 @@ impl<'ctx> PointerCtx<'ctx> {
         Ok(true)
     }
 
-    pub async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+    async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
         let focused_window = self.windows.active_window_id.clone();
         let dialog_open = self.chrome.chrome_build.dialog_open();
         let can_abort_world_gesture = |state: &infinite_world::world::World3dState| {
@@ -648,6 +779,17 @@ impl<'ctx> PointerCtx<'ctx> {
                 }
             }
         }
+        if idle && self.as_session().retained_keyboard_focus().is_none() {
+            let german = self.prefs.locale_id == "de";
+            let notes = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref()).map(|(host_id, surface)| semio_renderer_wgpu_engine_graph::node_graph::node_graph_annotation_key(host_id, &surface.controller_id, &action, modifiers, german)).unwrap_or_default();
+            if !notes.is_empty() {
+                for descriptor in notes {
+                    self.as_actions().dispatch_action(descriptor).await?;
+                }
+                self.settle.owe_settle();
+                return Ok(());
+            }
+        }
         if idle {
             let graph = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref());
             let chord = graph.and_then(|(host_id, surface)| {
@@ -726,7 +868,7 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     /// 🌪️ Asks for the hovered vortex marker's suggestions at `(x, y)` on a world surface, announcing the localized "no marker is focused" notice when none is — React's `openSuggestionsAt`. `false` when `(x, y)` is no world surface.
-    pub async fn open_world3d_suggestions_at(&mut self, x: f32, y: f32) -> Result<bool, String> {
+    async fn open_world3d_suggestions_at(&mut self, x: f32, y: f32) -> Result<bool, String> {
         let Some(suggestions) = self.input.world3d_suggestions_request(x, y, &self.surfaces, true) else { return Ok(false) };
         match suggestions {
             Some(action) => self.as_actions().dispatch_action(action).await?,
@@ -740,7 +882,7 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     /// 🖐️ A recognised touch gesture of a surface (a long press released in place, a double tap): offered to the plugin's touch hook and answered like a key, as an app action, an interaction selection or a framework verb.
-    pub async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String> {
+    async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String> {
         let Some(session) = self.docs.session.as_ref() else { return Ok(()) };
         let (plugin_id, controller_id) = (session.plugin_id.clone(), session.app.controller_id.clone());
         let scope = self.windows.active_window_id.clone().unwrap_or_default();
@@ -773,7 +915,7 @@ impl<'ctx> PointerCtx<'ctx> {
     /// ⌨️ Moves keyboard focus one stop along the ring: onto a chrome control (the accessibility focus the
     /// platform adapter and the mirror set, painted as the focus ring) or onto a dock window (the active
     /// window, whose own content focus takes the keyboard again).
-    pub fn advance_keyboard_ring(&mut self, forward: bool, input: &mut InputState<ActionDescriptor>) {
+    fn advance_keyboard_ring(&mut self, forward: bool, input: &mut InputState<ActionDescriptor>) {
         let ring = self.dock.keyboard_ring(&self.chrome);
         if ring.is_empty() {
             return;
@@ -804,79 +946,4 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 }
 
-impl<'ctx> PointerCtx<'ctx> {
-    /// ☰ Where a keyboard-opened context menu appears: the centre of the control that has keyboard focus, else the centre of the active window body, else the centre of the dock canvas, so the menu is always anchored to what the user is working on without any pointer position.
-    pub fn keyboard_context_menu_anchor(&self, input: &InputState<ActionDescriptor>) -> (f32, f32) {
-        let focused = self.input.accessibility_focused_control_id.as_deref().and_then(|id| input.hits().iter().rev().find(|hit| hit.control_id.as_deref() == Some(id)));
-        if let Some(hit) = focused {
-            return (hit.rect.x + hit.rect.w / 2.0, hit.rect.y + hit.rect.h / 2.0);
-        }
-        let body = self.windows.active_window_id.as_deref().and_then(|id| self.input.retained_window_body_rect(id)).unwrap_or(self.input.presented_input_geometry.dock_canvas_bounds);
-        (body.x + body.w / 2.0, body.y + body.h / 2.0)
-    }
-}
-impl<'ctx> PointerCtx<'ctx> {
-    /// ✏️ Focuses the cell a `focusRowControl` verb queued: the same accessibility focus a platform assistive technology sends, so the field takes the keyboard (its draft opens on the committed value) and its window becomes the active one. A cell that vanished before the focus (the row was republished) is dropped silently.
-    pub async fn apply_pending_row_control_focus(&mut self, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
-        let Some(pending) = self.input.pending_row_control_focus.take() else { return Ok(()) };
-        let target = ui_render::AccessibilityTarget { window_id: pending.window_id, window_generation: pending.window_generation, node_id: pending.node_id, node_key: pending.node_key };
-        self.input.accessibility_focused_control_id = None;
-        self.handle_accessibility_event(&target, &ui_render::AccessibilityEvent::Focus, input).await?;
-        Ok(())
-    }
-
-    /// ⌨️ `F2` on a focused tree row asks for the `focusRowControl` verb of that row; `None` while the key is not a bare `F2`, the keyboard is not on a row (a cell inside a row owns its own `F2`) or the row renames on `F2`.
-    pub fn row_control_focus_request(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<String> {
-        if !matches!(action, semio_ui_wgpu_input::KeyAction::Function(2)) || modifiers.ctrl || modifiers.alt || modifiers.shift || modifiers.meta {
-            return None;
-        }
-        let (surface, node) = self.as_session().retained_keyboard_focus()?;
-        if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_renamable(&surface, node) { return None; }
-        semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focused_row_key(&surface, node)
-    }
-}
-
 //#endregion ShellInput
-
-/// ✏️ What a key is to an open row name field: every key belongs to the field, so no shell or app shortcut sees it, and a
-/// typed character or space is text, not the row's typeahead.
-pub fn rename_field_event(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<semio_ui_wgpu_events::UiEvent> {
-    match action {
-        semio_ui_wgpu_input::KeyAction::Space(true) => Some(semio_ui_wgpu_events::UiEvent::TextInput { text: " ".into() }),
-        _ => ui_event_from_key_action(action, modifiers, false),
-    }
-}
-
-/// ⌨️ The chords of the node graph in the focused window: Shift+Escape cancels a running evaluation (`cancel` names its
-/// action), Shift+L tidies the selection.
-pub fn node_graph_chord_action(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, cancel: Option<&str>, controller_id: &str, surface_id: &str, window_id: &str) -> Option<ActionDescriptor> {
-    if !modifiers.shift || modifiers.ctrl || modifiers.meta || modifiers.alt {
-        return None;
-    }
-    match action {
-        semio_ui_wgpu_input::KeyAction::Escape => cancel.map(|cancel| ActionDescriptor { controller_id: controller_id.to_string(), action: cancel.to_string(), args: Some(semio_framework::dsl_value!({ "surfaceId": surface_id })) }),
-        semio_ui_wgpu_input::KeyAction::Char(key) if key.eq_ignore_ascii_case("l") => Some(ActionDescriptor { controller_id: controller_id.to_string(), action: semio_renderer_wgpu_shell_vocab::NODE_GRAPH_TIDY_ACTION_ID.into(), args: Some(semio_framework::dsl_value!({ "windowId": window_id })) }),
-        _ => None,
-    }
-}
-
-/// ☰ Whether a key press asks for the context menu of the focused element: the dedicated context-menu key or `Shift+F10`, the keyboard counterpart of a secondary click (WAI-ARIA authoring practices, menu button and context menu keys). Domain-neutral: the menu content is whatever the app's `context_menu` answers for the focused surface.
-pub fn is_context_menu_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
-    match action {
-        semio_ui_wgpu_input::KeyAction::ContextMenu => true,
-        semio_ui_wgpu_input::KeyAction::Function(10) => modifiers.shift && !modifiers.ctrl && !modifiers.alt && !modifiers.meta,
-        _ => false,
-    }
-}
-
-/// ⌨️ A key press as the plugin shell hook sees it: the active window id as scope, the key name the DOM spells and the modifiers.
-pub fn shell_key_event(scope: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> semio_framework::ShellKeyEvent {
-    use semio_ui_wgpu_input::KeyAction;
-    let key = match action {
-        KeyAction::Char(text) => text.clone(),
-        KeyAction::Function(number) => format!("F{number}"),
-        KeyAction::Space(_) => " ".to_string(),
-        other => format!("{other:?}"),
-    };
-    semio_framework::ShellKeyEvent { scope: scope.to_string(), key, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift, meta: modifiers.meta }
-}

@@ -175,14 +175,17 @@ fn checkpoint_resume_preserves_rng_trail_and_progress() {
 }
 
 #[test]
-fn checkpoint_restore_rejects_foreign_operation_and_topology() {
+fn checkpoint_restore_accepts_a_new_run_and_rejects_a_foreign_topology() {
     let mut original = checkerboard(11, 71);
     let mut original_driver = TestJobDriver::new(original.operation.operation, original.operation.generation);
     let bytes = checkpoint(&mut original, &mut original_driver);
-    let foreign_operation = Operation::new(allocate_operation_id(), original.operation.base_revision, original.operation.generation, original.operation.seed);
-    assert!(WfcJob::from_checkpoint(foreign_operation, original.model.clone(), original.topology.clone(), original.config, original.initial_domains.clone(), original.fixed.clone(), &bytes, semio_framework_job::logical_now_us, test_headless_site()).is_err());
+    let new_run = Operation::new(allocate_operation_id(), RevisionId(4), Generation(6), original.operation.seed);
+    let mut restored = WfcJob::from_checkpoint(new_run, original.model.clone(), original.topology.clone(), original.config, original.initial_domains.clone(), original.fixed.clone(), &bytes, semio_framework_job::logical_now_us, test_headless_site()).expect("a new run resumes");
+    assert_eq!((restored.operation.operation, restored.operation.generation), (new_run.operation, new_run.generation));
+    let mut restored_driver = TestJobDriver::new(restored.operation.operation, restored.operation.generation);
+    close_job(&mut restored, &mut restored_driver);
     let foreign_topology = GraphTopologyBuilder::new(12).build().expect("foreign topology");
-    assert!(WfcJob::from_checkpoint(original.operation, original.model.clone(), foreign_topology, original.config, original.initial_domains.clone(), original.fixed.clone(), &bytes, semio_framework_job::logical_now_us, test_headless_site()).is_err());
+    assert!(WfcJob::from_checkpoint(new_run, original.model.clone(), foreign_topology, original.config, original.initial_domains.clone(), original.fixed.clone(), &bytes, semio_framework_job::logical_now_us, test_headless_site()).is_err());
     close_job(&mut original, &mut original_driver);
 }
 
@@ -419,8 +422,8 @@ fn minimum_checkpoint_is_exactly_the_fixed_header_and_restores() {
     let mut source = checkerboard(0, 105);
     let mut source_driver = TestJobDriver::new(source.operation.operation, source.operation.generation);
     let bytes = terminal_checkpoint(&mut source, &mut source_driver);
-    assert_eq!(bytes.len(), CHECKPOINT_FIXED_HEADER_BYTES);
-    assert_eq!(CheckpointCounts::from_state(&source.state, source.model.pattern_count()).checked_bytes(), Some(CHECKPOINT_FIXED_HEADER_BYTES));
+    assert_eq!(bytes.len(), CHECKPOINT_FIXED_HEADER_BYTES + CHECKPOINT_TRAILER_BYTES);
+    assert_eq!(CheckpointCounts::from_state(&source.state, source.model.pattern_count()).checked_bytes(), Some(CHECKPOINT_FIXED_HEADER_BYTES + CHECKPOINT_TRAILER_BYTES));
     let mut restored = WfcJob::from_checkpoint(source.operation, source.model.clone(), source.topology.clone(), source.config, None, Vec::new(), &bytes, semio_framework_job::logical_now_us, test_headless_site()).expect("minimum checkpoint restore");
     let mut restored_driver = TestJobDriver::new(restored.operation.operation, restored.operation.generation);
     assert!(restored.state.domains.is_empty());
@@ -832,3 +835,9 @@ mod large_documents;
 
 #[path = "../🧮️changed/🦀️.rs"]
 mod changed;
+
+#[path = "../🚶️walk/🦀️.rs"]
+mod walk;
+
+#[path = "../🪪️binding/🦀️.rs"]
+mod binding;

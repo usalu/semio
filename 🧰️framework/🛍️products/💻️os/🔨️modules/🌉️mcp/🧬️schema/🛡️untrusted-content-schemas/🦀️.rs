@@ -156,12 +156,32 @@ pub fn untrusted_provenance_shape() -> serde_json::Value {
     })
 }
 
-/// 📐️ `content` of an `artifact-body` envelope: the document's pack and spr bytes, base64.
+/// 📑️ Base64 text, or the summary of a paged result when it is larger than one answer member may be.
+fn base64_or_paged_shape(description: &str) -> serde_json::Value {
+    serde_json::json!({
+        "description": description,
+        "anyOf": [
+            { "type": "string" },
+            {
+                "type": "object",
+                "properties": { "paged": { "const": true }, "resource": { "type": "string" }, "sha256": { "type": "string" }, "totalBytes": { "type": "integer" }, "pageBytes": { "type": "integer" }, "pageCount": { "type": "integer" }, "shape": { "type": "object" } },
+                "required": ["paged", "resource", "sha256", "totalBytes", "pageBytes", "pageCount", "shape"],
+                "additionalProperties": false
+            }
+        ]
+    })
+}
+
+/// 📐️ `content` of an `artifact-body` envelope: the current pack, and the persisted pair it was materialised from, base64.
 pub fn untrusted_artifact_body_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "packBase64": { "type": "string" }, "sprBase64": { "type": "string" } },
-        "required": ["packBase64", "sprBase64"],
+        "properties": {
+            "packBase64": base64_or_paged_shape("The snapshot pack of the document as it is now."),
+            "historyBasePackBase64": base64_or_paged_shape("The pack the event log replays onto. It is not the current state."),
+            "sprBase64": base64_or_paged_shape("The event log.")
+        },
+        "required": ["historyBasePackBase64", "sprBase64"],
         "additionalProperties": false,
     })
 }

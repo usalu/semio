@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 
 type TypedFault = Readonly<{ origin: string; code: string; severity: string; message: string; scope: Readonly<Record<string, string>>; span?: Readonly<{ line: number; column: number; length: number }>; params?: Readonly<Record<string, string>>; retryable: boolean }>;
-type Entry = "progress" | "checkpoint" | "yield" | "complete" | "cancelled" | Readonly<{ fault: string | TypedFault }>;
+type Entry = "progress" | "checkpoint" | "yield" | "complete" | "cancelled" | Readonly<{ fault: string | TypedFault }> | Readonly<{ refusal: Readonly<{ code: string; message: string }> }>;
 type Refusal = Readonly<{ code: string; message?: string }>;
 type Verdict = Readonly<{ steps: number } | { fault: Refusal }>;
-type Fixture = Readonly<{ why: string; budget: Readonly<{ wallMicros: number; turns: number }>; cases: Readonly<{ name: string; clockMicrosPerRead: number; cancelled?: boolean; script: Entry[]; verdict: Verdict }>[] }>;
+type Fixture = Readonly<{ why: string; budget: Readonly<{ wallMicros: number; turns: number }>; cases: Readonly<{ name: string; clockMicrosPerRead: number; cancelled?: boolean; cancelAfterTurns?: number; script: Entry[]; verdict: Verdict }>[] }>;
 
 const ajv = new Ajv({ strict: true, allErrors: true });
 
@@ -26,10 +26,11 @@ const kinds = {
   complete: schemaKind({ const: "complete" }),
   cancelled: schemaKind({ const: "cancelled" }),
   fault: schemaKind({ type: "object", required: ["fault"], properties: { fault: { anyOf: [{ type: "string" }, { type: "object" }] } } }),
+  refusal: schemaKind({ type: "object", additionalProperties: false, required: ["refusal"], properties: { refusal: { type: "object", additionalProperties: false, required: ["code", "message"], properties: { code: { type: "string", minLength: 1 }, message: { type: "string" } } } } }),
   typedFault: schemaKind({ type: "object", additionalProperties: false, required: ["origin", "code", "severity", "message", "scope", "retryable"], properties: {
     origin: { type: "string" }, code: { type: "string", minLength: 1 }, severity: { type: "string" }, message: { type: "string" }, scope: { type: "object" },
     span: { type: "object", additionalProperties: false, required: ["line", "column", "length"], properties: { line: { type: "integer", minimum: 0 }, column: { type: "integer", minimum: 0 }, length: { type: "integer", minimum: 0 } } },
-    params: { type: "object", additionalProperties: { type: "string" } }, retryable: { type: "boolean" },
+    params: { type: "object", additionalProperties: { type: "string" } }, retryable: { type: "boolean" }, retainedProgress: { type: "object" },
   } }),
 };
 
@@ -41,11 +42,12 @@ function refusal(detail: string | TypedFault): Refusal {
 /** 🔍️ The verdict of one script: its first terminal entry, or the budget refusal when it has none. */
 function verdict(script: Entry[], cancelled: boolean): Verdict {
   if (cancelled) return { fault: { code: "interactive-job.cancelled" } };
-  const index = script.findIndex((entry) => kinds.complete(entry) || kinds.cancelled(entry) || kinds.fault(entry));
+  const index = script.findIndex((entry) => kinds.complete(entry) || kinds.cancelled(entry) || kinds.fault(entry) || kinds.refusal(entry));
   if (index < 0) return { fault: { code: "interactive-job.preview-budget" } };
   const entry = script[index]!;
   if (kinds.complete(entry)) return { steps: index + 1 };
   if (kinds.cancelled(entry)) return { fault: { code: "interactive-job.cancelled" } };
+  if (kinds.refusal(entry)) return { fault: (entry as Readonly<{ refusal: Refusal }>).refusal };
   return { fault: refusal((entry as Readonly<{ fault: string | TypedFault }>).fault) };
 }
 
@@ -84,8 +86,8 @@ export function agentLanePreviewVerdictOracle(): number {
   checkAgentPreviewCloseOrdering();
   const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🤖️agent-lane-preview-verdicts.json", import.meta.url), "utf8")) as Fixture;
   assert(fixture.cases.length >= 9, "the fixture keeps every verdict's case");
-  for (const { name, script, cancelled, verdict: expected } of fixture.cases) {
-    const derived = verdict(script, cancelled === true);
+  for (const { name, script, cancelled, cancelAfterTurns, verdict: expected } of fixture.cases) {
+    const derived = verdict(script, cancelled === true || cancelAfterTurns !== undefined);
     if ("steps" in expected) assert.deepEqual(derived, expected, name);
     else {
       assert("fault" in derived, `${name}: expected a refusal`);
@@ -102,6 +104,9 @@ type Carriage = Readonly<{ why: string; lanes: string[]; presentation: string[];
 /** 🏷️ One host-effect lane as a JSON Schema over the kernel `Effect`'s camelCase wire form: an object whose one key is a listed variant. */
 const tagged = (...tags: string[]) => schemaKind({ type: "object", minProperties: 1, maxProperties: 1, propertyNames: { enum: tags } });
 
+/** 📋️ A clipboard write rides the preview result as its payload, so it is no lane. */
+const clipboardWrite = tagged("clipboardWrite");
+
 /** 🚚️ Every named host-effect lane; an effect none of them matches is a host request. */
 const effectLanes: Readonly<Record<string, (value: unknown) => boolean>> = {
   "a whole-document replacement": tagged("loadDocument"),
@@ -110,7 +115,6 @@ const effectLanes: Readonly<Record<string, (value: unknown) => boolean>> = {
   "a follow-up dispatch": tagged("dispatchAction"),
   "a dialog": tagged("openDialog"),
   "a notice": tagged("notify"),
-  "a clipboard write": tagged("clipboardWrite"),
   "a shell change": tagged("openWindow", "closeWindow", "setPanel", "navigate", "openExternalUrl", "spawnPluginInstance", "openPluginInstance", "setActiveUtility", "setActiveTool", "replayShellCommand"),
   "extension calls": tagged("invokeExtension"),
 };
@@ -145,9 +149,10 @@ const interactionVerb = (verbs: readonly string[]) =>
 function uncarried(lanes: readonly string[], held: readonly string[], selects: (value: unknown) => boolean, publication: Publication): string[] {
   const found = new Set<string>();
   const replaces = publication.documentOps === 0 && publication.effects.filter(effectLanes["a whole-document replacement"]!).length === 1;
-  for (const effect of publication.effects.filter((effect) => !(replaces && effectLanes["a whole-document replacement"]!(effect)))) found.add(selects(effect) ? "selection changes" : (Object.keys(effectLanes).find((lane) => effectLanes[lane]!(effect)) ?? "a host request"));
+  const copies = publication.effects.some(clipboardWrite);
+  for (const effect of publication.effects.filter((effect) => !clipboardWrite(effect) && !(replaces && effectLanes["a whole-document replacement"]!(effect)))) found.add(selects(effect) ? "selection changes" : (Object.keys(effectLanes).find((lane) => effectLanes[lane]!(effect)) ?? "a host request"));
   for (const [lane, key] of Object.entries(countedLanes)) if (nonEmpty(publication[key])) found.add(lane);
-  const carries = replaces || nonEmpty(publication.carriedOps);
+  const carries = replaces || copies || nonEmpty(publication.carriedOps);
   return lanes.filter((lane) => found.has(lane) && !(carries && held.includes(lane)));
 }
 
@@ -162,7 +167,7 @@ export function agentLaneCarriageOracle(): number {
     const lanes = uncarried(fixture.lanes, fixture.held, selects, publication);
     assert.deepEqual(lanes, expected, name);
     const replaces = !nonEmpty(publication.documentOps) && publication.effects.filter(effectLanes["a whole-document replacement"]!).length === 1;
-    const derived = lanes.length === 0 ? "carried" : !(nonEmpty(publication.carriedOps) || replaces) && lanes.every((lane) => fixture.presentation.includes(lane)) ? "noEffect" : !nonEmpty(publication.documentOps) && !replaces && lanes.every((lane) => fixture.viewLanes.includes(lane)) ? "viewOnly" : "uncarried";
+    const derived = lanes.length === 0 ? "carried" : !(nonEmpty(publication.carriedOps) || replaces || publication.effects.some(clipboardWrite)) && lanes.every((lane) => fixture.presentation.includes(lane)) ? "noEffect" : !nonEmpty(publication.documentOps) && !replaces && lanes.every((lane) => fixture.viewLanes.includes(lane)) ? "viewOnly" : "uncarried";
     assert.equal(derived, verdict, name);
   }
   return fixture.cases.length;

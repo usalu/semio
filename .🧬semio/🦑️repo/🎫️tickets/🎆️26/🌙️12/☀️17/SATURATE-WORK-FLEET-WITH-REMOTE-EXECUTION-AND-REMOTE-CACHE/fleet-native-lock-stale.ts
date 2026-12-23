@@ -1,0 +1,13 @@
+import {pathToFileURL} from "node:url";
+const [root,copy,out]=process.argv.slice(2) as [string,string,string];
+const library="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build";
+const load=(base:string,path:string)=>import(pathToFileURL(base+"/"+library+path).href);
+const {lockCheckV1}=await load(copy,"/🚧️limits/🔒️lock/🟦️.ts");
+const {stageLockWorkspacesV1}=await load(root,"/🚉️land/🎭️stage-run/🔒️lock/🫧️owners/🟦️.ts");
+const listed=Bun.spawnSync(["find",".","-name","node_modules","-prune","-o","-name","target","-prune","-o","-name",".cache","-prune","-o","-name",".🧬semio","-prune","-o","-name","Cargo.toml","-print"],{cwd:root});
+const workspaces=stageLockWorkspacesV1(root,listed.stdout.toString().trim().split("\n").map((path:string)=>path.slice(2)));
+const parsed=new Map<string,unknown>(),toml=(source:string)=>parsed.get(source)??parsed.set(source,Bun.TOML.parse(source)).get(source);
+const stale:string[]=[];
+for(const [directory,{members}] of workspaces)if(directory!=="."&&lockCheckV1(root,members,{toml}).some((one:{detail:{lock?:string}})=>one.detail.lock===directory+"/Cargo.lock"))stale.push(directory);
+await Bun.write(out,JSON.stringify({total:workspaces.size,stale},null,1));
+console.log(JSON.stringify({total:workspaces.size,stale:stale.length,first:stale.slice(0,4)}));

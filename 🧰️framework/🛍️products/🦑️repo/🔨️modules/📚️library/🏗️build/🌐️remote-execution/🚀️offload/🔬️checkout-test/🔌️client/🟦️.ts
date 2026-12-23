@@ -1,3 +1,4 @@
+import {missingPinnedToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/📌️pinned/🔎️missing/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -56,19 +57,19 @@ export type CheckoutTestPortsV1=Readonly<{replica?:CheckoutTestReplicaV1;openSes
 const NEXT_MACHINE_V1:ReadonlySet<OffloadReasonV1>=new Set<OffloadReasonV1>(["no-idle-machine","no-compatible-worker","queue-timeout","worker-policy"]);
 
 /** 🏁️ How one remote test run ended: the origin that ran the file with its structured result, its exit status and its output; or a reason to run the file here. A failing test file is a result, never a reason to run it again here. */
-export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string;fault?:CheckoutTestFaultV1;retryAfterMilliseconds?:number}>|Readonly<{kind:"unmet";origin:string;unmet:CheckoutTestUnmetV1["unmet"];detail:string}>;
+export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string;fault?:CheckoutTestFaultV1;retryAfterMilliseconds?:number}>|Readonly<{kind:"unmet";origin:string;unmet:CheckoutTestUnmetV1["unmet"];detail:string;missingTool?:string}>;
 
 /** 🧷️ Where the memos of the offload of one checkout live: the git-ignored `.cache/f/offload-test` below its root, never the root itself (a memo rewritten every few minutes inside the tracked tree is a source change for every build that runs).
  * @see ../../🚦️admission/🟦️.ts */
 export const checkoutTestMemoRootV1=(root:string):string=>machinePathV1(root,".cache","f","offload-test");
 
 /** 🚀️ Hands one test file to an idle Ready machine of the fleet and waits for it: takes the Ready machines of this platform from their readiness records (`peers`), ships the request (the file's digest and this replica's applied cut) as the one input file of an action the scheduler places on any Ready machine with room for the need of the file (`if-idle`, unpinned: it spreads the files of a batch over every machine that has room, charging each placed file once), then, when that machine lacks what the file needs or the scheduler found none fit, pinned to one of them at a time (`if-idle`: a machine without room or that refuses the file answers at once and the next one is tried, at most `maximumCandidates`; without `peers` the scheduler picks; when every one had no room all are asked again every `pauseMilliseconds` for at most `retryMilliseconds`), follows its stages, cancels it when `signal` aborts, and reads the worker's result from the standard output of the action. With `overlay` the work is one gate of a changeset (the delta travels as input files, the worker checks its replica against the bases of the entries and `file` only names the gate); every other fault (no scheduler, no credential, no idle machine, refusal, replica behind, lost operation, deadline, unreadable answer) is a `local` outcome with its reason and the caller runs the file here; nothing throws. Output of the worker is delivered when its file ends, with the stages (`QUEUED`, `EXECUTING`) as progress meanwhile. */
-export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{platform:CheckoutExecutionPlatformV1;worker?:string}>;root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;needMegabytes?:number;queue?:boolean;queueMilliseconds?:number;needs?:CheckoutTestRequestV1["needs"];language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
+export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{platform:CheckoutExecutionPlatformV1;worker?:string}>;root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;needMegabytes?:number;queue?:boolean;queueMilliseconds?:number;needs?:CheckoutTestRequestV1["needs"];language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;cut?:CheckoutTestRequestV1["cut"];onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
  const policy=CHECKOUT_TEST_POLICY_V1,local=(reason:OffloadReasonV1,detail="",retryAfterMilliseconds?:number):CheckoutTestOutcomeV1=>({kind:"local",reason,detail:detail.slice(0,CHECKOUT_TEST_POLICY_V1.limits.maximumDetailCharacters),...retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds}}),ports=input.ports??{},cancelled=input.signal??new AbortController().signal,started=Date.now();
  try{
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root,undefined,undefined,checkoutPollReadV1(input.root,input.environment));
   if(replica===undefined)return local("no-endpoint",checkoutTestBothV1("detail.no-fleet"));
-  const cut=await replica.cut(cancelled),sha=input.overlay===undefined?replica.digest(input.file):input.overlay.value.entries.find(row=>row.after!==undefined)?.after??"0".repeat(64);
+  const cut=input.cut??await replica.cut(cancelled),sha=input.overlay===undefined?replica.digest(input.file):input.overlay.value.entries.find(row=>row.after!==undefined)?.after??"0".repeat(64);
   if(cut===undefined)return local("infrastructure",checkoutTestBothV1("detail.no-cut"));
   if(sha===undefined)return local("unreadable-input",input.file);
   const host=checkoutExecutionHostV1(input.target?.platform),worker=input.target?.worker;
@@ -119,12 +120,14 @@ export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{pl
     const faulted=checkoutTestFaultOfV1(outputs.stdout);
     if(faulted!==undefined)return{kind:"local",reason:"remote-failed-local-redo",detail:checkoutTestBothV1("detail.fault",{origin:faulted.origin,reason:faulted.fault.reason,code:faulted.fault.exitCode,signal:faulted.fault.signal??"none",tail:(faulted.fault.stderrTail||faulted.fault.stdoutTail).slice(-policy.limits.maximumTailCharacters)}).slice(0,policy.limits.maximumTailCharacters*2),fault:faulted};
     if(outputs.exitCode!==0&&outputs.exitCode!==1)return local("remote-failed-local-redo",checkoutTestBothV1("detail.exit",{code:outputs.exitCode,tail:outputs.stderr.toString("utf8").slice(-policy.limits.maximumTailCharacters)}));
-    if(outputs.peakMegabytes!==undefined)writeUnitPeakV1(peaks,peakKey,outputs.peakMegabytes,1);
     let parsed:unknown;
     try{parsed=JSON.parse(outputs.stdout.toString("utf8"));}catch{return local("remote-failed-local-redo",checkoutTestBothV1("detail.not-json"));}
     const problem=checkoutTestProblemV1("Result",parsed);
     if(problem!==undefined)return local("remote-failed-local-redo",checkoutTestBothV1("detail.invalid",{detail:problem}));
     const answer=parsed as CheckoutTestResultV1;
+    const toolless=klass==="test-file"?checkoutTestMissingToolV1(answer.result):undefined;
+    if(toolless!==undefined)return{kind:"unmet",origin:answer.origin,unmet:[{kind:"managed",id:toolless}],missingTool:toolless,detail:checkoutTestBothV1("detail.unmet",{needs:"managed "+toolless,origin:answer.origin})};
+    if(outputs.peakMegabytes!==undefined)writeUnitPeakV1(peaks,peakKey,outputs.peakMegabytes,1);
     const live=following.current,streamedBytes=live?.bytes()??0;
     const remainingLog=live!==undefined&&streamedBytes>0?live.finish(outputs.stderr.subarray(streamedBytes)):outputs.stderr.toString("utf8");
     const stderr=remainingLog+checkoutTestLogNoticeV1(execution.actionResult.execution_metadata,input.language);
@@ -132,23 +135,26 @@ export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{pl
    }finally{rmSync(staging,{recursive:true,force:true});}
   };
   const now=ports.now??Date.now,until=now()+(input.retryMilliseconds??policy.wait.retryMilliseconds),pause=ports.sleep??sleepUnlessAborted;
-  let last:CheckoutTestOutcomeV1=local("no-idle-machine"),candidates=peers,lacking:CheckoutTestOutcomeV1|undefined,predicted:number|undefined;const lacked=new Set<string>();
+  let last:CheckoutTestOutcomeV1=local("no-idle-machine"),candidates=peers,lacking:CheckoutTestOutcomeV1|undefined,predicted:number|undefined;const lacked=new Set<string>(),asked=new Set<string>();
   const settle=(outcome:CheckoutTestOutcomeV1):CheckoutTestOutcomeV1=>outcome.kind==="local"&&NEXT_MACHINE_V1.has(outcome.reason)?local(outcome.reason,outcome.detail,predicted):outcome;
   for(let busy=false;;busy=false){
-   const pinned=candidates===undefined?[]:candidates.filter(pin=>!lacked.has(pin)&&(input.claim===undefined||!input.claim.has(pin))).slice(0,policy.limits.maximumCandidates);
+   const pinned=candidates===undefined?[]:candidates.filter(pin=>!lacked.has(pin)&&(input.claim===undefined||!input.claim.has(pin))).sort((left,right)=>Number(asked.has(left))-Number(asked.has(right))).slice(0,policy.limits.maximumCandidates);
    if(candidates!==undefined&&candidates.length>0&&pinned.length===0&&lacked.size<candidates.length)return local("no-idle-machine",checkoutTestBothV1("detail.claimed"));
-   const free:(string|undefined)[]=worker!==undefined?pinned:candidates===undefined?[undefined]:[undefined,...pinned];
+   const free:(string|undefined)[]=worker!==undefined?pinned:candidates===undefined?[undefined]:lacking===undefined?[undefined,...pinned]:pinned;
    for(const pin of free){
     if(cancelled.aborted)return local("cancelled");
     if(pin!==undefined&&lacked.has(pin))continue;
-    if(pin!==undefined)input.claim?.add(pin);
+    if(pin!==undefined){input.claim?.add(pin);asked.add(pin);}
     try{last=await attempt(pin);}finally{if(pin!==undefined)input.claim?.delete(pin);}
     if(last.kind==="local"&&last.retryAfterMilliseconds!==undefined)predicted=Math.min(predicted??Infinity,last.retryAfterMilliseconds);
     if(last.kind==="unmet"){lacking=last;lacked.add(last.origin);continue;}
     if(last.kind==="done"||!NEXT_MACHINE_V1.has(last.reason))return last;
     if(last.reason==="no-idle-machine"){busy=true;if(pin===undefined&&candidates!==undefined)break;}
    }
-   if(lacking!==undefined&&!busy)return lacking;
+   if(lacking!==undefined&&!busy){
+    if(candidates?.some(pin=>!asked.has(pin)&&!lacked.has(pin)&&!input.claim?.has(pin)))continue;
+    return lacking;
+   }
    if(last.kind==="unmet")last=local("no-idle-machine");
    if(candidates===undefined||last.kind!=="local"||last.reason!=="no-idle-machine"||now()+policy.wait.pauseMilliseconds>until)return settle(last);
    await pause(policy.wait.pauseMilliseconds,cancelled);
@@ -160,6 +166,13 @@ export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{pl
   if(input.signal?.aborted)return local("cancelled");
   return local("infrastructure",String((error as Error)?.message??error));
  }
+}
+
+/** 🧰️ The pinned test tool the failing files of a test-file result say their host lacks, `undefined` when they judged the files. */
+export function checkoutTestMissingToolV1(result:unknown):string|undefined{
+ const files=(result as Readonly<{files?:readonly Readonly<{status:string;error?:string;tail?:string}>[]}>|null)?.files??[];
+ for(const row of files){const tool=row.status==="passed"?undefined:missingPinnedToolV1((row.error??"")+"\n"+(row.tail??""));if(tool!==undefined)return tool;}
+ return undefined;
 }
 
 /** 🚫️ The typed answer of a worker that lacks what the file declares it needs, when its answer is one; `undefined` for any other answer. */

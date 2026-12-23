@@ -57,6 +57,7 @@ type WfcCellAssignment2d {
   y: Int!
   pinned: String
   allowed: [String!]
+  masked: Boolean
 }
 
 type Grid2dContent { seed: Float! solver: WfcSolver2d! width: Int! height: Int! cellWidth: Float! cellHeight: Float! periodicX: Boolean! periodicY: Boolean! tiles: [WfcTile2d!]! rules: [WfcAdjacencyRule2d!]! pinned: [WfcPinnedCell2d!]! masked: [WfcCell2d!]! restricted: [WfcRestrictedCell2d!]! }

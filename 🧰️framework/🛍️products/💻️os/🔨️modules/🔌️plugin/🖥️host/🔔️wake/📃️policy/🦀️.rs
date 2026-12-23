@@ -5,10 +5,10 @@ pub use semio_plugin_host_wake_policy::GuestRelayDriverPolicy;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct GuestRelayDriverTurnGrant{pub epoch:u64,pub grant:RetainedCloneGrant}
 /// 🧮️ Only acknowledged original effects debit this finite operation treasury; no automatic currency renewal exists.
-pub struct GuestRelayDriverTreasury{policy:GuestRelayDriverPolicy,original_remaining:RetainedCloneGrant,next_epoch:u64,held:Option<GuestRelayDriverTurnGrant>}
+pub struct GuestRelayDriverTreasury{policy:GuestRelayDriverPolicy,original_remaining:RetainedCloneGrant,next_epoch:u64,held:Option<GuestRelayDriverTurnGrant>,settled:Option<std::sync::Arc<std::sync::atomic::AtomicU64>>}
 impl GuestRelayDriverTreasury{
  fn issue_guest_epoch(&mut self)->Result<u64,ValueError>{if self.held.is_some(){return Err(refusal("guest epoch cannot interrupt a held host receiving turn"))}let epoch=self.next_epoch;self.next_epoch=epoch.checked_add(1).ok_or_else(||refusal("guest epoch exhausted its original issuer"))?;Ok(epoch)}
- pub fn new(policy:GuestRelayDriverPolicy)->Self{Self{policy,original_remaining:policy.operation,next_epoch:1,held:None}}
+ pub fn new(policy:GuestRelayDriverPolicy)->Self{Self{policy,original_remaining:policy.operation,next_epoch:1,held:None,settled:None}}
  pub fn policy(&self)->GuestRelayDriverPolicy{self.policy}
  pub fn original_remaining(&self)->RetainedCloneGrant{self.original_remaining}
  pub fn terminal_is_empty(&self)->bool{self.held.is_none()}
@@ -16,7 +16,9 @@ impl GuestRelayDriverTreasury{
  pub fn begin_turn(&mut self)->Result<Option<GuestRelayDriverTurnGrant>,ValueError>{self.begin_policy_turn(self.policy.wake)}
  pub fn begin_drive_turn(&mut self)->Result<Option<GuestRelayDriverTurnGrant>,ValueError>{self.begin_policy_turn(self.policy.drive)}
  fn begin_policy_turn(&mut self,policy:RetainedCloneGrant)->Result<Option<GuestRelayDriverTurnGrant>,ValueError>{if self.held.is_some(){return Ok(None)}let grant=intersect(policy,self.original_remaining);if grant.maximum_items==0{return Ok(None)}let epoch=self.next_epoch;self.next_epoch=self.next_epoch.checked_add(1).ok_or_else(||refusal("original driver epoch overflow"))?;let turn=GuestRelayDriverTurnGrant{epoch,grant};self.held=Some(turn);Ok(Some(turn))}
- pub fn return_turn(&mut self,turn:GuestRelayDriverTurnGrant,progress:RetainedCloneProgress)->Result<(),ValueError>{if self.held!=Some(turn)||!progress.fits(turn.grant){return Err(refusal("original driver returned receipt does not match its held authority"))}self.debit(progress)?;self.held=None;Ok(())}
+ pub fn return_turn(&mut self,turn:GuestRelayDriverTurnGrant,progress:RetainedCloneProgress)->Result<(),ValueError>{if self.held!=Some(turn)||!progress.fits(turn.grant){return Err(refusal("original driver returned receipt does not match its held authority"))}self.debit(progress)?;self.held=None;if let Some(settled)=&self.settled{settled.fetch_add(1,std::sync::atomic::Ordering::Relaxed);}Ok(())}
+ /// 📶️ Counts every turn settled from here on into `settled`.
+ pub fn observe_settled(&mut self,settled:std::sync::Arc<std::sync::atomic::AtomicU64>){self.settled=Some(settled)}
  fn debit(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{if !progress.fits(self.original_remaining){return Err(refusal("original driver receipt exceeds finite operation currency"))}self.original_remaining.maximum_items-=progress.copied_items;self.original_remaining.maximum_copy_bytes-=progress.copied_bytes;self.original_remaining.maximum_capacity_bytes-=progress.retained_capacity_bytes;self.original_remaining.maximum_release_bytes-=progress.released_bytes;Ok(())}
 }
 impl Drop for GuestRelayDriverTreasury{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original driver treasury reached Drop with an unacknowledged turn");}}
@@ -33,6 +35,9 @@ struct WakeDriverState{treasury:GuestRelayDriverTreasury,checkout:Option<DriverC
 impl GuestRelayWakeDriver{
  pub fn new(policy:GuestRelayDriverPolicy,original_clock:fn()->Option<u64>,original_cancelled:Box<dyn Fn()->bool+Send+Sync>)->Result<Self,ValueError>{let root=GuestRelayOriginalRoot::new(policy.root,original_clock,policy.operation)?;Ok(Self{original:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(WakeDriverState{treasury:GuestRelayDriverTreasury::new(policy),checkout:None,root,actor_returned:None,cancelled:original_cancelled,operation:None,retirement_context:false,guest_ledger:None,outside:[(0,0);16]}),execution:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(None),chunks:Default::default(),abandoned:std::sync::atomic::AtomicBool::new(false),partials:None})}
  fn admit_original_step(original:&mut WakeDriverState)->Result<bool,GuestRelayAdmissionFailure>{if original.root.ready(){return Ok(true)}if original.checkout.is_some(){return Ok(false)}let policy=operation::physical_policy(original,original.treasury.policy().admission,false)?;let Some(turn)=original.treasury.begin_policy_turn(policy)?else{return Ok(false)};let input=original.root.issued_input(turn.epoch)?;let budget=match original.root.issued_budget(input,turn.grant).and_then(|budget|operation::scope_budget(original,budget,false)){Ok(budget)=>budget,Err(error)=>{let settlement=original.treasury.return_turn(turn,Default::default()).err();return Err(GuestRelayAdmissionFailure{closure:None,primary:Some(error.into()),settlement:settlement.map(Into::into)})}};if budget.fuel==0{return original.treasury.return_turn(turn,Default::default()).map(|_|false).map_err(Into::into)}let result=original.root.admit_step(input,budget);let progress=match &result{Ok((_,progress,_))=>*progress,Err(error)=>error.retained_progress()};let settlement=original.treasury.return_turn(turn,progress);match(result,settlement){(Ok((ready,_,_)),Ok(()))=>Ok(ready),(Err(error),Ok(()))=>Err(error),(result,Err(post))=>{let mut error=match result{Err(error)=>error,Ok(_)=>GuestRelayAdmissionFailure{closure:None,primary:None,settlement:None}};let post=post.with_retained_progress(progress);if let Some(original)=error.settlement.as_mut(){original.receipt_refusal=Some(post)}else{error.settlement=Some(post.into())}Err(error)}}}
+
+ /// 📶️ Counts every turn this driver settles into `settled`, which another thread may read while the operation runs.
+ pub fn set_progress_observer(&mut self,settled:std::sync::Arc<std::sync::atomic::AtomicU64>){if let Ok(mut original)=self.original.try_lock(){original.treasury.observe_settled(settled)}}
 
  /// 📶️ Hands every complete intermediate output of this operation's job to `receive`, which must return at once: it runs inside a paid host turn.
  pub fn observe_partials(mut self,receive:Box<dyn Fn(&[u8])+Send+Sync>)->Self{self.partials=Some(receive);self}

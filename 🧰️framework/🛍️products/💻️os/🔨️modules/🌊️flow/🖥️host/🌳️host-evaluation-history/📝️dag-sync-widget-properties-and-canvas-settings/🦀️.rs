@@ -3,7 +3,7 @@
 use super::*;
 
 impl FlowHost {
-    pub(in super::super) fn sync_from_dag(&mut self) {
+    pub fn sync_from_dag(&mut self) {
         self.evaluation_revision=self.evaluation_revision.wrapping_add(1);
         let dag_ids: BTreeSet<String> = self.dag.graph.host_snapshot.nodes.iter().map(|node| node.id.clone()).collect();
         self.host_snapshot.widgets.retain(|widget| dag_ids.contains(widget_id_for(widget)));
@@ -54,7 +54,7 @@ impl FlowHost {
         self.host_snapshot.camera = CameraJson { x: self.dag.graph.host_snapshot.camera.x, y: self.dag.graph.host_snapshot.camera.y, zoom: self.dag.graph.host_snapshot.camera.zoom };
     }
 
-    pub(in super::super) fn build_dag_host_snapshot_v1(&self)->DagHostSnapshot{Self::raw_dag_snapshot(&self.host_snapshot,&self.kind_infos)}
+    pub fn build_dag_host_snapshot_v1(&self)->DagHostSnapshot{Self::raw_dag_snapshot(&self.host_snapshot,&self.kind_infos)}
 
     /// 🪞️ Projects the same graph and resolved ports without constructing an evaluation or history owner.
     pub fn project_dag_snapshot(host_snapshot:&dyn FlowSnapshotSource,kind_infos:&HistoryFoldIndex<String,OperatorInfo>)->DagHostSnapshot{let mut graph=Self::raw_dag_snapshot(host_snapshot,kind_infos);for node in &mut graph.nodes{fit_node_size(node);}graph}
@@ -121,7 +121,7 @@ impl FlowHost {
         screen_to_world(&cam, &viewport, Point::new(sx, sy))
     }
 
-    pub(in super::super) fn next_widget_id(&mut self, descriptor: &WidgetDescriptor) -> String {
+    pub fn next_widget_id(&mut self, descriptor: &WidgetDescriptor) -> String {
         let (id, serial) = generated_widget_id(descriptor, self.host_snapshot.widgets.iter().map(widget_id_for));
         self.next_widget_serial = serial;
         id

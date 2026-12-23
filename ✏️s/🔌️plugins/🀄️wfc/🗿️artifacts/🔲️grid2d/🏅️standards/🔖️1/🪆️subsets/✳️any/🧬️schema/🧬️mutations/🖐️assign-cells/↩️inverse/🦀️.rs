@@ -12,8 +12,11 @@ where
         .cells
         .iter()
         .filter_map(|cell| {
-            let held = states.get(&(cell.x, cell.y)).cloned().unwrap_or(WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: None, allowed: Vec::new() });
-            (held != super::normalized(cell)).then_some(held)
+            let wanted = super::normalized(cell);
+            let held = states.get(&(cell.x, cell.y)).cloned().unwrap_or(WfcCellAssignment2d { x: cell.x, y: cell.y, ..Default::default() });
+            let was = held.masked == Some(true);
+            let changed = held.pinned != wanted.pinned || held.allowed != wanted.allowed || wanted.masked.is_some_and(|masked| masked != was);
+            changed.then(|| WfcCellAssignment2d { masked: wanted.masked.map(|_| was), ..held })
         })
         .collect();
     Ok(if previous.is_empty() { Vec::new() } else { vec![assign_cells(previous)] })

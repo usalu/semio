@@ -70,7 +70,7 @@ pub fn artifact_open_input_schema() -> serde_json::Value {
 }
 
 /// 📐️ Deliberately NOT the resource's full-body shape (`semio://artifact/{id}` — packBytes/sprBytes/
-/// packBase64/sprBase64): `artifact_open` answers identity/kind/content stamp/size, never the whole body.
+/// historyBasePackBase64/sprBase64): `artifact_open` answers identity/kind/content stamp/size, never the whole body.
 pub fn artifact_open_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
@@ -170,9 +170,14 @@ pub fn artifact_snapshot_input_schema() -> serde_json::Value {
 pub fn artifact_snapshot_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "artifactId": { "type": "string" }, "packBytes": { "type": "integer" }, "sprBytes": { "type": "integer" }, "contentStamp": snapshot_content_stamp_shape(), "untrusted": untrusted_content_shape_with(untrusted_artifact_body_shape()) },
-        "required": ["artifactId", "packBytes", "sprBytes", "contentStamp", "untrusted"],
+        "properties": { "artifactId": { "type": "string" }, "packBytes": { "type": "integer" }, "historyBasePackBytes": { "type": "integer" }, "sprBytes": { "type": "integer" }, "contentStamp": snapshot_content_stamp_shape(), "packUnavailable": pack_unavailable_shape(), "untrusted": untrusted_content_shape_with(untrusted_artifact_body_shape()) },
+        "required": ["artifactId", "historyBasePackBytes", "sprBytes", "contentStamp", "untrusted"],
     })
+}
+
+/// 🚫️ Why a document's current pack is absent from its body.
+fn pack_unavailable_shape() -> serde_json::Value {
+    serde_json::json!({ "type": "object", "properties": { "code": { "const": "PLUGIN_UNAVAILABLE" }, "message": { "type": "object", "properties": { "en": { "type": "string" }, "de": { "type": "string" } }, "required": ["en", "de"], "additionalProperties": false } }, "required": ["code", "message"], "additionalProperties": false })
 }
 
 pub fn artifact_snapshot_output_schema() -> serde_json::Value {

@@ -32,6 +32,15 @@ mod archive;
 #[path = "🖼️card-original.rs"]
 mod card_original;
 
+#[path = "🖍️drawing-render.rs"]
+mod drawing_render;
+
+#[path = "page-drawing-source.rs"]
+mod page_drawing_source;
+
+#[path = "🌱️page-drawing-creation.rs"]
+mod page_drawing_creation;
+
 //#region 🔖️CommandSurface
 /// 🏷️ Every declared manifest action id must be reachable as exactly one command row, and every row's
 /// wire keyword must be distinct — the cross-cutting invariant `app_commands!` is there to hold.
@@ -92,6 +101,7 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "scaleSelection" => "scale-selection",
             "patchDocument" => "patch-document",
             "clearPageDrawing" => "clear-page-drawing",
+            "createPageDrawing" => "create-page-drawing",
             "streamTranslateSelection" => "stream-translate-selection",
             "streamRotateSelection" => "stream-rotate-selection",
             "streamScaleSelection" => "stream-scale-selection",
@@ -169,6 +179,7 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::SetWindowOption(semio_s_artifact_layout_layout_editor_commands::set_window_option::SetWindowOption { surface_id: None, option: "guides".into(), enabled: false }),
         LayoutCommand::SetTransformHandle(semio_s_artifact_layout_layout_editor_commands::set_transform_handle::SetTransformHandle { handle: "move".into(), enabled: true }),
         LayoutCommand::ClearPageDrawing(semio_s_artifact_layout_layout_editor_commands::clear_page_drawing::ClearPageDrawing { page_id: "page-1".into() }),
+        LayoutCommand::CreatePageDrawing(semio_s_artifact_layout_layout_editor_commands::create_page_drawing::CreatePageDrawing { page_id: "page-1".into() }),
         LayoutCommand::PickImage(semio_s_artifact_layout_layout_editor_commands::pick_image::PickImage {}),
         LayoutCommand::ImportFile(semio_s_artifact_layout_layout_editor_commands::import_file::ImportFile { payload: "data:image/png;base64,AA==".into(), name: "photo.png".into(), x: Some(1.0), y: None }),
     ]

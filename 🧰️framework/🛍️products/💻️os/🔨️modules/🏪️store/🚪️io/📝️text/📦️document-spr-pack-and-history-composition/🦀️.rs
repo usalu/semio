@@ -1,5 +1,7 @@
 //! 📦️ Document spr, pack and history composition: the empty document spr, the identity stamp, the genesis member pack, the history events, the history composition, the spr print and parse and the pack print. See [`super`].
 
+use std::{convert::Infallible, ops::ControlFlow};
+use super::{settle_parsed_envelope_observed, PairProgress, PairStage};
 use super::*;
 
 /// 🎯️ Encodes a bare, edit-free `.spr` op log for `schema` — the counterpart to a `.pack`
@@ -159,8 +161,18 @@ where
     P: Clone + 'static,
     Mutation: OpText + OpBinary + super::Mutation<P> + semio_os_spr::ColdMutation<P> + 'static,
 {
-    let initial_snapshot = producer.decode_genesis_pack(pack).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(1, 1)))?;
+    match parse_decoded_document_spr_observed(pack, log, producer, &mut |_| ControlFlow::<Infallible>::Continue(())).await? {
+        ControlFlow::Continue(parsed) => Ok(parsed),
+        ControlFlow::Break(never) => match never {},
+    }
+}
 
+/// 🔭️ [`parse_decoded_document_spr`] that reports every decoded edit and replay slice and stops when `observe` breaks.
+pub async fn parse_decoded_document_spr_observed<P, Mutation, B>(pack: &[u8], mut log: semio_os_spr::HistoryLog, producer:&(impl ArtifactGenesisProducer<P> + Sync), observe: &mut impl FnMut(PairProgress) -> ControlFlow<B>) -> Result<ControlFlow<B, ParsedDocumentText<P, Mutation>>, TextError>
+where
+    P: Clone + 'static,
+    Mutation: OpText + OpBinary + super::Mutation<P> + semio_os_spr::ColdMutation<P> + 'static,
+{
     async fn decode_op<P, Mutation: OpText + OpBinary + super::Mutation<P>>(payload: &semio_os_spr::OpPayload) -> Result<Mutation, TextError> {
         match (&payload.binary, &payload.text) {
             (Some(bytes), _) => Mutation::decode_op(bytes).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(1, 1))),
@@ -181,7 +193,11 @@ where
     let mut edits: Vec<Edit<Mutation>> = Vec::with_capacity(log.edits.len());
     let mut edit_messages = Vec::new();
     let mut lanes = protocol::HistoryFoldIndex::<String, HistoryLane>::new();
+    let total = log.edits.len();
     for (index, history_edit) in log.edits.into_iter().enumerate() {
+        if let ControlFlow::Break(reason) = observe(PairProgress { stage: PairStage::Edits, done: index, total }) {
+            return Ok(ControlFlow::Break(reason));
+        }
         let edit_id = history_edit.id.clone();
         if let Some(lane) = &history_edit.lane {
             let lane = HistoryLane::from_value(DslValue::String(lane.clone()))
@@ -229,6 +245,7 @@ where
     for conflict in std::mem::take(&mut log.conflicts) {
         conflicts.push(conflict_from_history_conflict(conflict).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, TextSpan::at(1, 1)))?);
     }
+    let initial_snapshot = producer.decode_genesis_pack(pack).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(1, 1)))?;
     let edits = ArtifactHistoryLedger::try_from_preflighted(edits).map_err(|_| TextError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, "history edit capacity exceeded".to_string(), TextSpan::at(1, 1)))?;
     let mut transitions: Vec<semio_os_spr::MutationEnvelope> = log.transitions.iter().map(|record| record.to_envelope(&log.doc_id)).collect();
     transitions.sort_by(|left, right| (left.timestamp.cmp_key(), left.mutation_id.0.as_str()).cmp(&(right.timestamp.cmp_key(), right.mutation_id.0.as_str())));
@@ -258,7 +275,7 @@ where
         None => Ok(()),
     };
     match composed {
-        Ok(()) => settle_parsed_envelope(envelope).await,
+        Ok(()) => settle_parsed_envelope_observed(envelope, observe).await,
         Err(error) => {
             discard_parsed_envelope(envelope);
             Err(error)

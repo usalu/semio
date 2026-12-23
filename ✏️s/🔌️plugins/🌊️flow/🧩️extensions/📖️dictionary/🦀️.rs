@@ -460,9 +460,15 @@ pub fn extension_manifest_json() -> String {
         version: env!("CARGO_PKG_VERSION"),
         registry: &neural_engine::ColdOwner::new(module_registry()),
         translations_json: include_str!("🌐️translations/🔣️.json"),
-        members: Default::default(),
+        members: flow_extension_sdk::FlowExtensionMembers { displays: displays(), ..Default::default() },
     })
     .expect("the extension's own translations file reads")
+}
+
+/// 📺️ What a node output of this extension shows: every dictionary as a table of its entries.
+fn displays() -> Vec<flow_extension_sdk::FlowDisplay> {
+    use flow_extension_sdk::{FlowDisplay, FlowDisplayKind};
+    vec![FlowDisplay { kind: FlowDisplayKind::Table, operator: None, channel: None, value_type: Some("dictionary".into()) }]
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.

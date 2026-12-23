@@ -12,7 +12,7 @@ const COLUMN = 220;
 const ROW = 120;
 
 type Tree = {
-  readonly neurons?: readonly { readonly id: string; readonly kind: string; readonly params?: unknown; readonly tree?: unknown }[];
+  readonly neurons?: readonly { readonly id: string; readonly kind: string; readonly params?: { readonly [key: string]: unknown }; readonly tree?: unknown }[];
   readonly synapses?: readonly { readonly id: string; readonly from: string; readonly to: string; readonly fromPort?: string; readonly toPort?: string }[];
 };
 
@@ -25,14 +25,14 @@ export function templateFragment(treeJson: string): string | null {
     return null;
   }
   const neurons = tree.neurons ?? [];
-  const synapses = tree.synapses ?? [];
-  if (neurons.length === 0 || neurons.some((neuron) => neuron.tree)) return null;
+  if (neurons.length === 0) return null;
   const column = new Map(neurons.map((neuron) => [neuron.id, 0]));
+  const synapses = (tree.synapses ?? []).filter((wire) => column.has(wire.from) && column.has(wire.to));
   for (let pass = 0; pass < neurons.length; pass += 1) {
     let moved = false;
     for (const wire of synapses) {
       const next = (column.get(wire.from) ?? 0) + 1;
-      if (column.has(wire.to) && next < neurons.length && next > column.get(wire.to)!) {
+      if (next < neurons.length && next > column.get(wire.to)!) {
         column.set(wire.to, next);
         moved = true;
       }
@@ -44,6 +44,12 @@ export function templateFragment(treeJson: string): string | null {
     const x = column.get(neuron.id)!;
     const y = rows.get(x) ?? 0;
     rows.set(x, y + 1);
+    const position = { x: x * COLUMN, y: y * ROW };
+    if (neuron.tree) {
+      const name = typeof neuron.params?.name === "string" ? neuron.params.name : "";
+      const held = [{ key: "name", value: name }, { key: "tree", value: JSON.stringify(neuron.tree) }, { key: "params", value: JSON.stringify(neuron.params ?? {}) }];
+      return { id: neuron.id, kind: "cluster", label: name, params: held, position };
+    }
     const params = [
       { key: "neuronKind", value: neuron.kind },
       { key: "params", value: JSON.stringify(neuron.params ?? {}) },
@@ -51,7 +57,7 @@ export function templateFragment(treeJson: string): string | null {
       { key: "outputPorts", value: "[]" },
       { key: "preview", value: "true" },
     ];
-    return { id: neuron.id, kind: "neuron", label: "neuron", params, position: { x: x * COLUMN, y: y * ROW } };
+    return { id: neuron.id, kind: "neuron", label: "neuron", params, position };
   });
   const edges = synapses.map((wire) => ({ id: wire.id, from: { node: wire.from, port: wire.fromPort ?? "" }, to: { node: wire.to, port: wire.toPort ?? "" }, kind: "data" }));
   return JSON.stringify({ schema: "s.flow.clipboard", nodes, edges });

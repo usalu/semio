@@ -141,7 +141,7 @@ mod tests {
             maximum_release_bytes: 4096, maximum_depth: 64,
         };
         let mut caller = OriginalWorkFixture::with_source(
-            OperationId(702), Generation(1), grant, || Some(1), u64::MAX, 1 << 20,
+            OperationId(702), Generation(1), OriginalWorkFixture::stock(), || Some(1), u64::MAX, 1 << 20,
         );
         let mut ready = false;
         for _ in 0..128 {
@@ -171,5 +171,6 @@ mod tests {
             }).unwrap();
         }
         assert!(work.terminal_is_empty());
+        caller.finish();
     }
 }

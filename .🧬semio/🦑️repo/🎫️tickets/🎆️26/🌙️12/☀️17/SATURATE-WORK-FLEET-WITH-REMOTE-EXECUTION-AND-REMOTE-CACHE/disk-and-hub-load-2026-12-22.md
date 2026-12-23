@@ -135,3 +135,50 @@ Read from the code, not fixed: on a 245 GB disk the partition only asks for spac
 | 12-23 01:44 | 44.3 | 12.5 |
 | 12-23 02:44 | 41.2 | 12.4 |
 | 12-23 03:44 | 54.9 | 15.9 |
+| 12-23 04:44 | 42.8 | 12.6 |
+| 12-23 05:44 | 47.9 | 20.8 |
+| 12-23 06:44 | 40.4 | 28.5 |
+| 12-23 07:44 | 42.1 | 35.0 |
+| 12-23 08:44 | 36.6 | 35.4 |
+
+## Hourly free space, hub and lowest serving worker (day shift)
+
+| time | hub GiB | lowest serving worker (GB) |
+|---|---|---|
+| 12-23 09:27 | 44.8 | g1-m07 13.1 |
+
+## 2026-12-23 09:30: stages prepared for landing
+
+- Bases of `unit-cache`, `overlays`, `fsmonitor-tests` and `content-store` match the live files at 09:28.
+- `unit-cache`: `repo land check` passed all gates (nothing applied): tests 12/0 and 36/0, typecheck passed. The 13 type errors noted earlier exist on the live tree too and are not caused by the stage.
+- Land order: `unit-cache`, then `overlays` and `fsmonitor-tests`, then `content-store`. `unit-cache`, `overlays` and `content-store` share files, so each later one needs `repo land --rebase`.
+| 12-23 10:27 | 37.5 | g1-m07 17.4 |
+
+## 2026-12-23: land checks
+
+| stage | `repo land check` on live | note |
+|---|---|---|
+| `unit-cache` | passed | queued for the cache-hit session to land |
+| `overlays` | passed, 19 files | queued |
+| `fsmonitor-tests` | tests gate FAILED | one test: `📥️invocation/🧪️tests` "a declared birth runs a bare file under exactly its declared capabilities…". A control stage that only adds a blank line to the same preload file fails with the same test and the same verdict, so the stage's change does not cause it. The gate calls it green on the live tree but it fails inside the land overlay. |
+
+`content-store` check stopped before its result, on the coordinator's instruction (no more `repo land check` on the hub: type checks need about 10 GB and overlapping ones pushed it into danger at 10:25 and 10:32). Its landing runs the same gates. It is therefore **not** verified against the current live tree by this session. Gate problem filed as blocker g1-server-1346; `fsmonitor-tests` is on hold.
+
+## Hourly free space, hub and lowest serving worker (day shift)
+
+| time | hub GiB | lowest serving worker (GB) |
+|---|---|---|
+| 12-23 10:57 | 34.2 | g1-m02 14.5 |
+| 12-23 11:57 | 39.3 | g1-m14 12.8 |
+
+## Hub `repo cache gc`, real run (2026-12-23, started about 11:19 local)
+
+- Free space: 35.86 GiB before, 36.27 GiB after (+0.41 GiB). A later reading was 35.40 GiB while warm Rust builds ran.
+- The run ended with **exit code 1**. The dry run had listed 19.7 GiB (61449 entries) as removable; the real run did not free that.
+- The content-store collection was refused: another collector (process 56003) held the lock. That process had ended afterwards. I did not rerun.
+- The hub's background collector is working on that store: `~/.cache/semio/cas/v1/guard-collections.jsonl` records runs freeing 5.5, 5.6 and 4.9 GB, about 5 minutes apart, holding the store near 56.6 GB under a 62.8 GB cap.
+- Freed by the run itself: 578 MiB stale Rust unit hashes, 154 MiB by sharing identical files (100 files failed), 4.25 MiB logs, 920 KiB land overlays. `compile-cache-rust`, `nx-tmp` and `rust-tmp` were kept because cargo builds were running.
+- Also reported: 33 `EACCES` errors unlinking read-only files left in `.cache/scratch` (1.1 MiB in total, so no space concern). The scratch cleanup does not remove read-only trees; follow-up, not fixed.
+- Overlays `st-*` in `~/.l/3f08`: none belongs to landfix, overlaypin, serving-fix, held-pass or sidecar-lease. The release function takes a whole lane label and is not exposed as a command, so none was released. Their physical size is not measured.
+| 12-23 12:57 | 38.3 | g1-m17 14.8 |
+| 12-23 13:57 | 34.6 | g1-m07 10.8 |

@@ -138,7 +138,7 @@ fn refusal(error: &NodeError) -> Effect {
         "conflict" => ("the artifact changed in between", "das Artefakt wurde inzwischen geändert"),
         "target-deleted" => ("the artifact was deleted", "das Artefakt wurde gelöscht"),
         "missing-right" => ("you may not change that artifact", "du darfst dieses Artefakt nicht ändern"),
-        "unavailable" => ("the artifact cannot be reached", "das Artefakt ist nicht erreichbar"),
+        "unavailable" => ("the artifact cannot be reached; open it once, then run again", "das Artefakt ist nicht erreichbar; öffne es einmal und führe erneut aus"),
         _ => ("the change was refused", "die Änderung wurde abgelehnt"),
     };
     Effect::Notify { message: format!("{}: {en} · {de}", error.node) }
@@ -439,15 +439,13 @@ pub fn run_output(widget_id: &str, composed: &FlowSnapshot, session: &FlowEvalSe
     let refuse = |code: &str, message: String| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message);
     let node = content.nodes.iter().find(|node| node.id == widget_id).ok_or_else(|| refuse("mutation.target-missing", format!("flowRunOutput found no widget \"{widget_id}\"")))?;
     let evaluated = evaluation(session);
-    let mut wired: Vec<(String, DslValue)> = content
-        .edges
-        .iter()
-        .filter(|edge| edge.to.node == widget_id)
-        .filter_map(|edge| {
-            let out = evaluated.get(&edge.from.node)?.get("out")?;
-            Some((edge.to.port.clone(), out.get(&edge.from.port).unwrap_or(out).clone()))
-        })
-        .collect();
+    let mut wired: Vec<(String, DslValue)> = Vec::new();
+    for edge in content.edges.iter().filter(|edge| edge.to.node == widget_id) {
+        let Some(out) = evaluated.get(&edge.from.node).and_then(|result| result.get("out")) else { continue };
+        let sent = if out.as_object().is_some() { out.get(&edge.from.port) } else { Some(out) };
+        let sent = sent.ok_or_else(|| refuse("flow.output-port-missing", format!("The connected output \"{0}\" no longer exists · Der verbundene Ausgang \"{0}\" existiert nicht mehr", edge.from.port)))?;
+        put(&mut wired, &edge.to.port, sent.clone());
+    }
     let value = match wired.len() {
         0 => None,
         1 => Some(wired.remove(0).1),

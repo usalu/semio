@@ -30,7 +30,7 @@ import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { createDemandFrameScheduler, frameDemandingSessionV1 } from "@semio-tech/framework/canvas/react-renderer";
 import { GestureRecognizer, type ComponentSceneHostProps, type Paint2dScene, type ActionDispatchLifecycleV1, type MergeMode, type UiComponentSceneNode, type PluginContextMenuRequest, type ContextMenuItemSpec } from "@semio-tech/framework";
 import { type RasterWasmSession, createRasterSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
-import { Paint2dImageLedger, type Paint2dAssetRecord } from "./🖼️images/🟦️.ts";
+import { Paint2dImageLedger, parsePaint2dAssets, type Paint2dAssetRecord } from "./🖼️images/🟦️.ts";
 import { PixelEditingOverlay } from "./✍️editing/🟦️.tsx";
 import { ContentEditingOverlay } from "./✍️editing/🔤️content/🟦️.tsx";
 import { contentTools } from "./✍️editing/🔤️content/🟦️.ts";
@@ -93,16 +93,9 @@ function parsePaint2dSelection(json: string | undefined): string[] {
   }
 }
 
-function parsePaint2dAssets(json: string | undefined): Record<string, Paint2dAssetRecord> {
-  try {
-    const parsed = JSON.parse(json ?? "{}") as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, Paint2dAssetRecord>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export function base64ToBytes(base64: string): Uint8Array {
+  const native = (Uint8Array as { fromBase64?: (text: string) => Uint8Array }).fromBase64;
+  if (native) return native(base64);
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);

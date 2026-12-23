@@ -8,6 +8,7 @@ use crate::editor::flow::commands::{
     open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
     set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit
 };
+use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
 use crate::editor::flow::modes::generate::commands::{add_generation, remove_generation, rename_generation, select_generation, update_generation_values};
 
 semio_plugin::app_commands! {
@@ -68,5 +69,8 @@ semio_plugin::app_commands! {
         "setClusterView" as "set-cluster-view" => set_cluster_view::SetClusterView,
         "flowTessellateResolve" as "flow-tessellate-resolve" => flow_tessellate_resolve::FlowTessellateResolve,
         "setPreviewMesh" as "set-preview-mesh" => set_preview_mesh::SetPreviewMesh,
+        "addComment" as "add-comment" => add_comment::AddComment,
+        "addFrame" as "add-frame" => add_frame::AddFrame,
+        "addTemplate" as "add-template" => add_template::AddTemplate,
     }
 }

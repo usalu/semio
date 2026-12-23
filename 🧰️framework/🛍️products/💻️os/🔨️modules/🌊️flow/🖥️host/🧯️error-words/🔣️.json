@@ -1,5 +1,9 @@
 {
   "codes": {
+    "omitted": {
+      "en": "{count} levels left out: {cause}",
+      "de": "{count} Ebenen ausgelassen: {cause}"
+    },
     "sourceFailed": {
       "en": "Node `{node}` failed: {cause}",
       "de": "Knoten `{node}` ist gescheitert: {cause}"

@@ -4,7 +4,7 @@ use super::scope::{index, list, problem, state};
 use super::*;
 
 #[derive(Debug, PartialEq)]
-struct End {
+pub(super) struct End {
     pulse: SearchPulse,
     domains: Vec<Vec<u32>>,
     assignment: Vec<Option<u32>>,
@@ -12,9 +12,9 @@ struct End {
     failure: Option<WfcFailure>,
 }
 
-struct Run {
-    end: End,
-    snapshots: Vec<Vec<u8>>,
+pub(super) struct Run {
+    pub(super) end: End,
+    pub(super) snapshots: Vec<Vec<u8>>,
     drifted: bool,
 }
 
@@ -23,15 +23,16 @@ fn config(case: &Value) -> WfcJobConfig {
     WfcJobConfig { restart, max_attempts: u32::try_from(index(&case["attempts"])).expect("attempts"), ..WfcJobConfig::default() }
 }
 
-fn job(case: &Value, seed: u64) -> WfcJob<GraphTopology> {
+pub(super) fn job(case: &Value, seed: u64) -> WfcJob<GraphTopology> {
     let problem = problem(case);
     let operation = Operation::new(allocate_operation_id(), RevisionId(3), Generation(5), seed);
     WfcJob::new(operation, problem.model, problem.topology, config(case), problem.domains, problem.pins).with_scope(problem.scope)
 }
 
-fn restored(source: &WfcJob<GraphTopology>, case: &Value, bytes: Vec<u8>) -> WfcJob<GraphTopology> {
+/// 🔁️ Restores as a later caller does: under an operation, revision and generation of its own.
+pub(super) fn restored(source: &WfcJob<GraphTopology>, case: &Value, bytes: Vec<u8>) -> WfcJob<GraphTopology> {
     let inputs = problem(case);
-    let mut restore = WfcRestore::new(source.operation, inputs.model, inputs.topology, source.config, inputs.domains, inputs.pins, bytes).expect("admitted checkpoint").with_scope(inputs.scope);
+    let mut restore = WfcRestore::new(Operation::new(allocate_operation_id(), RevisionId(9), Generation(11), source.operation.seed), inputs.model, inputs.topology, source.config, inputs.domains, inputs.pins, bytes).expect("admitted checkpoint").with_scope(inputs.scope);
     (0..100_000)
         .find_map(|_| {
             restore.decode_one().expect("valid checkpoint decodes");
@@ -57,7 +58,7 @@ fn drifted(job: &WfcJob<GraphTopology>) -> bool {
     job.state.domains.iter().zip(&job.state.domain_weight_sums).any(|(domain, sum)| domain.iter_ones().fold(0.0, |total, pattern| total + job.model.weights().w(pattern)).to_bits() != sum.to_bits())
 }
 
-fn run(job: &mut WfcJob<GraphTopology>) -> Run {
+pub(super) fn run(job: &mut WfcJob<GraphTopology>) -> Run {
     let mut snapshots = Vec::new();
     let mut inexact = false;
     for _ in 0..100_000 {

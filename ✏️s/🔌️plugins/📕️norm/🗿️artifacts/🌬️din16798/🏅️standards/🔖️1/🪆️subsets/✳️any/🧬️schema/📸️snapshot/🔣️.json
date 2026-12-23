@@ -56,25 +56,193 @@
       "type": "number"
     },
     "envelopePressureTest": {
-      "anyOf": [{ "$ref": "#/$defs/EnvelopePressureTestEvidence" }, { "type": "null" }]
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EnvelopePressureTestEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
-    "siteWind": { "anyOf": [{ "$ref": "#/$defs/SiteWindEvidence" }, { "type": "null" }] },
-    "steadyPressure": { "anyOf": [{ "$ref": "#/$defs/SteadyPressureEvidence" }, { "type": "null" }] }
+    "siteWind": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SiteWindEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "steadyPressure": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SteadyPressureEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
   },
   "$defs": {
-    "SiteWindEvidence": {"title":"Documented reference wind and site correction","description":"Wind speed at the meteorological 10 m reference height and the documented site and meteorological terrain factors for an EN 16798-7 exposure correction.","type":"object","additionalProperties":false,"required":["referenceWindSpeedMps","siteRoughnessFactor","siteTopographyFactor","meteorologicalRoughnessFactor","meteorologicalTopographyFactor","weatherReference","exposureReference"],"properties":{"referenceWindSpeedMps":{"type":"number","minimum":0},"siteRoughnessFactor":{"type":"number","exclusiveMinimum":0},"siteTopographyFactor":{"type":"number","exclusiveMinimum":0},"meteorologicalRoughnessFactor":{"type":"number","exclusiveMinimum":0},"meteorologicalTopographyFactor":{"type":"number","exclusiveMinimum":0},"weatherReference":{"type":"string","pattern":"\\S"},"exposureReference":{"type":"string","pattern":"\\S"}}},
-    "SteadyPressureEvidence": {"title":"Documented single-zone steady airflow condition","description":"One ventilation zone and one steady condition. Airflow path heights use the same reference plane. The matching documented site wind record supplies the corrected site wind speed. Mechanical outdoor-air supply and exhaust to the outside are prescribed mass rates.","type":"object","additionalProperties":false,"required":["zoneId","referenceTemperatureK","referenceDensityKgM3","outsideTemperatureK","insideTemperatureK","supplyKgH","extractKgH","paths","conditionReference","siteWindWeatherReference"],"properties":{"zoneId":{"type":"string","pattern":"\\S"},"referenceTemperatureK":{"type":"number","exclusiveMinimum":0},"referenceDensityKgM3":{"type":"number","exclusiveMinimum":0},"outsideTemperatureK":{"type":"number","exclusiveMinimum":0},"insideTemperatureK":{"type":"number","exclusiveMinimum":0},"supplyKgH":{"type":"number","minimum":0},"extractKgH":{"type":"number","minimum":0},"paths":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/SteadyPressurePath"},"contains":{"type":"object","required":["flowCoefficientM3HPaN"],"properties":{"flowCoefficientM3HPaN":{"type":"number","exclusiveMinimum":0}}}},"conditionReference":{"type":"string","pattern":"\\S"},"siteWindWeatherReference":{"type":"string","pattern":"\\S","description":"The weather reference of the building site-wind evidence for this condition."}}},
-    "SteadyPressurePath": {"type":"object","additionalProperties":false,"required":["id","kind","heightM","windPressureCoefficient","flowCoefficientM3HPaN","pressureExponent","reference"],"properties":{"id":{"type":"string","pattern":"\\S"},"kind":{"enum":["envelopeLeakage","vent","window"]},"heightM":{"type":"number","minimum":0},"windPressureCoefficient":{"type":"number"},"flowCoefficientM3HPaN":{"type":"number","minimum":0},"pressureExponent":{"type":"number","exclusiveMinimum":0,"maximum":1},"reference":{"type":"string","pattern":"\\S"}}},
     "EnvelopePressureTestEvidence": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["permeabilityM3HM2", "referenceAreaM2", "referencePressurePa", "pressureExponent", "testReference"],
+      "required": [
+        "permeabilityM3HM2",
+        "referenceAreaM2",
+        "referencePressurePa",
+        "pressureExponent",
+        "testReference"
+      ],
       "properties": {
-        "permeabilityM3HM2": { "type": "number", "minimum": 0 },
-        "referenceAreaM2": { "type": "number", "exclusiveMinimum": 0 },
-        "referencePressurePa": { "type": "number", "exclusiveMinimum": 0 },
-        "pressureExponent": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "testReference": { "type": "string", "pattern": "\\S" }
+        "permeabilityM3HM2": {
+          "type": "number"
+        },
+        "referenceAreaM2": {
+          "type": "number"
+        },
+        "referencePressurePa": {
+          "type": "number"
+        },
+        "pressureExponent": {
+          "type": "number"
+        },
+        "testReference": {
+          "type": "string"
+        }
+      }
+    },
+    "SiteWindEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "referenceWindSpeedMps",
+        "siteRoughnessFactor",
+        "siteTopographyFactor",
+        "meteorologicalRoughnessFactor",
+        "meteorologicalTopographyFactor",
+        "weatherReference",
+        "exposureReference"
+      ],
+      "properties": {
+        "referenceWindSpeedMps": {
+          "type": "number"
+        },
+        "siteRoughnessFactor": {
+          "type": "number"
+        },
+        "siteTopographyFactor": {
+          "type": "number"
+        },
+        "meteorologicalRoughnessFactor": {
+          "type": "number"
+        },
+        "meteorologicalTopographyFactor": {
+          "type": "number"
+        },
+        "weatherReference": {
+          "type": "string"
+        },
+        "exposureReference": {
+          "type": "string"
+        }
+      }
+    },
+    "SteadyPressureEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zoneId",
+        "referenceTemperatureK",
+        "referenceDensityKgM3",
+        "outsideTemperatureK",
+        "insideTemperatureK",
+        "supplyKgH",
+        "extractKgH",
+        "paths",
+        "conditionReference",
+        "siteWindWeatherReference"
+      ],
+      "properties": {
+        "zoneId": {
+          "type": "string"
+        },
+        "referenceTemperatureK": {
+          "type": "number"
+        },
+        "referenceDensityKgM3": {
+          "type": "number"
+        },
+        "outsideTemperatureK": {
+          "type": "number"
+        },
+        "insideTemperatureK": {
+          "type": "number"
+        },
+        "supplyKgH": {
+          "type": "number"
+        },
+        "extractKgH": {
+          "type": "number"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SteadyPressurePath"
+          }
+        },
+        "conditionReference": {
+          "type": "string"
+        },
+        "siteWindWeatherReference": {
+          "type": "string"
+        }
+      }
+    },
+    "SteadyPressurePath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "heightM",
+        "windPressureCoefficient",
+        "flowCoefficientM3HPaN",
+        "pressureExponent",
+        "reference"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "envelopeLeakage",
+            "vent",
+            "window"
+          ]
+        },
+        "heightM": {
+          "type": "number"
+        },
+        "windPressureCoefficient": {
+          "type": "number"
+        },
+        "flowCoefficientM3HPaN": {
+          "type": "number"
+        },
+        "pressureExponent": {
+          "type": "number"
+        },
+        "reference": {
+          "type": "string"
+        }
       }
     },
     "ZoneDocument": {
@@ -416,6 +584,44 @@
               "de": "Nachweis der lokalen thermischen Behaglichkeit"
             }
           }
+        },
+        "ventilationEffectiveness": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "label": {
+              "en": "Ventilation effectiveness",
+              "de": "Lüftungseffektivität"
+            },
+            "step": 0.1,
+            "precision": 2
+          },
+          "default": null
+        },
+        "ventilationEffectivenessReference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "label": {
+              "en": "Effectiveness evidence reference",
+              "de": "Nachweis der Lüftungseffektivität"
+            }
+          },
+          "default": null
         }
       },
       "x-semio-formats": [
@@ -1233,6 +1439,1368 @@
             "string",
             "null"
           ]
+        },
+        "distributionState": {
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "distributionScope": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "distributionFindings": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "distributionReference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fanPerformanceTestReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Inspection evidence for total electrical fan power and both directional airflow totals at the same operating point."
+        },
+        "onSiteInspectedScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected components and site scope",
+              "de": "Vor Ort geprüfte Komponenten und Umfang"
+            }
+          }
+        },
+        "onSiteMeasurementCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 4294967295,
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Number of site measurements",
+              "de": "Anzahl der Messungen vor Ort"
+            },
+            "widget": "stepper",
+            "precision": 0,
+            "step": 1
+          }
+        },
+        "ahuPressureBeforePa": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "description": "Signed gauge pressure in pascals from the Method 1 test.",
+          "x-semio-ui": {
+            "label": {
+              "en": "AHU pressure before",
+              "de": "Druck vor dem RLT-Gerät"
+            }
+          }
+        },
+        "ahuPressureAfterPa": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "description": "Signed gauge pressure in pascals from the Method 1 test.",
+          "x-semio-ui": {
+            "label": {
+              "en": "AHU pressure after",
+              "de": "Druck nach dem RLT-Gerät"
+            }
+          }
+        },
+        "filterPressureBeforePa": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "description": "Signed gauge pressure in pascals from the Method 1 test.",
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter pressure before",
+              "de": "Druck vor dem Filter"
+            }
+          }
+        },
+        "filterPressureAfterPa": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "description": "Signed gauge pressure in pascals from the Method 1 test.",
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter pressure after",
+              "de": "Druck nach dem Filter"
+            }
+          }
+        },
+        "method1PressureTestReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Same Method 1 record and common operating point and gauge reference.",
+          "x-semio-ui": {
+            "label": {
+              "en": "Method 1 pressure test reference",
+              "de": "Nachweis der Druckmessung nach Methode 1"
+            }
+          }
+        },
+        "heatExchangerState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Heat exchanger status",
+              "de": "Status des Wärmeübertragers"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "heatExchangerScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected heat exchanger or reason for absence",
+              "de": "Geprüfter Wärmeübertrager oder Grund der Abwesenheit"
+            }
+          }
+        },
+        "heatExchangerCondition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Heat exchanger condition",
+              "de": "Zustand des Wärmeübertragers"
+            }
+          }
+        },
+        "heatExchangerCleanliness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Heat exchanger cleanliness",
+              "de": "Sauberkeit des Wärmeübertragers"
+            }
+          }
+        },
+        "heatExchangerReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Heat exchanger inspection reference",
+              "de": "Nachweis der Wärmeübertragerprüfung"
+            }
+          }
+        },
+        "filterServiceFrequency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter change or cleaning frequency",
+              "de": "Wechsel- oder Reinigungsintervall des Filters"
+            }
+          }
+        },
+        "filterTimeSinceService": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Time since last filter change or cleaning",
+              "de": "Zeit seit dem letzten Filterwechsel oder der Reinigung"
+            }
+          }
+        },
+        "filterRecordComparison": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Written records compared with visual evidence",
+              "de": "Abgleich von Aufzeichnungen und Sichtbefund"
+            }
+          }
+        },
+        "filterServiceReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter maintenance record reference",
+              "de": "Nachweis der Filterwartung"
+            }
+          }
+        },
+        "airTerminalScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected air inlets and outlets",
+              "de": "Geprüfte Luftein- und Luftauslässe"
+            }
+          }
+        },
+        "airTerminalCleanliness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inlet and outlet cleanliness",
+              "de": "Sauberkeit der Ein- und Auslässe"
+            }
+          }
+        },
+        "airTerminalFunction": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inlet and outlet operation",
+              "de": "Funktion der Ein- und Auslässe"
+            }
+          }
+        },
+        "airTerminalAdequacy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inlet and outlet adequacy",
+              "de": "Eignung der Ein- und Auslässe"
+            }
+          }
+        },
+        "airDeliveryOccupantConcerns": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Occupant concerns about air delivery",
+              "de": "Nutzerhinweise zur Luftzufuhr"
+            }
+          }
+        },
+        "airTerminalReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inlet and outlet inspection reference",
+              "de": "Nachweis der Ein- und Auslassprüfung"
+            }
+          }
+        },
+        "inspectionMethod": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "method1",
+            "method2",
+            null
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspection method",
+              "de": "Inspektionsverfahren"
+            }
+          }
+        },
+        "filterGaugeStatus": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter pressure gauge status",
+              "de": "Status des Filterdruckmessgeräts"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "filterGaugeFindings": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Pressure gauge condition and issues",
+              "de": "Zustand und Auffälligkeiten des Druckmessgeräts"
+            }
+          }
+        },
+        "filterWarningStatus": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter change warning status",
+              "de": "Status der Filterwechselanzeige"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "filterWarningFindings": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Warning device or control condition",
+              "de": "Zustand der Anzeige oder Regelung"
+            }
+          }
+        },
+        "filterMonitoringReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter monitoring inspection reference",
+              "de": "Nachweis der Filterüberwachungsprüfung"
+            }
+          }
+        },
+        "gasMitigationState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Gas mitigation system status",
+              "de": "Status der Anlage zur Schadgasminderung"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "gasMitigationOperation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Operation during inspection",
+              "de": "Betrieb während der Inspektion"
+            }
+          },
+          "enum": [
+            "unknown",
+            "running",
+            "stopped",
+            null
+          ]
+        },
+        "gasMitigationScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "System inspected or reason for absence or inaccessibility",
+              "de": "Geprüfte Anlage oder Grund für Abwesenheit oder fehlenden Zugang"
+            }
+          }
+        },
+        "gasMitigationReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Gas mitigation inspection reference",
+              "de": "Nachweis der Prüfung der Schadgasminderung"
+            }
+          }
+        },
+        "documentationDeficiencies": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Missing or outdated documentation",
+              "de": "Fehlende oder veraltete Unterlagen"
+            }
+          }
+        },
+        "documentationSitePriorities": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Priorities for collecting missing information",
+              "de": "Prioritäten für die Erhebung fehlender Informationen"
+            }
+          }
+        },
+        "documentationAsBuiltComparison": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Documentation compared with installed components and drawings",
+              "de": "Abgleich der Unterlagen mit Anlage und Zeichnungen"
+            }
+          }
+        },
+        "documentationReviewReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Documentation review reference",
+              "de": "Nachweis der Unterlagenprüfung"
+            }
+          }
+        },
+        "ductworkState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": ["unknown", "absent", "present", "inaccessible", null],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Ductwork inspection state",
+              "de": "Inspektionsstatus des Luftleitungsnetzes"
+            }
+          }
+        },
+        "ductworkScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected ductwork or reason for absence",
+              "de": "Geprüfte Luftleitungen oder Grund der Abwesenheit"
+            }
+          }
+        },
+        "ductworkCondition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Ductwork condition",
+              "de": "Zustand der Luftleitungen"
+            }
+          }
+        },
+        "ductworkIntegrity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Ductwork integrity",
+              "de": "Unversehrtheit der Luftleitungen"
+            }
+          }
+        },
+        "ductworkCleanliness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Ductwork cleanliness",
+              "de": "Sauberkeit der Luftleitungen"
+            }
+          }
+        },
+        "ductworkReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Ductwork inspection reference",
+              "de": "Nachweis der Luftleitungsinspektion"
+            }
+          }
+        },
+        "noiseObservationState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Noise, vibration or cross-talk observation",
+              "de": "Beobachtung von Lärm, Vibration oder Übersprechen"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "noiseObservationScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Observed area or reason for absence",
+              "de": "Beobachteter Bereich oder Grund der Abwesenheit"
+            }
+          }
+        },
+        "noiseProbableCause": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspector’s probable cause",
+              "de": "Vermutete Ursache der Inspektion"
+            }
+          }
+        },
+        "noiseObservationReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Noise observation reference",
+              "de": "Nachweis der Geräuschbeobachtung"
+            }
+          }
+        },
+        "accessLimitationsState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspection access limitations",
+              "de": "Zugangsbeschränkungen der Inspektion"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "accessLimitationsScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected scope or inaccessible parts",
+              "de": "Geprüfter Umfang oder unzugängliche Teile"
+            }
+          }
+        },
+        "accessLimitationsReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Reason parts could not be checked",
+              "de": "Grund für nicht geprüfte Teile"
+            }
+          }
+        },
+        "accessLimitationsReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Access limitation reference",
+              "de": "Nachweis der Zugangsbeschränkungen"
+            }
+          }
+        },
+        "maintenanceScopeState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Maintenance-based inspection reduction",
+              "de": "Wartungsbedingte Reduzierung der Inspektion"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "maintenanceScopeAspects": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Affected inspection scope",
+              "de": "Betroffener Inspektionsumfang"
+            }
+          }
+        },
+        "maintenanceScopeEvidence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Maintenance program evidence",
+              "de": "Nachweis des Wartungsprogramms"
+            }
+          }
+        },
+        "maintenanceScopeReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspection scope decision reference",
+              "de": "Nachweis der Entscheidung zum Inspektionsumfang"
+            }
+          }
+        },
+        "method2Level1Agreement": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Agreed level 1 inspection",
+              "de": "Vereinbarte Inspektionsstufe 1"
+            }
+          },
+          "enum": [
+            "agreed",
+            "notAgreed",
+            "unknown",
+            null
+          ]
+        },
+        "method2OnSiteVisit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "On-site system visit",
+              "de": "Vor-Ort-Besichtigung der Anlage"
+            }
+          },
+          "enum": [
+            "completed",
+            "notCompleted",
+            "unknown",
+            null
+          ]
+        },
+        "method2SystemParameters": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Determined system parameters",
+              "de": "Ermittelte Anlagenparameter"
+            }
+          }
+        },
+        "method2EfficiencyValues": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Determined efficiency values",
+              "de": "Ermittelte Effizienzwerte"
+            }
+          }
+        },
+        "method2Level1Reference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Level 1 evidence reference",
+              "de": "Nachweis der Inspektionsstufe 1"
+            }
+          }
+        },
+        "ahuObservationState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "AHU inspection state",
+              "de": "Prüfstatus des RLT-Geräts"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "ahuObservationScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Identified AHU and accessible scope",
+              "de": "Bezeichnetes RLT-Gerät und zugänglicher Umfang"
+            }
+          }
+        },
+        "ahuObservationCondition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Observed AHU condition",
+              "de": "Beobachteter Zustand des RLT-Geräts"
+            }
+          }
+        },
+        "ahuCasingTightness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Observed casing and seal tightness",
+              "de": "Beobachtete Dichtheit von Gehäuse und Dichtungen"
+            }
+          }
+        },
+        "ahuCleanliness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Observed AHU cleanliness",
+              "de": "Beobachtete Sauberkeit des RLT-Geräts"
+            }
+          }
+        },
+        "ahuObservationReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "AHU observation reference",
+              "de": "Nachweis der RLT-Gerätebeobachtung"
+            }
+          }
+        },
+        "coolingSpecificLoadWm2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Recorded specific cooling load (W/m²)",
+              "de": "Erfasste spezifische Kühllast (W/m²)"
+            }
+          }
+        },
+        "coolingSpecificCapacityWm2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Recorded specific installed cooling capacity (W/m²)",
+              "de": "Erfasste spezifische installierte Kühlleistung (W/m²)"
+            }
+          }
+        },
+        "coolingSpecificAreaBasis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Shared conditioned-area basis",
+              "de": "Gemeinsame Bezugsfläche"
+            }
+          }
+        },
+        "coolingLoadReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Cooling-load source",
+              "de": "Quelle der Kühllast"
+            }
+          }
+        },
+        "coolingCapacityReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Installed cooling-capacity source",
+              "de": "Quelle der installierten Kühlleistung"
+            }
+          }
+        },
+        "meterPresence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Meter availability",
+              "de": "Zählerverfügbarkeit"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "meterRecords": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Energy consumption records",
+              "de": "Aufzeichnungen zum Energieverbrauch"
+            }
+          },
+          "enum": [
+            "unknown",
+            "unavailable",
+            "regular",
+            null
+          ]
+        },
+        "meterUseConsistency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Consistency with building use",
+              "de": "Übereinstimmung mit der Gebäudenutzung"
+            }
+          },
+          "enum": [
+            "unknown",
+            "notAssessed",
+            "consistent",
+            "inconsistent",
+            null
+          ]
+        },
+        "meterEvidenceReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Meter and assessment evidence reference",
+              "de": "Nachweis zu Zähler und Beurteilung"
+            }
+          }
+        },
+        "meterRecordingRecommendation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Recommendation for regular meter readings",
+              "de": "Empfehlung zur regelmäßigen Zählerablesung"
+            }
+          }
+        },
+        "meterReductionRecommendation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Recommendation to reduce energy consumption",
+              "de": "Empfehlung zur Senkung des Energieverbrauchs"
+            }
+          }
+        },
+        "refrigerationParameterAssessment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "unknown",
+            "noneIdentified",
+            "identified",
+            null
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Refrigeration measurement parameter assessment",
+              "de": "Bewertung von Messgrößen der Kälteanlage"
+            }
+          }
+        },
+        "refrigerationParameters": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Parameters proposed for separate measurement",
+              "de": "Für separate Messung vorgeschlagene Größen"
+            }
+          }
+        },
+        "refrigerationParameterReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Refrigeration parameter inspection reference",
+              "de": "Inspektionsnachweis zu Messgrößen der Kälteanlage"
+            }
+          }
+        },
+        "coolingSizingApplicability": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "unknown",
+            "applicable",
+            "notApplicable",
+            "inaccessible",
+            null
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Sizing assessment applicability",
+              "de": "Anwendbarkeit der Dimensionierungsbewertung"
+            }
+          }
+        },
+        "coolingSizingScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessed cooling scope",
+              "de": "Bewerteter Kühlungsumfang"
+            }
+          }
+        },
+        "coolingSizingMethod": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessment method",
+              "de": "Bewertungsverfahren"
+            }
+          }
+        },
+        "coolingSizingFactors": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Factors and evidence considered",
+              "de": "Berücksichtigte Faktoren und Nachweise"
+            }
+          }
+        },
+        "coolingSizingConclusion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspector sizing conclusion",
+              "de": "Dimensionierungsbewertung der Inspektion"
+            }
+          }
+        },
+        "coolingSizingUncertainty": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessment uncertainty and limitations",
+              "de": "Unsicherheit und Grenzen der Bewertung"
+            }
+          }
+        },
+        "coolingSizingInspector": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessing inspector",
+              "de": "Bewertende Inspektionsperson"
+            }
+          }
+        },
+        "coolingSizingReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Sizing assessment reference",
+              "de": "Nachweis der Dimensionierungsbewertung"
+            }
+          }
+        },
+        "terminalMeasurementState": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Terminal airflow measurements",
+              "de": "Volumenstrommessungen an Luftdurchlässen"
+            }
+          },
+          "enum": [
+            "unknown",
+            "absent",
+            "present",
+            "inaccessible",
+            null
+          ]
+        },
+        "terminalMeasurementScope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Measured inlet and exhaust scope",
+              "de": "Umfang der gemessenen Luftdurchlässe"
+            }
+          }
+        },
+        "terminalSelectionGuidance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Guidance for selecting measurement terminals",
+              "de": "Hinweise zur Auswahl der Messdurchlässe"
+            }
+          }
+        },
+        "terminalSelectionReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Terminal selection reference",
+              "de": "Nachweis der Messstellenwahl"
+            }
+          }
+        },
+        "onSiteSamplingReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Sampling record reference",
+              "de": "Nachweis der Stichprobenmessung"
+            }
+          }
         }
       }
     },

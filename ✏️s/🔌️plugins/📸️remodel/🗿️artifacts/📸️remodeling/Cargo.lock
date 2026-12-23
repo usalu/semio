@@ -6412,6 +6412,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-plugin-mounted-owner",

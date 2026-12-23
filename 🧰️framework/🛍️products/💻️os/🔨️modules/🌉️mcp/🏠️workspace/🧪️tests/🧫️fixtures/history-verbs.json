@@ -140,5 +140,11 @@
    "page": [],
    "next": null
   }
- ]
+ ],
+  "argumentSources": [
+    { "verb": "revertToCommand", "argument": "entrySeq", "list": "entries", "member": "entrySeq" },
+    { "verb": "restore", "argument": "editId", "list": "entries", "member": "editId" },
+    { "verb": "switchAlternative", "argument": "alternativeId", "list": "alternatives", "member": "id" },
+    { "verb": "checkoutCheckpoint", "argument": "checkpointId", "list": "checkpoints", "member": "id" }
+  ]
 }

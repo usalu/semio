@@ -151,3 +151,12 @@ pub const WFC_2D_DIALECT: Dialect = Dialect { artifact_kind: WFC_2D_DOCUMENT_SCH
 //#endregion 🔖️Dialect
 }
 //#endregion 🧩️ArtifactItems
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::Wfc2dViewer>>(super::create_wfc2d_viewer).await;
+    }
+}

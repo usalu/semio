@@ -2,9 +2,18 @@
 
 use super::*;
 
-impl FlowHost {
+/// 🗜️ Collapsing a selection into a cluster and exploding a cluster.
+pub trait FlowHostClusters {
     /// 🧩️ Collapses the selected widgets into one cluster neuron.
-    pub fn collapse_selection(&mut self, selected_ids: &[String]) -> Result<String, FlowCoreError> {
+    fn collapse_selection(&mut self, selected_ids: &[String]) -> Result<String, FlowCoreError>;
+
+    /// 💥️ Explodes a cluster back into its inner widgets.
+    fn explode_cluster(&mut self, cluster_id: &str) -> Result<(), FlowCoreError>;
+}
+
+impl FlowHostClusters for FlowHost {
+    /// 🧩️ Collapses the selected widgets into one cluster neuron.
+    fn collapse_selection(&mut self, selected_ids: &[String]) -> Result<String, FlowCoreError> {
         if selected_ids.len() < 2 {
             return Err(FlowCoreError::CollapseNeedsTwoWidgets);
         }
@@ -164,7 +173,7 @@ impl FlowHost {
     }
 
     /// 💥️ Explodes a cluster back into its inner widgets.
-    pub fn explode_cluster(&mut self, cluster_id: &str) -> Result<(), FlowCoreError> {
+    fn explode_cluster(&mut self, cluster_id: &str) -> Result<(), FlowCoreError> {
         let cluster_index = self.host_snapshot.widgets.iter().position(|widget| matches!(widget, Widget::Cluster { id, .. } if id == cluster_id)).ok_or_else(|| FlowCoreError::UnknownCluster(cluster_id.to_string()))?;
         let exploded = self.host_snapshot.widgets[cluster_index].clone();
         let Widget::Cluster { tree, flow, .. } = &exploded else {

@@ -19,6 +19,7 @@ use semio_framework_value::DslValue;
 use semio_framework_value_derive::{FromValue, ToValue};
 use {semio_s_artifact_stdio_semio_flow::schema::mutations::set_node_param::SetNodeParam, semio_s_artifact_stdio_semio_flow::schema::mutations::SemioFlowMutation};
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::{FlowNode, SemioFlowSnapshot};
+use semio_s_artifact_flow_flow_schema::{annotation_param_admits, is_annotation_node};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[derive(semio_framework_value::RetireOwned)]
@@ -50,6 +51,9 @@ pub fn node_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &s
     let refuse = |code: &str, en: &str, de: &str| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), format!("{en} · {de}"));
     let number = || raw.trim().parse::<f64>().ok().filter(|number| number.is_finite()).ok_or_else(|| refuse("flow.field-number", "Enter a number", "Gib eine Zahl ein"));
     let held = |key: &str, default: f64| param_text(node, key).and_then(|text| text.parse::<f64>().ok()).unwrap_or(default);
+    if is_annotation_node(node) {
+        return Ok(annotation_field_leaves(content, node, field, raw));
+    }
     let (key, value) = match (field, node.kind.as_str()) {
         ("value", "inputSlider") => {
             let (min, max) = (held("min", SLIDER_DEFAULTS.0), held("max", SLIDER_DEFAULTS.1));
@@ -96,6 +100,17 @@ pub fn node_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &s
     Ok(edit.leaves)
 }
 
+/// 🗒️ The leaves that set the text or colour of a comment or frame; an unlisted colour and the held value yield nothing.
+fn annotation_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Vec<SemioFlowMutation> {
+    let mut edit = ContentEdit::new(content.clone());
+    match field {
+        "text" if node.label != raw => edit.set_label(&node.id, raw),
+        "color" if annotation_param_admits(field, raw) && param_text(node, field) != Some(raw) => edit.set_param(&node.id, field, raw),
+        _ => {}
+    }
+    edit.leaves
+}
+
 /// 🎛️ The modes a function node offers, each with its English and German label.
 pub const FUNCTION_MODE_LABELS: [(&str, &str, &str); 5] = [("once", "Once", "Einmal"), ("each", "Each item", "Je Element"), ("filter", "Filter", "Filtern"), ("fold", "Fold", "Zusammenfassen"), ("repeat", "Repeat", "Wiederholen")];
 
@@ -103,36 +118,33 @@ fn param_text<'a>(node: &'a FlowNode, key: &str) -> Option<&'a str> {
     node.params.iter().find(|param| param.key == key).map(|param| param.value.as_str())
 }
 
-fn set_param(node: &FlowNode, key: &str, value: String) -> Option<SemioFlowMutation> {
-    (param_text(node, key) != Some(value.as_str())).then(|| SemioFlowMutation::SetNodeParam(SetNodeParam { id: node.id.clone(), key: key.into(), value, at: None }))
-}
-
-/// 🧩️ The leaves that set the `mode` or `maximum` of a function node (a cluster or a `call` neuron): its `params`
-/// dictionary, and for a `call` whose mode changes also the ports it takes from the function it names. A node that is no
-/// function, an unknown mode and a number outside the engine's bounds yield nothing.
-pub fn function_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Vec<SemioFlowMutation> {
+/// 🧩️ Sets the `mode` or `maximum` in the `params` of the function node `id` (a cluster or a `call` neuron) in `edit`. A `call` whose
+/// mode changes takes the ports of its function and loses the wires of ports it no longer has. A node that is no function, an
+/// unknown mode and a number outside the engine's bounds change nothing.
+pub fn apply_function_field(edit: &mut ContentEdit, id: &str, field: &str, raw: &str) {
+    let Some(node) = edit.content.nodes.iter().find(|node| node.id == id) else { return };
     let call = node.kind == "neuron" && param_text(node, "neuronKind") == Some("call");
     let value = match field {
         "mode" if FUNCTION_MODE_LABELS.iter().any(|(mode, ..)| *mode == raw) => Some(neural::Atom::String(raw.to_string())),
         "maximum" => raw.parse::<usize>().ok().filter(|rounds| (1..=neural::MAXIMUM_REPEAT_ROUNDS).contains(rounds)).map(|rounds| neural::Atom::Integer(rounds as i64)),
         _ => None,
     };
-    let (Some(value), true) = (value, call || node.kind == "cluster") else {
-        return Vec::new();
-    };
+    let (Some(value), true) = (value, call || node.kind == "cluster") else { return };
     let params = neural::ColdOwner::new(param_text(node, "params").and_then(|text| semio_framework_pack_json::from_json_str::<neural::Dictionary>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).unwrap_or_default());
     let next = neural::ColdOwner::new((*params).clone().insert(field, neural::Value::Atom(value)));
-    let mut leaves: Vec<SemioFlowMutation> = set_param(node, "params", semio_framework_pack_json::to_json_string(&*next)).into_iter().collect();
+    edit.set_param(id, "params", &semio_framework_pack_json::to_json_string(&*next));
     if call && field == "mode" {
-        let name = next.get("function").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str());
-        let tree = content.nodes.iter().find(|function| function.kind == "cluster" && Some(function.id.as_str()) == name).and_then(|function| param_text(function, "tree").map(|text| (function.id.as_str(), text)));
-        if let Some((id, tree)) = tree.and_then(|(id, text)| semio_framework_pack_json::from_json_str::<neural::Tree>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok().map(|tree| (id, neural::ColdOwner::new(tree)))) {
-            let (inputs, outputs) = semio_framework_artifact_flow_flow::call_port_names(id, raw, &tree);
-            leaves.extend(set_param(node, "inputPorts", semio_framework_pack_json::to_json_string(&inputs)));
-            leaves.extend(set_param(node, "outputPorts", semio_framework_pack_json::to_json_string(&outputs)));
-        }
+        let library = calls::library(&edit.content);
+        calls::reshape(edit, &library, id);
+        calls::retire_library(library);
     }
-    leaves
+}
+
+/// 📜️ The leaves [`apply_function_field`] makes on `content`.
+pub fn function_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Vec<SemioFlowMutation> {
+    let mut edit = ContentEdit::new(content.clone());
+    apply_function_field(&mut edit, &node.id, field, raw);
+    edit.leaves
 }
 
 /// 🧮️ The leaves `payload` means on `content`, in content order, for every addressed node whose field it changes.
@@ -153,6 +165,11 @@ pub fn patch_flow_widgets_leaves(content: &SemioFlowSnapshot, payload: &PatchFlo
             }
         }
         if !edit.leaves.is_empty() {
+            if payload.field == "mode" {
+                for node in content.nodes.iter().filter(|node| node.kind == "neuron" && payload.widget_ids.contains(&node.id)) {
+                    apply_function_field(&mut edit, &node.id, &payload.field, &payload.value);
+                }
+            }
             return Ok(edit.leaves);
         }
     }

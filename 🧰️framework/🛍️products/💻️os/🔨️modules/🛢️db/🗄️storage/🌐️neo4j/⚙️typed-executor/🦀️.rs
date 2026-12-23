@@ -108,6 +108,7 @@ impl Neo4jDbIoExecutor {
             DbIoTask::PayloadGet { hash, output, .. } => Ok(DbIoResult::Pages(self.payload_read_into(hash, output).await?)),
             DbIoTask::PayloadExists { hash, .. } => Ok(DbIoResult::Exists(<Self as PayloadStorage>::contains(self, hash).await?)),
             DbIoTask::PayloadLength { hash, .. } => Ok(DbIoResult::Length(<Self as PayloadStorage>::len(self, hash).await?)),
+            DbIoTask::PayloadSourceOpen { .. } | DbIoTask::PayloadSourceRead { .. } | DbIoTask::PayloadSourceClose { .. } => Err(DbError::Unimplemented("payload-source")),
             DbIoTask::PayloadDelete { hash, .. } => {
                 <Self as PayloadStorage>::delete(self, hash).await?;
                 Ok(DbIoResult::Unit)

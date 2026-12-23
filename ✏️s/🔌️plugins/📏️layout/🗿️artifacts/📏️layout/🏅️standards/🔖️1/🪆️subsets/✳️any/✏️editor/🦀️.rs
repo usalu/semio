@@ -222,6 +222,7 @@ semio_plugin::app_commands! {
         "setTransformHandle" as "set-transform-handle" => set_transform_handle::SetTransformHandle,
         "clearPageDrawing" as "clear-page-drawing" => clear_page_drawing::ClearPageDrawing,
         "pickImage" as "pick-image" => pick_image::PickImage,
+        "createPageDrawing" as "create-page-drawing" => create_page_drawing::CreatePageDrawing,
     }
 }
 
@@ -235,6 +236,7 @@ use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;
 use semio_s_artifact_layout_layout_editor_commands::import_file;
 use semio_s_artifact_layout_layout_editor_commands::clear_page_drawing;
+use semio_s_artifact_layout_layout_editor_commands::create_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up;

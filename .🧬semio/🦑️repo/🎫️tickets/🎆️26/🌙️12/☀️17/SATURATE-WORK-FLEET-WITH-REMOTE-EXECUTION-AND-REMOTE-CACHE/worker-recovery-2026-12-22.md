@@ -257,4 +257,87 @@ files would cover the direct importers. The overlay exists now, so a later run c
 
 ## Hub journal after the fseventsd restart
 
-Probe edit at 03:58:14 on 23 Dec (fseventsd restarted 03:56:11): checking that the replica daemon journals it.
+Checked on 23 Dec after `fseventsd` restarted at 03:56:11. It works again.
+
+- Probe edit at 03:58:14: journaled at about 04:04:31, after about 6 min. The journal head had not moved since 03:47:06, then advanced by 225 events.
+- Second probe at about 04:05: journaled within 5 s.
+- The daemon (pid 47280) was not restarted. Its `eventSource` state last changed at 04:04:34, to `live`. That it had lost its event stream and reopened it by itself is an inference; no log line was seen that says so.
+
+## serving-fix check of 23 Dec, 04:12 to 04:32
+
+Type check passed (203 s). Two red results looked connected to the stage. Neither is caused by it, and the stage is unchanged.
+
+- `🏗️build/🧪️tests/🟦️.ts`, "workspace build entry loads without the audit monolith": `Could not resolve "./🧪️tests/🧪️history-load/🟦️.ts"` from `🔨️modules/📡️replication/🟦️.ts:281`. Neither file is in the stage. The imported file arrived in the live tree from g1-m21 at 04:19:40, during the check, so the overlay had the importer without it. The gate then compared with a live tree that had the file and reported "caused by this stage". The importer was last modified at 03:19:49. To do: repeat this test with an overlay made after 04:20 (`fleet-cache-hits` runs it).
+- `🛰️sidecar/🧪️tests/🟦️.ts`, "the scheduler role publishes its endpoint": fails with `the agent must join and report` both in the overlay and in a run of this one test on the unchanged live tree at about 04:40. It was not among my earlier base runs.
+
+## sidecar-lease check of 23 Dec, 04:52 to 04:59
+
+Type check and suite-law passed; lock-sync failed as expected. One test was marked "caused by this stage": `🚢️fleet-status/🧪️tests/🟦️.ts`, "the storage reader answers from the recorded usage of the cache partitions" (`Single-link regular Native storage backing required: …/warm-0/.cache/b/t/fixed.dir`).
+
+The stage does not cause it, as far as can be seen without a rerun: in the overlay `fixed.dir` is a symbolic link into the live cache, in the live tree it is a regular file, and the reader refuses a link. The stage holds only the two sidecar lease scripts and their test. The stage is unchanged and the test was not rerun. A fix belongs in the overlay builder of the landing gate (not in this stage).
+
+Rerun of the build entry test by `fleet-cache-hits` on a freshly synced overlay: 5 pass, 0 fail. serving-fix has no known failure of its own left (lock-sync stays red until the lock fix, `cache-hits/stage-landfix`, is live).
+
+## serving-fix landed, 23 Dec
+
+Go from the coordinator; install A is not coming and nothing in serving-fix needs a native promotion.
+
+| Step | Time | Rollback id |
+|---|---|---|
+| stage 1 (serves schema) | 08:46 | `serving-fix-stage-1-20261223T074653-00599f` |
+| applied on the 9 workers with sync on (m11 and m21 lagging, not counted) | 08:55 | |
+| stage 2 (24 files) | 09:11 | `serving-fix-stage-2-20261223T081103-79520b` |
+
+| | Before (08:27-08:37) | After (09:11-09:25) |
+|---|---|---|
+| Serving workers, mean (range) | 6.6 (2-10) | 11.8 (2-16); 14-16 from 09:17 |
+| Executing units, mean | 9.3 | 12.7 (19-20 at the end) |
+| Jobs failed of completed | 43 of 217 | 1 of 537 (09:14-09:25; job mix differs) |
+| Role restarts | 101 in 10 min | 118 in 14 min, plus `build-agent` once on m11 and on m17 (exit 0) |
+
+Nearly all restarts are the known `fleet-power`/`fleet-host` 30 s lease loop (`sidecar-lease-stage`, not landed).
+Sealed proofs: `exact`, one `not exact` on m08, none `unavailable`, no refused job for lack of proof. No rollback.
+m03's `build-agent` is in backoff (`definitions.FleetQueueProtocol` undefined, 15 restarts, none during the watch); m03 is far behind with replication.
+
+## held-pass landed, 23 Dec
+
+Rollback id `held-pass-stage-20261223T083801-3169f7`, 09:38. Watched 09:38-09:52. Not rolled back. `holds.json` untouched.
+
+- Ready in `ready.json`: m02, m07, m13, m15 and m21 were kept unready by held stages before and are ready now, with the stages still shown as held. m17 and m22 hold at `native`, as intended.
+- Serving workers: mean 12.2 (5-15), 14 at the end; before serving-fix it was 6.6.
+- `repo fleet why-not-ready` still calls these machines "refused by the launcher check (stage-held)" although `ready.json` says ready. Open: the command does not know passed-over holds.
+- m11 was ready at the start and is not at the end: since 09:48 stage `tools` reports changed inputs and waits for a current launch proof. It also holds `native`, `fleet-host` and `worker-status` (grant).
+- Job failures: 218 of 1160, mostly 09:38-09:44, against 1 of 537 in the previous watch. The scheduler declined 175 hub-requested jobs from 09:38 to 09:52 (132 `test-file`, 37 `typecheck`, mostly memory on the lending machines); it declined 9 in the previous watch. A `repo land check` of `disk-stage` and a landing of `stage-overlaypin` ran on the hub from about 09:36 and 09:39. That these declines are the failures fits the counts but is not proven job by job.
+- `build-agent` restarted once on 8 workers (new code), then ran.
+
+## Held stages: launch proof and diagnosis, 23 Dec (both staged, not landed)
+
+**Launch proof (m11 at 09:48).** A launch proof required a current completion of every earlier stage. The loop passes a held `passable` stage (`fleet-host`, `worker-status`) over and launches the stages behind it, but the proof still asked for that stage. A held stage gets no new completion, so once its inputs or the inputs of a later stage change, that later stage waits for the proof until the hold is released. This reaches every worker that holds a passable stage without a current completion, on every change of a later stage's inputs, not only `tools`. `native` is not passable and still blocks, by design. The predecessor that blocked on m11 was not read from the machine, so this is the reading of the code, proven by vectors. Stage `~/.local/share/semio/held-proof-stage`: `readyLaunchPredecessorsV1`, 8 shared vectors with a Python model, 11 tests pass.
+
+**`why-not-ready`.** A ready record that passes held stages over carries `refusal: stage-held`, and the verdict read that as a launcher refusal. Stage `~/.local/share/semio/held-diagnosis-stage`: such a worker is `ready` and names the held stages; a worker stopped at a held stage is told which stage, not the launcher. TypeScript, Rust and the Python model changed together, 15 TypeScript tests pass (the Rust tests were not run by the staged test).
+
+## m20 sidecar restarts, 23 Dec 12:05 (read-only)
+
+m20 has both `sidecar-lease` scripts, identical to the hub's (file time 10:42). Its sidecars restarted as a set at 11:47; `fleet-power` and `fleet-host` show 0 restarts since. The counters were reset then, so what ended the roles from 12 to 15 restarts is not recorded. The `Cannot find module …/controllers` lines in their tails are old output: that file is present on m20. Its event loop stalls for up to 20 s under load. The sync-on page is `sync-on-m03-m04-m05-2026-12-23.md`.
+
+## held-proof landed, 23 Dec 12:28 (15-minute watch)
+
+Rollback point `held-proof-stage-20261223T112832-4a93f1`. m11 came back at 12:35. m07, m13 and m21 were ready in every sample. Ready workers with a fresh record: 11 before, 9 at 12:32, 10 at 12:33, 12 from 12:35 to 12:44; the dip is not explained. Two stage faults seen afterwards, neither in the files this stage changed: `port.withJournal is not a function` (m15 at 12:37; m11 keeps an older copy) and `rebirthUndersizedDarwinCompilerChildV1` undefined in the `tools` stage (m13 at 12:37; it stays ready). Both are in the native build and compiler code.
+
+## m08 and m14 promotion failures, 23 Dec 13:33
+
+- **m14:** has none of the five files of the 13:10 set from m20, but did apply the single later put of `tools/run` that depends on it. Its replica turns take 336 to 417 s, nearly all in checking a 9 GB git pack before publishing, so applies crawl (402 queued). Nothing changed there; no mesh verb resyncs one path. Blockers: the pack check (new), `g1-server-1242` confirmed for the overtaking.
+- **m08:** ready again at 13:37. It holds unpublished work in the five files of the set; saved under `~/.local/share/semio/unpublished-edits-2026-12-23/importer-1333/`.
+
+## Cache server listening time, 23 Dec
+
+- The time before `listen` is the first collection, not the file scan (the blob-bound phase alone takes about 8 s against this machine's host store). The live sidecar already listens first on a cold start and waits only for the index on a hand-over; `repo remote-cache serve` waited for both.
+- `cache-listen-stage`: `serve` listens first; new slow-scan test (red before, green after). `cache-scan-publish-stage`: a write during the first scan keeps what the entry's sidecar on disk declares.
+
+## m14's pack check, 23 Dec 13:45
+
+- The check of `pack-f7b79263…pack` restarts: 536 MB, then 134 MB; 1610 MB, then 268 MB. It needs 5 to 7 h at 128 MiB per turn and never gets that long. The daemon did not restart, so the pack's mtime or length changes between turns (probably git freshening it; not provable, `.git` is protected on the mesh).
+- The deleted `.keep` of `pack-7f7b76c2…` concerns the other pack. No put followed the delete in the journal, so workers probably still lack it.
+- The check alone does not explain turns of 250 to 400 s; the rest of the publish step is unexplained.
+- No policy of the pack gate keeps a pack the fleet already holds out of publishing. Proposal in blocker `g1-server-1352`.
+- Verified: `cache-scan-publish-stage` red without the fix, green with it (19 store and server tests). The handover test failed once in an earlier run and passed in the two runs since. Neither stage is gated or type checked; both are with the cache session for landing, the second one after stage-compress.

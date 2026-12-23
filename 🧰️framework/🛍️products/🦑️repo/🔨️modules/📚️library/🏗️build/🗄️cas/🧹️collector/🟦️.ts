@@ -1,3 +1,4 @@
+import {casDigestOfNameV1,casStoredV1} from "../🗜️packed/🟦️.ts";
 import {lstat,mkdir,open,readdir,readFile,rename,rmdir,stat,statfs,unlink,writeFile} from "node:fs/promises";
 import {randomBytes} from "node:crypto";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -114,7 +115,7 @@ async function* entries(options:CasCollectOptionsV1,policy:CasPolicyV1,pins:Read
   options.signal?.throwIfAborted();let view=views.get(shard);if(!view){view=await openCasShardViewV1(options.root,shard,{nowMs:nowMs,quietMs:policy.ledgerQuietMs});views.set(shard,view);}const ledger=view.snapshot();let names:string[];
   try{names=sorted(await readdir(join(objects,shard)));}catch{continue;}
   for(const name of names){
-   const path=join(objects,shard,name),hash=shard+name;let info;try{info=await lstat(path);}catch{continue;}
+   const path=join(objects,shard,name),hash=casDigestOfNameV1(shard,name);let info;try{info=await lstat(path);}catch{continue;}
    if(!info.isFile())continue;
    const access=Math.max(info.mtimeMs,ledger.get(hash)??0);
    const isHeld=held.has(hash),links=isHeld?casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(options.root,policy,hash)):info.nlink;
@@ -142,8 +143,8 @@ async function heldOnDisk(root:string,policy:CasPolicyV1,held:CasHeldV1,scanned:
  const blobs=new Map(scanned),gone=new Set<string>();
  for(const entry of held.entries)for(const digest of entry.digests){
   if(blobs.has(digest)||gone.has(digest))continue;
-  const info=await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).catch(()=>undefined);
-  if(info?.isFile())blobs.set(digest,{size:info.size,access:info.mtimeMs,freeable:false});else gone.add(digest);
+  const info=await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).catch(()=>undefined);
+  if(info!==undefined)blobs.set(digest,{size:info.size,access:info.mtimeMs,freeable:false});else gone.add(digest);
  }
  return blobs;
 }
@@ -307,13 +308,13 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
 
 async function compactAll(options:CasCollectOptionsV1,policy:CasPolicyV1,nowMs:number,views:ReadonlyMap<string,CasShardViewV1>,beat:(progress:number)=>Promise<void>=noBeat):Promise<void>{
  if(options.dryRun)return;
- if(options.shards===undefined)await compactCasTransientsV1(options.root,policy,nowMs,digest=>lstat(join(options.root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).then(()=>true,()=>false)).catch(()=>0);
+ if(options.shards===undefined)await compactCasTransientsV1(options.root,policy,nowMs,async digest=>await casStoredV1(join(options.root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)))!==undefined).catch(()=>0);
  const objects=join(options.root,"v1","o");let shards:string[];try{shards=sorted(await readdir(objects));}catch{return;}
  if(options.shards!==undefined){const only=new Set(options.shards);shards=shards.filter(shard=>only.has(shard));}
  let compacted=0;
  for(const shard of shards){
   options.signal?.throwIfAborted();await beat(++compacted);let names:string[];try{names=await readdir(join(objects,shard));}catch{continue;}
-  const live=new Set(names.map(name=>shard+name));
+  const live=new Set(names.map(name=>casDigestOfNameV1(shard,name)));
   try{const view=views.get(shard);if(view)await view.refresh();await compactCasShardV1(options.root,shard,live,view?view.snapshot():await foldCasShardV1(options.root,shard),nowMs,policy);}catch(error){if(fullDisk(error))return;throw error;}
  }
 }

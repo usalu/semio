@@ -172,6 +172,13 @@ pub struct Wfc2dSlot {
     pub allowed_tile_ids: Vec<String>,
 }
 
+impl Wfc2dSlot {
+    /// 📌️ Whether the restriction bars `tile`, which then cannot be pinned here.
+    pub fn excludes(&self, tile: &str) -> bool {
+        !self.allowed_tile_ids.is_empty() && !self.allowed_tile_ids.iter().any(|allowed| allowed == tile)
+    }
+}
+
 /// 🔗 One adjacency edge between two slots. `relation` names the adjacency CLASS (`"adjacent"`,
 /// `"above"`, `"ring"`, …); each distinct string compiles to its own `RelationId` in the model, so
 /// rules can be scoped per class.

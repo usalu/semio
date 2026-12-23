@@ -126,6 +126,23 @@ fn is_framework_capability(catalog: &Catalog, capability_id: &str) -> bool {
     catalog.get(capability_id).is_some_and(|capability| matches!(capability.owner, CapabilityOwner::Framework))
 }
 
+/// 🛂️ Whether the guest selected on `route` may run `capability_id`: every verb its app publishes — a framework verb, a
+/// verb of the plugin the catalog does not list, or a catalog capability that route owns.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn admit_target_run(catalog: &Catalog, route: &AppRoute, capability_id: &str) -> Result<(), Fault> {
+    if capability_id.starts_with("framework.") || is_framework_capability(catalog, capability_id) {
+        return Ok(());
+    }
+    if catalog.get(capability_id).is_none() && capability_id.strip_prefix(route.plugin_id.as_str()).is_some_and(|rest| rest.starts_with('.')) {
+        return Ok(());
+    }
+    let owner = resolve_route_for_capability_in(catalog, capability_id).map_err(routing_fault)?;
+    if owner.plugin_id != route.plugin_id || owner.app_id.as_ref().is_some_and(|app| route.app_id.as_ref() != Some(app)) {
+        return Err(Fault { code: "capability-denied".to_string(), message: "target does not own this capability".to_string() });
+    }
+    Ok(())
+}
+
 /// 🔎️ `capability_id` → the app its own catalog entry names, under the same refusals as
 /// [`resolve_plugin_for_capability_in`].
 #[cfg(not(target_arch = "wasm32"))]
@@ -373,7 +390,7 @@ impl RoutingArtifactChannel {
     /// 📂️ Carries the actual workspace origin into local snapshot custody.
     pub fn with_folder(mut self, folder: Option<PathBuf>) -> Self { self.folder = folder; self }
 
-    fn persist_folder_guest(&self, instance: u32, artifact_id: &str, channel: &mut PluginArtifactChannel) -> Result<(), Fault> {
+    fn persist_folder_guest(&self, instance: u32, artifact_id: &str, channel: &mut PluginArtifactChannel, may_drop_history: bool) -> Result<(), Fault> {
         let Some(folder) = &self.folder else { return Ok(()) };
         let (pack, spr) = channel.read_artifact_pair(instance)?;
         let mut bindings = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -381,8 +398,11 @@ impl RoutingArtifactChannel {
         let previous = binding.document.as_ref().ok_or_else(|| Fault { code: "folder.persistence".into(), message: "artifact baseline disappeared".into() })?;
         if previous.pack == pack && previous.spr == spr { return Ok(()) }
         let storage = store::sync::FolderEventLogStorage::new(folder.clone());
-        let published = semio_framework_async::block_on(storage.write_snapshot_if_current(artifact_id, &binding.schema, (&previous.pack, &previous.spr), binding.archive.as_deref().map(Vec::as_slice), &pack, &spr))
-            .map_err(|error| Fault { code: "folder.persistence".into(), message: error.to_string() })?;
+        let persistence = |message: String| Fault { code: if message.contains(semio_os_mcp_port::channel_port::HISTORY_SHORTENED_FAULT_CODE) { semio_os_mcp_port::channel_port::HISTORY_SHORTENED_FAULT_CODE } else { "folder.persistence" }.into(), message };
+        let published = match semio_framework_async::block_on(storage.write_snapshot_if_current(artifact_id, &binding.schema, (&previous.pack, &previous.spr), binding.archive.as_deref().map(Vec::as_slice), &pack, &spr)) {
+            Err(error) if may_drop_history && error.to_string().contains(semio_os_mcp_port::channel_port::HISTORY_SHORTENED_FAULT_CODE) => semio_framework_async::block_on(storage.write_if_current(artifact_id, &binding.schema, Some((&previous.pack, &previous.spr)), &pack, &spr)).map(|written| written.then_some(None)).map_err(|error| persistence(error.to_string()))?,
+            result => result.map_err(|error| persistence(error.to_string()))?,
+        };
         let Some(archive) = published else { return Err(Fault { code: "folder.persistence".into(), message: "persisted artifact changed; reopen the exact artifact before retrying".into() }); };
         binding.archive = archive.map(Arc::new);
         let pair = Arc::new(SessionDocumentPair { pack, spr });
@@ -533,6 +553,9 @@ impl RoutingArtifactChannel {
             channel.reseed_session_document(instance);
         }
         channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope)?;
+        if self.folder.is_some() && !held {
+            require_reopened_history(channel, instance, &document.spr, scope)?;
+        }
         channel.ensure_document_backbone(instance, scope)?;
         if self.folder.is_some() { self.seeded.lock().expect("seeded document lock poisoned").insert(instance, (Arc::new(SessionDocumentPair { pack: document.pack.clone(), spr: document.spr.clone() }), archive)); }
         let Some(delivery) = inbound else { return Ok(()) };
@@ -654,12 +677,7 @@ impl RoutingArtifactChannel {
             }
             for command in commands {
                 if let AppCommand::PureCommand { capability_id, .. } | AppCommand::View(ViewRequest::Run { capability_id, .. }) = command {
-                    if is_framework_capability(&self.catalog.current(), capability_id) { continue; }
-                    if self.catalog.current().get(capability_id).is_none() && capability_id.strip_prefix(route.plugin_id.as_str()).is_some_and(|rest| rest.starts_with('.')) { continue; }
-                    let owner = resolve_route_for_capability_in(&self.catalog.current(), capability_id).map_err(routing_fault)?;
-                    if owner.plugin_id != route.plugin_id || owner.app_id.as_ref().is_some_and(|app| route.app_id.as_ref() != Some(app)) {
-                        return Err(Fault { code: "capability-denied".to_string(), message: "target does not own this capability".to_string() });
-                    }
+                    admit_target_run(&self.catalog.current(), &route, capability_id)?;
                 }
             }
             return Ok(route);
@@ -770,6 +788,8 @@ impl ArtifactChannel for RoutingArtifactChannel {
         }
         let mutates = commands.iter().any(|command| matches!(command, AppCommand::View(ViewRequest::Run { .. }) | AppCommand::ReplaceDocument { .. } | AppCommand::FrameworkHistory { .. } | AppCommand::HistoryVerb { .. } | AppCommand::ResolveConflict { .. } | AppCommand::SetMergePolicy { .. } | AppCommand::TransactionCommit { .. } | AppCommand::TransactionUndo { .. } | AppCommand::TransactionRedo { .. }));
         let choices: Vec<GuestChoice> = commands.iter().filter_map(GuestChoice::of).collect();
+        let moves_history = commands.iter().any(|command| matches!(command, AppCommand::HistoryVerb { .. } | AppCommand::FrameworkHistory { .. }));
+        let seeding_succeeded = seeded.is_ok();
         let frames = match seeded {
             Ok(()) => Box::pin(channel.exchange_scoped(instance, commands, scope)).await,
             Err(fault) => Err(fault),
@@ -779,14 +799,14 @@ impl ArtifactChannel for RoutingArtifactChannel {
         }
         let egress = channel.drain_backbone_egress();
         if self.folder.is_some() {
-            if let Some(artifact_id) = session_artifact_id.filter(|_| mutates || !egress.is_empty()) {
-                if let Err(fault) = self.persist_folder_guest(instance, &artifact_id, channel) {
+            if let Some(artifact_id) = session_artifact_id.filter(|artifact_id| (mutates || !egress.is_empty()) && may_save(seeding_succeeded, channel.holds_session_document(instance, artifact_id))) {
+                if let Err(fault) = self.persist_folder_guest(instance, &artifact_id, channel, replaces || moves_history) {
                     if replaces {
                         channel.reseed_session_document(instance);
                     }
                     return match frames {
                         Ok(frames) if frames.iter().any(|frame| matches!(frame, AppFrame::TransactionCommitted { .. })) => Ok(frames.into_iter().map(|frame| match frame {
-                            AppFrame::TransactionCommitted { txn_id, edit_id, output, .. } => AppFrame::TransactionCommitted { txn_id, edit_id, output, relay: Some(semio_os_mcp_port::channel_port::HubRelayOutcome { acknowledged: false, detail: fault.message.clone(), refused: Some(fault.code.clone()) }) },
+                            AppFrame::TransactionCommitted { txn_id, edit_id, output, follow_up, .. } => AppFrame::TransactionCommitted { txn_id, edit_id, follow_up, output, relay: Some(semio_os_mcp_port::channel_port::HubRelayOutcome { acknowledged: false, detail: fault.message.clone(), refused: Some(fault.code.clone()) }) },
                             other => other,
                         }).collect()),
                         _ => Err(fault),
@@ -801,14 +821,17 @@ impl ArtifactChannel for RoutingArtifactChannel {
         }
         let (relay, since) = self.relay_target_egress(Some(instance), &route, egress)?;
         let frames = frames?;
-        if !frames.iter().any(|frame| matches!(frame, AppFrame::TransactionCommitted { .. })) {
+        if !moves_history && !frames.iter().any(|frame| matches!(frame, AppFrame::TransactionCommitted { .. })) {
             return Ok(frames);
         }
         let outcome = relay.await_acknowledged(since, HUB_RELAY_ACK_WAIT_MS);
+        if let Some(fault) = history_relay_fault(moves_history, &outcome) {
+            return Err(fault);
+        }
         Ok(frames
             .into_iter()
             .map(|frame| match frame {
-                AppFrame::TransactionCommitted { txn_id, edit_id, output, .. } => AppFrame::TransactionCommitted { txn_id, edit_id, relay: Some(outcome.clone()), output },
+                AppFrame::TransactionCommitted { txn_id, edit_id, output, follow_up, .. } => AppFrame::TransactionCommitted { txn_id, edit_id, follow_up, relay: Some(outcome.clone()), output },
                 other => other,
             })
             .collect())
@@ -837,7 +860,7 @@ impl ArtifactChannel for RoutingArtifactChannel {
         };
         let egress = channel.drain_backbone_egress();
         if self.folder.is_some() {
-            if let Some(artifact_id) = session_artifact_id.filter(|_| !egress.is_empty()) { self.persist_folder_guest(instance, &artifact_id, channel)?; }
+            if let Some(artifact_id) = session_artifact_id.filter(|artifact_id| !egress.is_empty() && may_save(activated.is_ok(), channel.holds_session_document(instance, artifact_id))) { self.persist_folder_guest(instance, &artifact_id, channel, false)?; }
             return activated;
         }
         drop(channels);
@@ -1012,6 +1035,59 @@ mod extension_authority_laws {
         for row in rows.as_array().unwrap() {
             let target = actors.target(row["extension"].as_str().unwrap());
             assert_eq!(target.is_some(), row["available"].as_bool().unwrap());
+        }
+    }
+}
+
+/// 💾️ Only a guest that was seeded with the stored document and still holds it may be saved: a fresh instance left by a
+/// failed or abandoned load holds its genesis document, and saving that would replace the stored history.
+fn may_save(seeding_succeeded: bool, holds_document: bool) -> bool {
+    seeding_succeeded && holds_document
+}
+
+/// 🧾️ The edits and history transitions of one stored log, in its order.
+fn history_identity(spr: &[u8]) -> Result<(Vec<String>, Vec<String>), Fault> {
+    let log = semio_framework_async::block_on(store::os_spr::decode_history(spr, &store::os_spr::DecodeOptions::default()))
+        .map_err(|error| Fault { code: semio_os_mcp_port::channel_port::DOCUMENT_REOPEN_FAULT_CODE.into(), message: format!("the history log cannot be read: {error}") })?;
+    Ok((log.edits.iter().map(|edit| edit.id.to_string()).collect(), log.transitions.iter().map(|record| record.id.to_string()).collect()))
+}
+
+/// 🔁️ A guest that was just seeded answers exactly the stored history, or it is thrown away before any command runs.
+fn require_reopened_history(channel: &mut PluginArtifactChannel, instance: u32, stored: &[u8], scope: &ActivationScope) -> Result<(), Fault> {
+    let (_, reopened) = channel.read_artifact_pair_scoped(instance, scope)?;
+    if history_identity(&reopened)? == history_identity(stored)? {
+        return Ok(());
+    }
+    channel.reseed_session_document(instance);
+    Err(Fault { code: semio_os_mcp_port::channel_port::DOCUMENT_REOPEN_FAULT_CODE.into(), message: "the reopened editor does not hold the last saved history; nothing was run or written".to_string() })
+}
+
+/// 📮️ A history verb commits nothing the caller could read a relay outcome from, so a hub that did not acknowledge
+/// its envelopes fails the exchange instead of answering as if the hub held the new history.
+fn history_relay_fault(moves_history: bool, outcome: &semio_os_mcp_port::channel_port::HubRelayOutcome) -> Option<Fault> {
+    (moves_history && !outcome.acknowledged).then(|| Fault {
+        code: semio_os_mcp_port::channel_port::HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE.to_string(),
+        message: format!("this session moved its history, but the hub has not acknowledged it ({}); read history_get before doing anything else", outcome.detail),
+    })
+}
+
+#[cfg(test)]
+mod save_guard_tests {
+    #[test]
+    fn only_a_seeded_guest_holding_the_document_is_saved() {
+        for (seeded, holds, saves) in [(true, true, true), (false, true, false), (true, false, false), (false, false, false)] {
+            assert_eq!(super::may_save(seeded, holds), saves);
+        }
+    }
+}
+
+#[cfg(test)]
+mod history_relay_tests {
+    #[test]
+    fn only_an_unacknowledged_history_move_fails() {
+        for (moves_history, acknowledged, fails) in [(true, false, true), (true, true, false), (false, false, false)] {
+            let outcome = semio_os_mcp_port::channel_port::HubRelayOutcome { acknowledged, detail: "link down".into(), refused: None };
+            assert_eq!(super::history_relay_fault(moves_history, &outcome).is_some(), fails);
         }
     }
 }

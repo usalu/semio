@@ -143,8 +143,8 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for GeometryWork {
         match done {
             Some(edit) => {
                 self.job = None;
-                let selection = edit.config_mutation();
-                published(input, edit.mutations, vec![selection])
+                let (mutations, selection) = edit.into_parts();
+                published(input, mutations, vec![selection])
             }
             None => Ok(ArtifactCommandWorkStep::Progress { stage: "geometry-sample", preview: RENDER }),
         }
@@ -201,7 +201,7 @@ impl<A: RasterWorkApp> semio_framework::ToolJobFactory for RasterGeometryJobFact
         raster_geometry_contract()
     }
 
-    semio_plugin::retained_command_factory_admission!(maximum_raw_bytes: RAW_BYTES, checkpoint_resume: false);
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: RAW_BYTES, checkpoint_resume: false);
 }
 
 impl<A: RasterWorkApp> ArtifactOwnedToolJobFactory for RasterGeometryJobFactory<A> {

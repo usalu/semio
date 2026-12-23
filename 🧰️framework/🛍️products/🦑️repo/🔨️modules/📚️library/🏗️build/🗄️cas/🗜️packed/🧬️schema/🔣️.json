@@ -1,0 +1,11 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Packed object of the content-addressed store",
+ "description": "A packed object lies beside the raw path of its digest under the suffix: the magic, the logical size as an unsigned 64-bit little-endian integer, then the content as one raw DEFLATE stream (RFC 1951). Its digest and size are those of the content, never of the file.",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "const": { "version": 1, "suffix": ".z", "magic": "SCZ1", "headerBytes": 12, "level": 1, "minimumBytes": 4096, "maximumPercent": 90 }
+  }
+ }
+}

@@ -8,7 +8,7 @@ fn number(case: &Value, key: &str) -> usize {
     case[key].as_u64().map_or(0, |value| usize::try_from(value).expect("number"))
 }
 
-fn job(case: &Value, seed: u64) -> WfcJob<GraphTopology> {
+pub(super) fn job(case: &Value, seed: u64) -> WfcJob<GraphTopology> {
     let (width, height, patterns, band) = (number(case, "width"), number(case, "height"), number(case, "patterns"), number(case, "band"));
     let distinct = case["model"] == "distinct";
     let mut model = ModelBuilder::new();

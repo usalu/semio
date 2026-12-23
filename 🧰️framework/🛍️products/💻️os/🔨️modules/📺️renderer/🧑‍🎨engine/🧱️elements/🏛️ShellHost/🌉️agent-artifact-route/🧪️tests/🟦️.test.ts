@@ -1,3 +1,4 @@
+import { noteShellInputCauseV1, noteShellOperationCauseV1, settleShellOperationCauseV1, refusesAgentReplacementV1 } from "../../🚧️agent-replacement-guard/🟦️.ts";
 /** 🧪️ Bun execution of the neutral live artifact ownership and cancellation contract. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import { encodeAppFrame, decodeAppFrame } from "@semio-tech/framework/app-channe
 import { decodeShellAppCommand, shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import type { InputOutcomeV1 } from "../../🎯️input-ledger/🟦️.ts";
-import { createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
+import { agentModeTargetV1, createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
 import { FRAMEWORK_RESERVED_ACTION_IDS } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { declaredProgramCommandV1, shellPerformsDocumentTransferV1, ownedCallerViewContextV1, invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../📨️program-invocation/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
@@ -19,21 +20,27 @@ import { OS_MCP_SCHEMA_DOCUMENT, osMcpViolations, parseInvocationReport } from "
 
 const fixture = JSON.parse(readFileSync(new URL("../🧪️fixtures/🔣️.json", import.meta.url), "utf8"));
 
+/** 🪪️ Completes an owner-bound command the way the gateway addresses it. */
+const owned = (instanceId: string, command: Record<string, any>) => ["pureCommand", "readHistory", "readArtifact", "readLocalInteraction"].includes(command.kind)
+  ? { ownerPluginId: "note", ownerWindowId: command.context?.windowId ?? `note-${instanceId === "2" ? "a" : "b"}::editor`, ownerArtifactRef: `note:note:${instanceId}`, ...command }
+  : command;
+
 const harness = (dispatch: (action: unknown, origin?: unknown, propagate?: boolean, lifecycle?: ActionDispatchLifecycleV1) => Promise<InputOutcomeV1>, timing?: { now: () => number; yieldTurn: (delayMs: number) => Promise<void> }) => {
   const app = { id: "note", controllerId: "note-controller", commands: [{ id: "refresh" }], modes: [{ id: "review", commands: [{ id: "accept" }] }], actions: [{ id: "appendParagraph" }, { id: "append.paragraph" }], windowKinds: [{ id: "editor", bodyKey: "editor" }, { id: "details", bodyKey: "details", actions: [{ id: "inspectRow" }] }] };
-  const ownership = { current: (_instance: string, _plugin: string, _window: string, _kind?: string) => false };
+  const ownership = { current: (instance: string, plugin: string, window: string, _kind?: string) => plugin === "note" && window.startsWith(instance === "2" ? "note-a::" : "note-b::") };
   const ports = {
     agentDeferredPlansRef: { current: new Map<string, string>() },
     sessionRef: { current: { pluginId: "host", instanceId: 1, app: { ...app, id: "host", controllerId: "host-controller" } } },
     spawnedAppsRef: { current: [{ id: "note-a", pluginId: "note", appId: "note", instanceId: 2 }, { id: "note-b", pluginId: "note", appId: "note", instanceId: 3 }] },
-    loadedPluginsRef: { current: [{ manifest: { apps: [app], commands: [{ id: "sync" }] }, handle: { pluginId: "note", readHistory: async () => ({ cursor: 8, upserts: [{ seq: 8, actionId: "edit-8" }] }) } }] },
+    loadedPluginsRef: { current: [{ manifest: { apps: [app], commands: [{ id: "sync" }] }, handle: { pluginId: "note", readHistory: async () => ({ cursor: 8, upserts: [{ seq: 8, editId: "edit-8", actionId: "insert", applied: true }] }) } }] },
     onActionRef: { current: dispatch },
     activeWindowIdRef: { current: "note-b::editor" },
     ownsWindow: (instance: string, plugin: string, window: string, kind?: string) => ownership.current(instance, plugin, window, kind),
   };
   const route = createAgentArtifactRouteV1(ports as unknown as Parameters<typeof createAgentArtifactRouteV1>[0], timing);
-  const send = (instanceId: string, command: unknown) => route({ seq: 1n, instanceId, command } as Parameters<typeof route>[0]);
-  return { send, ports, ownership };
+  const raw = (instanceId: string, command: unknown, notice: Parameters<typeof route>[1] = () => {}) => route({ seq: 1n, instanceId, command } as Parameters<typeof route>[0], notice);
+  const send = (instanceId: string, command: unknown) => raw(instanceId, owned(instanceId, command as Record<string, any>));
+  return { send, raw, ports, ownership };
 };
 
 describe("live artifact neutral contract", () => {
@@ -94,6 +101,25 @@ describe("live artifact neutral contract", () => {
     expect(calls).toBe(1);
     expect(committed && shellAppFrameToJson(committed)).toEqual({ version: 1, kind: "transactionCommitted", txnId: "guest-output", editId: "edit-8", output });
   });
+  test("tells the agent once when a replacement arrives after the run was reported committed", async () => {
+    const law = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧵️bridge/🧪️tests/🧫️fixtures/📣️late-replacement.json", import.meta.url), "utf8"));
+    const { raw } = harness(async (action) => {
+      noteShellInputCauseV1({ inputSeq: 901, origin: "agent", causedBy: null }, (action as { args: unknown }).args);
+      return { kind: "applied", inputSeq: 901 };
+    });
+    const notices: unknown[] = [];
+    const route = (command: Record<string, unknown>) => raw(law.instanceId, owned(law.instanceId, command), (frame: Parameters<typeof shellAppFrameToJson>[0]) => notices.push(shellAppFrameToJson(frame)));
+    const preview = (await route({ kind: "pureCommand", capabilityId: fixture.commandCases[0].id, input: {} }))[0];
+    if (preview?.kind !== "emit") throw new Error("command must prepare");
+    await route({ kind: "transactionPrepare", txnId: law.txnId, ops: preview.ops });
+    expect((await route({ kind: "transactionCommit", txnId: law.txnId }))[0]?.kind).toBe("transactionCommitted");
+    const load = { loadDocument: { pack: [1], spr: [2] } };
+    expect(notices).toEqual([]);
+    expect(refusesAgentReplacementV1("note", 2, 901, undefined, [load])).toBe(true);
+    expect(refusesAgentReplacementV1("note", 2, 901, undefined, [load])).toBe(true);
+    expect(notices).toEqual([law.frame]);
+  });
+
   test("prepares and commits declared app, mode and plugin commands with their exact owner", async () => {
     const actions: any[] = [];
     const { send } = harness(async action => { actions.push(action); return { kind: "applied", inputSeq: 1 }; });
@@ -202,7 +228,7 @@ describe("live artifact neutral contract", () => {
     expect(await send({ kind: "resolveConflict", conflictId: "c-1", resolution: 1 })).toEqual({ version: 1, kind: "state", state: [] });
     expect(await send({ kind: "readConflictState" })).toEqual({ version: 1, kind: "state", state: [] });
     expect(asked).toEqual([{ part: "config" }, { conflictId: "c-1", resolution: 1 }, null]);
-    expect(await send({ kind: "readHistoryPatch" })).toEqual({ version: 1, kind: "state", state: { cursor: 8, upserts: [{ seq: 8, actionId: "edit-8" }] } });
+    expect(await send({ kind: "readHistoryPatch" })).toEqual({ version: 1, kind: "state", state: { cursor: 8, upserts: [{ seq: 8, editId: "edit-8", actionId: "insert", applied: true }] } });
   });
 
   test("names every history verb as the shell action it dispatches", async () => {
@@ -256,7 +282,7 @@ describe("live artifact neutral contract", () => {
     const actions: unknown[] = [];
     const { send, ports } = harness(async action => { actions.push(action); return { kind: "applied", inputSeq: 1 }; });
     ports.activeWindowIdRef.current = "note-a::editor";
-    const frame = (await send("2", { kind: "pureCommand", capabilityId: "note.note.inspectRow", input: {} }))[0];
+    const frame = (await send("2", { kind: "pureCommand", capabilityId: "note.note.inspectRow", input: {}, ownerPluginId: "note", ownerWindowId: "note-a::details" }))[0];
     if (frame?.kind !== "emit") throw new Error("window action must prepare");
     expect((await send("2", { kind: "transactionPrepare", txnId: "window-action", ops: frame.ops }))[0]?.kind).toBe("transactionPrepared");
     expect((await send("2", { kind: "transactionCommit", txnId: "window-action" }))[0]?.kind).toBe("transactionCommitted");
@@ -571,10 +597,11 @@ test("bound windows remain owned through prepare and commit", async () => {
   expect(actions).toHaveLength(dispatched);
 });
 
-test("channel accepts only a complete bound window pair", () => {
+test("channel accepts only a complete window owner", () => {
   const decode = (owner: object) => decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, kind: "pureCommand", capabilityId: "note.note.cmd.refresh", input: {}, ...owner })));
-  expect(decode({ ownerPluginId: "note", ownerWindowId: "note-a::editor" })).toMatchObject({ ownerPluginId: "note", ownerWindowId: "note-a::editor" });
-  for (const value of [{ ownerPluginId: "note" }, { ownerWindowId: "editor" }, { ownerPluginId: "", ownerWindowId: "editor" }, { ownerPluginId: null, ownerWindowId: "editor" }]) expect(() => decode(value)).toThrow();
+  const complete = { ownerPluginId: "note", ownerWindowId: "note-a::editor", ownerArtifactRef: "note:note:2" };
+  expect(decode(complete)).toMatchObject(complete);
+  for (const value of [{ ownerPluginId: "note" }, { ownerWindowId: "editor" }, { ownerPluginId: "note", ownerWindowId: "editor" }, { ...complete, ownerPluginId: "" }, { ...complete, ownerArtifactRef: null }]) expect(() => decode(value)).toThrow();
 });
 
 test("the mounted window kind owns the scoped command throughout preparation and commit", async () => {
@@ -622,3 +649,90 @@ test("committed document identities and bridge program handles retain their dist
   }
   db.close();
 });
+
+const ownerCorpus = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧪️tests/🪪️owner/🔣️.json", import.meta.url), "utf8"));
+
+test("every owner-bound call needs the complete live owner of the shared corpus", async () => {
+  const { raw, ownership } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+  const live = ownerCorpus.live;
+  ownership.current = (instance, plugin, window) => instance === live.instanceId && plugin === live.pluginId && live.windowIds.includes(window);
+  const owner = { type: "object", additionalProperties: false, required: ["ownerPluginId", "ownerWindowId", "ownerArtifactRef"], properties: { ownerPluginId: { const: live.pluginId }, ownerWindowId: { enum: live.windowIds }, ownerArtifactRef: { const: live.artifactRef } } };
+  const oracle = new Ajv().compile(owner);
+  expect(spawnedBridgeCensusV1({ ...live, instanceId: Number(live.instanceId) }, [], null)[0]!.artifactRef).toBe(live.artifactRef);
+  for (const kind of ownerCorpus.ownerBoundKinds) for (const row of ownerCorpus.owned) {
+    expect(oracle(row.owner)).toBe(row.accepted);
+    let refused: boolean;
+    try {
+      const command = decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...kind, ...row.owner })));
+      const frame = (await raw(live.instanceId, command))[0]!;
+      refused = frame.kind === "error" && frame.message.includes("do not own this call");
+    } catch {
+      refused = true;
+    }
+    expect([kind.kind, row.name, !refused]).toEqual([kind.kind, row.name, row.accepted]);
+  }
+});
+
+test("every read of the shared corpus answers the same frame as the wgpu shell", async () => {
+  const corpus = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json", import.meta.url), "utf8"));
+  for (const read of corpus.reads) {
+    const { send, ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+    const answer = read.answer;
+    Object.assign(ports.loadedPluginsRef.current[0]!.handle, {
+      readAppDocumentPack: async () => ({ pack: Uint8Array.from(answer.pack), spr: Uint8Array.from(answer.spr) }),
+      readStoreState: async () => ({ ops: answer.ops, pack: Uint8Array.from(answer.pack), spr: Uint8Array.from(answer.spr) }),
+      readWindowConfigPacks: async () => answer.windows.map((entry: any) => ({ window_id: entry.windowId, window_kind_id: entry.windowKindId, envelope_pack: entry.envelope })),
+      readAppChildHeads: async () => answer.members.map((entry: any) => ({ slot: entry.slot, child_id: entry.childId, head_pack: entry.pack })),
+      readDecodedState: async (_instance: number, query: unknown) => { expect(query).toEqual(read.query); return answer.state; },
+      readSnapshotPack: async (_instance: number, query: unknown) => { expect(query).toEqual(read.query); return Uint8Array.from(answer.bytes); },
+    });
+    const command = decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, kind: read.kind, ...(read.query ? { query: read.query } : {}) })));
+    expect([read.name, shellAppFrameToJson((await send("2", command))[0]!)]).toEqual([read.name, { version: 1, ...read.frame }]);
+  }
+});
+
+test("every committed run of the shared corpus answers and follows its load like the wgpu shell", async () => {
+  const corpus = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json", import.meta.url), "utf8"));
+  for (const [index, run] of corpus.commits.entries()) {
+    const inputSeq = 9_000_000 + index;
+    let finish = (_settled: string): void => {};
+    const { send } = harness(async (action: any) => {
+      if (run.loadsDocument) {
+        noteShellInputCauseV1({ inputSeq, origin: "agent", causedBy: null }, action.args);
+        noteShellOperationCauseV1("note", 2, BigInt(inputSeq), inputSeq);
+        finish = (settled) => settleShellOperationCauseV1("note", 2, BigInt(inputSeq), settled === "refused");
+      }
+      return { kind: "applied", inputSeq, ...(run.output === null ? {} : { output: run.output }) };
+    });
+    const preview = (await send("2", { kind: "pureCommand", capabilityId: fixture.commandCases[0].id, input: {} }))[0];
+    if (preview?.kind !== "emit") throw new Error("command must prepare");
+    await send("2", { kind: "transactionPrepare", txnId: `run-${index}`, ops: preview.ops });
+    const committed = (await send("2", { kind: "transactionCommit", txnId: `run-${index}` }))[0]!;
+    expect([run.name, shellAppFrameToJson(committed)]).toEqual([run.name, { version: 1, kind: "transactionCommitted", txnId: `run-${index}`, editId: "edit-8", ...(run.loadsDocument ? { followUp: true } : {}), ...(run.output === null ? {} : { output: run.output }) }]);
+    for (const poll of run.polls) {
+      if (poll.settle) finish(poll.settle);
+      const answered = shellAppFrameToJson((await send("2", { kind: "readDecodedState", query: { followUp: `run-${index}` } }))[0]!) as any;
+      expect([run.name, answered.state.state]).toEqual([run.name, poll.state]);
+    }
+  }
+});
+
+test("every mode switch of the shared corpus moves the same session as the wgpu shell", () => {
+  const { modes } = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json", import.meta.url), "utf8"));
+  const spawned = modes.spawned.map((instanceId: number) => ({ id: `spawned-${instanceId}`, instanceId }));
+  for (const row of modes.cases) {
+    const expected = row.target === null ? null : { spawnedId: row.target === "primary" ? null : `spawned-${row.instance}` };
+    expect([row.name, agentModeTargetV1(modes.primary, spawned, row.instance, modes.declared, row.mode)]).toEqual([row.name, expected]);
+  }
+});
+
+test("every history head of the shared corpus is the one the wgpu shell and the gateway stamp", async () => {
+  const { heads } = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json", import.meta.url), "utf8"));
+  for (const row of heads) {
+    const { send, ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+    Object.assign(ports.loadedPluginsRef.current[0]!.handle, { readHistory: async () => ({ cursor: 3, upserts: row.upserts }) });
+    const frame = shellAppFrameToJson((await send("2", { kind: "readHistory" }))[0]!) as any;
+    expect([row.name, frame.headEditId]).toEqual([row.name, row.head]);
+  }
+});
+

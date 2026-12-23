@@ -1,0 +1,15 @@
+{
+  "layers": [
+    { "kind": "group", "id": "badge", "style": { "outline": { "color": "#ffffffff", "width": 2.0, "position": "outside" } }, "children": [{ "kind": "pixel", "id": "caption" }] },
+    { "kind": "adjustment", "id": "tone" }
+  ],
+  "cases": [
+    { "name": "a pixel layer gets a shadow", "outcome": "applied", "layerId": "caption", "style": { "dropShadow": { "color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0 } } },
+    { "name": "a group gets another outline", "outcome": "applied", "layerId": "badge", "style": { "outline": { "color": "#000000ff", "width": 5.0, "position": "center" } } },
+    { "name": "a group loses its style", "outcome": "applied", "layerId": "badge", "style": null },
+    { "name": "an adjustment layer has no silhouette", "outcome": "refused", "layerId": "tone", "style": { "outline": { "color": "#000000ff", "width": 3.0, "position": "outside" } } },
+    { "name": "a missing layer is refused", "outcome": "refused", "layerId": "ghost", "style": null },
+    { "name": "an empty style is refused", "outcome": "refused", "layerId": "caption", "style": {} },
+    { "name": "an outline without width is refused", "outcome": "refused", "layerId": "caption", "style": { "outline": { "color": "#000000ff", "width": 0.0, "position": "outside" } } }
+  ]
+}

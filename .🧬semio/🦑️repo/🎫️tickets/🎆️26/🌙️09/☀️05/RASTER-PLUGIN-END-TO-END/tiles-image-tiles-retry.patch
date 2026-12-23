@@ -1,0 +1,387 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-23 13:51:57
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-23 13:51:58
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_pixels_tiles::{blob_links, image_link, EncodeJob, TileHash, TileLink};
+-use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+ use semio_plugin::host::blob_port::{BlobOrder, BlobTransfer};
+ use semio_plugin::host::Host;
+ use semio_plugin::{MediaClass, MediaForm, MediaType};
+@@ -21,12 +21,12 @@
+     Load,
+ }
+ 
+-/// 🚦️ What one step did; `Done` counts the blobs that went to or came from the host.
++/// 🚦️ What one step did; `Done` counts the blobs that went to or came from the host and the loads the host could not answer.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum TileStep {
+     Waiting,
+     Advanced,
+-    Done(usize),
++    Done { blobs: usize, missed: usize },
+ }
+ 
+ pub struct ImageTileJob {
+@@ -42,10 +42,11 @@
+     address: Option<String>,
+     checked: bool,
+     count: usize,
++    missed: usize,
+ }
+ 
+ fn refused(message: &'static str) -> OriginalTurnFailure {
+-    ValueError::literal(ValueRefusalKind::InvalidValue, message).into()
++    semio_plugin::Fault::from(message).into()
+ }
+ 
+ fn hex(hash: &TileHash) -> String {
+@@ -54,7 +55,7 @@
+ 
+ impl ImageTileJob {
+     pub fn new(direction: TileDirection, images: Vec<TileImage>) -> Self {
+-        Self { direction, images: images.into(), encoding: None, blobs: BTreeMap::new(), writes: VecDeque::new(), walk: Vec::new(), transfer: BlobTransfer::default(), asked: None, outgoing: None, address: None, checked: false, count: 0 }
++        Self { direction, images: images.into(), encoding: None, blobs: BTreeMap::new(), writes: VecDeque::new(), walk: Vec::new(), transfer: BlobTransfer::default(), asked: None, outgoing: None, address: None, checked: false, count: 0, missed: 0 }
+     }
+ 
+     /// 👣️ One bounded action: advance the request in flight, issue the next one, or encode one more tile.
+@@ -100,7 +101,7 @@
+             let job = EncodeJob::new(image.width, image.height).map_err(|_| refused("raster.tiles.invalid-image"))?;
+             self.encoding = Some((image, job));
+         } else {
+-            return Ok(TileStep::Done(self.count));
++            return Ok(TileStep::Done { blobs: self.count, missed: self.missed });
+         }
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+         cx.consume_fuel(1);
+@@ -115,7 +116,15 @@
+         if !self.transfer.settle(cx)? {
+             return Ok(if self.transfer.waiting() { TileStep::Waiting } else { TileStep::Advanced });
+         }
+-        let Some(Ok(reply)) = self.transfer.reply() else { return Err(refused("raster.tiles.missing")) };
++        let Some(reply) = self.transfer.reply() else { return Err(refused("raster.tiles.missing")) };
++        let Ok(reply) = reply else {
++            if self.direction == TileDirection::Store || self.asked.take().is_none() {
++                return Err(refused("raster.tiles.missing"));
++            }
++            self.missed += 1;
++            self.checked = true;
++            return Ok(TileStep::Advanced);
++        };
+         match self.direction {
+             TileDirection::Store => {
+                 if self.address.as_ref().map(String::as_bytes) != Some(reply) {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🔔️trigger/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🔔️trigger/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🔔️trigger/🦀️.rs	2026-12-23 13:51:57
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🔔️trigger/🦀️.rs	2026-12-23 13:51:57
+@@ -1,5 +1,5 @@
+-//! 🔔️ The load a surface's `pending_effects` owes after a document opened or changed: once per instance and document
+-//! revision, as one hidden command.
++//! 🔔️ The load a surface's `pending_effects` owes after a document opened or changed, as one hidden command, and the retry
++//! while blobs are still on their way: 250 ms, doubled up to 5 s, back to 250 ms when a pass loads more or the document changed.
+ use std::cell::RefCell;
+ use std::collections::BTreeMap;
+ 
+@@ -7,17 +7,81 @@
+ use semio_plugin::{Effect, RequestId};
+ 
+ pub const LOAD_IMAGE_TILES_ACTION: &str = "loadImageTiles";
++const FIRST_RETRY_MS: u64 = 250;
++const LAST_RETRY_MS: u64 = 5_000;
+ 
++#[derive(Default)]
++struct Demand {
++    load: BlobDemand,
++    seen: [u8; 32],
++    asked: [u8; 32],
++    busy: bool,
++    delay_ms: u64,
++    loaded: usize,
++}
++
++/// 🔁️ The next pass of a load; `first` marks the pass after which the user has to be told to wait.
++pub struct Retry {
++    pub effect: Effect,
++    pub delay_ms: u64,
++    pub first: bool,
++}
++
+ thread_local! {
+-    static DEMANDS: RefCell<BTreeMap<u32, BlobDemand>> = const { RefCell::new(BTreeMap::new()) };
++    static DEMANDS: RefCell<BTreeMap<u32, Demand>> = const { RefCell::new(BTreeMap::new()) };
+ }
+ 
+-/// 🎯️ The dispatch of the load command, or `None` while this revision already asked or holds no image.
++fn with<R>(instance: u32, act: impl FnOnce(&mut Demand) -> R) -> R {
++    DEMANDS.with(|demands| act(demands.borrow_mut().entry(instance).or_default()))
++}
++
++fn dispatch(delay_ms: u64) -> Effect {
++    Effect::DispatchAction { req: RequestId(0), action: LOAD_IMAGE_TILES_ACTION.into(), args: None, delay_ms }
++}
++
++/// 🎯️ The dispatch of the load command, or `None` while a pass is outstanding, this revision already asked or holds no image.
+ pub fn load_effect(instance: u32, revision: [u8; 32], has_images: bool) -> Option<Effect> {
+-    DEMANDS.with(|demands| demands.borrow_mut().entry(instance).or_default().arm(revision, has_images)).then(|| Effect::DispatchAction { req: RequestId(0), action: LOAD_IMAGE_TILES_ACTION.into(), args: None, delay_ms: 0 })
++    with(instance, |demand| {
++        demand.seen = revision;
++        if demand.busy || !demand.load.arm(revision, has_images) {
++            return None;
++        }
++        (demand.busy, demand.asked, demand.delay_ms, demand.loaded) = (true, revision, 0, 0);
++        Some(dispatch(0))
++    })
+ }
+ 
++/// 🏁️ Ends one pass: the next one while something is missing or the document moved on, else nothing.
++pub fn pass_finished(instance: u32, loaded: usize, missed: usize) -> Option<Retry> {
++    with(instance, |demand| {
++        let changed = demand.seen != demand.asked;
++        if missed == 0 && !changed {
++            (demand.busy, demand.delay_ms, demand.loaded) = (false, 0, 0);
++            return None;
++        }
++        let first = missed > 0 && demand.delay_ms == 0;
++        let delay_ms = if missed == 0 {
++            0
++        } else if demand.delay_ms == 0 || changed || loaded > demand.loaded {
++            FIRST_RETRY_MS
++        } else {
++            demand.delay_ms.saturating_mul(2).min(LAST_RETRY_MS)
++        };
++        demand.load.arm(demand.seen, true);
++        (demand.busy, demand.asked, demand.delay_ms, demand.loaded) = (true, demand.seen, delay_ms, loaded);
++        Some(Retry { effect: dispatch(delay_ms), delay_ms, first })
++    })
++}
++
++/// 🛑️ A cancelled or failed pass schedules nothing; only a new revision or [`retry_load`] dispatches again.
++pub fn pass_abandoned(instance: u32) {
++    with(instance, |demand| (demand.busy, demand.delay_ms, demand.loaded) = (false, 0, 0));
++}
++
+ /// 🔁️ Lets the next pass dispatch again after a cancelled or failed load.
+ pub fn retry_load(instance: u32) {
+-    DEMANDS.with(|demands| demands.borrow_mut().entry(instance).or_default().retry());
++    with(instance, |demand| {
++        demand.load.retry();
++        (demand.busy, demand.delay_ms, demand.loaded) = (false, 0, 0);
++    });
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 13:51:57
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-23 13:51:57
+@@ -13,7 +13,7 @@
+ 
+ pub use factory::{raster_image_tiles_contract, RasterImageTilesJobFactory, RASTER_IMAGE_TILES_RAW_BYTES, RASTER_IMAGE_TILES_TOOL_IDS};
+ pub use job::{ImageTileJob, TileDirection, TileImage, TileStep};
+-pub use trigger::{load_effect, retry_load, LOAD_IMAGE_TILES_ACTION};
++pub use trigger::{load_effect, pass_abandoned, pass_finished, retry_load, Retry, LOAD_IMAGE_TILES_ACTION};
+ 
+ use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+@@ -26,12 +26,15 @@
+ const STORE: &[u8] = r#"{"en":"Storing image tiles","de":"Bildkacheln werden gespeichert"}"#.as_bytes();
+ const LOAD: &[u8] = r#"{"en":"Loading image tiles","de":"Bildkacheln werden geladen"}"#.as_bytes();
+ const CLOSE_BODY_BYTES: usize = 65_536;
++const WAITING_EN: &str = "Waiting for parts of the image.";
++const WAITING_DE: &str = "Teile des Bildes werden noch erwartet.";
+ 
+ /// 🧵️ `LOAD` picks the direction: `false` is `storeImageTiles`, `true` is `loadImageTiles`.
+ #[derive(Default)]
+ pub struct ImageTilesWork<const LOAD_TILES: bool> {
+     job: Option<ImageTileJob>,
+     instance: u32,
++    finished: bool,
+ }
+ 
+ fn images(snapshot: &RasterSnapshot) -> Vec<TileImage> {
+@@ -69,7 +72,7 @@
+     }
+ 
+     fn terminal_frame_release_bytes(&self) -> Option<usize> {
+-        Some(std::mem::size_of::<Self>())
++        Some(size_of::<Self>())
+     }
+ 
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
+@@ -91,10 +94,17 @@
+         Ok(match job.step(&host, cx)? {
+             TileStep::Waiting => ArtifactCommandWorkStep::Pending { stage, preview: b"" },
+             TileStep::Advanced => ArtifactCommandWorkStep::Progress { stage, preview },
+-            TileStep::Done(blobs) => {
++            TileStep::Done { blobs, missed } => {
+                 let german = input.context.and_then(|context| context.view_state.as_deref()).is_some_and(|view| view.locale.as_str() == "de");
+                 let mut emit = Emit::default();
+-                emit.effects.push(semio_plugin::Effect::Notify { message: notice(LOAD_TILES, blobs, german) });
++                self.finished = true;
++                let retry = if LOAD_TILES { pass_finished(self.instance, blobs, missed) } else { None };
++                if missed == 0 {
++                    emit.effects.push(semio_plugin::Effect::Notify { message: notice(LOAD_TILES, blobs, german) });
++                } else if retry.as_ref().is_some_and(|retry| retry.first) {
++                    emit.effects.push(semio_plugin::Effect::Notify { message: (if german { WAITING_DE } else { WAITING_EN }).into() });
++                }
++                emit.effects.extend(retry.map(|retry| retry.effect));
+                 ArtifactCommandWorkStep::Complete(emit)
+             }
+         })
+@@ -107,6 +117,9 @@
+                 return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+             }
+             self.job = None;
++            if LOAD_TILES && !self.finished {
++                pass_abandoned(self.instance);
++            }
+         }
+         Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })
+     }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-23 13:51:57
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-23 13:51:57
+@@ -13,9 +13,13 @@
+ }
+ 
+ fn image() -> TileImage {
++    seeded("image")
++}
++
++fn seeded(key: &str) -> TileImage {
+     let law = law();
+-    let (width, height) = (law["image"]["width"].as_u64().unwrap() as u32, law["image"]["height"].as_u64().unwrap() as u32);
+-    let mut state = law["image"]["seed"].as_u64().unwrap() as u32;
++    let (width, height) = (law[key]["width"].as_u64().unwrap() as u32, law[key]["height"].as_u64().unwrap() as u32);
++    let mut state = law[key]["seed"].as_u64().unwrap() as u32;
+     let rgba = (0..width * height * 4)
+         .map(|_| {
+             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+@@ -58,8 +62,12 @@
+         Self { registry, host, caller, store: BTreeMap::new() }
+     }
+ 
+-    fn run(&mut self, direction: TileDirection, stop_after_writes: usize) -> Result<usize, String> {
+-        let mut job = ImageTileJob::new(direction, vec![image()]);
++    fn run(&mut self, direction: TileDirection, stop_after_writes: usize) -> Result<(usize, usize), String> {
++        self.run_images(direction, vec![image()], stop_after_writes)
++    }
++
++    fn run_images(&mut self, direction: TileDirection, images: Vec<TileImage>, stop_after_writes: usize) -> Result<(usize, usize), String> {
++        let mut job = ImageTileJob::new(direction, images);
+         let (mut written, mut outcome) = (0, Err("never finished".to_string()));
+         for _ in 0..TURNS * 4 {
+             if written >= stop_after_writes {
+@@ -67,8 +75,8 @@
+                 break;
+             }
+             match self.caller.turn(GRANT, |cx| job.step(&self.host, cx)) {
+-                Ok(TileStep::Done(count)) => {
+-                    outcome = Ok(count);
++                Ok(TileStep::Done { blobs, missed }) => {
++                    outcome = Ok((blobs, missed));
+                     break;
+                 }
+                 Ok(_) => written += answer(&self.registry, &mut self.store),
+@@ -86,9 +94,10 @@
+ #[test]
+ fn tiles_written_are_read_back() {
+     let mut law = Law::new(911);
+-    let written = law.run(TileDirection::Store, usize::MAX).unwrap();
++    let (written, _) = law.run(TileDirection::Store, usize::MAX).unwrap();
+     assert_eq!(written, law.store.len());
+-    assert!(law.run(TileDirection::Load, usize::MAX).unwrap() >= written);
++    let (loaded, missed) = law.run(TileDirection::Load, usize::MAX).unwrap();
++    assert!(loaded >= written && missed == 0);
+     law.caller.retire(GRANT);
+ }
+ 
+@@ -99,16 +108,42 @@
+     assert_eq!(law.run(TileDirection::Store, cancel), Err("cancelled".to_string()));
+     assert_eq!(law.store.len(), cancel);
+     assert!(law.registry.drain().is_empty(), "no effect stays queued");
+-    assert!(law.run(TileDirection::Load, usize::MAX).is_err());
++    assert!(law.run(TileDirection::Load, usize::MAX).unwrap().1 > 0);
+     law.run(TileDirection::Store, usize::MAX).unwrap();
+-    law.run(TileDirection::Load, usize::MAX).unwrap();
++    assert_eq!(law.run(TileDirection::Load, usize::MAX).unwrap().1, 0);
+     law.caller.retire(GRANT);
+ }
+ 
+ #[test]
+-fn opening_and_a_remote_edit_each_dispatch_one_load() {
+-    for step in law()["trigger"].as_array().unwrap() {
+-        let effect = load_effect(41, [step["revision"].as_u64().unwrap() as u8; 32], step["images"].as_bool().unwrap());
+-        assert_eq!(effect.is_some(), step["dispatch"].as_bool().unwrap(), "{}", step["cause"]);
++fn a_missed_load_does_not_end_the_pass() {
++    let mut law = Law::new(913);
++    let (written, _) = law.run(TileDirection::Store, usize::MAX).unwrap();
++    let (loaded, missed) = law.run_images(TileDirection::Load, vec![seeded("absent"), image(), seeded("absent")], usize::MAX).unwrap();
++    assert!(loaded >= written, "the stored image is still loaded between the missing ones");
++    assert_eq!(missed, 2, "every missing root is asked in the same pass");
++    law.caller.retire(GRANT);
++}
++
++#[test]
++fn the_trigger_dispatches_once_per_revision_and_retries_while_blobs_are_missing() {
++    const INSTANCE: u32 = 41;
++    for (index, step) in law()["trigger"].as_array().unwrap().iter().enumerate() {
++        let delay = match step["cause"].as_str().unwrap() {
++            "render" => load_effect(INSTANCE, [step["revision"].as_u64().unwrap() as u8; 32], step["images"].as_bool().unwrap()).map(|effect| match effect {
++                Effect::DispatchAction { delay_ms, .. } => delay_ms,
++                other => panic!("unexpected effect {other:?}"),
++            }),
++            "pass" => pass_finished(INSTANCE, step["loaded"].as_u64().unwrap() as usize, step["missed"].as_u64().unwrap() as usize).map(|retry| retry.delay_ms),
++            "cancel" => {
++                pass_abandoned(INSTANCE);
++                None
++            }
++            "retry" => {
++                retry_load(INSTANCE);
++                None
++            }
++            other => panic!("unknown cause {other}"),
++        };
++        assert_eq!(delay, step["delayMs"].as_u64(), "step {index}");
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 13:51:57
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 13:51:57
+@@ -1,10 +1,33 @@
+ {
+   "image": { "width": 300, "height": 200, "seed": 21 },
++  "absent": { "width": 64, "height": 64, "seed": 5 },
+   "cancelAfterWrites": 2,
+   "trigger": [
+-    { "cause": "open", "revision": 1, "images": true, "dispatch": true },
+-    { "cause": "rerender", "revision": 1, "images": true, "dispatch": false },
+-    { "cause": "remoteEdit", "revision": 2, "images": true, "dispatch": true },
+-    { "cause": "imagesRemoved", "revision": 3, "images": false, "dispatch": false }
++    {"cause": "render", "revision": 1, "images": true, "delayMs": 0},
++    {"cause": "render", "revision": 1, "images": true, "delayMs": null},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 250},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 500},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 1000},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 2000},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 4000},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 5000},
++    {"cause": "pass", "loaded": 0, "missed": 2, "delayMs": 5000},
++    {"cause": "pass", "loaded": 3, "missed": 1, "delayMs": 250},
++    {"cause": "pass", "loaded": 3, "missed": 1, "delayMs": 500},
++    {"cause": "render", "revision": 2, "images": true, "delayMs": null},
++    {"cause": "pass", "loaded": 3, "missed": 1, "delayMs": 250},
++    {"cause": "pass", "loaded": 4, "missed": 0, "delayMs": null},
++    {"cause": "render", "revision": 2, "images": true, "delayMs": null},
++    {"cause": "render", "revision": 3, "images": true, "delayMs": 0},
++    {"cause": "cancel", "delayMs": null},
++    {"cause": "render", "revision": 3, "images": true, "delayMs": null},
++    {"cause": "retry", "delayMs": null},
++    {"cause": "render", "revision": 3, "images": true, "delayMs": 0},
++    {"cause": "pass", "loaded": 4, "missed": 0, "delayMs": null},
++    {"cause": "render", "revision": 4, "images": false, "delayMs": null},
++    {"cause": "render", "revision": 5, "images": true, "delayMs": 0},
++    {"cause": "render", "revision": 6, "images": true, "delayMs": null},
++    {"cause": "pass", "loaded": 4, "missed": 0, "delayMs": 0},
++    {"cause": "pass", "loaded": 4, "missed": 0, "delayMs": null}
+   ]
+ }

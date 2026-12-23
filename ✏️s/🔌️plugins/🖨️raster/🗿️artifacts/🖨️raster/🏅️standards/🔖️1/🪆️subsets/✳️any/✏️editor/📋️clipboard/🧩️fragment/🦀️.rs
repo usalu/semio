@@ -58,7 +58,7 @@ mod tests {
     #[test]
     fn oversized_metadata_refuses_without_moving_png() {
         let grant = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
-        let mut caller = OriginalWorkFixture::with_source(OperationId(705), Generation(1), grant, || Some(1), u64::MAX, 1 << 20);
+        let mut caller = OriginalWorkFixture::with_source(OperationId(705), Generation(1), OriginalWorkFixture::stock(), || Some(1), u64::MAX, 1 << 20);
         let mut schema = Some("x".repeat(4096));
         let mut text = Some("{}".to_string());
         let mut source = Some("raster".to_string());
@@ -72,12 +72,13 @@ mod tests {
         }).unwrap();
         assert_eq!(png.as_ref().unwrap().as_ptr(), pointer);
         assert!(fragment.is_none());
+        caller.finish();
     }
 
     #[test]
     fn original_png_moves_only_after_the_fragment_header_is_funded() {
         let grant = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
-        let mut caller = OriginalWorkFixture::with_source(OperationId(704), Generation(1), grant, || Some(1), u64::MAX, 1 << 20);
+        let mut caller = OriginalWorkFixture::with_source(OperationId(704), Generation(1), OriginalWorkFixture::stock(), || Some(1), u64::MAX, 1 << 20);
         let mut schema = Some("s.raster.clipboard.v1".to_string());
         let mut text = Some("{\"version\":1}".to_string());
         let mut source = Some("raster".to_string());
@@ -106,5 +107,6 @@ mod tests {
             }).unwrap();
         }
         assert!(close.terminal_is_empty());
+        caller.finish();
     }
 }

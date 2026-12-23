@@ -35,6 +35,11 @@ export function parseWindowSelectionCapabilitiesV1(value:unknown):readonly Windo
  }));
 }
 
+/** 🧾️ A witness is admitted only on the witness channel and by a guest whose verified descriptor declares the protocol. */
+export function commitWitnessAdmittedV1(appChannelVersion: unknown, declaredVersion: unknown): boolean {
+  return Number(appChannelVersion) === 26 && declaredVersion !== undefined && Number(declaredVersion) === 1;
+}
+
 /** 🪪️ This module owns the `executionTargetLease` slot of the artifact state. */
 declare module "../🧾️document-state/🟦️.ts" {
   interface ArtifactOwnerSlots { executionTargetLease: DocumentExecutionTargetLease }
@@ -45,7 +50,6 @@ declare module "../🧾️document-state/🟦️.ts" {
  * descriptor buffers plus any private module URL, and public callers only ever receive a frozen copy
  * of {@link DocumentExecutionTargetLeaseFieldsV1}. It is never posted, cloned or encoded. */
 export class DocumentExecutionTargetLease {
-  static readonly commitWitnessAppChannelVersion = 26;
   readonly [documentExecutionTargetLeaseBrand] = true;
   #fields: DocumentExecutionTargetLeaseFieldsV1;
   #hubOrigin: string;
@@ -58,6 +62,7 @@ export class DocumentExecutionTargetLease {
   #verifiedBrowserActorChild: DocumentBrowserActorChild | null = null;
   #windowSelectionCapabilities: readonly WindowSelectionCapability[] = [];
   #pickerCustodyCapabilities: readonly WindowSelectionCapability[] = [];
+  #commitWitnessVersion: unknown;
   #browserActorOpen: DocumentBrowserActorOpen | null = null;
   #renderSurfaces: DocumentRenderSurfacesV1 | null = null;
 
@@ -190,6 +195,7 @@ export class DocumentExecutionTargetLease {
       const verified = decodePackValue(this.#descriptor) as Readonly<Record<string, PackValue>>;
       this.#windowSelectionCapabilities = parseWindowSelectionCapabilitiesV1(verified.windowSelectionReceipts === undefined ? undefined : packValueToExactJson(verified.windowSelectionReceipts));
       this.#pickerCustodyCapabilities = parseWindowSelectionCapabilitiesV1(verified.pickerCustodyReceipts === undefined ? undefined : packValueToExactJson(verified.pickerCustodyReceipts));
+      this.#commitWitnessVersion = verified.commitWitnessVersion;
       report({ stage: "actor-verify", completedBytes: 1, totalBytes: 1 });
       assertExecutionTargetRead(control);
     } finally {
@@ -199,9 +205,9 @@ export class DocumentExecutionTargetLease {
     this.#verifiedBrowserActorChild = child;
   }
 
-  /** 🎟️ Checks the exact described child against the application-channel contract for commit witnesses. */
+  /** 🎟️ Checks the exact described child against the application channel and the guest's declared commit witness support. */
   browserActorCommitWitnessNegotiated(child: DocumentBrowserActorChild): boolean {
-    return this.#live && this.#verifiedBrowserActorChild === child && Number(this.#fields.package.executionProtocol.appChannelVersion) === DocumentExecutionTargetLease.commitWitnessAppChannelVersion;
+    return this.#live && this.#verifiedBrowserActorChild === child && commitWitnessAdmittedV1(this.#fields.package.executionProtocol.appChannelVersion, this.#commitWitnessVersion);
   }
 
   /** 🔐️ A live, byte-verified child grants only its explicitly declared exact selection channel. */
@@ -230,6 +236,7 @@ export class DocumentExecutionTargetLease {
     this.#verifiedBrowserActorChild = null;
     this.#windowSelectionCapabilities = [];
     this.#pickerCustodyCapabilities = [];
+    this.#commitWitnessVersion = undefined;
     this.#browserActorOpen = null;
     this.#component?.fill(0);
     this.#descriptor?.fill(0);

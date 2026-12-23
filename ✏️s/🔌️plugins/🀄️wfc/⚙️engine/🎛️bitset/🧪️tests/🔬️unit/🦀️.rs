@@ -161,3 +161,14 @@ mod quick {
         }
     }
 }
+
+#[test]
+fn next_set_agrees_with_iteration_across_words() {
+    let mut set = PatternSet::new_empty(200);
+    for index in [0, 1, 63, 64, 127, 130, 199] {
+        set.set(PatternId::from_index(index), true);
+    }
+    for from in 0..=256 {
+        assert_eq!(set.next_set(from), set.iter_ones().find(|pattern| pattern.index() >= from), "from {from}");
+    }
+}

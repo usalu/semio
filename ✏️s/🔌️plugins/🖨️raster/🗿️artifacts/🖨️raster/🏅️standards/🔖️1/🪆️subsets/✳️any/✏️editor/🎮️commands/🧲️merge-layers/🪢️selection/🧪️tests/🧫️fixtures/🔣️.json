@@ -1,0 +1,796 @@
+{
+ "planned": [
+  {
+   "name": "two neighbours",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c"
+    }
+   ],
+   "selection": [
+    "c",
+    "b"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "b",
+     "c"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a gap",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c"
+    }
+   ],
+   "selection": [
+    "a",
+    "c"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "c"
+    ],
+    "skipped": [
+     "b"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [
+     "between"
+    ],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "one group",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "children": [
+      {
+       "id": "c1"
+      },
+      {
+       "id": "c2"
+      }
+     ]
+    }
+   ],
+   "selection": [
+    "g"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "g"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a selected descendant counts with its group",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "children": [
+      {
+       "id": "c1"
+      }
+     ]
+    }
+   ],
+   "selection": [
+    "a",
+    "g",
+    "c1"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "g"
+    ],
+    "skipped": [],
+    "insert": 0,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "neighbours inside a group",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "children": [
+      {
+       "id": "c1"
+      },
+      {
+       "id": "c2"
+      },
+      {
+       "id": "c3"
+      }
+     ]
+    }
+   ],
+   "selection": [
+    "c2",
+    "c3"
+   ],
+   "expected": {
+    "parent": "g",
+    "removed": [
+     "c2",
+     "c3"
+    ],
+    "skipped": [
+     "c1"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "different parents land above the group of the topmost",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "children": [
+      {
+       "id": "c1"
+      },
+      {
+       "id": "c2"
+      }
+     ]
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [
+    "a",
+    "c1"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "c1"
+    ],
+    "skipped": [
+     "c2",
+     "b"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "different parents with the topmost outside",
+   "layers": [
+    {
+     "id": "g",
+     "children": [
+      {
+       "id": "c1"
+      },
+      {
+       "id": "c2"
+      }
+     ]
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [
+    "c1",
+    "b"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "c1",
+     "b"
+    ],
+    "skipped": [
+     "c2"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [
+     "between"
+    ],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a translucent group split by the merge",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "opacity": 0.5,
+     "children": [
+      {
+       "id": "c1"
+      },
+      {
+       "id": "c2"
+      }
+     ]
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [
+    "c2",
+    "b"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "c2",
+     "b"
+    ],
+    "skipped": [
+     "a",
+     "c1"
+    ],
+    "insert": 2,
+    "blend": "normal",
+    "notes": [
+     "group"
+    ],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a translucent group taken whole keeps its look",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "opacity": 0.5,
+     "children": [
+      {
+       "id": "c1"
+      },
+      {
+       "id": "c2"
+      }
+     ]
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [
+    "c1",
+    "c2",
+    "b"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "c1",
+     "c2",
+     "b"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 2,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a hidden layer is kept",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b",
+     "hidden": true
+    },
+    {
+     "id": "c"
+    }
+   ],
+   "selection": [
+    "a",
+    "b",
+    "c"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "c"
+    ],
+    "skipped": [
+     "b"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 1
+   }
+  },
+  {
+   "name": "a layer in a hidden group is kept",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "g",
+     "hidden": true,
+     "children": [
+      {
+       "id": "c1"
+      }
+     ]
+    }
+   ],
+   "selection": [
+    "a",
+    "b",
+    "c1"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "b"
+    ],
+    "skipped": [
+     "g"
+    ],
+    "insert": 0,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 1
+   }
+  },
+  {
+   "name": "a blend mode over an unselected layer",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "blend": "overlay"
+    }
+   ],
+   "selection": [
+    "b",
+    "c"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "b",
+     "c"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [
+     "blend"
+    ],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a blend mode with nothing below",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b",
+     "blend": "overlay"
+    }
+   ],
+   "selection": [
+    "a",
+    "b"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "b"
+    ],
+    "skipped": [],
+    "insert": 0,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "multiply layers stay multiply",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b",
+     "blend": "multiply"
+    },
+    {
+     "id": "c",
+     "blend": "multiply"
+    }
+   ],
+   "selection": [
+    "b",
+    "c"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "b",
+     "c"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 1,
+    "blend": "multiply",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "screen layers apart do not stay screen",
+   "layers": [
+    {
+     "id": "a",
+     "blend": "screen"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "blend": "screen"
+    }
+   ],
+   "selection": [
+    "a",
+    "c"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "c"
+    ],
+    "skipped": [
+     "b"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [
+     "between",
+     "blend"
+    ],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "an adjustment loses its backdrop",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "x",
+     "adjustment": true
+    }
+   ],
+   "selection": [
+    "b",
+    "x"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "b",
+     "x"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [
+     "adjustment"
+    ],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a whole clipping stack",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "clipping": true
+    }
+   ],
+   "selection": [
+    "b",
+    "c"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "b",
+     "c"
+    ],
+    "skipped": [
+     "a"
+    ],
+    "insert": 1,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  },
+  {
+   "name": "a hidden clipped layer does not split the stack",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "clipping": true,
+     "hidden": true
+    }
+   ],
+   "selection": [
+    "a",
+    "b"
+   ],
+   "expected": {
+    "parent": null,
+    "removed": [
+     "a",
+     "b"
+    ],
+    "skipped": [
+     "c"
+    ],
+    "insert": 0,
+    "blend": "normal",
+    "notes": [],
+    "hidden": 0
+   }
+  }
+ ],
+ "refused": [
+  {
+   "name": "one pixel layer",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [
+    "a"
+   ],
+   "code": "raster.merge-needs-two"
+  },
+  {
+   "name": "nothing",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [],
+   "code": "raster.merge-needs-two"
+  },
+  {
+   "name": "one visible layer besides a hidden one",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b",
+     "hidden": true
+    }
+   ],
+   "selection": [
+    "a",
+    "b"
+   ],
+   "code": "raster.merge-needs-two"
+  },
+  {
+   "name": "a vanished layer",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    }
+   ],
+   "selection": [
+    "a",
+    "gone"
+   ],
+   "code": "raster.merge-target-missing"
+  },
+  {
+   "name": "a locked layer",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b",
+     "locked": true
+    }
+   ],
+   "selection": [
+    "a",
+    "b"
+   ],
+   "code": "raster-layer-locked"
+  },
+  {
+   "name": "a locked parent",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "g",
+     "locked": true,
+     "children": [
+      {
+       "id": "c1"
+      }
+     ]
+    }
+   ],
+   "selection": [
+    "a",
+    "c1"
+   ],
+   "code": "raster-layer-locked"
+  },
+  {
+   "name": "a clipped layer without its base",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "clipping": true
+    }
+   ],
+   "selection": [
+    "a",
+    "c"
+   ],
+   "code": "raster.merge-clipping-split"
+  },
+  {
+   "name": "a base without its clipped layer",
+   "layers": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "clipping": true
+    }
+   ],
+   "selection": [
+    "a",
+    "b"
+   ],
+   "code": "raster.merge-clipping-split"
+  }
+ ]
+}

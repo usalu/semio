@@ -9,6 +9,8 @@ import { useEffect, useState } from "../../⚛️react-port/🟦️.ts";
 import type { GraphCamera, GraphRect } from "../🎥️camera/🟦️.ts";
 import { parseDagMinimapWidgetOccluder, parseDagSelectionUnionBoundsScreen } from "../🖼️dag-overlays/🟦️.tsx";
 import { flowJsonText, nodeGraphEditRows } from "../🧰️graph-core/🟦️.ts";
+import { tidyFollowRows } from "../🗒️annotations/🧹️tidy/🟦️.ts";
+import { parseAnnotations } from "../🗒️annotations/🟦️.ts";
 import { observeFlowTask, readFlowTask } from "../🔄️flow-session-sync/🟦️.ts";
 import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
 
@@ -40,12 +42,12 @@ export function graphObscuringRects(container: HTMLElement, selection: GraphRect
 }
 
 /** 🌳️ Lays out the selected nodes among themselves and sends what moved as one edit. */
-export function tidyFlowSelection(core: Pick<FlowCoreAfterFlowPickAndSpotlight, "sessionRef" | "dispatch" | "renderFlow" | "paintOverlays">): void {
+export function tidyFlowSelection(core: Pick<FlowCoreAfterFlowPickAndSpotlight, "sessionRef" | "dispatch" | "renderFlow" | "paintOverlays" | "scene">): void {
   const session = core.sessionRef.current;
   if (!session) return;
   observeFlowTask(session, "reorganizeSelection", session.reorganizeSelection(), (value) => {
     const operations = nodeGraphEditRows(flowJsonText(value));
-    if (operations.length > 0) core.dispatch(nodeGraphActions.edit, { operations });
+    if (operations.length > 0) core.dispatch(nodeGraphActions.edit, { operations: [...operations, ...tidyFollowRows(core.scene?.nodes ?? [], parseAnnotations(core.scene?.capabilitiesJson), operations, String(operations.find((row) => row.operation === "move")?.gestureId ?? "tidy"))] });
     core.renderFlow();
     core.paintOverlays();
   });

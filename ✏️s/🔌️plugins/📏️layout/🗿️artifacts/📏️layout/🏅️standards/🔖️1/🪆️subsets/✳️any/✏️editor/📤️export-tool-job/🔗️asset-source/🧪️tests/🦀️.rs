@@ -67,6 +67,11 @@ fn original_fixture_source_rejects_stale_requests_and_keeps_shared_bytes() {
     caller.retire(g);
 }
 
+/// 🪙️ The finite stock of a scanning caller: its Source birth and every 256-byte turn copy the scan state twice, far beyond one turn grant.
+fn scanning_stock(turn: RetainedCloneGrant) -> RetainedCloneGrant {
+    RetainedCloneGrant { maximum_copy_bytes: 1 << 22, ..turn }
+}
+
 #[test]
 fn original_asset_scan_matches_independent_sha_and_zip_crc() {
     let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("scan.json")).unwrap();
@@ -75,7 +80,7 @@ fn original_asset_scan_matches_independent_sha_and_zip_crc() {
         let length = row["length"].as_u64().unwrap() as usize;
         let source = FixtureSource::from_owner((0..length).map(|i| (i % 251) as u8).collect::<Vec<_>>());
         let foreign = FixtureSource::from_owner(source.borrow().get().clone());
-        let mut caller = OriginalJobFixtureCaller::admit(OperationId(1000 + index as u64), Generation(1), g, semio_framework_job::default_now_us, u64::MAX, 1 << 20);
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(1000 + index as u64), Generation(1), scanning_stock(g), semio_framework_job::default_now_us, u64::MAX, 1 << 20);
         caller.retain_dispatch().unwrap();
         let mut scan = PackageAssetScan::new();
         let denied = RetainedCloneGrant { maximum_items: 0, ..g };
@@ -127,11 +132,13 @@ fn original_asset_scan_matches_independent_sha_and_zip_crc() {
 fn cancelled_asset_scan_stops_before_completion_and_retires() {
     let g = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 };
     let source = FixtureSource::from_owner(vec![42; 4097]);
-    let mut caller = OriginalJobFixtureCaller::admit(OperationId(2000), Generation(1), g, semio_framework_job::default_now_us, u64::MAX, 1 << 20);
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(2000), Generation(1), scanning_stock(g), semio_framework_job::default_now_us, u64::MAX, 1 << 20);
     caller.retain_dispatch().unwrap();
     let mut scan = PackageAssetScan::new();
-    for _ in 0..2 { assert!(!caller.turn(g, |cx| cx.with_original_work_loan(1, u64::MAX, |same| scan.advance(source.borrow(), same))).unwrap()); }
-    assert_eq!(scan.position(), 256);
+    for position in [0, 0, 256] {
+        assert!(!caller.turn(g, |cx| cx.with_original_work_loan(1, u64::MAX, |same| scan.advance(source.borrow(), same))).unwrap());
+        assert_eq!(scan.position(), position, "binding, copying and hashing are one work action each");
+    }
     caller.cancel().cancel_now();
     assert!(!caller.turn(g, |cx| scan.advance(source.borrow(), cx)).unwrap());
     assert_eq!(scan.position(), 256);
@@ -158,7 +165,7 @@ fn one_original_asset_becomes_a_verified_stored_zip_member() {
     let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("scan.json")).unwrap();
     let row = rows.iter().find(|row| row["length"] == 4097).unwrap();
     let source = FixtureSource::from_owner((0..4097).map(|i| (i % 251) as u8).collect::<Vec<_>>());
-    let mut caller = OriginalJobFixtureCaller::admit(OperationId(2200), Generation(1), g, semio_framework_job::default_now_us, u64::MAX, 1 << 20);
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(2200), Generation(1), scanning_stock(g), semio_framework_job::default_now_us, u64::MAX, 1 << 20);
     caller.retain_dispatch().unwrap();
     let mut output = ChunkRope::new();
     let mut metadata = ZipState::default();
@@ -269,7 +276,7 @@ fn original_asset_member_accepts_segmented_bytes_and_refuses_a_short_range() {
     let grant = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 };
     for truncate_tail in [false, true] {
         let source = FixtureSource::from_owner(SegmentedAsset { bytes: original.clone(), truncate_tail });
-        let mut caller = OriginalJobFixtureCaller::admit(OperationId(2240), Generation(1), grant, semio_framework_job::default_now_us, u64::MAX, 1 << 20);
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(2240), Generation(1), scanning_stock(grant), semio_framework_job::default_now_us, u64::MAX, 1 << 20);
         caller.retain_dispatch().unwrap();
         let mut scan = PackageAssetScan::new();
         let mut complete = false;

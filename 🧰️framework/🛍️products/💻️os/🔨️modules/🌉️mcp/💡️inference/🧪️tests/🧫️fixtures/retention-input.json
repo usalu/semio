@@ -1,8 +1,8 @@
 [
-  {"encoding":"artifact-pack-base64","arguments":{},"retain":true},
-  {"encoding":"artifact-pack-base64","arguments":{"payload":{"seed":7}},"retain":true},
-  {"encoding":"artifact-pack-base64","arguments":{"payload":{"snapshot":"caller-bytes"}},"retain":false},
-  {"encoding":"artifact-pack-base64","arguments":{"payload":{"snapshot":null}},"retain":false},
+  {"encoding":"artifact-pack-member","arguments":{},"retain":true},
+  {"encoding":"artifact-pack-member","arguments":{"payload":{"seed":7}},"retain":true},
+  {"encoding":"artifact-pack-member","arguments":{"payload":{"snapshot":"caller-bytes"}},"retain":false},
+  {"encoding":"artifact-pack-member","arguments":{"payload":{"snapshot":null}},"retain":false},
   {"encoding":"artifact-pack-bytes","arguments":{"payload":{"snapshot":"ignored-by-pack-binding"}},"retain":true},
   {"encoding":null,"arguments":{"payload":{"snapshot":"ordinary-input"}},"retain":true}
 ]

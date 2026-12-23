@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Colour Profile Refusal",
+  "description": "Why an image with an embedded colour profile is not imported.",
+  "type": "string",
+  "enum": ["raster.import.profile-unsupported", "raster.import.profile-damaged"]
+}

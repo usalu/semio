@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 /// 📷️ Canvas camera ownership: closed and reopened windows, sibling components, sequential close, mounted identity, retired deadlines and remount retirement of the pending camera.
 
 /// 🪟️ Closing a Dock window retires its exact Canvas owner before a pending camera can settle.

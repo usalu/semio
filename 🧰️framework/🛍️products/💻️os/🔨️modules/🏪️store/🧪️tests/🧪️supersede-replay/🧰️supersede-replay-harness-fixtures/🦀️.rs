@@ -4,6 +4,17 @@ const FIXTURE_IDENTITY_BYTE_CEILING: usize = 201 * semio_framework_job_payload::
 
 fn fixture_hydration_grant()->RetainedCloneGrant {RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:128}}
 
+/// 🎟️ The original caller of a retained hydration: one genuine Source whose one dispatch spans every turn, as the host job that loads a document holds it.
+fn fixture_hydration_caller(operation:semio_framework_job::OperationId,generation:semio_framework_job::Generation)->semio_framework_job::OriginalJobFixtureCaller {
+    let stock=RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:usize::MAX>>2,maximum_capacity_bytes:usize::MAX>>2,maximum_release_bytes:usize::MAX>>2,maximum_depth:4096};
+    let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(operation,generation,stock,||Some(1),u64::MAX,1<<40);
+    caller.retain_dispatch().expect("original hydration dispatch");
+    caller
+}
+
+/// 🎫️ The grant of one hydration turn: a construction needs its own handful of items besides the bytes, as the host's preparation grant of 64 items funds it.
+fn fixture_hydration_turn_grant()->RetainedCloneGrant {RetainedCloneGrant{maximum_items:64,..fixture_hydration_grant()}}
+
 fn fixture_demo_owners()->DocumentStoreOwners<DemoSnapshot,DemoMutation> {
     let grant=fixture_hydration_grant();
     let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new().member_store_owners(grant));

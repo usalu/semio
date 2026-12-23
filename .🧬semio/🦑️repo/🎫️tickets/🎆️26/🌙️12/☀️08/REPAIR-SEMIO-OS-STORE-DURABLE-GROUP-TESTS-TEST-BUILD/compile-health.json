@@ -3,9 +3,15 @@
  "crate": "semio-os-store-durable-group-tests",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
- "revision": "tree-20261213T1200",
+ "status": "broken",
+ "revision": "tree-20261223T0000",
  "origin": "g1-server",
- "atMs": 1797173356580,
- "digest": ""
+ "atMs": 1798008665849,
+ "digest": "2981ed677bb2dcd2",
+ "firstError": {
+  "target": "lib:semio_os_store_durable_group_tests",
+  "message": "couldn't find file `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/../🔬️unit/🔁️recovery-over-history-laws/🦀️.rs`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/../🔬️unit/🦀️.rs",
+  "line": 39
+ }
 }

@@ -122,6 +122,7 @@ fn wrap_descriptor(package_id: &str, manifest: manifest::PluginManifest) -> Pack
         execution_protocol: manifest::ExecutionProtocol { app_channel_version: semio_os_kernel::os_spr::CHANNEL_VERSION },
         window_selection_receipts: Vec::new(),
         picker_custody_receipts: Vec::new(),
+        commit_witness_version: None,
         components: Vec::new(),
         quotas: Default::default(),
         contributions: ContributionSet::default(),
@@ -267,6 +268,7 @@ pub fn cad_app() -> AppDefinition {
 
 pub fn cad_descriptor() -> PackageDescriptor {
     wrap_descriptor("semio:cad", manifest::PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "cad".to_string(),
         label: LocalizedLabel::native("CAD", "CAD"),
         version: "0.1.0".to_string(),
@@ -386,6 +388,7 @@ pub fn note_app() -> AppDefinition {
 
 pub fn note_descriptor() -> PackageDescriptor {
     wrap_descriptor("semio:note", manifest::PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "note".to_string(),
         label: LocalizedLabel::native("Note", "Notiz"),
         version: "0.1.0".to_string(),
@@ -464,6 +467,7 @@ fn colliding_app(controller_id: &str) -> AppDefinition {
 
 pub fn colliding_action_id_source() -> CatalogSource {
     let a = wrap_descriptor("semio:plugin-a", manifest::PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "plugin-a".to_string(),
         label: LocalizedLabel::native("Plugin A", "Plugin A"),
         version: "0.1.0".to_string(),
@@ -478,6 +482,7 @@ pub fn colliding_action_id_source() -> CatalogSource {
         contributions: Vec::new(),
     });
     let b = wrap_descriptor("semio:plugin-b", manifest::PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "plugin-b".to_string(),
         label: LocalizedLabel::native("Plugin B", "Plugin B"),
         version: "0.1.0".to_string(),
@@ -615,6 +620,7 @@ pub fn draw_app() -> AppDefinition {
 
 pub fn draw_descriptor() -> PackageDescriptor {
     wrap_descriptor("semio:draw", manifest::PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "draw".to_string(),
         label: LocalizedLabel::native("Draw", "Zeichnen"),
         version: "0.1.0".to_string(),

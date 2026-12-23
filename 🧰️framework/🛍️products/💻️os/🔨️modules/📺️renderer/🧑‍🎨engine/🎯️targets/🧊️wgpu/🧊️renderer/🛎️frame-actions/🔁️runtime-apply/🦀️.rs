@@ -1,4 +1,5 @@
 //! 🔁️ Runtime apply: the completion variants a worker hands back to the runtime, with the maintenance and deferred execution owners they carry; the runtime-mailbox crate of the renderer partition (plan section 5.3, inversion I2).
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use super::*;
 
 //#region 📮️RuntimeMailbox

@@ -126,3 +126,22 @@ fn structured_control_and_calls_post_the_same_fuel_whatever_the_window() {
         assert_eq!(single_values, Some(vec![Value::I32(expected)]));
     }
 }
+
+/// 📏️ Law: every load and store width, signed and unsigned, moves the same bytes on the burst and the per-instruction path, and agrees with Wasmtime and the language-neutral expectations.
+#[test]
+fn every_memory_access_width_agrees_with_wasmtime_whatever_the_window() {
+    let json: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/📏️memory-widths.json")).expect("memory width fixture matches its language-neutral schema");
+    assert_eq!(json["version"], 1);
+    let bytes: Vec<u8> = json["moduleHex"].as_str().unwrap().as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect();
+    let engine = wasmtime::Engine::default();
+    let module = wasmtime::Module::new(&engine, &bytes).unwrap();
+    for case in json["cases"].as_array().unwrap() {
+        let [argument, expected] = ["argument", "expected"].map(|key| case[key].as_str().unwrap().parse::<i64>().unwrap());
+        let mut store = wasmtime::Store::new(&engine, ());
+        let instance = wasmtime::Instance::new(&mut store, &module, &[]).unwrap();
+        assert_eq!(instance.get_typed_func::<i64, i64>(&mut store, "work").unwrap().call(&mut store, argument).unwrap(), expected, "Wasmtime agrees with the fixture for {argument}");
+        for fuel in [1, 1_000_000] {
+            assert_eq!(run_export_timed(&bytes, &[Value::I64(argument)], fuel).0, Some(vec![Value::I64(expected)]), "{argument} with {fuel} per call");
+        }
+    }
+}

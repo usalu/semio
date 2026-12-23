@@ -14,6 +14,7 @@ impl LogDbIoExecutor {
             canonical_database: Mutex::new(None),
             writers: Mutex::new(Some(Box::new(WalWriterTable::unbound()))),
             payload_hashes: [const { Mutex::new(None) }; LOG_OPERATION_OWNERS],
+            payload_sources: Mutex::default(),
             backend_close_cursor: std::sync::atomic::AtomicUsize::new(0),
             backend_terminal: std::sync::atomic::AtomicBool::new(false),
         }

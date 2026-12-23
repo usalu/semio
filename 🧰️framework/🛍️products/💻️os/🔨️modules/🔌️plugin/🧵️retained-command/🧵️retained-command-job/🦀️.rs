@@ -484,7 +484,7 @@ pub fn reducer_fault_detail(fault: &Fault) -> Vec<u8> {
 
 impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
     pub fn advance_original<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
-        if cx.is_cancelled() { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
+        if cx.is_cancelled() && !(self.publication_delivered && self.fault.is_some()) { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
         if cx.should_yield() || cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 { return Ok(None); }
         if self.publication_delivered { self.retire_publication(cx)?; return Ok(None); }
         if self.pending_publication.is_some() || self.fault.is_some() { return self.advance_publication(cx); }
@@ -631,7 +631,14 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                     cx.consume_fuel(1);
                     return Ok(None);
                 }
-                let step = work.step(&input, cx)?;
+                let step = match work.step(&input, cx) {
+                    Ok(step) => step,
+                    Err(failure) => {
+                        let Some(fault) = failure.plain_refusal().cloned() else { return Err(failure) };
+                        self.reducer_fault(fault);
+                        return Ok(None);
+                    }
+                };
                 if cx.retained_progress() == before { Self::metadata(cx)?; }
                 if cx.fuel_remaining() == fuel { cx.consume_fuel(1); }
                 match step {

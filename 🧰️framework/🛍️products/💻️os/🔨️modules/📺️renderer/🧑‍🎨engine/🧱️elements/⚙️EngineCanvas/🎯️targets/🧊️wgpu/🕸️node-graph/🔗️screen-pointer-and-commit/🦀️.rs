@@ -1,5 +1,6 @@
 //! 🔗️ Screen pointer and commit: the screen path gesture, the screen pointer outcome and application, the bounded edit rows, the pointer planning and commit and the interaction snapshot. See [`super`].
 
+use flow::FlowHostScreenPointer as _;
 use super::*;
 
 //#region NodeGraph

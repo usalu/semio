@@ -1193,3 +1193,9 @@ fn dynamic_spill_metadata_and_reference_survive_xlsx_round_trip() {
         verify(&reopened, edit["rows"].as_u64().unwrap() as u32, edit["result"].as_f64().unwrap());
     }
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<XlsxEditor>>(create_xlsx_editor).await;
+}

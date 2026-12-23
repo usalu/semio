@@ -23,7 +23,7 @@ pub fn move_layer(payload: &NudgeLayer, layer_id: &str, snapshot: &RasterSnapsho
         return Err("raster.transform.invalid");
     }
     let layer = find_layer(&snapshot.layers, layer_id).filter(|layer| matches!(layer, RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })).ok_or("raster.transform.invalid")?;
-    require_layer_edit(&snapshot.layers, layer_id, false)?;
+    require_layer_edit(&snapshot.layers, layer_id, true)?;
     let expected = layer_transform(layer).clone();
     let transform = RasterTransform { x: expected.x + payload.dx, y: expected.y + payload.dy, ..expected.clone() };
     Ok((transform != expected).then(|| ChangeLayerTransform { layer_id: layer_id.to_string(), expected, transform }))

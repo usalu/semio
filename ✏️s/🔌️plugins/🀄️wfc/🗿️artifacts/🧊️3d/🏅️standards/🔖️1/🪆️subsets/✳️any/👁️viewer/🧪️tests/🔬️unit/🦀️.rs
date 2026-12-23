@@ -91,3 +91,9 @@ async fn mounted_viewer_uses_current_cache_and_authored_pins() {
 fn tree_json(tree: semio_plugin::ComponentTree) -> serde_json::Value {
     serde_json::from_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("the fixture tree projects")).expect("the projection is JSON")
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<Wfc3dViewer>>(create_wfc3d_viewer).await;
+}

@@ -6,13 +6,17 @@ use semio_s_plugin_wfc_engine as engine;
 use crate::standards::v1::subsets::any::schema::inferences::*;
 use semio_framework_value::retirement::RetireOwned;
 
-#[path = "📥️route/🦀️.rs"]
-mod route;
+#[cfg(test)]
+#[path = "🧪️tests/🛎️service/🦀️.rs"]
+mod service_tests;
 
-/// 🛣️ Installs the original bitmap inference operation with its published request contract.
+/// 🛣️ The cold bitmap solve over the bound artifact, publishing its decided pixels while it runs.
 pub fn bitmap_inference_service() -> semio_plugin::ArtifactInferenceService {
-    semio_plugin::ArtifactInferenceService::new_retained::<route::BitmapRoute>(bitmap_inference_metadata())
+    semio_plugin::retained_job_inference_service::<BitmapInferenceJob>(bitmap_inference_metadata())
 }
+
+/// ⏱️ Least time between two recounts of the decided pixels.
+const DECIDED_COUNT_INTERVAL_US: u64 = 100_000;
 
 pub const BITMAP_INFERENCE_JOB_KIND: &str = "semio.infer";
 
@@ -31,17 +35,9 @@ pub const BITMAP_INFERENCE_REQUEST_SCHEMA: &str = r#"{
   "title": "BitmapInferenceRequest",
   "type": "object",
   "additionalProperties": false,
-  "oneOf": [{ "required": ["document"] }, { "required": ["snapshot"] }],
   "properties": {
-    "document": {
-      "type": "object",
-      "description": "The artifact this solve runs on, bound by the gateway from `inference_run`'s `artifactId` — a caller names the artifact, never these bytes.",
-      "additionalProperties": false,
-      "required": ["pack", "spr"],
-      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
-    },
-    "snapshot": { "type": "object", "description": "The problem stated in full instead of read from an artifact: the bitmap solve's own document shape." },
-    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+    "seed": { "type": "integer", "minimum": 0, "description": "Replaces the artifact's own seed; the same seed over the same artifact gives the same result." },
+    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart. The host does not persist a checkpoint: take it from a partial result and pass it back with the same artifact and seed.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
   }
 }"#;
 
@@ -56,7 +52,7 @@ pub const BITMAP_INFERENCE_CONTRACT: semio_plugin::ArtifactInferencePayloadContr
     input_schema: BITMAP_INFERENCE_REQUEST_SCHEMA,
     output_schema: include_str!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json"),
     progress_unit: "cells",
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: true }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: true }),
     commit: Some(semio_plugin::ArtifactInferenceCommitBinding { action: BITMAP_INFERENCE_COMMIT_ACTION }),
 };
 
@@ -91,28 +87,16 @@ pub fn bitmap_artifact_inference_descriptor() -> ::semio_framework_schema_regist
 
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 pub struct BitmapInferenceRequest {
-    /// 📸️ The problem, stated in full by the caller. Mutually exclusive with `document`: exactly one
-    /// of the two says which snapshot this solve runs over.
+    /// 📸️ The problem, stated in full by the caller of the headless job; the cold inference reads the bound artifact instead.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<BitmapSnapshot>,
-    /// 🔗️ The ARTIFACT this solve runs on, as its own canonical `pack`/`spr` pair. This is the
-    /// field `BITMAP_INFERENCE_CONTRACT`'s artifact binding names, so an agent that calls
-    /// `inference_run` with `artifactId` never has to state a snapshot it could not type: the
-    /// gateway binds the document here and the guest decodes it into its own snapshot below.
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<semio_plugin::ArtifactDocumentPayload>,
     pub checkpoint: Option<Vec<u8>>,
 }
 
 impl BitmapInferenceRequest {
-    /// 📸️ The snapshot this request states, from whichever of its two carriers is present — the
-    /// ONE resolution path every caller of this inference takes.
+    /// 📸️ The stated snapshot, refused by name when the request carries none.
     pub fn resolve_snapshot(&self) -> Result<BitmapSnapshot, String> {
-        match (&self.snapshot, &self.document) {
-            (Some(snapshot), _) => Ok(snapshot.clone()),
-            (None, Some(document)) => document.settled_snapshot::<BitmapSnapshot, crate::BitmapMutation>(),
-            (None, None) => Err("s.wfc.bitmap-inference-no-snapshot:state `snapshot`, or name the artifact with `artifactId` so `document` is bound".into()),
-        }
+        self.snapshot.clone().ok_or_else(|| "s.wfc.bitmap-inference-no-snapshot:state `snapshot`".into())
     }
 }
 
@@ -193,6 +177,8 @@ pub struct BitmapInferenceJob {
     pub(crate) failure: Option<engine::job::WfcFailureKind>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
     pub(crate) closing: bool,
+    solved_cells: usize,
+    counted_at_us: Option<u64>,
     scratch_seed: Option<BitmapInferenceScratch>,
     scratch_retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
 }
@@ -283,6 +269,8 @@ impl BitmapInferenceJob {
             failure: None,
             output_payload: None,
             closing: false,
+            solved_cells: 0,
+            counted_at_us: None,
             scratch_seed: None,
             scratch_retirement: None,
         }
@@ -375,8 +363,10 @@ impl BitmapInferenceJob {
         BitmapInferenceJobRun::Staged
     }
 
-    pub(crate) fn preview_due(&self, now_ms: u64) -> bool {
-        self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
+    /// 👁️ A preview is due after enough units or time, and ends the turn only once the turn is spent or the time interval has passed, so a large turn keeps working.
+    pub(crate) fn preview_now(&self, now_ms: u64, spent: bool) -> bool {
+        let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
+        elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
     }
 
     /// 🧱️ Advances one bounded compilation stage.
@@ -495,6 +485,18 @@ impl BitmapInferenceJob {
     }
 
 
+
+    /// ⏭️ Encodes as far as the turn's grant reaches, so a large grant writes the whole output in one turn.
+    pub(crate) fn encode_turn(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        loop {
+            let before = (context.retained_grant(), self.output_cursor, self.encode_cursor, self.output_chunk.is_some());
+            self.encode_one(context)?;
+            let stalled = before == (context.retained_grant(), self.output_cursor, self.encode_cursor, self.output_chunk.is_some());
+            if stalled || self.stage != BitmapInferenceStage::EncodeCommit || context.should_yield() || context.is_cancelled() {
+                return Ok(());
+            }
+        }
+    }
 
     /// 📝️ Fills ONE payload page to capacity before asking for another. One page per small write
     /// would burn the operation's 256-page budget on a handful of entropy values — the exact
@@ -652,7 +654,9 @@ impl BitmapInferenceJob {
             if context.is_cancelled() {
                 return BitmapInferenceJobRun::Cancelled;
             }
-            if context.now_us().is_some_and(|now_us| self.preview_due(now_us / 1_000)) {
+            let now_us = context.now_us();
+            let spent = context.fuel_exhausted() || now_us.is_none_or(|now_us| now_us >= context.deadline_us());
+            if now_us.is_some_and(|now_us| self.preview_now(now_us / 1_000, spent)) {
                 return self.stage_preview(context);
             }
             if context.should_yield() {
@@ -743,7 +747,7 @@ impl BitmapInferenceJob {
                 self.lent = BitmapInferenceJobLent::Restore;
                 Ok(result)
             }
-            BitmapInferenceJobRun::StepOutput => { self.encode_one(context)?; Ok(None) }
+            BitmapInferenceJobRun::StepOutput => { self.encode_turn(context)?; Ok(None) }
             BitmapInferenceJobRun::StepChild => {
                 let result = self.child.as_mut().expect("WFC child").step_value(context)?;
                 let end = if matches!(result, Some(JobOutcomeBorrow::Complete { .. })) {
@@ -763,6 +767,72 @@ impl BitmapInferenceJob {
                 Ok(result)
             }
         }
+    }
+}
+
+impl BitmapInferenceJob {
+    /// 🎯️ Each output pixel the search holds exactly one pattern for, with the palette index it shows.
+    fn decided(&self) -> impl Iterator<Item = (usize, u8)> + '_ {
+        self.child.iter().zip(&self.decoder).flat_map(|(child, decoder)| {
+            child.domain_counts().iter().enumerate().filter(|(_, count)| **count == 1).filter_map(move |(node, _)| {
+                let pattern = child.domain(engine::ids::NodeId::from_index(node))?.first_set()?;
+                Some((node, decoder.anchor_tile(pattern).get() as u8))
+            })
+        })
+    }
+
+    /// 🔢️ Recounts the decided pixels, at most once per interval.
+    pub fn count_decided(&mut self, now_us: Option<u64>) {
+        if self.child.is_none() || self.counted_at_us.zip(now_us).is_some_and(|(at, now)| now.saturating_sub(at) < DECIDED_COUNT_INTERVAL_US) {
+            return;
+        }
+        self.solved_cells = self.decided().count();
+        self.counted_at_us = now_us;
+    }
+}
+
+impl semio_plugin::RetainedInferenceJob for BitmapInferenceJob {
+    fn admit(operation: semio_framework_job::Operation, document_pack: &[u8], request: semio_plugin::SeededInferenceRequest) -> Result<Self, String> {
+        let mut snapshot = <BitmapSnapshot as pack::snapshot::ArtifactPack>::decode_pack(document_pack).map_err(|error| format!("bitmap-document:{error:?}"))?;
+        if let Some(seed) = request.seed {
+            snapshot.seed = seed;
+        }
+        Self::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot), checkpoint: request.checkpoint })
+    }
+
+    fn turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::InferenceJobTurn, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::JobOutcomeBorrow;
+        let paged = |pages: &dyn Fn(usize) -> Option<Vec<u8>>| (0..).map_while(pages).flatten().collect::<Vec<u8>>();
+        let refused = match self.step_value(cx)? {
+            Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => return Ok(semio_plugin::InferenceJobTurn::Checkpoint(paged(&|index| state.page(index).map(<[u8]>::to_vec)))),
+            Some(JobOutcomeBorrow::Complete { .. }) => false,
+            Some(JobOutcomeBorrow::Cancelled { .. } | JobOutcomeBorrow::Fault { .. }) => true,
+            _ => {
+                let now_us = cx.now_us();
+                self.count_decided(now_us);
+                return Ok(semio_plugin::InferenceJobTurn::Working);
+            }
+        };
+        if refused {
+            return Ok(semio_plugin::InferenceJobTurn::Refused);
+        }
+        let output = self.output_payload.as_ref();
+        Ok(semio_plugin::InferenceJobTurn::Complete(paged(&|index| output.and_then(|payload| payload.page(index)).map(<[u8]>::to_vec))))
+    }
+
+    fn cells(&self) -> (usize, usize) {
+        let cells = self.snapshot.as_ref().map_or(0, |snapshot| (snapshot.output.width as usize) * (snapshot.output.height as usize));
+        (self.solved_cells, cells)
+    }
+
+    fn partial(&self) -> Option<Vec<u8>> {
+        let cells = semio_plugin::RetainedInferenceJob::cells(self).1;
+        let (mut pixels, mut decided) = (vec![0; cells], vec![0; cells]);
+        for (node, color) in self.decided().filter(|(node, _)| *node < cells) {
+            pixels[node] = color;
+            decided[node] = 1;
+        }
+        Some(semio_framework_pack_json::to_json_string(&BitmapInferencePartial { pixels, contradiction: false, entropy: Vec::new(), decided }).into_bytes())
     }
 }
 
@@ -956,7 +1026,7 @@ pub fn solve_with_job(snapshot: &BitmapSnapshot) -> Result<BitmapInferenceCommit
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &BitmapSnapshot, now_us: fn() -> Option<u64>) -> Result<BitmapInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<BitmapInferenceJob, BitmapInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+    let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
     job.publish_intermediate = false;
     let budget = headless_budget(snapshot);
     engine::job::run_headless_supervised(

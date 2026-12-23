@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "magic": "FRRESV01",
+  "slots": 64,
+  "queues": [
+    { "name": "one history verb answers its own arguments", "jobs": [{ "job": 1, "payloadBytes": 48, "withdrawnAfterSteps": null }], "settled": [{ "job": 1, "outcome": "output" }] },
+    { "name": "jobs settle one after the other in arrival order", "jobs": [{ "job": 2, "payloadBytes": 512, "withdrawnAfterSteps": null }, { "job": 3, "payloadBytes": 16, "withdrawnAfterSteps": null }], "settled": [{ "job": 2, "outcome": "output" }, { "job": 3, "outcome": "output" }] },
+    { "name": "a job withdrawn before its admission settles with the host's answer", "jobs": [{ "job": 4, "payloadBytes": 48, "withdrawnAfterSteps": 0 }], "settled": [{ "job": 4, "outcome": "withdrawn" }] },
+    { "name": "a running job withdrawn by the host closes and settles with the host's answer", "jobs": [{ "job": 5, "payloadBytes": 4096, "withdrawnAfterSteps": 3 }, { "job": 6, "payloadBytes": 32, "withdrawnAfterSteps": null }], "settled": [{ "job": 5, "outcome": "withdrawn" }, { "job": 6, "outcome": "output" }] }
+  ],
+  "fairness": { "payloadBytes": 65536, "turnFuel": 64 }
+}

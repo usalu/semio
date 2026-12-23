@@ -15,9 +15,55 @@ fn archive_load_ready(stopped: Option<Fault>, retire: impl FnOnce(Fault) -> Faul
 #[cfg(not(target_arch = "wasm32"))]
 const DOCUMENT_BACKBONE_BINDING_GENERATION: u64 = 1;
 
+#[cfg(not(target_arch = "wasm32"))]
+struct ArchiveLoadPolicy {
+    hard_wall: std::time::Duration,
+    progress_grace: std::time::Duration,
+}
+
+/// ⏳️ The wall budget of one archive load: it stops after [`DOCUMENT_LOAD_WALL_BUDGET`] unless the guest keeps completing
+/// work, never outlives the policy's hard wall and always leaves the caller time to settle a cancel.
+#[cfg(not(target_arch = "wasm32"))]
+struct ArchiveLoadBudget {
+    stop: std::time::Instant,
+    hard_stop: std::time::Instant,
+    progress_grace: std::time::Duration,
+    completed: u64,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl ArchiveLoadBudget {
+    fn new(started: std::time::Instant, scope: &ActivationScope) -> Self {
+        static POLICY: std::sync::LazyLock<ArchiveLoadPolicy> = std::sync::LazyLock::new(|| {
+            let policy: serde_json::Value = serde_json::from_str(include_str!("archive-load-budget.json")).expect("archive load budget policy");
+            let duration = |key: &str| std::time::Duration::from_millis(policy[key].as_u64().expect("archive load budget duration"));
+            ArchiveLoadPolicy { hard_wall: duration("maximumWallMilliseconds"), progress_grace: duration("progressGraceMilliseconds") }
+        });
+        let hard_wall = POLICY.hard_wall;
+        let available = scope.deadline.map_or(hard_wall, |deadline| deadline.saturating_duration_since(started).saturating_sub(COMMAND_RESUME_WALL_BUDGET).min(hard_wall));
+        Self { stop: started + available.min(DOCUMENT_LOAD_WALL_BUDGET), hard_stop: started + available, progress_grace: POLICY.progress_grace, completed: 0 }
+    }
+
+    fn observe(&mut self, now: std::time::Instant, status: &store::DocumentArchiveLoadStatus) {
+        if now < self.stop && status.state == store::DocumentArchiveLoadState::Running && status.completed > self.completed {
+            self.completed = status.completed;
+            self.stop = self.stop.max(now + self.progress_grace).min(self.hard_stop);
+        }
+    }
+
+    fn settle_by(&self, at: std::time::Instant, scope: &ActivationScope) -> std::time::Instant {
+        scope.clamp_before(at.min(self.hard_stop) + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO)
+    }
+}
+
 //#region 🔖️ArtifactChannel
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
+    /// 🪆️ Checks whether a sealed archive for the selected pair contains owned members.
+    pub fn archive_has_owned_members(bytes: &[u8], pack: &[u8], spr: &[u8]) -> Result<bool, Fault> {
+        Ok(!checked_archive_carrier(bytes, pack, spr)?.members.is_empty())
+    }
+
     fn command_closes_terminal_is_empty(&self) -> bool {
         self.pending_command_closes.terminal_is_empty()
     }
@@ -65,6 +111,8 @@ impl PluginArtifactChannel {
             backbone_egress: Vec::new(),
             backbone_bindings: std::collections::BTreeSet::new(),
             deferred_effects: Vec::new(),
+            spawned_jobs: Default::default(),
+            unapplied_load: false,
             extension_actors: None,
         }
     }
@@ -136,12 +184,13 @@ impl PluginArtifactChannel {
             None => {}
         }
         self.ensure_instance_scoped(instance, scope)?;
-        match archive {
-            Some(bytes) => {
-                let carrier = checked_archive_carrier(bytes, pack, spr)?;
-                self.load_archive_carrier(instance, carrier, scope)?;
-            }
-            None => self.load_document_archive(instance, pack, spr, scope)?,
+        let loaded = match archive {
+            Some(bytes) => checked_archive_carrier(bytes, pack, spr).and_then(|carrier| self.load_archive_carrier(instance, carrier, scope)),
+            None => self.load_document_archive(instance, pack, spr, scope),
+        };
+        if let Err(fault) = loaded {
+            self.discard_instance(instance);
+            return Err(fault);
         }
         self.session_documents.insert(instance, artifact_id.to_string());
         Ok(())
@@ -155,20 +204,25 @@ impl PluginArtifactChannel {
     pub(crate) fn load_archive_carrier(&mut self, instance: u32, carrier: store::DocumentArchivePack, scope: &ActivationScope) -> Result<(), Fault> {
         let mut load = store::DocumentArchiveLoadHost::new(carrier);
         let started = std::time::Instant::now();
-        let deadline = scope.clamp_before(started + DOCUMENT_LOAD_WALL_BUDGET, COMMAND_RESUME_WALL_BUDGET);
-        let settle_by = scope.clamp_before(deadline + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
+        let mut budget = ArchiveLoadBudget::new(started, scope);
+        let archive_cancel = semio_framework_async::CancelToken::root_now();
         let mut stopped: Option<Fault> = None;
+        let mut settle_by = None;
         let (mut polls, mut last) = (0_u64, None);
         loop {
             let now = std::time::Instant::now();
             if stopped.is_none() {
-                stopped = scope.checkpoint().err().or_else(|| (now >= deadline).then(|| Fault { code: "budget.exceeded".to_string(), message: format!("the document load reached its wall budget before it settled{}", load_progress_note(polls, now - started, last)) }));
-                if stopped.is_some() {
+                stopped = scope.checkpoint().err().or_else(|| (now >= budget.stop).then(|| Fault { code: "budget.exceeded".to_string(), message: format!("the document load reached its wall budget before it settled{}", load_progress_note(polls, now - started, last)) }));
+            }
+            if stopped.is_some() {
+                let deadline = *settle_by.get_or_insert_with(|| {
                     load.request_cancel();
+                    budget.settle_by(now, scope)
+                });
+                if now >= deadline {
+                    self.discard_instance(instance);
+                    return Err(Fault { code: "budget.exceeded".to_string(), message: format!("the document load did not settle its cancel within its wall budget{}; the instance was discarded and the next command starts on a fresh one", load_progress_note(polls, now - started, last)) });
                 }
-            } else if now >= settle_by {
-                self.discard_instance(instance);
-                return Err(Fault { code: "budget.exceeded".to_string(), message: format!("the document load did not settle its cancel within its wall budget{}; the instance was discarded and the next command starts on a fresh one", load_progress_note(polls, now - started, last)) });
             }
             let (seq, command) = match load.step(|| self.take_seq()) {
                 store::DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
@@ -178,16 +232,19 @@ impl PluginArtifactChannel {
                 }
                 store::DocumentArchiveLoadStep::Finished(store::DocumentArchiveLoadOutcome::Fault(fault)) => return Err(decode_guest_fault(&fault)),
             };
-            let frame = self.exchange_sequenced(instance, &command, seq)?;
+            let archive_scope = ActivationScope::new(archive_cancel.clone(), |_, _| {}).with_deadline(settle_by.unwrap_or_else(|| budget.settle_by(budget.stop, scope)));
+            let frame = self.exchange_sequenced_scoped(instance, &command, seq, &archive_scope)?;
             match load.answer(seq, &frame) {
                 Ok(Some(status)) => {
                     polls += 1;
                     last = Some((status.state, status.completed, status.total));
                     if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] poll {polls} at {:.1}s: {:?} {}/{} {}", started.elapsed().as_secs_f64(), status.state, status.completed, status.total, self.instances.get(&instance).map_or_else(String::new, |poll| poll.pending_diagnostic())); }
                     let fraction = if status.total == 0 { 0.0 } else { status.completed as f64 / status.total as f64 };
-                    if let (Err(cancelled), true) = (scope.advance(ActivationPhase::LoadingDocument, fraction), stopped.is_none()) {
-                        stopped = Some(cancelled);
-                        load.request_cancel();
+                    if stopped.is_none() {
+                        match scope.advance(ActivationPhase::LoadingDocument, fraction) {
+                            Ok(()) => budget.observe(std::time::Instant::now(), &status),
+                            Err(cancelled) => stopped = Some(cancelled),
+                        }
                     }
                 }
                 Ok(None) => {}

@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "note": "Each content is `repeat` of `unit`, or `noise`: the SHA-256 chain that starts at `seed`, concatenated. Both cut to `length` bytes. `form` is how a checked put with `pack` keeps it.",
+ "vectors": [
+  { "name": "empty", "kind": "repeat", "unit": "", "length": 0, "form": "raw", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+  { "name": "below the floor", "kind": "repeat", "unit": "semio\n", "length": 4095, "form": "raw" },
+  { "name": "at the floor", "kind": "repeat", "unit": "semio\n", "length": 4096, "form": "packed" },
+  { "name": "incompressible", "kind": "noise", "seed": "semio-packed", "length": 65536, "form": "raw" },
+  { "name": "text", "kind": "repeat", "unit": "fn unit_key() -> [u8; 32] { digest() }\n", "length": 1048577, "form": "packed" }
+ ]
+}

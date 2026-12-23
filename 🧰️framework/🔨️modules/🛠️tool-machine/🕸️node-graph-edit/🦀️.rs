@@ -168,6 +168,7 @@ pub enum NodeGraphAuthoringRow {
     Reconnect { synapse_id: String, source_node_id: String, source_port_id: String, target_node_id: String, target_port_id: String },
     InsertWired { neuron_kind: String, x: f64, y: f64, node_id: String, port_id: String, from_output: bool, new_port_id: String },
     Insert { kind: String, neuron_kind: String, x: f64, y: f64 },
+    MoveFrame { gesture_id: String, node_id: String, dx: f64, dy: f64 },
 }
 
 impl NodeGraphAuthoringRow {
@@ -183,6 +184,7 @@ impl NodeGraphAuthoringRow {
             Self::Reconnect { .. } => "reconnect",
             Self::InsertWired { .. } => "insertWired",
             Self::Insert { .. } => "insert",
+            Self::MoveFrame { .. } => "moveFrame",
         }
     }
 }
@@ -280,6 +282,10 @@ impl NodeGraphEditRow {
             "reconnect" => {
                 closed(&["operation", "synapseId", "sourceNodeId", "sourcePortId", "targetNodeId", "targetPortId"])?;
                 Ok(Self::Author(NodeGraphAuthoringRow::Reconnect { synapse_id: id("synapseId")?, source_node_id: id("sourceNodeId")?, source_port_id: text("sourcePortId")?, target_node_id: id("targetNodeId")?, target_port_id: text("targetPortId")? }))
+            }
+            "moveFrame" => {
+                closed(&["operation", "gestureId", "nodeId", "dx", "dy"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::MoveFrame { gesture_id: id("gestureId")?, node_id: id("nodeId")?, dx: number("dx")?, dy: number("dy")? }))
             }
             "insert" => {
                 closed(&["operation", "kind", "neuronKind", "x", "y"])?;

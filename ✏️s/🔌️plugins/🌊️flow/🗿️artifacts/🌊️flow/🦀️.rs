@@ -215,11 +215,9 @@ pub use semio_s_artifact_flow_flow_inferences::editor::flow::demo_session;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::rename_flow_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::reorganize;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::replace_image;
-            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::run_extension_action;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_active_example;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::artifact_access;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_catalogue_sections;
-            pub use semio_s_artifact_flow_flow_inferences::editor::flow::commands::set_graph_parameter;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_cluster_view;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_factor;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_snap_enabled;
@@ -229,7 +227,6 @@ pub use semio_s_artifact_flow_flow_inferences::editor::flow::demo_session;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_off;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_proximity_distance;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::spotlight_commit;
-            pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::toggle_extension;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_contributions;
         }
 

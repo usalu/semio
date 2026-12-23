@@ -75,7 +75,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FlowDirectStoreJobFactory {
 //#endregion 🧵️DirectStoreLaneRoutes
 
 //#region 🧵️ChildGroupRetainedRoute
-pub const FLOW_CHILD_GROUP_TOOL_IDS: &[&str] = &["addWidget", "moveMediaNode", "nodeGraphEdit", "spotlightCommit"];
+pub const FLOW_CHILD_GROUP_TOOL_IDS: &[&str] = &["addWidget", "moveMediaNode", "nodeGraphEdit", "spotlightCommit", "addComment", "addFrame", "addTemplate"];
 
 pub(super) const FLOW_CHILD_GROUP_RAW_BYTES: usize = 16_384;
 
@@ -121,7 +121,7 @@ impl FlowChildGroupWork {
         snapshot: &'a FlowSnapshot,
         context: Option<&'a semio_plugin::app::ArtifactOwnedToolJobContext<semio_plugin::EditorApp<FlowPlayApp>>>,
     ) -> Option<store::os_store::snapshot_read::SnapshotReadRef<'a, SemioFlowSnapshot>> {
-        if !matches!(command, FlowCommand::AddWidget(_) | FlowCommand::MoveMediaNode(_) | FlowCommand::NodeGraphEdit(_) | FlowCommand::SpotlightCommit(_)) {
+        if !matches!(command, FlowCommand::AddWidget(_) | FlowCommand::MoveMediaNode(_) | FlowCommand::NodeGraphEdit(_) | FlowCommand::SpotlightCommit(_) | FlowCommand::AddComment(_) | FlowCommand::AddFrame(_) | FlowCommand::AddTemplate(_)) {
             return None;
         }
         flow_content_child(snapshot, &context?.children)
@@ -136,6 +136,9 @@ impl FlowChildGroupWork {
             FlowCommand::MoveMediaNode(payload) => !payload.node_id.is_empty() && payload.node_id.len() <= FLOW_STORE_MAX_TEXT_BYTES && payload.x.is_finite() && payload.y.is_finite(),
             FlowCommand::NodeGraphEdit(payload) => payload.operations.len() <= FLOW_STORE_MAX_MUTATION_ITEMS,
             FlowCommand::SpotlightCommit(payload) => payload.operations.len() <= FLOW_STORE_MAX_MUTATION_ITEMS,
+            FlowCommand::AddComment(payload) => payload.text.as_ref().is_none_or(|text| text.len() <= FLOW_STORE_MAX_TEXT_BYTES),
+            FlowCommand::AddFrame(payload) => payload.text.as_ref().is_none_or(|text| text.len() <= FLOW_STORE_MAX_TEXT_BYTES),
+            FlowCommand::AddTemplate(payload) => !payload.template_id.is_empty() && payload.template_id.len() <= FLOW_STORE_MAX_TEXT_BYTES,
             _ => false,
         }
     }
@@ -180,6 +183,9 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowChildGrou
                 FlowCommand::MoveMediaNode(payload) => move_media_node::handle(payload, &view, &ConfigView { snapshot: config, window: context.window_config.as_ref() }, session),
                 FlowCommand::NodeGraphEdit(payload) => node_graph_edit::node_graph_edit_result(&view, &window_config, session, &payload.operations),
                 FlowCommand::SpotlightCommit(payload) => spotlight_commit::node_graph_edit_result(&view, &window_config, session, &payload.operations),
+                FlowCommand::AddComment(payload) => add_comment::handle(payload, &view, &ConfigView { snapshot: config, window: context.window_config.as_ref() }, session),
+                FlowCommand::AddFrame(payload) => add_frame::handle(payload, &view, &ConfigView { snapshot: config, window: context.window_config.as_ref() }, session),
+                FlowCommand::AddTemplate(payload) => add_template::handle(payload, &view, &ConfigView { snapshot: config, window: context.window_config.as_ref() }, session),
                 _ => Err(Fault::from("flow-retained-child-group-route-mismatch")),
             })?
         })?;
@@ -315,6 +321,9 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FlowChildGroupJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "moveMediaNode", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "spotlightCommit", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "addComment", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "addFrame", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "addTemplate", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
     ];
 }
 //#endregion 🧵️ChildGroupRetainedRoute

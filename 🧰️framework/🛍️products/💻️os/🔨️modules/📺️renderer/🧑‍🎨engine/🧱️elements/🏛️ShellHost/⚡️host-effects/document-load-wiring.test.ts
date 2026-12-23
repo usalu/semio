@@ -17,7 +17,7 @@ test("an owned example load reaches the archive loader without a picker claim", 
     openDocumentSessionsRef: { current: new Map() }, contributorInstancesRef: { current: new Map() },
     documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: controller.signal, progress() {}, finish() {} }), notifyDocumentTransfer() {} } },
     documentLoadGateRef: { current: { markCancelling() {}, cancelling: () => false } },
-    operationDocumentLoads: { begin: () => ({ signal: controller.signal, finish: (ok: boolean) => { if (ok) events.push("finish"); } }) },
+    operationDocumentLoads: { begin: () => ({ signal: controller.signal, progress() {}, markCancelling() {}, finish: (ok: boolean) => { if (ok) events.push("finish"); } }) },
     focusedExampleProgramRef: { current: null }, exampleBeforePickByProgramRef: { current: new Map() }, committedExamplesByProgramRef: { current: new Map() },
     applyHostEffectsRef: { current: null }, spawnedAppsRef: { current: [] }, sessionRef: { current: session }, dispatch() {},
   };

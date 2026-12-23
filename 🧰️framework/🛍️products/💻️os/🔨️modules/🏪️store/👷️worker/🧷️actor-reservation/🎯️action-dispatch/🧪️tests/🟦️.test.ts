@@ -1,5 +1,7 @@
 import {createBrowserActorAppCommandRequestV1} from "../../../../../../../../🔨️modules/🌐️browser-bundle/🎯️action-handoff/🎛️command/🟦️.ts";
 import {WorkerWitnessReceiversV1} from "../../📥️commit-witness/🟦️.ts";
+import {commitWitnessAdmittedV1} from "../../../🪪️execution-lease/🟦️.ts";
+import {COMMIT_WITNESS_UNAVAILABLE} from "../🟦️.ts";
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse } from "@semio-tech/framework/backbone";
@@ -177,7 +179,7 @@ test("operation start preserves the exact action owner through the worker wire",
 
 async function witnessDispatchFixture() {
  const actionOwner={...fixture.owner,actionSequence:1};const invocation={address:{pluginId:"p",appId:"a",modeId:"edit",windowKindId:"terrain",windowInstanceId:"terrain",actionId:"draw"},arguments:{}};
- const plain=createBrowserActorAppCommandRequestV1(actionOwner as any,invocation as any,{} as any);const make=(negotiated=true)=>{const child={},receiver=new WorkerWitnessReceiversV1(1),pages:any[]=[];let allocated=0;const session={child,pendingUiPatch:null,viewRefresh:null,lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain",appId:"a"},package:{pluginId:"p"}}),browserActorCommitWitnessNegotiated:(candidate:object)=>negotiated&&candidate===child,browserActorPickerCustodyNegotiated:()=>false},generation:BigInt(fixture.owner.activationGeneration),windowKeys:new Set(["terrain"]),renderedSurfaceRevisions:new Map([["terrain",3]]),lastActionSequence:0,documentBinding:{},documentBackboneReady:true,coldApplied:{},coldTransfer:null,artifact:{docAbort:{signal:{aborted:true}},artifactBootstrap:null,artifactRebootstrapRequired:false,requiredTailFrontier:null,actorRecovery:{losses:0,lastMountedAtMs:null,exhausted:false}},pickerActions:new PickerActionRegistry(() => ({ child, activationGeneration: BigInt(fixture.owner.activationGeneration), closed: false }), () => false),claimedDownloads:new ClaimedDownloadRegistry(),witnessReceivers:()=>{allocated++;return receiver;}};
+ const plain=createBrowserActorAppCommandRequestV1(actionOwner as any,invocation as any,{} as any);const make=(negotiated=true)=>{const child={},receiver=new WorkerWitnessReceiversV1(1),pages:any[]=[];let allocated=0;const session={child,pendingUiPatch:null,viewRefresh:null,lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain",appId:"a"},package:{pluginId:"p"}}),browserActorCommitWitnessNegotiated:(candidate:object)=>commitWitnessAdmittedV1(26,negotiated?1:undefined)&&candidate===child,browserActorPickerCustodyNegotiated:()=>false},generation:BigInt(fixture.owner.activationGeneration),windowKeys:new Set(["terrain"]),renderedSurfaceRevisions:new Map([["terrain",3]]),lastActionSequence:0,documentBinding:{},documentBackboneReady:true,coldApplied:{},coldTransfer:null,artifact:{docAbort:{signal:{aborted:true}},artifactBootstrap:null,artifactRebootstrapRequired:false,requiredTailFrontier:null,actorRecovery:{losses:0,lastMountedAtMs:null,exhausted:false}},pickerActions:new PickerActionRegistry(() => ({ child, activationGeneration: BigInt(fixture.owner.activationGeneration), closed: false }), () => false),claimedDownloads:new ClaimedDownloadRegistry(),witnessReceivers:()=>{allocated++;return receiver;}};
  const hub={session,backbone:{assertDocumentOwnerCurrent(){}},lanes:{enqueueTurn:(f:any)=>f(),invokeCommandPage:async(_child:any,page:any)=>{pages.push(page);return {status:{tag:"idle"},commandIngress:{kind:4}};}},patches:{driveTurnResult:async(_r:any,_c:any,_a:any,publication:any)=>{publication.frames=1;publication.started={operationId:"7",generation:"2"};return 0;}},surfaces:{refreshDocumentSurfaces:async()=>{}},retirement:{close(){}}} as any;return {dispatch:new ReservationActionDispatch(hub),pages,receiver,session,child,hub,allocated:()=>allocated};};
  const request={...plain,commitWitness:{version:1 as const}};
  return {make, plain, request};
@@ -185,7 +187,7 @@ async function witnessDispatchFixture() {
 
 test("worker refuses unavailable witness before invoking the guest",async()=>{
  const {make,request}=await witnessDispatchFixture();
- const unsupported=make(false);const refused=await unsupported.dispatch.dispatchAction(request);expect(refused.outcome).toBe("rejected");expect(refused.reason).toBe("action-refused: action-witness-unavailable");expect(unsupported.allocated()).toBe(0);expect(unsupported.pages).toHaveLength(0);expect(unsupported.session.lastActionSequence).toBe(0);
+ const unsupported=make(false);const refused=await unsupported.dispatch.dispatchAction(request);expect(refused.outcome).toBe("rejected");expect(refused.reason).toBe(`action-refused: ${COMMIT_WITNESS_UNAVAILABLE}`);expect(unsupported.allocated()).toBe(0);expect(unsupported.pages).toHaveLength(0);expect(unsupported.session.lastActionSequence).toBe(0);
 });
 
 test("ordinary actor commands expose the operation start without reserving a witness", async () => {

@@ -7,7 +7,7 @@ use semio_s_artifact_raster_raster_model::{mint_raster_image_child, RasterLayerM
 
 #[semio_framework_async_macros::async_test]
 async fn mask_asset_and_transform_round_trip_through_text_and_pack() {
-    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../🧫️fixtures/🔬️contract/🎭️mask/🔣️.json")).unwrap();
+    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🧪️tests/🧫️fixtures/🔬️contract/🎭️mask/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let mask:RasterLayerMask=semio_framework_pack_json::from_json_str(&case["mask"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let actual:serde_json::Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(&mask)).unwrap();

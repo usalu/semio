@@ -33,6 +33,8 @@ pub(crate) struct ConnectionEntry {
     /// `semio://ui/agent-messages` resource the agent polls never replays a turn it already read
     /// and never grows without bound if no agent is polling.
     pub(crate) agent_inbox: std::collections::VecDeque<AgentInboxMessage>,
+    /// 📣️ Unread outcomes that arrived after their tool answered, drained with the inbox and capped like it.
+    pub(crate) agent_notices: std::collections::VecDeque<serde_json::Value>,
 }
 
 /// 📬️ One registered application reply: the instance it was minted for and the frames once they arrived.

@@ -13,6 +13,9 @@ impl DbIoTaskExecutor for MemoryDbIoExecutor {
     }
 
     fn writer_release_step(&self, _context: &mut std::task::Context<'_>) -> Result<DbIoWriterReleaseStep, DbError> {
+        if lock(&self.payload_sources).reclaim_step() {
+            return Ok(DbIoWriterReleaseStep::More);
+        }
         match lock(&self.writers).as_mut() {
             Some(table) => table.release_requested_step(),
             None => Ok(DbIoWriterReleaseStep::Idle),
@@ -292,7 +295,8 @@ impl DbIoTaskExecutor for MemoryDbIoExecutor {
                 let mut payloads = lock(&self.payloads);
                 if !payloads.iter().flatten().any(|owner| owner.hash == hash) {
                     let slot = payloads.iter_mut().find(|slot| slot.is_none()).ok_or_else(|| DbError::Unavailable("memory payload fixed owner capacity exhausted".to_string()))?;
-                    *slot = Some(MemoryPayloadOwner { hash, pages: self.retain_pages(input)? });
+                    let generation = self.payload_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel) + 1;
+                    *slot = Some(MemoryPayloadOwner { generation, hash, pages: self.retain_pages(input)? });
                 }
                 complete(DbIoResult::Hash(hash))
             }
@@ -327,10 +331,31 @@ impl DbIoTaskExecutor for MemoryDbIoExecutor {
             DbIoTask::PayloadDelete { hash, .. } => {
                 let mut retired = lock(&self.retired_pages);
                 let slot = retired.iter_mut().find(|slot| slot.is_none()).ok_or_else(|| DbError::Unavailable("memory payload delete retirement capacity exhausted".to_string()))?;
+                let mut sources = lock(&self.payload_sources);
+                sources.reclaim();
                 let mut payloads = lock(&self.payloads);
-                if let Some(owner) = payloads.iter_mut().find(|owner| owner.as_ref().is_some_and(|owner| owner.hash == *hash)).and_then(Option::take) {
-                    *slot = Some(owner.pages);
+                if let Some(index) = payloads.iter().position(|owner| owner.as_ref().is_some_and(|owner| owner.hash == *hash)) {
+                    if payloads[index].as_ref().is_some_and(|owner| sources.pinned(index, owner.generation)) {
+                        return Err(DbError::Unavailable("memory payload is pinned by an open source".to_string()));
+                    }
+                    *slot = payloads[index].take().map(|owner| owner.pages);
                 }
+                complete(DbIoResult::Unit)
+            }
+            DbIoTask::PayloadSourceOpen { backend, hash } => {
+                let mut sources = lock(&self.payload_sources);
+                let payloads = lock(&self.payloads);
+                let (index, owner) = payloads.iter().enumerate().find_map(|(index, owner)| owner.as_ref().filter(|owner| owner.hash == *hash).map(|owner| (index, owner))).ok_or_else(|| DbError::NotFound("memory payload not found".to_string()))?;
+                complete(DbIoResult::PayloadSource(sources.open(*backend, index, owner.generation, owner.pages.len() as u64)?))
+            }
+            DbIoTask::PayloadSourceRead { source, offset, length, output, .. } => {
+                let (total, index, generation) = lock(&self.payload_sources).get(*source)?;
+                let payloads = lock(&self.payloads);
+                let owner = payloads.get(index).and_then(Option::as_ref).filter(|owner| owner.generation == generation).ok_or_else(|| DbError::Internal("memory payload source lost its pinned owner".to_string()))?;
+                db_io_payload_source_read_step(output, total, *offset, *length, |position, fragment| memory_source_copy(&owner.pages, position, fragment))
+            }
+            DbIoTask::PayloadSourceClose { source, .. } => {
+                lock(&self.payload_sources).close(*source)?;
                 complete(DbIoResult::Unit)
             }
             DbIoTask::CatalogRead { output, .. } => {

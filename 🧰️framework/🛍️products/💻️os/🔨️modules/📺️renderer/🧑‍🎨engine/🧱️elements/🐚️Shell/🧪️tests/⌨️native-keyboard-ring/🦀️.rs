@@ -2,6 +2,7 @@
 //! Tab / Shift+Tab walk the chrome's own accessibility publication and wrap, Enter presses the focused control through the
 //! accessibility activation path, and the focus ring is drawn around the focused control's hit rect (ticket 26/09/23 slice WG10).
 
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use super::*;
 
 fn fixture() -> Value {

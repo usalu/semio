@@ -2,11 +2,14 @@ enum FemLoopMode { loop pingPong once }
 
 enum FemWaveform { ramp sine }
 
-type FemResultsAnimation {
-  phase: Float!
-  playing: Boolean!
+type FemPlaybackSettings {
   speed: Float!
   loopMode: FemLoopMode!
   waveform: FemWaveform!
-  reverse: Boolean!
+}
+
+input FemPlaybackPatch {
+  speed: Float
+  loopMode: FemLoopMode
+  waveform: FemWaveform
 }

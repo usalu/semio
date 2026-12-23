@@ -6,23 +6,19 @@ use semio_os_store_sync::fixtures::*;
 use semio_os_store_sync::is_repository_root;
 use semio_os_store_sync::now_ms;
 #[cfg(not(target_arch = "wasm32"))]
+use semio_os_store_sync::folder_record::{extend_folder_checksum, readback as archive_readback, BLOB_DELETE_EVENT, BLOB_PUT_EVENT, DOCUMENT_ARCHIVE_PUT_EVENT, DOCUMENT_PUT_EVENT, MAX_FOLDER_EVENT_BYTES};
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_os_store_sync::folder_record::FOLDER_EVENT_MAGIC;
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "📖️archive-source.rs"]
 mod archive_source;
 #[cfg(not(target_arch = "wasm32"))]
 pub use archive_source::{NativeFolderArchiveSource, NativeFolderArchiveSeal, NativeFolderPairSource, NativeFolderPairSeal, NativeFolderSprPeek, FolderPairScanMeter, FOLDER_ARCHIVE_PAGE_BYTES};
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📖️archive-readback.rs"]
-mod archive_readback;
-#[cfg(not(target_arch = "wasm32"))]
 #[path = "🧹️compaction.rs"]
 mod compaction;
 #[cfg(not(target_arch = "wasm32"))]
 pub use compaction::FOLDER_EVENT_COMPACTION_FLOOR_BYTES;
-
-#[cfg(not(target_arch = "wasm32"))]
-fn extend_folder_checksum(checksum: u64, bytes: &[u8]) -> u64 {
-    bytes.iter().fold(checksum, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3))
-}
 
 //#region 🔖️Fixtures
 /// 📜️ Owned append-only folder event log. Documents are written as indivisible See [design notes](README.md).
@@ -32,18 +28,6 @@ pub struct FolderEventLogStorage {
     folder: std::path::PathBuf,
     writer: std::sync::Arc<std::sync::Mutex<()>>,
 }
-#[cfg(not(target_arch = "wasm32"))]
-pub const FOLDER_EVENT_MAGIC: &[u8; 8] = b"SEMIOEL1";
-#[cfg(not(target_arch = "wasm32"))]
-const MAX_FOLDER_EVENT_BYTES: u64 = 16 * 1024 * 1024 * 1024;
-#[cfg(not(target_arch = "wasm32"))]
-const DOCUMENT_PUT_EVENT: u8 = 1;
-#[cfg(not(target_arch = "wasm32"))]
-const BLOB_PUT_EVENT: u8 = 2;
-#[cfg(not(target_arch = "wasm32"))]
-const BLOB_DELETE_EVENT: u8 = 3;
-#[cfg(not(target_arch = "wasm32"))]
-const DOCUMENT_ARCHIVE_PUT_EVENT: u8 = 4;
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone)]
 struct FolderEvent {
@@ -402,7 +386,18 @@ impl FolderEventLogStorage {
 
     /// 🪪️ Updates an exact pair/archive baseline while retaining every recursive member.
     pub async fn write_snapshot_if_current(&self, document_id: &str, schema: &str, expected: (&[u8], &[u8]), archive: Option<&[u8]>, pack: &[u8], spr: &[u8]) -> Result<Option<Option<Vec<u8>>>, semio_os_vcs::VcsError> {
+        Self::refuse_dropped_history(expected.1, spr).await?;
         self.append_checked(&FolderEvent { kind: DOCUMENT_PUT_EVENT, updated_at_ms: now_ms().await, key: document_id.into(), metadata: schema.into(), primary: pack.into(), secondary: spr.into() }, Some(Some(expected)), archive).map(|event| event.map(|event| (event.kind == DOCUMENT_ARCHIVE_PUT_EVENT).then_some(event.primary)))
+    }
+    /// 🧷️ A conditional save never drops history: every edit and transition of the stored log stays in the saved one. Bytes that hold no history log constrain nothing.
+    async fn refuse_dropped_history(stored: &[u8], next: &[u8]) -> Result<(), semio_os_vcs::VcsError> {
+        if stored == next { return Ok(()) }
+        let Ok(held) = semio_os_store_sync::spr_op_ids(stored).await else { return Ok(()) };
+        if held.is_empty() { return Ok(()) }
+        let saved = semio_os_store_sync::spr_op_ids(next).await.unwrap_or_default();
+        let dropped = held.difference(&saved).count();
+        if dropped == 0 { return Ok(()) }
+        Err(semio_os_vcs::VcsError::Backbone(format!("document.history-shortened: the save would drop {dropped} of {} stored history entries, nothing was written / Das Speichern würde {dropped} von {} gespeicherten Verlaufseinträgen verwerfen, es wurde nichts geschrieben", held.len(), held.len())))
     }
     /// 🗃️ Appends one indivisible recursive-document archive event.
     pub async fn write_archive(&self, document_id: &str, schema: &str, archive: &[u8]) -> Result<(), semio_os_vcs::VcsError> {

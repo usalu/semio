@@ -1,5 +1,7 @@
 //! 🎛️ Flow play app: the flow play app and its `ArtifactEditor` implementation. See [`super`].
 
+use crate::editor::flow::commands::node_graph_edit::canvas_items::{add_comment, add_frame, add_template};
+use semio_s_artifact_flow_flow_schema::is_annotation_node;
 use super::*;
 use crate::editor::flow::commands::node_graph_edit::{level_body, level_edit_emit, without_boundaries, FlowNodeGraphEditOp};
 use crate::editor::flow::edit_rules::{clipboard_fragment, clipboard_text, copy_nodes, ContentEdit, FLOW_CLIPBOARD_SCHEMA, FLOW_PASTE_STEP};
@@ -205,6 +207,11 @@ impl ArtifactEditor for FlowPlayApp {
         ))
     }
 
+    fn retained_typed_window_config_target<'a>(_verb: &str, command: &'a FlowCommand, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        let (FlowCommand::SetClusterView(_), Some(view)) = (command, view) else { return Ok(None) };
+        Ok(main::config::main_window(view).map(|id| (id, crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN)))
+    }
+
     /// 🏷️ The manifest action id each command was declared under — supplied wholesale by
     /// manifest declaration (host-pushed/internally-chained, not user-facing actions).
     fn command_id(command: &FlowCommand) -> &'static str {
@@ -253,6 +260,9 @@ impl ArtifactEditor for FlowPlayApp {
                 .map_or_else(Vec::new, |items| items.iter().filter_map(|item| item.as_str().map(str::to_string)).collect())
         };
         match action {
+            "addComment" => Ok(FlowCommand::AddComment(add_comment::AddComment { text: str_arg(&["text"]) })),
+            "addFrame" => Ok(FlowCommand::AddFrame(add_frame::AddFrame { text: str_arg(&["text"]) })),
+            "addTemplate" => Ok(FlowCommand::AddTemplate(add_template::AddTemplate { template_id: str_arg(&["templateId", "template_id"]).unwrap_or_default() })),
             "addWidget" => Ok(FlowCommand::AddWidget(add_widget::AddWidget {
                 kind: str_arg(&["kind"]).unwrap_or_else(|| "inputSlider".into()),
                 neuron_kind: str_arg(&["neuronKind", "neuron_kind"]),
@@ -471,6 +481,9 @@ impl ArtifactEditor for FlowPlayApp {
             }
         }
         live.retire_cold();
+        if let Ok(content) = doc.children.typed_read::<SemioFlowSnapshot>("content", &doc.snapshot.content.child_id) {
+            ordered.extend(content.nodes.iter().filter(|node| is_annotation_node(node)).map(|node| TopologyNode { id: flow_graph_node_target_id(&node.id), granularity: "node".into(), parent: None }));
+        }
         domains.insert(FLOW_INTERACTION_GRAPH.to_string(), DomainTopology { ordered });
         InteractionTopology { domains }
     
@@ -575,9 +588,9 @@ impl ArtifactEditor for FlowPlayApp {
                 .map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATE_FORM => form::render_source(source, &config, &transient, labels).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATE_PREVIEW => preview::render(&transient, view_state.locale).map(semio_plugin::built_to_component_tree),
-            FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, &main::annotations_of(doc.snapshot, &doc.children), view_state.locale, labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_CATALOGUE => catalogue_panel::render(&config, labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE), source.widgets()).map(semio_plugin::built_to_component_tree),
-            FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, session, &flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(), |memory| memory.selection.clone()), labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, &main::annotations_of(doc.snapshot, &doc.children), session, &flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(), |memory| memory.selection.clone()), labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         };
         if let Some(instance)=doc.instance(){
@@ -618,11 +631,11 @@ impl ArtifactEditor for FlowPlayApp {
                     }
                     FLOW_PLAY_BODY_GENERATE_FORM => form::render_source(source, &config, &transient, flow_play_labels(view_state)).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_GENERATE_PREVIEW => preview::render(&transient, view_state.locale).map(semio_plugin::built_to_component_tree),
-                    FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
+                    FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, &main::annotations_of(doc.snapshot, &doc.children), view_state.locale, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_CATALOGUE => {
                         catalogue_panel::render(&config, flow_play_labels(view_state), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE), source.widgets()).map(semio_plugin::built_to_component_tree)
                     }
-                    FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, session, &graph_selection, flow_play_labels(view_state), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
+                    FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, &main::annotations_of(doc.snapshot, &doc.children), session, &graph_selection, flow_play_labels(view_state), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
                     _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
                     }
                 })

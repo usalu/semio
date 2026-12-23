@@ -175,7 +175,8 @@
       "masked": [],
       "cells": [0, 1],
       "tile": "b",
-      "refusal": "wfc.grid2d.cell.tile-excluded"
-    }
+      "refusal": "wfc.grid2d.cell.tile-excluded", "excluded": 1
+    },
+    { "id": "several-excluded-cells-refuse-the-whole-edit-and-are-counted", "pinned": [], "restricted": [{ "x": 0, "y": 0, "tileIds": ["a"] }, { "x": 1, "y": 0, "tileIds": ["a", "c"] }], "masked": [], "cells": [0, 1, 2], "tile": "b", "refusal": "wfc.grid2d.cell.tile-excluded", "excluded": 2 }
   ]
 }

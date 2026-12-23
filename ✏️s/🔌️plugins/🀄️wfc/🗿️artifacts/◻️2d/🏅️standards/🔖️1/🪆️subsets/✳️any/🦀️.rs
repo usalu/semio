@@ -21,7 +21,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: crate::WFC_2D_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::wfc2d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration { descriptor: schema::wfc2d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: vec![crate::host::inferences::wfc2d_inference_service()] },
         io: io::io(),
         viewer: viewer_surface::<viewer::Wfc2dViewer, PA>(viewer::create_wfc2d_viewer()),
         editor: editor_surface::<editor::Wfc2dEditor, PA>(editor::create_wfc2d_editor()),

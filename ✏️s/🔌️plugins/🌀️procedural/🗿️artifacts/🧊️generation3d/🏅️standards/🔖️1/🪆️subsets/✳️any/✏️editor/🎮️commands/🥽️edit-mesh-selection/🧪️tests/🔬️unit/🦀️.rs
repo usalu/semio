@@ -1,3 +1,5 @@
+use semio_os_flow::FlowHostGhostWidgets as _;
+use semio_os_flow::FlowHostPorts as _;
 use super::*;
 use semio_framework_artifact_flow_flow::Widget;
 use semio_framework_test_fixtures::{fixture_path, fixture_text};

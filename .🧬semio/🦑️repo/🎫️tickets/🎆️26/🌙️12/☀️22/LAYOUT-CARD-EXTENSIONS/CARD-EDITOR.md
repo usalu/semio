@@ -68,3 +68,60 @@ Production: the same chain runs on the first write of a window config. Without t
 `d-editor-6`: `editor-commands-tests` 115 passed, 1 failed. The stack overflow is gone at the unchanged 8 MiB bound.
 
 **Open export defect (export area):** `every_registered_layout_export_uses_the_actual_retained_host_download` fails with `layout export: unresolved image link-missing`. DXF and DWG go through `card_scene::layout_drawing_scene` → `layout_snapshot_to_scene` (`🧬️schema/📸️snapshot`), which refuses an image link without a preview; the demo document has one. The formats before them in the law export the same document.
+
+`d-editor-7`: `editor` 14/0, `editor-tests` 57/1, `editor-panels` 45/0, `clipboard` 26/0, `editor-commands` 4/0, `commands-2` 11/0, `commands-4` 9/0, `editor-commands-tests` 115/1 (the DXF/DWG defect above), `engine-scene-tests` 54/0.
+
+- Card originals: `🧪️tests/🔬️unit/🖼️card-original.rs` answers the actor's document-original requests from its request registry, as the host does. It showed that no export ever read an original: `LayoutExportJobFactory` declared no `DOCUMENT_ORIGINAL_READ_TOOLS`. Declared now.
+- Drop: `importFile` also declares the file drop port (every registry extension and media type), so `.obj`, `.stl`, `.ply` and `.glb` without a media type reach it. A dropped file no longer covers a linked frame: it moves right, then down.
+- TypeScript: the file-drop-port suite passes (8/8). The Canvas2dHost and media-clipboard suites do not load: `📡️replication/🟦️.ts` imports `🧪️tests/🧪️history-load` and `🖼️media-clipboard/🟦️.ts` imports `./🧭️route`, both absent from the tree. Neither file is part of this work. No test reads the hub twin's command entries.
+
+### Why no export ever read a stored original
+
+Two causes, each enough on its own. Both failed silently: the refused read fell back to the preview.
+
+1. `LayoutExportJobFactory` declared no `DOCUMENT_ORIGINAL_READ_TOOLS`, so no export command got a read authority.
+2. Framework: `DocumentOriginalReadAuthority::matches_work` compared the worker's `StepContext` identity with the app operation id. A mounted worker runs under the identity of the typed caller, so every read was refused (`original read authority belongs to another operation`). The authority now captures that identity at admission; `matches` still binds document, instance, app operation, generation and revision. It affects every plugin that reads document originals.
+
+The framework law used the same numbers for both identities and so could not see the difference. `original-authority.json` now gives them different numbers and drives a work candidate table through `matches_work`.
+
+`d-editor-9`: `editor` 14/0, `editor-commands-tests` 116/0, `editor-tests` 57/1 (the card-original law, before fix 2).
+
+## Export warnings
+
+- Record: `LayoutExportReport { losses: [{code, subject, count}] (at most 8), more }` in the Blueprint window transient (schema beside it). Local, ephemeral, outside document and undo history; every export replaces it and a clean one clears it.
+- Source: `export_losses` (io interchange) and `LayoutExportJob::original_fallbacks`, gathered by `LayoutExportJob::losses`; the retained driver publishes them with the download. An image placeholder is dropped from the list for PNG, SVG and PDF when the export read the original. Standing format notes are not part of `export_losses` and so never raise the marker.
+- Surface: text lines above the first page in the Blueprint window that ran the export (marker and details in one), visible with every panel closed. It does not open a panel: a panel body has no window transient, and window measures and engagements receive no transient at all. Exporting from a window that is not a Blueprint puts the lines into every Blueprint window of the view.
+- The stage `layout.export.original.unavailable` is gone.
+- The export tools publish on the `WindowTransient` lane instead of `HostOnly`.
+
+Close hang seen while testing: the law held a `WindowTransientSnapshot` across `close_fixture`; the window transient registry then reports progress for ever instead of `Blocked` (framework, logged as a blocker). Production releases its own captures. `close_registered_fixture_app_within` bounds a close and names the rung.
+
+## command-runtime and create-page-drawing
+
+`semio-s-artifact-layout-layout-command-runtime` was a dead duplicate and is deleted with its workspace, lock and build-owner entries: no crate depended on it, its command rows equalled those of `✏️editor/🦀️.rs` except `createPageDrawing`, and that row imported a module the commands crate does not declare.
+
+`create-page-drawing`: a user should have it, since a layout offers `clearPageDrawing` and nothing that creates a page Drawing. It is not wired: `🎮️commands/🌱️create-page-drawing` and `🌱️page-genesis` are not declared in any crate, its handler refuses outside the retained member-creation route, and it has no manifest row. Left in place; open item.
+
+## Last runs
+
+`d-editor-18`: `editor` 14/0, `editor-commands` 6/0, `editor-commands-tests` 116/0, `editor-panels` 45/0, `editor-tests` 59/1 (the report-replacement law's own document setup); `d-editor-19` after that fix: the three card-original laws 3/0.
+
+`d-original-read-7` (`semio-plugin-decl-original-read`): 6 passed, 2 failed. Both failures are close-terminal assertions (`original-session.rs:786`, `original-wake-test.rs:54`) in laws that use no read authority; the crate’s tests did not compile before (ambiguous `Into`, a changed `accept_document_original` signature, 4 KiB fixture grants), so they had no earlier result.
+
+## Follow-up round
+
+- **Marker** (supersedes "above the first page"): the report lines are fixed to the top left corner of the Blueprint window's viewport, 12 px in, whatever pan, zoom or page fit. A scene layer with `viewportAnchored` is painted in CSS pixels and does not count as page content for framing (`Canvas2dHost/🎨️paint`, law `🧪️tests/📌️viewport-anchored` over three cameras). It takes no pointer events. The wgpu renderer does not know the flag yet. Story text layers now name a font family; the React painter refuses text without one.
+- **create-page-drawing** is wired: command, `createPageDrawing` manifest row and hub twin, inspector button, `layout.page.drawing-exists` refusal. The child is emitted with `ChildEmitPreparation::with_genesis`; Layout needed `owned_mutation_batch_birth_bytes` and `admit_owned_mutation_batch` to publish parent and child together. The never-compiled retained runtime and both `page-genesis` files, which needed two undefined types, are deleted. Law: create, refuse, undo, redo, clear, create again.
+- **The two framework failures were the fixtures, not an open receiver.** `OriginalJobFixtureCaller` admits one cumulative stock: after the first receiver the trace showed 776 copy bytes left against a demand of 2432, and `close_original_admission` answers such a turn with silent `Pending`. Each receiver now closes under its own caller, as each production turn gets its own grant. `semio-plugin-decl-original-read` 8/0.
+- **TypeScript:** 31 files, 290 tests passed (file drop, media clipboard, Canvas2dHost, document load and transfer, catalogue); after the marker change Canvas2dHost 29 files, 273 passed, and `viewport-anchored` 5/5.
+
+## `viewportAnchored` in the wgpu renderer
+
+A canvas record with `viewportAnchored: true` is painted in surface pixels in both renderers, is not part of the content that zoom-to-fit frames and is never picked. It applies to scene-node records (segments, text, image asset), as in React's `drawSceneNode`.
+
+- wgpu: `canvas2d_paint::layer_camera` chooses the map for the draw (`render_canvas_scene_node`) and the scope bounds; the context target and content bounds skip the record.
+- React: `canvasContentBoundsV1` and the local hit test skip the record too.
+- Shared fixture: `📐️Canvas2dHost/🧪️tests/📌️viewport-anchored/🔣️.json`.
+- Exports: Layout's export reads the artifact through its own engine, never the canvas records, so the marker cannot reach an exported file.
+
+Verified (frozen clone, 2026-12-23): `semio-renderer-wgpu-scene-canvas2d` lib tests filtered to `viewport_anchored context_target`: 7 passed, 1 failed (`a_click_selects_what_the_shared_pick_cases_name`, not the marker: its fixture has no anchored record; at [2,2] wgpu takes the upper path within pick tolerance). Both marker tests passed. That crate's test target only compiled with three missing `.tsv` fixtures stubbed empty, and the render test ran from a temporary clone-only module because `semio-renderer-wgpu-scene-ink-tests` does not build (`program-bridge`: unresolved `gateway_exchange`). Stubs and module removed afterwards. TypeScript Canvas2dHost: 274 passed.

@@ -1,5 +1,6 @@
 //! ⚙️ LAW: General uses the shared Tree grammar and bottom panels reserve footer chrome below content.
 
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use semio_renderer_wgpu_fixtures::shell::test_app;
 use super::*;
 use serde_json::Value;

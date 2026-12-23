@@ -9,7 +9,8 @@
         "version": 1,
         "fileName": "index.snapshot.jsonl",
         "intervalMilliseconds": 300000,
-        "batchRows": 2000
+        "batchRows": 2000,
+        "leftoverMilliseconds": 3600000
       }
     },
     "Texts": {

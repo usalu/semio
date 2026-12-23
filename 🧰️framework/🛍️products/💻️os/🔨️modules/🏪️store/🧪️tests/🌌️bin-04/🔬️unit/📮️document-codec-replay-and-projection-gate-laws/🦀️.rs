@@ -141,6 +141,87 @@ async fn replay_envelopes_onto_pair_equals_the_replica_that_folded_the_same_ledg
     close_test_store(&mut author);
 }
 
+/// 🌿️ A store opened over an authoritative pair extends its log: what it prints after a new edit still lists every earlier edit,
+/// and undo reaches back past the point the store was opened at.
+#[semio_framework_async_macros::async_test]
+async fn store_from_pair_extends_the_history_it_was_opened_over() {
+    let mut author = fresh_demo_store().await;
+    test_support::dispatch_test_command(&mut author, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await.expect("earlier edit");
+    let before = print_document_pack(author.envelope()).await.expect("checkpoint pair");
+    let earlier = semio_os_spr::decode_history(&before.spr, &semio_os_spr::DecodeOptions::default()).await.expect("earlier history");
+
+    let mut opened = store_from_pair::<DemoSnapshot, DemoMutation>(&before.pack, &before.spr, semio_os_spr::ActorId("approver".into()), || Ok(demo_closable_store_owners()), None, &mut |_| std::ops::ControlFlow::Continue(())).await.expect("opens over the pair");
+    assert_eq!(opened.snapshot().expect("opened head"), author.snapshot().expect("author head"));
+    test_support::dispatch_test_command(&mut opened, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 2 })], transaction: None }).await.expect("approved edit");
+    let after = print_document_pack(opened.envelope()).await.expect("published pair");
+    let history = semio_os_spr::decode_history(&after.spr, &semio_os_spr::DecodeOptions::default()).await.expect("published history");
+    assert_eq!(after.pack, before.pack, "the published pair keeps the genesis");
+    assert_eq!(history.edits.len(), earlier.edits.len() + 1);
+    assert_eq!(history.edits.iter().next().map(|edit| &edit.id), earlier.edits.iter().next().map(|edit| &edit.id), "the earlier edit is still listed");
+
+    test_support::dispatch_test_command(&mut opened, ArtifactCommand::Undo).await.expect("undo the approved edit");
+    test_support::dispatch_test_command(&mut opened, ArtifactCommand::Undo).await.expect("undo the earlier edit");
+    assert_eq!(opened.snapshot().expect("genesis head").n, Some(0));
+    close_test_store(&mut opened);
+    close_test_store(&mut author);
+}
+
+/// 📶️ Opening a pair reports every stage in order with growing counts, and breaking inside any stage refuses the open.
+#[semio_framework_async_macros::async_test]
+async fn opening_a_pair_reports_every_stage_and_cancels_inside_each() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️pair-progress.json")).unwrap();
+    let edits = law["edits"].as_u64().unwrap() as u32;
+    let mut author = fresh_demo_store().await;
+    for n in 1..=edits {
+        test_support::dispatch_test_command(&mut author, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: n as _ })], transaction: None }).await.expect("authored edit");
+    }
+    let pair = print_document_pack(author.envelope()).await.expect("pair");
+    let name = |stage| match stage {
+        PairStage::History => "history",
+        PairStage::Edits => "edits",
+        PairStage::Replay => "replay",
+        PairStage::Seeding => "seeding",
+    };
+    let mut seen: Vec<(&str, usize, usize)> = Vec::new();
+    let mut opened = store_from_pair::<DemoSnapshot, DemoMutation>(&pair.pack, &pair.spr, semio_os_spr::ActorId("approver".into()), || Ok(demo_closable_store_owners()), None, &mut |progress| {
+        seen.push((name(progress.stage), progress.done, progress.total));
+        std::ops::ControlFlow::Continue(())
+    })
+    .await
+    .expect("opens");
+    let mut stages: Vec<&str> = seen.iter().map(|(stage, _, _)| *stage).collect();
+    stages.dedup();
+    assert_eq!(stages, law["stages"].as_array().unwrap().iter().map(|stage| stage.as_str().unwrap()).collect::<Vec<_>>());
+    assert!(seen.windows(2).all(|pair| pair[0].0 != pair[1].0 || pair[0].1 < pair[1].1));
+    assert!(seen.iter().all(|(_, done, total)| done < total));
+    close_test_store(&mut opened);
+    for cancel_at in law["cancelAt"].as_array().unwrap() {
+        let refused = store_from_pair::<DemoSnapshot, DemoMutation>(&pair.pack, &pair.spr, semio_os_spr::ActorId("approver".into()), || Ok(demo_closable_store_owners()), None, &mut |progress| {
+            if Some(name(progress.stage)) == cancel_at.as_str() { std::ops::ControlFlow::Break(()) } else { std::ops::ControlFlow::Continue(()) }
+        })
+        .await;
+        assert!(refused.is_err(), "cancelled at {cancel_at}");
+    }
+    close_test_store(&mut author);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_earlier_checkpoint_is_checked_out_after_an_edit_made_over_a_reopened_pair() {
+    let mut author = fresh_demo_store().await;
+    test_support::dispatch_test_command(&mut author, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await.expect("earlier edit");
+    test_support::dispatch_test_command(&mut author, ArtifactCommand::CommitCheckpoint { message: None, authors: Vec::new() }).await.expect("earlier checkpoint");
+    let checkpoint_id = author.envelope().vcs.checkpoints.iter().last().expect("committed checkpoint").id.clone();
+    let pair = print_document_pack(author.envelope()).await.expect("checkpoint pair");
+
+    let mut opened = store_from_pair::<DemoSnapshot, DemoMutation>(&pair.pack, &pair.spr, semio_os_spr::ActorId("approver".into()), || Ok(demo_closable_store_owners()), None, &mut |_| std::ops::ControlFlow::Continue(())).await.expect("opens over the pair");
+    test_support::dispatch_test_command(&mut opened, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 2 })], transaction: None }).await.expect("approved edit");
+    assert_eq!(opened.snapshot().expect("approved head").n, Some(2));
+    test_support::dispatch_test_command(&mut opened, ArtifactCommand::CheckoutCheckpoint { checkpoint_id }).await.expect("check out the earlier checkpoint");
+    assert_eq!(opened.snapshot().expect("checked out state").n, Some(1));
+    close_test_store(&mut opened);
+    close_test_store(&mut author);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn register_document_codec_rejects_a_duplicate_schema_without_replacing_the_first() {
     let first = artifact_codec::<DemoSnapshot, DemoMutation>("test.duplicate-id-probe/v1");

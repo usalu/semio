@@ -105,6 +105,12 @@ impl LineJoin {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Affine(pub [f64; 6]);
 
+/// 📌️ The map a layer is painted with: the camera, or for a `viewportAnchored` layer the plain offset of the surface's top left
+/// corner, so its coordinates are screen pixels whatever the camera shows. Twin of React's `drawSceneNode`.
+pub fn layer_camera(viewport_anchored: bool, camera: Affine, left: f64, top: f64) -> Affine {
+    if viewport_anchored { Affine([1.0, 0.0, 0.0, 1.0, left, top]) } else { camera }
+}
+
 impl Affine {
     pub const IDENTITY: Self = Self([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
 

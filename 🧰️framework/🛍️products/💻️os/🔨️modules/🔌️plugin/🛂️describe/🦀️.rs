@@ -204,6 +204,7 @@ async fn plugin_descriptor<PA: semio_plugin_reactor_app::PluginApp>(runtime: &se
         execution_protocol: ExecutionProtocol { app_channel_version: protocol::CHANNEL_VERSION },
         window_selection_receipts: extras.window_selection_receipts,
         picker_custody_receipts: extras.picker_custody_receipts,
+        commit_witness_version: semio_framework::GUEST_COMMIT_WITNESS_VERSION,
         components: extras.components,
         quotas: extras.quotas,
         contributions,
@@ -317,6 +318,7 @@ pub async fn describe_extension() -> Vec<u8> {
     let extension = crate::extension_runtime_lift::extension_manifest().await;
     let package_id = extension.package_id.clone();
     let manifest = PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: extension.extension_id,
         label: extension.label,
         version: extension.version,
@@ -355,6 +357,7 @@ pub async fn describe_extension() -> Vec<u8> {
         execution_protocol: ExecutionProtocol { app_channel_version: protocol::CHANNEL_VERSION },
         window_selection_receipts: Vec::new(),
         picker_custody_receipts: Vec::new(),
+        commit_witness_version: None,
         components: Vec::new(),
         quotas: kernel::QuotaSchema::default(),
         contributions,

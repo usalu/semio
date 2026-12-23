@@ -9,6 +9,7 @@
     "https://json.schemas.assets.semio-tech.com/os/mcp/inference/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/mcp/workspace/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/mcp/workspace/remote/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔗️remote/🧬️schema/🔣️.json",
-    "schema://framework.os.mcp.agent-credential": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🤖️agent-credential/🧬️schema/🔣️.json"
+    "schema://framework.os.mcp.agent-credential": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🤖️agent-credential/🧬️schema/🔣️.json",
+    "semio.os.agent-bridge-offer-admission/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🛰️rendezvous/🧬️schema/🔐️offer-admission/🔣️.json"
   }
 }

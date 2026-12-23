@@ -29,12 +29,31 @@ impl GuestRelayOperationCaps {
  pub fn project(policy:GuestRelayDriverPolicy,cleanup:GuestRelayOperationReserve,transit:GuestRelayOperationTransit,infrastructure:GuestRelayOperationInfrastructure)->Self {
   Self::from_policy(policy,cleanup,transit,infrastructure)
  }
+ /// 🧮️ The first currency in which the declared reserves leave a request of `elapsed_microseconds` nothing to work with, as
+ /// the driver policy field that is too small, what the operation policy reserves of it and what there is.
+ pub fn reserve_shortfall(&self,elapsed_microseconds:u64)->Option<(&'static str,u64,u64)>{
+  let reserves=[self.cleanup.retained,self.transit.retained,self.infrastructure.retained];
+  let sum=|axis:fn(&RetainedCloneGrant)->usize|reserves.iter().fold(0u64,|total,grant|total.saturating_add(axis(grant)as u64));
+  let depth=reserves.iter().map(|grant|grant.maximum_depth as u64).max().unwrap_or(0);
+  let fuel=self.cleanup.work_fuel.saturating_add(self.transit.work_fuel).saturating_add(self.infrastructure.work_fuel);
+  let exhausted=[
+   ("operation.maximumItems",sum(|grant|grant.maximum_items),self.operation.maximum_items as u64),
+   ("operation.maximumCopyBytes",sum(|grant|grant.maximum_copy_bytes),self.operation.maximum_copy_bytes as u64),
+   ("operation.maximumCapacityBytes",sum(|grant|grant.maximum_capacity_bytes),self.operation.maximum_capacity_bytes as u64),
+   ("operation.maximumReleaseBytes",sum(|grant|grant.maximum_release_bytes),self.operation.maximum_release_bytes as u64),
+   ("root.operationFuel",fuel,self.operation_fuel),
+   ("root.operationExecutionFuel",self.cleanup.execution_fuel,self.operation_execution_fuel),
+   ("root.maximumLifetimeMicroseconds",self.cleanup.maximum_microseconds,elapsed_microseconds),
+   ("cleanup.maximumMicroseconds",self.infrastructure.maximum_cleanup_microseconds,self.cleanup.maximum_microseconds),
+  ];
+  exhausted.into_iter().find(|(_,reserved,available)|reserved>=available).or_else(||(depth>self.operation.maximum_depth as u64).then_some(("operation.maximumDepth",depth,self.operation.maximum_depth as u64)))
+ }
  /// 📏️ The request bounds guest logical work and elapsed time; the host keeps its independently declared finite physical stock.
  pub fn bind_request(self,request:GuestRelayOperationRequest)->Result<Self,ValueError>{
   if request.work_units==0||request.maximum_elapsed_microseconds==0{return Err(invalid("positive requested operation work and elapsed duration required"))}
   self.cleanup.validate()?;self.transit.validate()?;self.infrastructure.validate()?;if self.infrastructure.maximum_cleanup_microseconds>=self.cleanup.maximum_microseconds{return Err(invalid("guest infrastructure cleanup must leave host cleanup time"))}
   consumable_remaining(consumable_remaining(consumable_remaining(self.operation,self.cleanup.retained)?,self.transit.retained)?,self.infrastructure.retained)?;let elapsed=self.maximum_lifetime_microseconds.min(request.maximum_elapsed_microseconds);
-  if elapsed<=self.cleanup.maximum_microseconds||self.cleanup.work_fuel.checked_add(self.transit.work_fuel).and_then(|fuel|fuel.checked_add(self.infrastructure.work_fuel)).is_none_or(|minimum|minimum>=self.operation_fuel)||self.cleanup.execution_fuel>=self.operation_execution_fuel{return Err(invalid("cleanup reserve leaves no requested semantic authority"))}
+  if self.reserve_shortfall(elapsed).is_some(){return Err(invalid("cleanup reserve leaves no requested semantic authority"))}
   Ok(Self{maximum_turn_microseconds:self.maximum_turn_microseconds.min(elapsed),maximum_lifetime_microseconds:elapsed,..self})
  }
  /// 🧮️ Publishes the effective semantic ceilings without exposing or spending cleanup currency.

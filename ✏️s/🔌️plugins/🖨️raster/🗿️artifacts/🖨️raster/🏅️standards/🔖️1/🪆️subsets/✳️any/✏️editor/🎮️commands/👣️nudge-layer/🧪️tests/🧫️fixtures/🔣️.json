@@ -1,0 +1,12 @@
+{
+  "canvas": { "x": -4, "y": -4, "width": 8, "height": 8 },
+  "source": { "width": 4, "height": 4 },
+  "layer": { "id": "paint", "kind": "pixel", "locked": false, "transform": { "x": 1, "y": -1, "a": 1, "b": 0, "c": 0, "d": 1 } },
+  "cases": [
+    { "name": "one step right", "payload": { "dx": 1, "dy": 0 }, "locked": false, "expected": { "x": 2, "y": -1 } },
+    { "name": "ten steps down and left", "payload": { "dx": -10, "dy": 10 }, "locked": false, "expected": { "x": -9, "y": 9 } },
+    { "name": "no step", "payload": { "dx": 0, "dy": 0 }, "locked": false, "expected": null },
+    { "name": "a locked layer", "payload": { "dx": 1, "dy": 0 }, "locked": true, "expected": "raster-layer-locked" },
+    { "name": "a step beyond the limit", "payload": { "dx": 2000000, "dy": 0 }, "locked": false, "expected": "raster.transform.invalid" }
+  ]
+}

@@ -306,6 +306,15 @@ impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
     /// 🚦️ Whether this command is ordinary: it declares no latest-wins target, so it is neither superseded by a newer one nor a gesture stream.
     pub fn ordinary(&self)->bool{match(&self.admission,&*self.command){(Some(AdmittedToolCommand{proof:QualifiedToolProof::AppOwned(registration),..}),Some(command))=>(registration.latest_wins_target)(command.as_ref()).is_none(),_=>false}}
     pub fn metadata(&self)->Result<&ActionMeta,ValueError>{self.meta.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"pending command lost its original metadata"))}
+    /// 🧾️ Records that the host will read this operation's composed gesture result, so publication waits for room to queue it; an unrequested result is never queued. `Ok(false)` leaves the demand unrecorded for a funded turn.
+    pub fn request_composed_result(&mut self,instance_id:u32,operation:u64,generation:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        if self.metadata()?.instance_id!=instance_id||self.operation.operation.0!=operation||self.operation.generation.0!=generation{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"composed result demand requires its exact admitted operation").into())}
+        if self.retain_composed_result{return Ok(true)}
+        let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};
+        if cx.should_yield()||!plugin_grant_funds(demand,cx.retained_grant()){return Ok(false)}
+        self.retain_composed_result=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()})?;cx.consume_fuel(1);
+        Ok(true)
+    }
     pub fn validate_original(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.source_identity.matches(cx)||cx.native_receiving_identity()!=Some(self.original_decoder){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"pending command requires its original receiving continuation").into())}if let Some(caller)=self.original_caller.as_ref(){caller.validate_retirement_context(cx)?}Ok(())}
     /// 🪪️ Admits the exact view alias the command context will consume.
     pub fn prepare_context_metadata(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{

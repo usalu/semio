@@ -119,13 +119,13 @@ pub fn backing_pressure(host:&Value)->Number{
     host.optional("compressedMegabytes").unwrap_or(0.).round()+host.optional("swapUsedMegabytes").unwrap_or(0.).round()
 }
 
-/// 🧮️ The sample as admission reads it, never more generous than the memory warden: it takes back the memory credited as available for compressor pages beyond `memory.pressureCharge.compressedBasisPoints`, and counts the share `swapBasisPoints` of swap in use above `swapToleratedBasisPoints` of physical memory as occupied. The taken megabytes lower the available memory (never below 0) and raise the unmanaged memory; unchanged without the rule.
+/// 🧮️ The sample as admission reads it, never more generous than the memory warden: it takes back the memory the sampler credited as available for compressor pages (it credits none on darwin) beyond `memory.pressureCharge.compressedBasisPoints`, and counts the share `swapBasisPoints` of swap in use above `swapToleratedBasisPoints` of physical memory as occupied. The taken megabytes lower the available memory (never below 0) and raise the unmanaged memory; unchanged without the rule.
 /// @see ./🟦️.ts (`admissionHostV1`)
 pub fn admission_host(policy:&Value,host:&Value)->Value{
     let memory=&policy["memory"];
     let Some(rules)=memory.get("pressureCharge") else{return host.clone()};
     let compressed=host.number("compressedMegabytes");
-    let credited=memory.optional("compressedReclaimBasisPoints").filter(|_|host.text("pressure")=="normal").map_or(0.,|basis|(compressed*basis/10_000.).floor());
+    let credited=memory.optional("compressedReclaimBasisPoints").filter(|_|host.text("pressure")=="normal"&&host.text("platform")!="darwin").map_or(0.,|basis|(compressed*basis/10_000.).floor());
     let allowed=(compressed*(10_000.-rules.number("compressedBasisPoints"))/10_000.).floor();
     let swapped=match rules.optional("backingBasisPoints"){Some(basis)=>(backing_pressure(host)-fraction(host.number("totalMegabytes"),basis).floor()).max(0.),None=>((host.number("swapUsedMegabytes")-fraction(host.number("totalMegabytes"),rules.number("swapToleratedBasisPoints")).floor()).max(0.)*rules.number("swapBasisPoints")/10_000.).floor()};
     let ceiling=rules.optional("maximumBasisPoints").map_or(f64::INFINITY,|basis|fraction(host.number("totalMegabytes"),basis).floor());

@@ -229,6 +229,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         view
     }
 
+    /// 🏷️ The document's revision in constant size — head edit id, command cursor, undo and redo — for a host that stamps a read or a write without
+    /// the history patch. Its head is the one [`semio_framework::kernel::HistoryPatch::head_edit_id`] reads off a full patch.
+    pub async fn history_revision(&mut self) -> Result<(String, u64, bool, bool), Fault> {
+        self.refresh_cache().await?;
+        let history = std::sync::Arc::clone(&self.history.cache.as_ref().expect("history cache refreshed").3);
+        let head = semio_framework::kernel::history_head_edit_id(history.commands.iter().map(|row| (row.seq, row.edit_id.as_deref(), row.applied)));
+        Ok((head, self.history.log_generation, history.can_undo, history.can_redo))
+    }
+
     /// 🧾️ Converts the authoritative command log into a typed host projection patch. Rows are
     /// never folded or capped here; the host controls its own visible window. A delta patch reads only its dirty rows
     /// (each found by its `seq` in the newest-first view, design §20.14) and shares the cached view, never copies it.

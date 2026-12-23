@@ -7,3 +7,5 @@ palette [r:UINT g:UINT b:UINT a:UINT] {
 }
 pinned [x:UINT y:UINT color:UINT] {
 }
+restricted [x:UINT y:UINT color:UINT] {
+}

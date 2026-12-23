@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -30,45 +31,33 @@ def extern(alias, package, both=False):
     path = next(crate for crate in crates if crate.stem.endswith(pinned.get(package, crate.parent.parent.name)))
     return [f'--extern={alias}={file}' for file in ([path.with_suffix('.rmeta'), path] if both else [path])]
 
+def crate_root(path):
+    text = (ROOT / path).read_text(encoding='utf8')
+    for part in ('extern crate infinite_canvas as infinite_world;\n', '#[cfg(not(target_os = "wasi"))]\n#[path = "../🖼️preview/🦀️.rs"]\npub mod preview;\n'):
+        if text.count(part) != 1:
+            sys.exit(f'the crate root changed, expected once: {part}')
+        text = text.replace(part, '')
+    folder = (ROOT / path).parent
+    return re.sub(r'#\[path = "([^"]+)"\]', lambda match: f'#[path = "{(folder / match[1]).resolve()}"]', text)
+
 harness = OUT / 'native-svg-export-isolation.rs'
-harness.write_text('''
-#![allow(dead_code)]
+harness.write_text('#![allow(dead_code)]\n' + crate_root(next(file for file in FILES if file.endswith('IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🦀️.rs'))) + '''
 extern crate self as infinite_world;
 extern crate self as semio_plugin;
+extern crate self as semio_framework_pixels;
 #[derive(Default)]
 pub struct WorldSunConfig;
 pub fn world3d_meshes_json_from_urls(_: &[String]) -> String { unreachable!() }
 pub fn default_world3d_selection() -> String { unreachable!() }
 pub fn world3d_scene(_: String, _: String, _: String, _: String, _: &WorldSunConfig) -> semio_ui_declaration::ui::World3dScene { unreachable!() }
-#[path = REQUEST_SOURCE]
-mod request;
-#[path = SVG_SOURCE]
-mod svg;
 #[path = LAYERS_SOURCE]
 mod source_layers;
 #[cfg(test)]
 #[path = IDENTITY_SOURCE]
 mod identity;
-mod scene {
-    use crate::request::{IconRenderFormat, IconRenderRequestFields};
-
-    #[derive(PartialEq, Eq)]
-    pub(crate) enum IconExportFormat { Svg, Png }
-
-    pub(crate) struct Validated {
-        pub request: IconRenderRequestFields,
-        pub format: IconExportFormat,
-        pub dimensions: (u32, u32),
-    }
-
-    pub(crate) fn validate_request(request_json: &str) -> Result<Validated, String> {
-        let request: IconRenderRequestFields = serde_json::from_str(request_json).map_err(|error| error.to_string())?;
-        let format = match request.format {
-            IconRenderFormat::Svg => IconExportFormat::Svg,
-            IconRenderFormat::Png => IconExportFormat::Png,
-        };
-        let dimensions = (request.width as u32, request.height as u32);
-        Ok(Validated { request, format, dimensions })
+pub mod editing {
+    pub fn validate_extent(width: u32, height: u32) -> Result<(), String> {
+        (width > 0 && height > 0).then_some(()).ok_or_else(|| "empty extent".into())
     }
 }
 pub mod world {
@@ -122,9 +111,7 @@ pub mod world {
         }
     }
 }
-'''.replace('REQUEST_SOURCE', source('🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs'))
-   .replace('SVG_SOURCE', source('IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🦀️.rs'))
-   .replace('IDENTITY_SOURCE', json.dumps(str(TICKET / 'native-drawing-identity.rs'), ensure_ascii=False))
+'''.replace('IDENTITY_SOURCE', json.dumps(str(TICKET / 'native-drawing-identity.rs'), ensure_ascii=False))
    .replace('LAYERS_SOURCE', source('♾️infinite/🌍️world/🗃️model/🏷️source-layers/🦀️.rs')))
 links = [f'-Ldependency={path}' for path in CACHE.glob('*/*/out')]
 vendors = extern('serde','serde',True) + extern('serde_json','serde_json',True)

@@ -478,6 +478,9 @@ export type BridgeProgramRefV1 = {
   readonly focused: boolean;
 };
 
+/** 🪪️ The artifact reference the census publishes and every owner-bound agent call must name back. */
+export const programArtifactRefV1 = (pluginId: string, appId: string, instanceId: number): string => `${pluginId}:${appId}:${instanceId}`;
+
 /** 📇️ The census an MCP client sees: the live session PLUS every spawned program, with exactly one
  * row marked focused.
  *
@@ -497,7 +500,7 @@ export function spawnedBridgeCensusV1(
     pluginId,
     appId,
     instanceId: String(instanceId),
-    artifactRef: `${pluginId}:${appId}:${instanceId}`,
+    artifactRef: programArtifactRefV1(pluginId, appId, instanceId),
     windowIds,
     focused: programHistoryKeyV1({ pluginId, instanceId }) === focusedKey,
   });

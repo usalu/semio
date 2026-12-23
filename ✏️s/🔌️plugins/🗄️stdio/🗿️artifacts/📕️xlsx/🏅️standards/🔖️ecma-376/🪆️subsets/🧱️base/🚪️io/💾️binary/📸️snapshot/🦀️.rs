@@ -30,6 +30,8 @@ impl pack::snapshot::ArtifactPack for XlsxSnapshot {
     }
 }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for XlsxSnapshot {
+    fn paged_snapshot_expansion() -> usize { 18 }
+
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> {

@@ -62,3 +62,12 @@ test("a unit growth never waits longer than the deadlock window plus one decisio
  expect(wait).toBeGreaterThan(pinned.hostCapacity.wait.deadlockMilliseconds!);
  expect(wait).toBeLessThanOrEqual(300_000);
 });
+
+for(const [at,row] of fixture.rivals.entries())test(`growth loan between waiting runs: ${row.name}`,()=>{
+ const ledger:HostGrantV1[]=row.runs.map((run,index)=>({id:run.id,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:run.reserved,observedMegabytes:run.observed,admittedAtMs:now-1_900_000,priority:"batch",pid:10+index,bootAtMs:0,startMs:1,...run.lowSeconds===null?{}:{lowSinceMs:now-run.lowSeconds*1000}} as never));
+ const waiters:HostWaiterV1[]=row.runs.map((run,index)=>({pid:90+index,startMs:1,arrivedAtMs:now-run.waitedSeconds*1000,request:{id:`growth-${run.id}`,operation:"cargo-growth",priority:run.priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:run.growthMegabytes,perJobMegabytes:0,cpuPerJob:1,label:hostGrowthLabelV1(run.id)}} as never));
+ const view=lendIdleToStalledGrowthV1(policy,ledger,waiters,now);
+ const lent=view===undefined?[]:ledger.flatMap((grant,index)=>view[index]!.reservedMegabytes<grant.reservedMegabytes?[grant.id]:[]);
+ expect(lent).toEqual(row.expected.lent);
+ expect(oracle[fixture.cases.length+at]!.lent).toEqual(row.expected.lent);
+});

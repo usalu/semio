@@ -182,6 +182,20 @@ pub enum OpsHeaderLine {
     Message { edit: String, data: String },
     /// ⚔️ One first-class conflict, including its content-addressed identity and lifecycle.
     Conflict { data: String },
+    /// 📥️ A `Load` transition: the document on the other side of a whole-document load, `archive` the base64 of its
+    /// compressed bytes and `bytes` its uncompressed length.
+    Load {
+        #[dsl(positional)]
+        id: String,
+        actor: semio_framework_value::SharedUtf8,
+        clock: String,
+        after: Vec<String>,
+        redo: bool,
+        head: Option<String>,
+        edits: u64,
+        bytes: u64,
+        archive: String,
+    },
 }
 
 /// 🌿️ A text record explicitly carries zero trunk/unknown or one authored branch identity.

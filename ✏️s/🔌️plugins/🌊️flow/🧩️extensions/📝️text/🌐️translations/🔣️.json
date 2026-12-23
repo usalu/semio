@@ -1158,5 +1158,15 @@
       "en": "Convert",
       "de": "Umwandeln"
     }
+  },
+  "text.template.tidyTitle": {
+    "name": {
+      "en": "Tidy a title",
+      "de": "Titel aufräumen"
+    },
+    "summary": {
+      "en": "Trims a text and capitalizes it",
+      "de": "Schneidet einen Text zu und schreibt ihn groß"
+    }
   }
 }

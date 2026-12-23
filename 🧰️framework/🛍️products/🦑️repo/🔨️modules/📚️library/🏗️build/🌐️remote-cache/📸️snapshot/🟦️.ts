@@ -1,6 +1,6 @@
-import {mkdir,open,rename,rm} from "node:fs/promises";
+import {mkdir,open,readdir,rename,rm,stat} from "node:fs/promises";
 import {createReadStream} from "node:fs";
-import {dirname} from "node:path";
+import {dirname,join} from "node:path";
 import {createInterface} from "node:readline";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
@@ -61,6 +61,17 @@ export async function readRemoteCacheSnapshotV1(path:string,visit:(row:RemoteCac
  try{return await Promise.race([readRemoteCacheSnapshotLinesV1(createInterface({input:stream,crlfDelay:Infinity}),visit,hooks),failed]);}
  catch(error){if(hooks.signal?.aborted===true)throw error;return {ok:false,reason:"truncated"} as const;}
  finally{stream.destroy();}
+}
+
+/** 🧹️ Removes the temporary files a writer of this folder left behind: a process that ended between its write and its rename (a killed server leaves the whole snapshot, hundreds of megabytes) never removes it. A file goes when the process its name carries is gone, or when nobody wrote to it for `leftoverMilliseconds`; answers the bytes freed. */
+export async function sweepRemoteCacheLeftoversV1(directory:string,alive:(pid:number)=>boolean,now:number=Date.now()):Promise<number>{
+ let freed=0;
+ for(const name of await readdir(directory).catch(()=>[] as string[])){
+  const owner=/\.(\d+)(?:\.[a-z]+)?\.tmp$/u.exec(name);if(owner===null)continue;
+  const path=join(directory,name),info=await stat(path).catch(()=>undefined);if(info===undefined||alive(Number(owner[1]))&&now-info.mtimeMs<policy.leftoverMilliseconds)continue;
+  await rm(path,{force:true});freed+=info.size;
+ }
+ return freed;
 }
 
 /** 💾️ Writes the snapshot of `rows` to `path` (a temporary name in the same directory, then a rename) with bounded memory: a batch of lines at a time; answers the number of entries. A cancelled write leaves the previous snapshot. */

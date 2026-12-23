@@ -78,7 +78,7 @@ Concretely, the working loop is:
 | "open my site plan" / "start a new one" | `artifact_open`, `artifact_create` | The document becomes the working subject. |
 | "widen that wall to 300" | `action_prepare` → `action_invoke` | Inspect the preview and warnings before invoking. The attached React route stages the command; its domain validation runs at commit. |
 | "do these five things as one change" | `transaction_begin` → … → `transaction_commit` | One undo step, all-or-nothing. `transaction_rollback` abandons it. |
-| "read the current document bytes" | `artifact_snapshot` | The current canonical pack/history pair, with provenance. This call does not create a checkpoint. |
+| "read the current document bytes" | `artifact_snapshot` | The current snapshot pack (`packBase64`) with the history pair it comes from (`historyBasePackBase64` + `sprBase64`) and provenance; large values are paged under `semio://result/{sha256}/{page}` (`artifact_state` answers the current state decoded). This call does not create a checkpoint. |
 | "no, undo that" | `history_undo`, `history_redo` | The same undo stack your own edits use. |
 | "show me the history" / "set a checkpoint" | `history_get`, `history_apply` | The full history and every history verb, with no undo token. Undo withdraws only this agent's own edits (same principal, across sessions) and says so otherwise; `restore` with an `editId` brings a withdrawn edit back as a new edit. |
 | "drop that conflicting change" | `conflict_resolve` | Discarding asks a human first, like a destructive action; history verbs keep every entry and need no approval. |
@@ -509,7 +509,7 @@ never hands such content over as a bare field. Every result that forwards docume
 | `provenance.artifactId` / `artifactKind` / `spaceId` | the document the content came from |
 | `provenance.revision` | `contentSha256` of the exact enveloped bytes (a pair is hashed pack then spr; a space directory entry is hashed as its compact JSON), plus `headEditId`/`commitSeq` when the source knows them |
 | `provenance.authors` | `local-principal` (a folder's one principal) or `space-writers` (every writer of the hub space: the hub records no per-byte author) |
-| `content` | the bytes, base64 (`packBase64` + `sprBase64`, or `contentBase64`), or the space directory entry (`semio://workspace` on a hub, whose `name` its writers chose) |
+| `content` | the bytes, base64 (`packBase64` + `historyBasePackBase64` + `sprBase64`, or `contentBase64`), or the space directory entry (`semio://workspace` on a hub, whose `name` its writers chose) |
 
 `initialize` states the same rule in `instructions`, and the carrying tools' descriptions repeat it.
 Inference results (`inference_run` payloads, job results and proposals) are the owning plugin's own
@@ -544,8 +544,8 @@ actors that may decide (`🛡️policy::ApprovalCoordinator`):
    times out into a refusal, never into an approval. Every request a shell was shown closes on that
    shell with exactly one frame: `ApprovalResolved` when its human decided, or `ApprovalWithdrawn`
    with the reason the gateway stopped waiting — `cancelled` (the agent's call was cancelled),
-   `timed_out`, or `superseded` (a newer shell connected and is asked instead, with the time that
-   remains). The shell then retires the affordance and says why; nothing stays decidable for a request
+   or `timed_out`. The request stays with the shell that was attached when it was raised: a connection
+   that appears later is neither asked nor believed. The shell then retires the affordance and says why; nothing stays decidable for a request
    nobody waits on. Law: `🛡️policy/🧫️fixtures/🪦️approval-withdrawal.json`.
 
 With none of the three available, `action_invoke` answers `APPROVAL_REQUIRED` whose `details` name
@@ -554,8 +554,9 @@ silent block.
 
 **There is deliberately no `approval_resolve`/`action_approve` MCP tool.** Every MCP tool is callable
 by the agent and by nobody else, so such a tool would let an agent approve its own destructive action —
-exactly what the gate exists to prevent. `action_invoke`'s `approvalHandle` input remains what it always
-was: a way to replay a decision one of the three actors above already made.
+exactly what the gate exists to prevent. A human is asked while the call that needs them is running. A call
+that answered `APPROVAL_REQUIRED` because nobody could be asked is repeated once somebody can answer; the
+human is asked during that repeat.
 
 ### Binding a workspace
 
@@ -572,13 +573,46 @@ config this repo ships (`.mcp.json`, `.codex/config.toml`) binds
 `http` transport does. On start it binds a **bridge-only** listener (no `/mcp` on that socket — this
 process's MCP surface is stdin/stdout) and publishes an owner-only (`0600`) offer in
 `~/.semio/agent/bridge/offers/<pid>.json` (`🛰️rendezvous`; `S_AGENT_BRIDGE_DIR` pins another
-directory) carrying the `ws://` url and a per-process admission proof, removed when the process exits.
+directory) carrying the `ws://` url and an admission proof, removed when the process exits.
 It does so whether or not a `dev s` session is live yet: the shell polls for offers, so opening your
 MCP client first and the shell later — or the other way round — needs no reconnect. Admission is never
 the hub fd-3 credential: a stdio gateway inherits none and must not fabricate one. Until a shell dials,
 every bridge-dependent tool (`ui_focus`, `ui_reveal`, agent presence, shell approvals) answers a typed,
 retryable `PLUGIN_UNAVAILABLE` saying no shell is attached — never a silent no-op. `--no-bridge` opts
 out entirely.
+
+### Scopes of resources
+
+A resource needs the scope of the tool that answers the same question: `semio://workspace…` and
+`semio://artifact/…` need `artifacts.read`, `semio://window…` and `semio://ui/…` need `shell.observe`,
+`semio://ui/agent-messages` needs `shell.converse`. Computing an inference, from `inference_get` or from
+its resource, needs what `inference_run` needs. A gateway started without `--scopes` serves the capability
+catalog and nothing of a document, its history or the shell. `ui_command` asks a human before a command
+that drops something with no way back, loads plugin code (`plugin.register`, `plugin.setStatus`) or
+redirects synchronization (`sync.setBackboneUri`).
+
+### Who may dial `/bridge`
+
+A connected shell answers approvals, so `/bridge` has its own credential, in both transports:
+
+- The MCP bearer token of `http` opens `/mcp` only. `/bridge` admits only the gateway's own proof, which
+  appears in the offer file and in no MCP response, resource or log line. `/bridge` also refuses peers that
+  are not on loopback.
+- A proof admits one connection. While that shell is connected nobody else is admitted; when it leaves, and
+  every five minutes while nobody is attached, the gateway writes a new proof into the same offer file.
+- The offer file is `0600` in a `0700` directory (Windows: an ACL with the current account only), and a
+  dialer ignores an offer whose publishing process is gone.
+
+**What this does not protect against.** A browser shell gets the offer from its dev server
+(`/__semio/agent-bridge`), which answers whoever can reach that server: on loopback that includes other
+accounts of the machine, so there the file mode protects nothing. Every process running as the same OS user can read the offer file.
+An agent that can run programs or read your files as you can therefore pose as a shell while none is
+attached, and approve its own requests. The operating system offers no boundary there: run such an agent
+under another account or in a sandbox without access to `~/.semio/agent`. Likewise, an MCP client that
+advertises `elicitation` is trusted to put the question to a human.
+
+`http --bind` with an address other hosts can reach is refused: this transport has no TLS. Pass
+`--allow-plaintext-remote` to accept that the bearer token and every answer cross the network in clear text.
 
 ## Layout
 

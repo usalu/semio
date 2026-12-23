@@ -124,7 +124,7 @@ Afterwards: delete `🗑️generated`, record the blocker decisions, finish the 
 
 ## Prepared patches (not live, not tested)
 
-A stage for both is prepared outside the browser overlay; its tests have not started. Asked for by the coordinator on 23 December while the browser build runs. Written by reading; no test, type check or `repo` command was run. The new files parse, and both patches apply to the live tree (`patch --dry-run`, 23 December). Apply from the checkout root, one after the other, each only after its tests pass in a stage:
+A stage for patches 1 and 2 is prepared outside the browser overlay; its tests have not started. Those two were asked for by the coordinator on 23 December while the browser build runs. Written by reading; no test, type check or `repo` command was run. The new files parse, and both patches apply to the live tree (`patch --dry-run`, 23 December). Apply from the checkout root, one after the other, each only after its tests pass in a stage:
 
 ```bash
 patch -p1 < ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/GET-CAD-PLUGIN-WORKING-END-TO-END/build-tooling/promotion-entry-process.patch"
@@ -154,3 +154,78 @@ patch -p1 < ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/
 - **Effect:** `repo cache status` and the store's cap show smaller numbers while lanes share objects, so the store may hold more objects under the same cap. That is intended.
 - **Not covered:** on Linux and Windows the whole size counts as before. ext4 and NTFS make no clones; Btrfs and XFS do and stay overcounted.
 - **Cost:** one more system call per object; the full scan of 19 518 objects in Python took 3.9 s including `lstat`.
+
+### 3. `closed-folder-frame.patch`: component passes share compiled crates
+
+**Status: not run.** Written by reading on 23 December while the browser build ran. No test, type check, Cargo or `repo` command has been run on it. Only the independent Python model of the frame fixture was run; it agrees with all 15 cases.
+
+**Cause.** The build has two layers that could share a crate, and the folder name `.cache/w/<hash>` breaks both:
+
+1. Cargo itself: a crate outside the workspace of the pass is identified by its absolute path. All four CAD passes run in nested workspaces (`🌎️hub` and the extension folders), so every framework crate gets a new unit folder in each pass.
+2. The unit cache: it was built to serve exactly this case, whatever Cargo calls the unit. It does not, because `workspaceFrameV1` rewrites only relative source paths. The repo's crates keep their source beside the package folder (`path = "../../🦀️.rs"`), so Cargo passes an absolute path, and the folder name ends up in the key (`args.source`), in the cache slot and crate identity (through `CARGO_MANIFEST_DIR`) and in the compiled output.
+
+**Evidence** from the running build (`p-42befdc4/m/u`, read only):
+
+| Pass | Own cache misses | Hits | Explained by the source path alone |
+|---|---|---|---|
+| `784147bbc5` (aec-building, 2843 s) | 773 | 0 | 710 |
+| `5e6f581388` (spatial-shape, still running) | 304 when compared | 0 | 304 |
+
+776 of 1120 crates had more than one cache slot. The dep-info of `semio-framework-value-source-turn` names `.cache/w/5e6f581388/🧰️framework/…`. Repeat with `cache-miss-causes.py` (start it in `p-42befdc4/m`).
+
+**Change.** Not the shared folder that was asked for, but the unit cache: the frame names the source and the package folder by the checkout file behind the links. That is four places in `🧭️remap/🟦️.ts` and one line each in `📜️core.ts` and `📜️script.ts`. Cargo still makes a unit folder per pass, but the wrapper fills it from the cache instead of compiling.
+
+**Why not one shared folder:** two passes over the same workspace with a different selection need different manifests at the same path, a link cannot be replaced by a real folder atomically while Cargo is running, and it would share only within one checkout path. The cache fix has none of these limits.
+
+**Expected sharing**, calculated from the unit graphs of this build with `unit-graph-sharing.py` (own crates of each pass that an earlier pass already compiled):
+
+| Pass | Own crates | Shared with the patch | Shared with aligned lock files too |
+|---|---|---|---|
+| hub | 1064 | first pass | first pass |
+| 14 (structure) | 679 | 39 | 677 |
+| 15 (building) | 773 | 679 | 771 |
+| 16 (shape) | 679 | 677 | 677 |
+| 17 | 679 | 677 | 677 |
+
+The time saved was not measured.
+
+**Which code it fits:** both. The component pass, the closed-workspace code, `🧭️remap` and `🛰️fleet/🪪️identity` are the same in the live tree and in the frozen copy `st-agent-581eb8`. `📜️core.ts` differs in one unrelated line. `patch --dry-run` succeeds on both.
+
+**Questions asked**
+
+- *Does a new folder path invalidate the crates already built?* Yes, in Cargo: every crate outside the workspace of the pass, and everything that depends on one. Members of that workspace and registry crates keep their identity. The patch does not change the folder path, so Cargo's finished units stay valid. The keys in the unit cache change once, so the first build after applying it compiles what Cargo does not hold as finished.
+- *Do slightly different sources give a different path again?* An edit in a `.rs` file does not. An edit in any `Cargo.toml` of the closure, in the lock file, or a new or removed entry in the checkout root or in a folder above the workspace does (`closedWorkspaceV1` hashes them), and then everything outside the workspace compiles again.
+- *A path that stays stable?* Not needed with the patch: the key no longer contains the path. It holds the contents of the sources and of the dependencies, so a changed source always gets a new key. The folder keeps its content hash, its preparation in a temporary folder and its completion marker, so both guarantees stay as they are. Sharing then also works after manifest edits and between checkouts. Exception: a crate that embeds its package folder with `env!` is shared only within the same checkout path.
+
+**Tests:** the frame fixture and its Python model are updated: the case "an absolute crate root stays" expected the fault and now expects the checkout name. New `🧭️remap/🧪️tests/🪞️closed-folder` with a language-neutral fixture, a Python oracle that lets the operating system resolve the links, and a build with real Cargo: the second closed workspace compiles only its own crate, a changed shared source is compiled again, and an embedded package path is the checkout's.
+
+**Run first, when the machine is free** (in a stage): `🪞️closed-folder`, `🖼️frame`, `🔁️retry-reuse`, `🔗️link-names`, `🗺️frame-root`, `📐️canon/🧪️tests`, `📸️snapshot-roots`, `🏗️build/🦀️cargo-closure/🧪️tests`, `🧾️receipt/🧪️tests`. Then one component build: the second extension pass must show `hit` events.
+
+**Second reader** (another agent, by reading only): nothing that blocks, and no way found in which a wrong unit could be served. Three faults in the new test were corrected (docstring emoji, Python through the test-tool interface, offload switched off). Left open:
+
+- Without a declared checkout root, `frameRootV1` can take the closed folder itself for the checkout, because the folder links `.cargo` and `Cargo.toml`. The unit is then not framed: slower, never wrong. The component build declares its root. This fault is older than the patch.
+- Members of the pass's own workspace that embed their package folder are still compiled once per folder name.
+- The test with real Cargo is skipped on Windows, so sharing is not covered there.
+
+#### Second cause: different third-party versions (not in the patch)
+
+The four CAD extension lock files agree with each other. Hub and extensions differ in 17 packages, but only 11 matter: for `foldhash`, `hashbrown`, `wasm-encoder`, `wasmparser`, `windows-sys` and `wit-parser` the extension's version is already one of the hub's.
+
+| Package | Hub | Extensions | Root | Change |
+|---|---|---|---|---|
+| syn | 2.0.119 | 2.0.117 | 2.0.119 | raise extensions |
+| wasm-bindgen, -macro, -macro-support, -shared | 0.2.129 | 0.2.126 | 0.2.129 | raise extensions |
+| js-sys, web-sys | 0.3.106 | 0.3.103 | 0.3.106 | raise extensions |
+| cfg-if | 1.0.5 | 1.0.4 | 1.0.5 | raise extensions |
+| bumpalo | 3.20.3 | 3.20.2 | 3.20.3 | raise extensions |
+| rustversion | 1.0.23 | 1.0.22 | 1.0.23 | raise extensions |
+| bitflags (2.x) | 2.11.1 | 2.13.2 | 2.13.2 | raise the hub |
+
+What it takes:
+
+1. Change the four CAD extension lock files (10 packages each) and the hub lock file (bitflags) with exact versions through the repo's lock command. Whether another hub dependency holds bitflags back was not checked.
+2. Check that the pinned `wasm-bindgen` command-line tool fits 0.2.129.
+3. One full rebuild of every crate that depends on them.
+4. To keep it that way: one list of exact third-party versions for all workspaces and a check that refuses a lock file that differs. 99 of the lock files below the hub, `✏️s` and the framework still hold only syn 2.0.117, so without this the difference returns with the next plugin.
+
+`lock-differences.py` lists the differences.

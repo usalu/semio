@@ -1,6 +1,6 @@
-/** 🧾️ The quoted ask of `cargo -p <package>` is priced at the peak its own class measured, not at the closure hint (vector shared with the Rust twin in `🚪️selection`).
+/** 🧾️ The quoted ask of `cargo -p <package>` is priced at its first unit, not at the closure hint (vector shared with the Rust twin in `🚪️selection`).
  * @see ./🧫️fixtures/selection-peak.json (`quote`)
- * @see ../../🦀️cargo-grant/🟦️.ts (`cargoSelectionPeakHintV1`) */
+ * @see ../../🦀️cargo-grant/🟦️.ts (`cargoUnitlessPeakV1`) */
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -34,14 +34,8 @@ const quoted=async(history:boolean)=>{
  return row;
 };
 
-test("a seeded class history prices the ask at its own measured peak plus the margin, never at the closure hint",async()=>{
- const measured=Math.round(quote.peakMegabytes*(10000+policy.estimates.marginBasisPoints)/10000),unit=cargoUnitMegabytesV1(quote.verb);
- const row=await quoted(true);
- expect(row.unitPeakMegabytes).toBe(Math.max(unit,measured));
- expect(row.unitPeakMegabytes as number).toBeLessThan(quote.closureHintMegabytes);
-});
-
-test("without a class history the ask keeps the closure hint",async()=>{
- const row=await quoted(false);
- expect(row.unitPeakMegabytes).toBe(Math.max(cargoUnitMegabytesV1(quote.verb),quote.closureHintMegabytes));
+test("the quoted unit is the first unit with and without a class history, never the closure hint",async()=>{
+ const unit=cargoUnitMegabytesV1(quote.verb);
+ expect(unit).toBeLessThan(quote.closureHintMegabytes);
+ for(const history of[true,false])expect((await quoted(history)).unitPeakMegabytes,String(history)).toBe(unit);
 });

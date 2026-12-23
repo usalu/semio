@@ -1,28 +1,33 @@
 //! 🧪️ Host contribution canonical trees equal serde_json's parse of their `ToValue` wire.
 use super::*;
-use semio_framework_pack_json::ArtifactCanonicalJsonTreeCursor;
-use semio_framework_value::{DslValue,Number,RetirementDemand,ToValue,retained_clone::{RetainedCloneGrant,RetainedCloneSource}};
+use semio_framework_pack_json::{retained_alias,retained_alias_demand,ArtifactCanonicalJsonTreeCursor};
+use semio_framework_value::{DslValue,Number,RetainedAllocationEffect,RetirementDemand,ToValue,ValueError,retained_clone::{RetainedCloneGrant,RetainedCloneStep}};
+use semio_framework_value_clone_source_testing::FixtureSource;
+use semio_framework_value_testing_admission as admission;
 
 fn grant(demand:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes.max(4096),maximum_capacity_bytes:demand.capacity_bytes.max(4096),maximum_release_bytes:demand.release_bytes.max(4096),maximum_depth:demand.depth.max(64)}}
 
-fn canonical<T:Tree+semio_framework_value::retirement::RetireOwned>(root:T)->Vec<u8>{
- let birth=RetainedCloneSource::<T>::owned_constructor_demand::<()>();
- let(mut source,_)=RetainedCloneSource::admit_owned(root,(),grant(RetirementDemand{copy_bytes:RetainedCloneSource::<T>::constructor_copy_bytes(),capacity_bytes:birth.capacity_bytes,depth:birth.depth,..Default::default()})).unwrap_or_else(|(error,_,_)|panic!("contribution canonical source birth: {error}"));
- let projection=source.project_owned(0,|value|value as&dyn Tree,grant(RetirementDemand{copy_bytes:source.borrow().binding_copy_bytes(),depth:1,..Default::default()})).unwrap().0;
+fn lent<R>(bank:&mut admission::EffectBank,demand:RetirementDemand,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
+ let(mut run,mut result)=(Some(run),None);
+ let(poll,_)=admission::driven::<ValueError>(bank,grant(demand),1<<20,|effect,reply,_|{result=Some((run.take().expect("one lent action"))(effect));Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))});
+ match poll{admission::RetainedWorkPoll::Complete(turn)=>{turn.result.expect("lent action");},admission::RetainedWorkPoll::Pending{..}=>panic!("lent action stayed pending")}
+ bank.take_admitted();
+ result.expect("lent action ran")
+}
+
+fn canonical<T:Tree+semio_framework_value::retirement::RetireOwned+Sync+'static>(root:T)->Vec<u8>{
+ let mut bank=admission::EffectBank::new(admission::BankWallet::from_profile(&serde_json::json!({"items":1u64<<30,"copyBytes":1u64<<40,"capacityBytes":1u64<<40,"releaseBytes":1u64<<40,"depth":1u64<<20,"fuel":1u64<<60})));
+ let source=FixtureSource::from_owner(root);
+ let reference=source.borrow().project(0,|value|value as&dyn Tree);
+ let(projection,_)=lent(&mut bank,retained_alias_demand(reference).unwrap(),|effect|retained_alias(reference,effect)).unwrap().expect("contribution canonical projection");
  let(mut cursor,_)=ArtifactCanonicalJsonTreeCursor::admit(projection,grant(ArtifactCanonicalJsonTreeCursor::constructor_demand())).unwrap_or_else(|(error,_)|panic!("contribution canonical cursor admission: {error}"));
  let mut output=Vec::new();
  for turn in 0..1_000_000{
   if cursor.terminal_is_empty(){break;}
   assert!(turn<999_999,"contribution canonical traversal did not settle");
-  let demand=cursor.next_demand().unwrap();let mut byte=[0u8];let step=cursor.advance(&mut byte,grant(demand)).unwrap();output.extend_from_slice(&byte[..step.written_bytes]);
+  let demand=cursor.next_demand().unwrap();let mut byte=[0u8];let step=lent(&mut bank,demand,|effect|cursor.advance(&mut byte,effect)).unwrap();output.extend_from_slice(&byte[..step.written_bytes]);
  }
- assert!(cursor.is_complete());drop(cursor);
- for _ in 0..100_000{
-  if source.terminal_is_empty(){break;}
-  let copy=source.next_close_copy_byte_demand().unwrap();
-  source.close_step(grant(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()})).unwrap();
- }
- assert!(source.terminal_is_empty());
+ assert!(cursor.is_complete());
  output
 }
 

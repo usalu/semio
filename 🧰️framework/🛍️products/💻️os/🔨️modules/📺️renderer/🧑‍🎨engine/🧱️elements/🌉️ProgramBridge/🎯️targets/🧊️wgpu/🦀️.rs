@@ -69,9 +69,8 @@ pub mod gateway_transaction;
 #[path = "🗂️transaction-registry.rs"]
 pub mod transaction_registry;
 #[cfg(not(target_arch = "wasm32"))]
-impl transaction_registry::RetainedTransaction for gateway_transaction::GatewayTransaction {
-    fn is_terminal(&self) -> bool { self.is_finished() }
-}
+#[path = "📥️transaction-owner.rs"]
+pub mod transaction_owner;
 #[path = "📄️projection-pages.rs"]
 pub mod projection_pages;
 pub use semio_renderer_wgpu_program_exchange::ProgramEphemeralSnapshot;

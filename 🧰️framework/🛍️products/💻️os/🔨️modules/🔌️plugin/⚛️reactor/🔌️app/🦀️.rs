@@ -472,8 +472,11 @@ pub trait PluginApp: Send + 'static {
     async fn config_pack(&self) -> Result<store::os_store::serialization::ArtifactPackFiles, Fault>;
     /// 📝️ The draft lane's binary pack, the draft twin of `config_pack`.
     async fn draft_pack(&self) -> Result<store::os_store::serialization::ArtifactPackFiles, Fault>;
-    /// 🔎️ Answers one `AppCommand::ReadState` query with UTF-8 JSON, without changing any state.
+    /// 🔎️ Answers one `AppCommand::ReadState` query with UTF-8 JSON, without changing any state. A query with
+    /// `offset` is answered in pieces (`ChunkedValue`), so a value of any size crosses the channel.
     async fn read_state(&mut self, query: &[u8]) -> Result<Vec<u8>, Fault>;
+    /// ⌛️ Runs after each dispatched command: drops the value kept for a chunked read once it lapsed.
+    fn age_chunked_read(&mut self);
     /// 🪟️ Applies one committed agent verb's previewed view lanes (`AppCommand::ApplyViewOps`).
     async fn apply_view_ops(&mut self, held: u64, config_ops: Vec<u8>, draft_ops: Vec<u8>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault>;
     /// 🧮️ Object-safe load of the config store from its binary pack.

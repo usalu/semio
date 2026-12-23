@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "name": "a page drawing", "members": ["pages"], "paths": 1 },
+    { "name": "a document background drawing under a page drawing", "members": ["backgroundDrawing", "pages"], "paths": 2 }
+  ]
+}

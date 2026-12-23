@@ -44,6 +44,9 @@ pub enum DbIoTask {
     PayloadExists { backend: DbIoBackendControl, hash: ContentHash },
     PayloadLength { backend: DbIoBackendControl, hash: ContentHash },
     PayloadDelete { backend: DbIoBackendControl, hash: ContentHash },
+    PayloadSourceOpen { backend: DbIoBackendControl, hash: ContentHash },
+    PayloadSourceRead { backend: DbIoBackendControl, source: DbIoPayloadSourceKey, offset: u64, length: u32, output: DbIoPageWriter },
+    PayloadSourceClose { backend: DbIoBackendControl, source: DbIoPayloadSourceKey },
     CatalogRead { backend: DbIoBackendControl, output: DbIoPageWriter },
     CatalogCas { backend: DbIoBackendControl, expected: EpochFence, input: DbIoPages },
     IndexWrite { backend: DbIoBackendControl, document: DbIoText, run_id: u64, input: DbIoPages },
@@ -72,6 +75,7 @@ pub enum DbIoResult {
     List(DbIoU64List),
     Lease(DbIoLeaseResult),
     OptionalLease(Option<DbIoLeaseResult>),
+    PayloadSource(DbIoPayloadSource),
 }
 
 pub struct DbIoLeaseResult {
@@ -172,6 +176,9 @@ pub enum DbIoTaskKind {
     PayloadExists,
     PayloadLength,
     PayloadDelete,
+    PayloadSourceOpen,
+    PayloadSourceRead,
+    PayloadSourceClose,
     CatalogRead,
     CatalogCas,
     IndexWrite,
@@ -186,7 +193,7 @@ pub enum DbIoTaskKind {
 }
 
 impl DbIoTaskKind {
-    pub const ALL: [DbIoTaskKind; 33] = [
+    pub const ALL: [DbIoTaskKind; 36] = [
         Self::BackendOpen,
         Self::WalWriterAcquire,
         Self::WalCreate,
@@ -209,6 +216,9 @@ impl DbIoTaskKind {
         Self::PayloadExists,
         Self::PayloadLength,
         Self::PayloadDelete,
+        Self::PayloadSourceOpen,
+        Self::PayloadSourceRead,
+        Self::PayloadSourceClose,
         Self::CatalogRead,
         Self::CatalogCas,
         Self::IndexWrite,
@@ -249,6 +259,9 @@ impl DbIoTask {
             Self::PayloadExists { .. } => DbIoTaskKind::PayloadExists,
             Self::PayloadLength { .. } => DbIoTaskKind::PayloadLength,
             Self::PayloadDelete { .. } => DbIoTaskKind::PayloadDelete,
+            Self::PayloadSourceOpen { .. } => DbIoTaskKind::PayloadSourceOpen,
+            Self::PayloadSourceRead { .. } => DbIoTaskKind::PayloadSourceRead,
+            Self::PayloadSourceClose { .. } => DbIoTaskKind::PayloadSourceClose,
             Self::CatalogRead { .. } => DbIoTaskKind::CatalogRead,
             Self::CatalogCas { .. } => DbIoTaskKind::CatalogCas,
             Self::IndexWrite { .. } => DbIoTaskKind::IndexWrite,
@@ -300,6 +313,9 @@ impl DbIoTask {
             | Self::PayloadExists { backend, .. }
             | Self::PayloadLength { backend, .. }
             | Self::PayloadDelete { backend, .. }
+            | Self::PayloadSourceOpen { backend, .. }
+            | Self::PayloadSourceRead { backend, .. }
+            | Self::PayloadSourceClose { backend, .. }
             | Self::CatalogRead { backend, .. }
             | Self::CatalogCas { backend, .. }
             | Self::IndexWrite { backend, .. }
@@ -317,7 +333,7 @@ impl DbIoTask {
     pub fn operation(&self) -> Option<u64> {
         match self {
             Self::WalAppend { input, .. } | Self::SnapshotWrite { input, .. } | Self::PayloadPut { input, .. } | Self::CatalogCas { input, .. } | Self::IndexWrite { input, .. } => Some(input.operation()),
-            Self::WalRead { output, .. } | Self::SnapshotRead { output, .. } | Self::PayloadGet { output, .. } | Self::CatalogRead { output, .. } | Self::IndexRead { output, .. } => Some(output.operation()),
+            Self::WalRead { output, .. } | Self::SnapshotRead { output, .. } | Self::PayloadGet { output, .. } | Self::PayloadSourceRead { output, .. } | Self::CatalogRead { output, .. } | Self::IndexRead { output, .. } => Some(output.operation()),
             _ => None,
         }
     }
@@ -348,7 +364,7 @@ impl DbIoTask {
     pub fn admit_pages(&self) -> Result<(), DbError> {
         match self {
             Self::WalAppend { input, .. } | Self::SnapshotWrite { input, .. } | Self::PayloadPut { input, .. } | Self::CatalogCas { input, .. } | Self::IndexWrite { input, .. } => input.admit(),
-            Self::WalRead { output, .. } | Self::SnapshotRead { output, .. } | Self::PayloadGet { output, .. } | Self::CatalogRead { output, .. } | Self::IndexRead { output, .. } => {
+            Self::WalRead { output, .. } | Self::SnapshotRead { output, .. } | Self::PayloadGet { output, .. } | Self::PayloadSourceRead { output, .. } | Self::CatalogRead { output, .. } | Self::IndexRead { output, .. } => {
                 output.transition(DbIoPagePhase::CheckedOutWriter, DbIoPagePhase::Queued)
             }
             _ => Ok(()),
@@ -358,7 +374,7 @@ impl DbIoTask {
     pub fn transition_pages(&self, expected: DbIoPagePhase, next: DbIoPagePhase) -> Result<(), DbError> {
         match self {
             Self::WalAppend { input, .. } | Self::SnapshotWrite { input, .. } | Self::PayloadPut { input, .. } | Self::CatalogCas { input, .. } | Self::IndexWrite { input, .. } => input.transition(expected, next),
-            Self::WalRead { output, .. } | Self::SnapshotRead { output, .. } | Self::PayloadGet { output, .. } | Self::CatalogRead { output, .. } | Self::IndexRead { output, .. } => output.transition(expected, next),
+            Self::WalRead { output, .. } | Self::SnapshotRead { output, .. } | Self::PayloadGet { output, .. } | Self::PayloadSourceRead { output, .. } | Self::CatalogRead { output, .. } | Self::IndexRead { output, .. } => output.transition(expected, next),
             _ => Ok(()),
         }
     }
@@ -386,7 +402,7 @@ impl DbIoTask {
                     return Ok(Some(0));
                 }
             }
-            Self::PayloadGet { output, .. } | Self::CatalogRead { output, .. } => {
+            Self::PayloadGet { output, .. } | Self::PayloadSourceRead { output, .. } | Self::CatalogRead { output, .. } => {
                 if let Some(bytes) = output.close_step()? {
                     return Ok(Some(bytes));
                 }
@@ -425,7 +441,7 @@ impl DbIoTask {
                     return Ok(Some(0));
                 }
             }
-            Self::PayloadExists { .. } | Self::PayloadLength { .. } | Self::PayloadDelete { .. } | Self::BackendClose { .. } => {}
+            Self::PayloadExists { .. } | Self::PayloadLength { .. } | Self::PayloadDelete { .. } | Self::PayloadSourceOpen { .. } | Self::PayloadSourceClose { .. } | Self::BackendClose { .. } => {}
         }
         Ok(None)
     }
@@ -435,7 +451,7 @@ impl DbIoTask {
             Self::WalAppend { document, input, .. } | Self::SnapshotWrite { document, input, .. } | Self::IndexWrite { document, input, .. } => document.terminal_is_empty() && input.terminal_is_empty(),
             Self::PayloadPut { input, .. } | Self::CatalogCas { input, .. } => input.terminal_is_empty(),
             Self::WalRead { document, output, .. } | Self::SnapshotRead { document, output, .. } | Self::IndexRead { document, output, .. } => document.terminal_is_empty() && output.terminal_is_empty(),
-            Self::PayloadGet { output, .. } | Self::CatalogRead { output, .. } => output.terminal_is_empty(),
+            Self::PayloadGet { output, .. } | Self::PayloadSourceRead { output, .. } | Self::CatalogRead { output, .. } => output.terminal_is_empty(),
             Self::BackendOpen { path, .. } => path.terminal_is_empty(),
             Self::WalList { document, output, .. } | Self::SnapshotLatest { document, output, .. } | Self::SnapshotList { document, output, .. } | Self::IndexList { document, output, .. } => document.terminal_is_empty() && output.terminal_is_empty(),
             Self::WalWriterAcquire { document, .. }
@@ -450,7 +466,7 @@ impl DbIoTask {
             | Self::IndexDelete { document, .. }
             | Self::LeaseGet { document, .. } => document.terminal_is_empty(),
             Self::LeaseAcquire { document, holder, .. } | Self::LeaseRenew { document, holder, .. } | Self::LeaseRelease { document, holder, .. } => document.terminal_is_empty() && holder.terminal_is_empty(),
-            Self::PayloadExists { .. } | Self::PayloadLength { .. } | Self::PayloadDelete { .. } | Self::BackendClose { .. } => true,
+            Self::PayloadExists { .. } | Self::PayloadLength { .. } | Self::PayloadDelete { .. } | Self::PayloadSourceOpen { .. } | Self::PayloadSourceClose { .. } | Self::BackendClose { .. } => true,
         }
     }
 }
@@ -465,7 +481,7 @@ impl DbIoResult {
 
     pub fn close_step(&mut self) -> Result<Option<usize>, DbError> {
         match self {
-            Self::WalWriter(_) => {
+            Self::WalWriter(_) | Self::PayloadSource(_) => {
                 drop(std::mem::replace(self, Self::Unit));
                 Ok(Some(0))
             }
@@ -484,7 +500,7 @@ impl DbIoResult {
 
     pub fn terminal_is_empty(&self) -> bool {
         match self {
-            Self::WalWriter(_) => false,
+            Self::WalWriter(_) | Self::PayloadSource(_) => false,
             Self::Pages(pages) => pages.terminal_is_empty(),
             Self::OptionalCatalog(Some((pages, _))) => pages.terminal_is_empty(),
             Self::List(list) => list.terminal_is_empty(),
@@ -495,7 +511,7 @@ impl DbIoResult {
 
     pub(super) fn attach_result_handback(&mut self, handback: DbIoResultHandback) -> bool {
         match self {
-            Self::WalWriter(_) => false,
+            Self::WalWriter(_) | Self::PayloadSource(_) => false,
             Self::Pages(pages) => {
                 pages.result_handback = Some(handback);
                 true

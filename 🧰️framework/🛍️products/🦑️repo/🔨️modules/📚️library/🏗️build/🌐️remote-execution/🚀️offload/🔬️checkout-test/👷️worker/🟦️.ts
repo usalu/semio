@@ -16,9 +16,14 @@ import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV
 import {checkoutWaitReporterV1} from "../🧭️replica/🕰️wait/🟦️.ts";
 import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1,remoteOperationIsRequestV1,remoteOperationTableV1,type RemoteOperationRequestV1} from "../../🛰️remote-operation/📐️policy/🟦️.ts";
 import type {RemoteOperationsV1} from "../../🛰️remote-operation/👷️worker/🟦️.ts";
+import {createImplementationFlightV1} from "../🛫️flight/🟦️.ts";
+import {runBoundedPromotionV1} from "../🛫️flight/🪓️deadline/🟦️.ts";
+import portSchema from "../🍽️serves/🧬️schema/🔣️.json" with {type:"json"};
+import type {SealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🟦️.ts";
+import {proveSealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🛫️run/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {publishReadyServingV1} from "../../../🛰️sidecar/🚦️ready/🍽️serving/🟦️.ts";
-import {checkoutServesBothV1,checkoutServesRecoveryV1,checkoutServesRetryDueV1,checkoutServesV1,type CheckoutServesImplementationV1,type CheckoutServesJobV1,type CheckoutServesVerdictV1} from "../🍽️serves/🟦️.ts";
+import {checkoutServesBothV1,checkoutServesRecoveryV1,checkoutServesRetryDueV1,checkoutServesV1,CHECKOUT_SERVES_POLICY_V1,type CheckoutServesImplementationV1,type CheckoutServesJobV1,type CheckoutServesVerdictV1} from "../🍽️serves/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 type Streams=Readonly<{exitCode:number;stdout:Uint8Array;stderr:Uint8Array}>;
@@ -28,13 +33,18 @@ export type RetainedRustWorkerScheduleV1=Readonly<{worker:string;submitter:strin
 /** 🎬️ What a worker does with one checkout test request: run `repo test-file` for the file (`run`: the command line, its environment and working directory, `finish`, which wraps the answer of that command into the result document, and `dispose`, which removes what the request left on this machine and which the caller runs on every way the request can end, finished, cancelled, timed out or failed), refuse it so the scheduler places it elsewhere (`refuse`: this machine is not Ready (`not-ready`), its replica does not hold the requester's revision (`replica-behind`) or its copy of the file differs (`input-differs`); only the first says something about the machine, the other two about this request, so the scheduler never cools the machine down for them) or fail it (`fail`: the request itself is not allowed). */
 export type CheckoutTestBeginV1=Readonly<{kind:"run";argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;nonce:string;origin:string;answer?:Streams;prepareSnapshot?:boolean;retainedRust?:Readonly<{stdin:Uint8Array;snapshotDescriptor:number}>;finish(streams:Streams):Promise<Streams>;dispose():void;onSpawn?:(pid:number)=>void;onOutput?:(chunk:Buffer)=>void;onEnd?:(how:"ended"|"cancelled"|"timeout")=>Promise<void>|void}>|Readonly<{kind:"refuse";reason:"not-ready"|"replica-behind"|"input-differs";message:string}>|Readonly<{kind:"fail";code:number;message:string}>;
 
-/** 👷️ The checkout test capability of a worker: the platform properties it offers (with the recovery property of the remote-operation policy while its last serve verdict, refreshed with the properties, says it serves nothing else: the scheduler then places only recovery operations there), whether it serves a job at its current tree right now (`serving`, the verdict its load report and its `begin` share; absent without an implementation port) and the decision about one request. Without this a worker refuses every checkout test action.
+/** 👷️ The checkout test capability of a worker: the platform properties it offers (with the recovery property of the remote-operation policy while its last serve verdict, refreshed with the properties, says it serves nothing else: the scheduler then places only recovery operations there), whether it serves a job at its current tree right now (`serving`, the verdict its load report and its `begin` share; absent without an implementation port), a subscription that says when the end of a proof or a promotion changed whether it serves (so the placement is told at once) and the decision about one request. Without this a worker refuses every checkout test action.
  * @see ../🍽️serves/🧬️schema/🔣️.json */
 import type {RemoteStateNotePortV1} from "../../🛰️remote-operation/🚦️states/🟦️.ts";
-export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];refreshProperties?(signal:AbortSignal):Promise<void>;serving?(signal:AbortSignal):Promise<CheckoutServesVerdictV1>;begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>;beginRetainedRust?(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal):Promise<CheckoutTestBeginV1>}>;
+export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];refreshProperties?(signal:AbortSignal):Promise<void>;serving?(signal:AbortSignal):Promise<CheckoutServesVerdictV1>;subscribe?(listener:()=>void):()=>void;begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>;beginRetainedRust?(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal):Promise<CheckoutTestBeginV1>}>;
 
-/** 🔏️ The sealed implementation of this machine against the live tree of its replica (the sealed snapshot is per machine and promoted only by a landing, so a worker would run the tool of its last promotion, hours behind the tests it is asked to judge): `promote` brings it to the tree of a cut and answers `ready` when the tree is promoted, else the reason; `observe` says without any work what the port knows of a cut now (sealed, promoting since, failed at with the reason), `undefined` when it never tried that cut. */
-export type CheckoutTestImplementationPortV1=Readonly<{promote(cut:string,signal:AbortSignal):Promise<Readonly<{ready:boolean;detail:string}>>;observe(cut:string):CheckoutServesImplementationV1|undefined}>;
+/** 📦️ How a run of the implementation port ended: ready, else the bounded reason. */
+export type CheckoutTestPromotionV1=Readonly<{ready:boolean;detail:string}>;
+/** 📣️ The end of a run with nothing waiting behind it, and the cut it ran for. */
+export type CheckoutTestPromotionEndV1=CheckoutTestPromotionV1&Readonly<{cut:string}>;
+/** 🔏️ The sealed implementation of this machine against the live tree of its replica (the sealed snapshot is per machine and promoted only by a landing, so a worker would run the tool of its last promotion, hours behind the tests it is asked to judge): `promote` makes it the tree of a cut and answers `ready` when it is (proven, else promoted), else the reason, with `fresh` by a run that starts after the call; `prove` proves it now, past every memo; `observe` says without any work what the port knows of a cut now (sealed, promoting since, failed at with the reason), `undefined` when it never tried that cut; `checked` answers the run that covers a cut once it ends without a promotion, `undefined` as soon as a promotion is under way; `subscribe` announces the end of every run with nothing waiting behind it.
+ * @see ../🛫️flight/🟦️.ts */
+export type CheckoutTestImplementationPortV1=Readonly<{promote(cut:string,signal:AbortSignal,fresh?:boolean):Promise<CheckoutTestPromotionV1>;prove(signal:AbortSignal):Promise<SealedLiveExactV1>;observe(cut:string):CheckoutServesImplementationV1|undefined;checked(cut:string,signal:AbortSignal):Promise<CheckoutTestPromotionV1|undefined>;subscribe(listener:(end:CheckoutTestPromotionEndV1)=>void):()=>void}>;
 
 /** 🌳️ The last complete state of the sealed implementation for a cut: its digest, whether it serves that cut (the own sources of every command of this worker are unaffected, `ownSourcesUnaffectedV1` of the sealed state) and the environment that pins a run to that state; `undefined` when there is none. Offered by the content-addressed sealed state (Stage 1 of its cut-over); until then no worker passes it and a worker serves only a sealed implementation.
  * @see ../../../../🏛️sealed/🌳️state/🟦️.ts */
@@ -57,19 +67,42 @@ export function checkoutTestFaultV1(input:Readonly<{origin:string;cut:CheckoutTe
  return{version:1,origin:input.origin,cut:input.cut,fault:{reason:input.reason,exitCode:code,signal,stdoutTail:decoder.decode(input.streams.stdout).slice(-limit),stderrTail:decoder.decode(input.streams.stderr).slice(-limit),message:{en:checkoutTestTextV1("en",key,values),de:checkoutTestTextV1("de",key,values)}}};
 }
 
-/** 🏗️ Builds the capability from its seams (`argv` replaces the command line for tests): the replica view of this machine (readiness, applied cut, file digests), the `repo` binary that runs the file, the checkout and the environment the file runs in. With an implementation port every request first takes the serve verdict of this machine (`🍽️serves`, the one `serving` and `refreshProperties` keep for the placement): it waits for the promotion of the current cut unless the last complete state (`previous`) serves or the request is a recovery operation (`recovery.capabilities` of the remote-operation policy, which a worker that serves nothing else still runs, on its installed tools), refuses with the bilingual verdict when it does not serve, and runs pinned to the last complete state when that is what serves; every verdict for the worker as a whole goes to `published` (the store record `🚦️ready/🍽️serving` that `repo fleet status` and `repo fleet why-not-ready` read); a promotion that does not block a request runs unbound to it (bounded by its own time limit), and a failed promotion is written once as the launcher refusal and promoted again on its own after the policy pause. A request is run only on a Ready machine whose replica holds the requester's cut and its copy of the file; the file runs in this machine's own checkout, under the tool and the hermetic sandbox of its suite (`repo test-file`, with the offload mode `never` so a file never goes on from here). */
+/** 🏗️ Builds the capability from its seams (`argv` replaces the command line for tests): the replica view of this machine (readiness, applied cut, file digests), the `repo` binary that runs the file, the checkout and the environment the file runs in. With an implementation port every request first takes the serve verdict of this machine (`🍽️serves`, the one `serving` and `refreshProperties` keep for the placement): it waits for the promotion of the current cut unless the last complete state (`previous`) serves or the request is a recovery operation (`recovery.capabilities` of the remote-operation policy, which a worker that serves nothing else still runs, on its installed tools), refuses with the bilingual verdict when it does not serve, and runs pinned to the last complete state when that is what serves; every verdict for the worker as a whole goes to `published` (the store record `🚦️ready/🍽️serving` that `repo fleet status` and `repo fleet why-not-ready` read), at once when a proof or a promotion ends with a different one; a verdict for the worker as a whole waits for the proof of its cut, never for a promotion; a promotion that does not block a request runs unbound to it (bounded by its own time limit), and a failed promotion is written once as the launcher refusal and promoted again on its own after the policy pause. A request is run only on a Ready machine whose replica holds the requester's cut and its copy of the file; the file runs in this machine's own checkout, under the tool and the hermetic sandbox of its suite (`repo test-file`, with the offload mode `never` so a file never goes on from here). */
 export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;previous?:CheckoutTestPreviousStatePortV1;refused?:(message:string)=>void;published?:(verdict:CheckoutServesVerdictV1)=>void;operations?:RemoteOperationsV1;processReadyUntil?:number|(()=>number|undefined);refreshProperties?:(signal:AbortSignal)=>Promise<void>;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;waitNote?:(line:string)=>void;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
  const policy=CHECKOUT_TEST_POLICY_V1,verdictVariable=testFilePolicy.result.variable,fail=(detail:string):CheckoutTestBeginV1=>({kind:"fail",code:3,message:checkoutTestBothV1("refusal.shape",{detail})});
  const now=input.now??Date.now,implementation=input.implementation,unbound=new AbortController().signal,recovery=REMOTE_OPERATION_POLICY_V1.recovery;let reported:number|undefined,standing:CheckoutServesVerdictV1|undefined,table:ReturnType<typeof remoteOperationTableV1>|undefined;
  const jobOf=(value:unknown):NonNullable<CheckoutServesJobV1>=>{if(!remoteOperationIsRequestV1(value))return{operation:"checkout test",capability:null};const id=(value as RemoteOperationRequestV1).operation.id;return{operation:id,capability:(table??=remoteOperationTableV1()).get(id)?.spec.capability??null};};
+ const cutNow=async(signal:AbortSignal):Promise<string>=>JSON.stringify(await input.replica.cut(signal))??"none";
  const judge=async(signal:AbortSignal,wait:boolean,job:CheckoutServesJobV1):Promise<Readonly<{verdict:CheckoutServesVerdictV1;environment?:Readonly<Record<string,string>>}>>=>{
-  const port=implementation!,cut=JSON.stringify(await input.replica.cut(signal))??"none",previous=await input.previous?.(cut,signal),serves=previous?.serves===true;
+  const port=implementation!,cut=await cutNow(signal),previous=await input.previous?.(cut,signal),serves=previous?.serves===true;
   const block=wait&&!serves;let seen=port.observe(cut);
-  if(seen?.state!=="sealed"&&(block||seen===undefined||seen.state==="failed"&&checkoutServesRetryDueV1(seen.atMs,now()))){const flight=port.promote(cut,block?signal:unbound).catch(error=>({ready:false,detail:String((error as Error)?.message??error)}));if(block)await flight;seen=port.observe(cut);}
+  if(seen?.state!=="sealed"&&(block||seen===undefined||seen.state==="failed"&&checkoutServesRetryDueV1(seen.atMs,now()))){const flight=port.promote(cut,block?signal:unbound).catch(error=>({ready:false,detail:String((error as Error)?.message??error)}));if(block){const answer=await flight;seen=answer.ready?{state:"sealed"}:port.observe(cut)??{state:"failed",atMs:now(),detail:answer.detail};}else seen=port.observe(cut);}
+  if(!block&&job===null&&seen?.state==="promoting")seen=(await port.checked(cut,signal))?.ready===true?{state:"sealed"}:port.observe(cut)??seen;
   if(seen?.state==="failed"&&seen.atMs!==reported){reported=seen.atMs;try{input.refused?.(seen.detail);}catch{}}
   const verdict=checkoutServesV1({implementation:seen??{state:"promoting",sinceMs:now()},previous:previous===undefined?null:{state:previous.state,serves:previous.serves},readiness:null,job,nowMs:now()});
   return verdict.reason==="previous"&&previous!==undefined?{verdict,environment:previous.environment}:{verdict};
  };
+ const certify=async(signal:AbortSignal):Promise<string|undefined>=>{
+  const port=implementation!,attempts=CHECKOUT_SERVES_POLICY_V1.proofAttempts;
+  for(let round=0;;round++){
+   const proof=await port.prove(signal);
+   signal.throwIfAborted();
+   if(proof.exact)return undefined;
+   if(round===attempts)return["en","de"].map(language=>portSchema.definitions.PortTexts.const[language as "en"|"de"].unproven.replace("{attempts}",String(attempts)).replace("{detail}",`${proof.reason}: ${proof.detail}`)).join(" / ");
+   const promoted=await port.promote(await cutNow(signal),signal,true);
+   signal.throwIfAborted();
+   if(!promoted.ready)return promoted.detail;
+   if(proof.reason==="unavailable")return undefined;
+  }
+ };
+ const moved=new Set<()=>void>();
+ let observed=0,shown=0,ends:Promise<void>=Promise.resolve();
+ const publish=(verdict:CheckoutServesVerdictV1,at:number=++observed):void=>{if(at<shown)return;shown=at;const turned=standing!==undefined&&standing.serves!==verdict.serves;standing=verdict;input.published?.(verdict);if(turned)for(const listener of moved)listener();};
+ implementation?.subscribe(end=>{const at=++observed;ends=ends.then(async()=>{
+  if(end.cut!==await cutNow(unbound))return;
+  const previous=await input.previous?.(end.cut,unbound),verdict=checkoutServesV1({implementation:end.ready?{state:"sealed"}:{state:"failed",atMs:now(),detail:end.detail},previous:previous===undefined?null:{state:previous.state,serves:previous.serves},readiness:null,job:null,nowMs:now()});
+  if(standing!==undefined&&(standing.serves!==verdict.serves||standing.reason!==verdict.reason))publish(verdict,at);
+ }).catch(()=>{});});
  const decide=async(value:unknown,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>=>{
   if(remoteOperationIsRequestV1(value))return input.operations===undefined?fail("operations"):input.operations.begin(value as RemoteOperationRequestV1,signal,inputs,note);
   const problem=checkoutTestProblemV1("Request",value);
@@ -133,8 +166,8 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
  };
  return Object.freeze({
   get properties(){const capabilities=input.operations?.capabilities??[],until=typeof input.processReadyUntil==="function"?input.processReadyUntil():input.processReadyUntil;return Object.freeze([{name:policy.property.format,value:policy.property.formatValue},...capabilities.map(value=>({name:REMOTE_OPERATION_PROPERTY_V1,value})),...until!==undefined&&capabilities.includes(processReadinessSchema.policy.capability)?[{name:processReadinessSchema.policy.expiryProperty,value:String(until)}]:[],...standing!==undefined&&!standing.serves?[{name:recovery.property,value:recovery.value}]:[]]);},
-  ...implementation===undefined?input.refreshProperties===undefined?{}:{refreshProperties:input.refreshProperties}:{async refreshProperties(signal:AbortSignal):Promise<void>{await input.refreshProperties?.(signal);standing=(await judge(signal,false,null)).verdict;input.published?.(standing);}},
-  ...implementation===undefined?{}:{async serving(signal:AbortSignal):Promise<CheckoutServesVerdictV1>{standing=(await judge(signal,false,null)).verdict;input.published?.(standing);return standing;}},
+  ...implementation===undefined?input.refreshProperties===undefined?{}:{refreshProperties:input.refreshProperties}:{async refreshProperties(signal:AbortSignal):Promise<void>{await input.refreshProperties?.(signal);publish((await judge(signal,false,null)).verdict);}},
+  ...implementation===undefined?{}:{async serving(signal:AbortSignal):Promise<CheckoutServesVerdictV1>{const{verdict}=await judge(signal,false,null);publish(verdict);return verdict;},subscribe(listener:()=>void):()=>void{moved.add(listener);return()=>{moved.delete(listener);};}},
   async begin(bytes:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>{
    if(bytes.length===0||bytes.length>policy.limits.maximumRequestBytes)return fail("size");
    let value:unknown;
@@ -142,6 +175,11 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
    const job=jobOf(value),judged=implementation===undefined?undefined:await judge(signal,!checkoutServesRecoveryV1(job.capability),job);
    if(judged!==undefined&&!judged.verdict.serves)return{kind:"refuse",reason:"not-ready",message:checkoutServesBothV1(judged.verdict)};
    const begun=await decide(value,signal,inputs,note),pin=judged?.environment;
+   if(judged!==undefined&&judged.verdict.reason!=="previous"&&!checkoutServesRecoveryV1(job.capability)&&begun.kind==="run"&&begun.argv.length>0){
+    let unproven:string|undefined;
+    try{unproven=await certify(signal);}catch(error){begun.dispose();throw error;}
+    if(unproven!==undefined){begun.dispose();return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.not-ready",{detail:unproven.slice(-CHECKOUT_SERVES_POLICY_V1.maximumDetailCharacters*2)})};}
+   }
    return pin===undefined||begun.kind!=="run"?begun:{...begun,env:{...begun.env,...pin}};
   },
  });
@@ -196,8 +234,9 @@ export async function detectWorkerCheckoutTestsV1(root:string,environment:Enviro
  const refreshProperties=async(signal:AbortSignal)=>{signal.throwIfAborted();if(!table.has("dev process-matrix"))return;try{processReadyUntil=await(await import("../../🛰️remote-operation/🧾️process-matrix/🚦️readiness/🏠️local.ts")).requireProcessMatrixReadinessV1(root,replica.origin,stage,AbortSignal.any([signal,AbortSignal.timeout(2500)]));}catch{processReadyUntil=undefined;signal.throwIfAborted();}};
  await refreshProperties(new AbortController().signal);const capabilitiesNow=()=>workerRemoteCapabilitiesV1(declared,totalmem()/1048576,processReadyUntil);
  const{localImplementationV1:localImplementation}=await import("../../🛰️remote-operation/🪜️implementation-floor/🟦️.ts");
- const operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,table,withheld:()=>ready.readyWithheldOfStoreV1(readFleetMachineV1(root)?.storeRoot,replica.origin),capabilities:capabilitiesNow(),capabilitiesNow,available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin),artifacts:async()=>{const{openOffloadSessionV1}=await import("../../🟦️.ts"),session=await openOffloadSessionV1({root:machinePathV1(root,".cache","f","remote-operations","memo"),workspace:root,environment:stage,queue:true});return"decline"in session?undefined:{content:session.content,instance:session.instance};},implementation:{current:()=>localImplementation(root,stage),promote:promoteImplementationV1(root,repo,stage).promote}});
- const checkout=createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations,processReadyUntil:()=>processReadyUntil,refreshProperties,implementation:promoteImplementationV1(root,repo,stage),refused:message=>writeLauncherRefusalV1(root,message),published:verdict=>{void publishReadyServingV1({store:readFleetMachineV1(root)?.storeRoot,origin:replica.origin,verdict});}});
+ const sealed=promoteImplementationV1(root,repo,stage);
+ const operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,table,withheld:()=>ready.readyWithheldOfStoreV1(readFleetMachineV1(root)?.storeRoot,replica.origin),capabilities:capabilitiesNow(),capabilitiesNow,available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin),artifacts:async()=>{const{openOffloadSessionV1}=await import("../../🟦️.ts"),session=await openOffloadSessionV1({root:machinePathV1(root,".cache","f","remote-operations","memo"),workspace:root,environment:stage,queue:true});return"decline"in session?undefined:{content:session.content,instance:session.instance};},implementation:{current:()=>localImplementation(root,stage),promote:sealed.promote}});
+ const checkout=createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations,processReadyUntil:()=>processReadyUntil,refreshProperties,implementation:sealed,refused:message=>writeLauncherRefusalV1(root,message),published:verdict=>{void publishReadyServingV1({store:readFleetMachineV1(root)?.storeRoot,origin:replica.origin,verdict});}});
  return Object.freeze({...checkout,get properties(){return checkout.properties;},
   async beginRetainedRust(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal){
    const {beginRetainedRustTransportV1}=await import("../../../../🦀️test-rust/📸️retained/🚚️transport/👷️worker.ts");
@@ -205,24 +244,24 @@ export async function detectWorkerCheckoutTestsV1(root:string,environment:Enviro
   }});
 }
 
-/** 🔏️ The implementation port of a real worker: `SEMIO_REPO_SEAL=promote repo test-file` in the checkout (the mode runs nothing and exits 1 while the tree is blocked), single-flight (a request for another cut waits for the flight and then promotes its own), remembered per cut of the replica on success; a failure is kept only to be observed (with its moment and the tail of its output) and the next `promote` runs again. The exit status 0 is the proof that the sealed snapshot is the live tree. */
-export function promoteImplementationV1(root:string,repo:string,environment:Environment,limitMilliseconds:number=300000,now:()=>number=Date.now):CheckoutTestImplementationPortV1{
- let settled:string|undefined,failed:Readonly<{cut:string;atMs:number;detail:string}>|undefined,flight:Readonly<{cut:string;sinceMs:number;done:Promise<Readonly<{ready:boolean;detail:string}>>}>|undefined;
- const promote=(cut:string,signal:AbortSignal):Promise<Readonly<{ready:boolean;detail:string}>>=>{
-  if(settled===cut)return Promise.resolve({ready:true,detail:""});
-  if(flight!==undefined&&flight.cut!==cut)return flight.done.then(()=>promote(cut,signal));
-  if(flight===undefined){
-   const done=(async()=>{
-    const {execFile}=await import("node:child_process");
-    return new Promise<Readonly<{ready:boolean;detail:string}>>(finish=>execFile(repo,["test-file"],{cwd:root,env:{...environment,SEMIO_REPO_SEAL:"promote"},timeout:limitMilliseconds,signal,maxBuffer:1<<20},(error,stdout,stderr)=>{
-     if(error===null){settled=cut;failed=undefined;return finish({ready:true,detail:""});}
-     const detail=String(stderr||stdout||error.message).trim().slice(-300);failed={cut,atMs:now(),detail};
-     finish({ready:false,detail});
-    }));
-   })().finally(()=>{flight=undefined;});
-   flight={cut,sinceMs:now(),done};
+/** 🔏️ The implementation port of a real worker, one single flight (`🛫️flight`): a cut is served without any spawn when the sealed snapshot of every entry is exactly the live tree (`🏛️sealed/🪞️live-exact`, on its own thread, bounded by `proofMilliseconds`), else `SEMIO_REPO_SEAL=promote repo test-file` runs in the checkout (the mode runs nothing and exits 1 while the tree is blocked) and its exit status 0 is the proof that the sealed snapshot is the live tree. The promotion is bounded with its whole process tree (`🛫️flight/🪓️deadline`); a failure keeps the tail of its output. Every proof outcome is counted and said in both languages (`note`), at most once per outcome in `proofLineMilliseconds`, so a proof that never succeeds is visible. */
+export function promoteImplementationV1(root:string,repo:string,environment:Environment,limitMilliseconds:number=CHECKOUT_SERVES_POLICY_V1.promotionLimitMilliseconds,now:()=>number=Date.now,prove:(signal:AbortSignal)=>Promise<SealedLiveExactV1>=signal=>proveSealedLiveExactV1({root,environment,signal,milliseconds:CHECKOUT_SERVES_POLICY_V1.proofMilliseconds}),note:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):CheckoutTestImplementationPortV1{
+ const texts=portSchema.definitions.PortTexts.const,counts={exact:0,inexact:0,unavailable:0},said=new Map<keyof typeof counts,number>();
+ const proven=async(signal:AbortSignal):Promise<SealedLiveExactV1>=>{
+  const proof=await prove(signal).catch((error):SealedLiveExactV1=>({exact:false,reason:"unavailable",detail:String((error as Error)?.message??error).slice(-300)}));
+  if(signal.aborted)return proof;
+  const outcome=proof.exact?"exact":proof.reason==="unavailable"?"unavailable":"inexact";
+  counts[outcome]++;
+  if(now()-(said.get(outcome)??-Infinity)>=CHECKOUT_SERVES_POLICY_V1.proofLineMilliseconds){
+   said.set(outcome,now());
+   for(const language of["en","de"] as const)note("[implementation] "+texts[language].proof.replace("{outcome}",outcome==="inexact"?"not-exact":outcome).replace("{exact}",String(counts.exact)).replace("{inexact}",String(counts.inexact)).replace("{unavailable}",String(counts.unavailable)).replace("{detail}",proof.exact?"":`${proof.reason}: ${proof.detail}`));
   }
-  return flight.done;
+  return proof;
  };
- return Object.freeze({observe:(cut:string):CheckoutServesImplementationV1|undefined=>settled===cut?{state:"sealed"}:flight?.cut===cut?{state:"promoting",sinceMs:flight.sinceMs}:failed?.cut===cut?{state:"failed",atMs:failed.atMs,detail:failed.detail}:undefined,promote});
+ return createImplementationFlightV1({now,prove:proven,async promote(signal){
+  const ran=await runBoundedPromotionV1({command:repo,args:["test-file"],cwd:root,environment:{...environment,SEMIO_REPO_SEAL:"promote"},signal,limitMilliseconds,graceMilliseconds:CHECKOUT_SERVES_POLICY_V1.promotionGraceMilliseconds});
+  if(ran.code===0&&!ran.expired&&ran.failure===undefined)return{ready:true,detail:""};
+  const seconds=String(Math.round(limitMilliseconds/1000));
+  return{ready:false,detail:ran.expired?[texts.en.expired,texts.de.expired].map(text=>text.replace("{seconds}",seconds)).join(" / "):ran.output||ran.failure||`exit ${ran.code}`};
+ }});
 }

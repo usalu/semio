@@ -82,10 +82,15 @@ impl ComponentArtifact {
     }
 
     pub fn parse_with_limits(bytes: &[u8], limits: ComponentLimits) -> Result<Self, CoreError> {
-        Self::parse_nested(bytes, limits, 0)
+        Self::parse_nested(bytes, limits, 0, &mut || true)
     }
 
-    fn parse_nested(bytes: &[u8], limits: ComponentLimits, nesting: u32) -> Result<Self, CoreError> {
+    /// 🛑️ [`Self::parse`] that stops with an error once `keep_going` answers `false`, asked before every section and function body.
+    pub fn parse_observed(bytes: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<Self, CoreError> {
+        Self::parse_nested(bytes, ComponentLimits::default(), 0, keep_going)
+    }
+
+    fn parse_nested(bytes: &[u8], limits: ComponentLimits, nesting: u32, keep_going: &mut dyn FnMut() -> bool) -> Result<Self, CoreError> {
         if bytes.len() > limits.maximum_bytes {
             return Err(CoreError::Validation(format!("component size {} exceeds limit {}", bytes.len(), limits.maximum_bytes)));
         }
@@ -100,6 +105,7 @@ impl ComponentArtifact {
         let mut core_modules = Vec::new();
         let mut nested_components = Vec::new();
         while !decoder.done() {
+            parse_interrupted(keep_going)?;
             let section_offset = decoder.position;
             let id = decoder.byte()?;
             let kind = ComponentSectionKind::parse(id)?;
@@ -117,13 +123,14 @@ impl ComponentArtifact {
                     if core_modules.len() == limits.maximum_core_modules {
                         return Err(CoreError::Validation(format!("component core module count exceeds limit {}", limits.maximum_core_modules)));
                     }
-                    core_modules.push(Arc::new(CoreModule::parse(payload).map_err(|error| CoreError::Decode(format!("core module {}: {error}", core_modules.len())))?));
+                    core_modules.push(Arc::new(CoreModule::parse_observed(payload, keep_going).map_err(|error| CoreError::Decode(format!("core module {}: {error}", core_modules.len())))?));
                 }
-                ComponentSectionKind::Component => nested_components.push(Arc::new(Self::parse_nested(payload, limits, nesting + 1)?)),
+                ComponentSectionKind::Component => nested_components.push(Arc::new(Self::parse_nested(payload, limits, nesting + 1, keep_going)?)),
                 _ => {}
             }
             sections.push(ComponentSection { kind, offset: section_offset, length: decoder.position - payload_offset, custom_name });
         }
+        parse_interrupted(keep_going)?;
         Ok(Self { bytes_fingerprint: stable_fingerprint(bytes), sections, core_modules, nested_components })
     }
 

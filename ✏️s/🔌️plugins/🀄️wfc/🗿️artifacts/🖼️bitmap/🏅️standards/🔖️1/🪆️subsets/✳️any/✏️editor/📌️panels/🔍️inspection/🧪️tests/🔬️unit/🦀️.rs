@@ -19,6 +19,7 @@ fn rendered(selection: Option<&DomainSelection>, locale: Locale) -> Vec<String> 
     let tree = render(&document, &BitmapTransient::default(), None, selection, &view(locale)).expect("the inspector builds");
     let mut found = Vec::new();
     keys(&tree, &mut found);
+    semio_plugin::retire_unplaced(tree);
     found
 }
 
@@ -87,6 +88,7 @@ fn the_summary_keeps_a_preview_only_while_one_exists() {
         let tree = render(&document, &transient, Some(revision), None, &view(Locale::En)).expect("the inspector builds");
         let mut found = Vec::new();
         keys(&tree, &mut found);
+        semio_plugin::retire_unplaced(tree);
         assert_eq!(has(&found, "keep.run"), offered, "{found:?}");
     }
 }

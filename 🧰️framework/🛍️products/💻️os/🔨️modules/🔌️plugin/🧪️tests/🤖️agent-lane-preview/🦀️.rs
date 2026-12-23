@@ -22,6 +22,7 @@ mod agent_lane_preview_tests {
         Complete,
         Cancelled,
         Fault(Vec<u8>),
+        Refusal(String, String),
     }
 
     /// 🎭️ A job that reports its script, one entry per step, and repeats the last entry forever.
@@ -69,6 +70,7 @@ mod agent_lane_preview_tests {
                 ScriptedStep::Complete => (ReservedOutcomeKind::Commit, Vec::new()),
                 ScriptedStep::Cancelled => return JobOutcomeBorrow::admit_cancelled(cx).map_err(semio_framework_job::OriginalTurnFailure::from),
                 ScriptedStep::Fault(detail) => (ReservedOutcomeKind::Fault, detail.clone()),
+                ScriptedStep::Refusal(code, message) => return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new(code.clone()), message.clone()).into()),
             });
             Ok(None)
         }
@@ -112,6 +114,9 @@ mod agent_lane_preview_tests {
     }
 
     fn scripted_step(value: &serde_json::Value) -> ScriptedStep {
+        if let Some(refusal) = value.get("refusal") {
+            return ScriptedStep::Refusal(refusal["code"].as_str().expect("refusal code").into(), refusal["message"].as_str().expect("refusal message").into());
+        }
         match (value.as_str(), value.get("fault")) {
             (Some("progress"), _) => ScriptedStep::Progress,
             (Some("checkpoint"), _) => ScriptedStep::Checkpoint,
@@ -154,6 +159,9 @@ mod agent_lane_preview_tests {
                 Err(failure) => break Err(failure),
             }
             turns += 1;
+            if case["cancelAfterTurns"].as_u64() == Some(turns) {
+                caller.cancel().cancel_now();
+            }
             if turns >= AGENT_LANE_PREVIEW_TURNS || SCRIPTED_CLOCK.with(|clock| clock.get().0) - started >= AGENT_LANE_PREVIEW_WALL_US {
                 break Err(Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("interactive-job.preview-budget"), format!("the preview of action '{name}' exceeded its budget")).into());
             }

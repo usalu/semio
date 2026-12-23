@@ -71,32 +71,39 @@ fn request_cancel_token() -> (semio_framework_async::CancelToken, Option<semio_o
     (cancel, watch)
 }
 
-fn read_retained_guest_inference(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: &str) -> Result<Option<serde_json::Value>, GatewayError> {
+fn read_retained_guest_inference(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: &str, at: Option<&serde_json::Value>) -> Result<Option<serde_json::Value>, GatewayError> {
     if !workspace.retained_guest_inferences.has_candidate(artifact_id, &item.inference_schema, item.route_plugin_id()) {
         return Ok(None);
     }
-    Ok(current_guest_inference_source(workspace, item, artifact_id)?.and_then(|source| workspace.retained_guest_inferences.read(&source)))
+    Ok(current_guest_inference_source(workspace, item, artifact_id, at)?.and_then(|source| workspace.retained_guest_inferences.read(&source)))
 }
 
-/// 🔏️ The source identity of the artifact as it is now; `None` when it has no readable document.
-fn current_guest_inference_source(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: &str) -> Result<Option<semio_os_mcp_workspace::inference_facade::GuestInferenceSource>, GatewayError> {
+/// 🔏️ The source identity of the artifact as it is now, or as it was at `at`; `None` when it has no readable document.
+fn current_guest_inference_source(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: &str, at: Option<&serde_json::Value>) -> Result<Option<semio_os_mcp_workspace::inference_facade::GuestInferenceSource>, GatewayError> {
     let (cancel, _watch) = request_cancel_token();
     let scope = ActivationScope::new(cancel.clone(), |_, _| {});
-    let Some(document) = workspace.bind_artifact_composition_cancellably(artifact_id, scope)? else { return Ok(None) };
-    guest_inference_source(workspace, item, artifact_id, &document.pack, &document.spr, &document.children, || cancel.is_cancelled_now() || semio_os_mcp_wire::notify::active_request_cancel_requested()).map(Some)
+    let Some(document) = workspace.bind_artifact_composition_cancellably(artifact_id, at.cloned(), scope)? else { return Ok(None) };
+    guest_inference_source(workspace, item, artifact_id, &document.pack, &document.children, || cancel.is_cancelled_now() || semio_os_mcp_wire::notify::active_request_cancel_requested()).map(Some)
+}
+
+/// 🔐️ Starting a computation needs what `inference_run` needs, whichever tool or resource asks for the value; reading a
+/// retained result does not.
+pub(super) fn authorize_computing(principal: Option<&AgentPrincipal>) -> Result<(), GatewayError> {
+    let principal = principal.ok_or_else(|| GatewayError::new(GatewayErrorCode::PermissionDenied, "no principal is bound to compute an inference for"))?;
+    authorize_capability_scopes(principal, &inference_run_capability())
 }
 
 /// 🔍️ The value of one guest inference over the artifact as it is now: the retained result of exactly this content, else the
 /// job already computing it, else a fresh run under server budgets. Reading never changes the artifact or its history.
-fn read_or_compute_guest_inference(owner: InferenceRunOwner<'_>, workspace: &Arc<HeadlessWorkspace>, service: InferenceService, artifact_id: &str, arguments: &serde_json::Value) -> Result<(String, serde_json::Value), GatewayError> {
+fn read_or_compute_guest_inference(owner: InferenceRunOwner<'_>, principal: Option<&AgentPrincipal>, workspace: &Arc<HeadlessWorkspace>, service: InferenceService, artifact_id: &str, arguments: &serde_json::Value) -> Result<(String, serde_json::Value), GatewayError> {
     let item = &service.declared;
     let text = format!("`{}` on {artifact_id}", item.inference_schema);
-    if let Some(result) = read_retained_guest_inference(workspace, item, artifact_id)? {
+    if let Some(result) = read_retained_guest_inference(workspace, item, artifact_id, arguments.get("at"))? {
         return Ok((format!("retained result of {text}"), result));
     }
     if let Some((job_id, observed)) = workspace.retained_guest_inferences.running(artifact_id, &item.inference_schema, item.route_plugin_id()) {
         let unchanged = match &observed {
-            Some(observed) => current_guest_inference_source(workspace, item, artifact_id)?.is_some_and(|source| source.snapshot == *observed),
+            Some(observed) => current_guest_inference_source(workspace, item, artifact_id, arguments.get("at"))?.is_some_and(|source| source.snapshot == *observed),
             None => true,
         };
         if unchanged {
@@ -105,6 +112,7 @@ fn read_or_compute_guest_inference(owner: InferenceRunOwner<'_>, workspace: &Arc
             return Ok(running_inference_reply(&job_id, &handle, base).into_parts());
         }
     }
+    authorize_computing(principal)?;
     validate_inference_read(item, artifact_id)?;
     start_guest_inference_run(owner, workspace, service, artifact_id, arguments).map(InferenceRunReply::into_parts)
 }
@@ -125,10 +133,10 @@ pub(super) fn inference_get_handler(context: &InferenceToolContext<'_>, argument
         let artifact_id = arguments.get("artifactId").and_then(serde_json::Value::as_str).ok_or_else(|| inference_input_invalid("artifactId is required"))?;
         let inference_schema = arguments.get("inferenceSchema").and_then(serde_json::Value::as_str).ok_or_else(|| inference_input_invalid("inferenceSchema is required"))?;
         let service = readable_inference_service(workspace, artifact_id, inference_schema, arguments.get("pluginId").and_then(serde_json::Value::as_str))?;
-        if let Some(outcome) = hub_inference_read(workspace, artifact_id, inference_schema, Some(service.declared.route_plugin_id())) {
+        if let Some(outcome) = arguments.get("at").is_none().then(|| hub_inference_read(workspace, Some(context.principal), artifact_id, inference_schema, Some(service.declared.route_plugin_id()))).flatten() {
             return outcome.map(|body| (format!("hub inference job for `{inference_schema}` on {artifact_id}"), body));
         }
-        read_or_compute_guest_inference(InferenceRunOwner { actions: context.actions, session: &context.session }, workspace, service, artifact_id, &arguments)
+        read_or_compute_guest_inference(InferenceRunOwner { actions: context.actions, session: &context.session }, Some(context.principal), workspace, service, artifact_id, &arguments)
     })();
     match read {
         Ok((text, structured)) => CallToolResult::ok(vec![ContentBlock::Text { text }], Some(paged_inference_answer(&context.session, structured))),
@@ -150,7 +158,7 @@ pub fn register_inference_tools(registry: &mut InMemoryToolRegistry, workspace: 
 /// 💡️ The `semio://artifact/{id}/inference…` resources this facet answers; `None` when `uri` is not
 /// one of ours (so the composing registry falls through to the next facet), `Some(Err(NOT_FOUND))`
 /// for a URI that IS clearly ours but malformed (empty artifact id, empty/nested field segment).
-pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspace>>, session: Option<&SessionHandle>) -> Option<Result<Vec<ResourceContent>, GatewayError>> {
+pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspace>>, session: Option<&SessionHandle>, principal: Option<&AgentPrincipal>) -> Option<Result<Vec<ResourceContent>, GatewayError>> {
     let rest = uri.strip_prefix("semio://artifact/")?;
     let (artifact_id, sub) = rest.split_once('/')?;
     if sub != "inference" && !sub.starts_with("inference/") {
@@ -178,9 +186,9 @@ pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspa
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             }
             Some(field) => select_inference_service(&declared, &[], &schema, Some(field), None).and_then(|service| {
-                let body = match hub_inference_read(workspace, artifact_id, field, Some(service.declared.route_plugin_id())) {
+                let body = match hub_inference_read(workspace, principal, artifact_id, field, Some(service.declared.route_plugin_id())) {
                     Some(outcome) => outcome?,
-                    None => compute_inference_resource(workspace, session, service, artifact_id)?,
+                    None => compute_inference_resource(workspace, session, principal, service, artifact_id)?,
                 };
                 let body = match session {
                     Some(session) => paged_inference_answer(session, body),
@@ -193,13 +201,13 @@ pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspa
 }
 
 /// 🧮️ A resource read computes exactly like `inference_get`; without a bound adapter and session it can only answer what is retained.
-fn compute_inference_resource(workspace: &Arc<HeadlessWorkspace>, session: Option<&SessionHandle>, service: InferenceService, artifact_id: &str) -> Result<serde_json::Value, GatewayError> {
+fn compute_inference_resource(workspace: &Arc<HeadlessWorkspace>, session: Option<&SessionHandle>, principal: Option<&AgentPrincipal>, service: InferenceService, artifact_id: &str) -> Result<serde_json::Value, GatewayError> {
     #[cfg(not(target_arch = "wasm32"))]
     if let (Some(actions), Some(session)) = (workspace.root_action_adapter(), session) {
         let arguments = serde_json::json!({ "artifactId": artifact_id, "inferenceSchema": service.declared.inference_schema });
-        return read_or_compute_guest_inference(InferenceRunOwner { actions: &actions, session }, workspace, service, artifact_id, &arguments).map(|(_, body)| body);
+        return read_or_compute_guest_inference(InferenceRunOwner { actions: &actions, session }, principal, workspace, service, artifact_id, &arguments).map(|(_, body)| body);
     }
-    read_retained_guest_inference(workspace, &service.declared, artifact_id)?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("`{}` needs a serving gateway to be computed", service.declared.inference_schema)).retryable())
+    read_retained_guest_inference(workspace, &service.declared, artifact_id, None)?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("`{}` needs a serving gateway to be computed", service.declared.inference_schema)).retryable())
 }
 
 /// 💡️ The inference resource entries to advertise in `resources/list` — one `.../inference` index

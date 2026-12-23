@@ -393,8 +393,7 @@ impl ArtifactActor {
         match message {
             ArtifactActorMsg::LocalMutations { envelopes } => {
                 let drained = self.relay_one_backbone().await.unwrap_or(false);
-                if !drained && !envelopes.is_empty() {
-                    self.remember_images(&envelopes);
+                if !drained && !envelopes.is_empty() && self.admit_authored_images(&envelopes).await {
                     self.persist_operations(&envelopes).await;
                     self.relay_operations_to_hub(&envelopes).await;
                 }
@@ -412,11 +411,13 @@ impl ArtifactActor {
                         return false;
                     }
                 };
+                if !self.admit_authored_images(&envelopes).await {
+                    return false;
+                }
                 if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
                     self.reject_document_backbone(refusal);
                     return false;
                 }
-                self.remember_images(&envelopes);
                 self.persist_operations(&envelopes).await;
                 if self.hub_space_id.is_some() {
                     self.relay_operations_to_hub(&envelopes).await;
@@ -426,9 +427,10 @@ impl ArtifactActor {
                 false
             }
             ArtifactActorMsg::LocalDocumentArchive { archive, references } => {
-                self.remember_archive_images(references.as_deref());
-                if let Ok(decoded) = semio_os_spr::decode_document_archive_bytes(&archive).await {
-                    self.persist_archive(archive, decoded).await;
+                if self.remember_archive_images(&references).await {
+                    if let Ok(decoded) = semio_os_spr::decode_document_archive_bytes(&archive).await {
+                        self.persist_archive(archive, decoded).await;
+                    }
                 }
                 false
             }
@@ -469,9 +471,10 @@ impl ArtifactActor {
         match message {
             BackboneMessage::Mutations { envelopes } => {
                 let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
-                self.remember_images(&envelopes);
-                self.persist_operations(&envelopes).await;
-                self.relay_operations_to_hub(&envelopes).await;
+                if self.admit_authored_images(&envelopes).await {
+                    self.persist_operations(&envelopes).await;
+                    self.relay_operations_to_hub(&envelopes).await;
+                }
             }
             BackboneMessage::Genesis { pack } => self.persist_genesis(pack).await,
             BackboneMessage::Ack { .. } => {}

@@ -125,6 +125,13 @@ interface events {
     job: u64,
     outcome: completion-result,
   }
+  /// 🧵️ Hands a spawned job back to the actor that spawned it, to be stepped inside its own turns;
+  /// `job-completed` with an error then withdraws it.
+  record run-job-event {
+    job: u64,
+    kind: string,
+    input: list<u8>,
+  }
 
   /// 📨️ Replaces `backbone-poll`, the `DocumentChanged` push, `InvokeExtension` replies, and topic
   /// subscription deliveries — all one variant, addressed by `message-endpoint`.
@@ -270,6 +277,7 @@ interface events {
     http-chunk(http-chunk-event),
     job-progress(job-progress-event),
     job-completed(job-completed-event),
+    run-job(run-job-event),
     message(message-event),
     timer(timer-event),
     wake,

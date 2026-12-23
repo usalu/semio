@@ -1,12 +1,7 @@
 //! 🧱️ The sparse inverse of a repaint: one `write-pixel-region` holding the old samples of the changed pixels alone, instead of the whole replaced image.
 use super::*;
+use semio_s_artifact_raster_raster_model::content_keyed;
 use semio_s_artifact_raster_raster_model::SemioImageSnapshot;
-
-/// 🪪️ Whether `child` was minted from its own content under `key`, so writing the old samples back files the very same asset again.
-fn content_keyed(key:&str,child:&RasterAssetChild)->bool{
-    let Some(digest)=key.strip_prefix("image-").filter(|digest|digest.len()==16)else{return false};
-    child.child_id.strip_prefix("raster-asset-")==Some(digest)&&child.target.artifact_id.strip_suffix("-image")==Some(key)
-}
 
 /// 🔭️ The `[left, top, right, bottom]` outside which `operation` cannot have changed an image of this extent. A mask is read
 /// as coverage before it is painted, so any of its pixels may differ.

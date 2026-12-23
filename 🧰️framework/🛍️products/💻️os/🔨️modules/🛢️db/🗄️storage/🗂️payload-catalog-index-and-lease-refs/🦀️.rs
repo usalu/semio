@@ -17,6 +17,19 @@ pub enum PayloadRef<'a> {
 }
 
 impl<'a> PayloadStorage for PayloadRef<'a> {
+    async fn open_payload_source(&self, hash: &ContentHash) -> Result<DbIoPayloadSource, DbError> {
+        match self {
+            Self::Memory(s) => s.open_payload_source(hash).await,
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::Fs(s) => s.open_payload_source(hash).await,
+            Self::Log(s) => s.open_payload_source(hash).await,
+            Self::Postgres(s) => s.open_payload_source(hash).await,
+            Self::Neo4j(s) => s.open_payload_source(hash).await,
+            #[cfg(any(test, feature = "testkit"))]
+            Self::Fault(s) => Box::pin(s.open_payload_source(hash)).await,
+        }
+    }
+
     async fn put(&self, bytes: DbIoPages) -> Result<ContentHash, DbError> {
         match self {
             Self::Memory(s) => s.put(bytes).await,

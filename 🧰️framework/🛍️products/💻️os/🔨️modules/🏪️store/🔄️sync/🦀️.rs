@@ -30,6 +30,10 @@ pub use persistence_binding_actor_config_and_messages::{
     ArtifactDocumentKey, PersistenceBinding, PersistenceDataClass,
 };
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📜️folder-record/🦀️.rs"]
+pub mod folder_record;
+
 #[path = "📬️artifact-mailbox/🦀️.rs"]
 mod artifact_mailbox;
 pub use artifact_mailbox::{
@@ -89,7 +93,7 @@ pub use wire_bridge_sync_session_and_presence_heartbeat::{next_timestamp, now_ms
 
 #[path = "🫧️blob-transfer/🦀️.rs"]
 mod blob_transfer;
-pub use blob_transfer::{envelope_image_links, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, BLOB_UPLOAD_WINDOW, BLOB_WALK_TURN};
+pub use blob_transfer::{envelope_image_links, image_reference_lines, parse_image_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, BLOB_UPLOAD_WINDOW, BLOB_WALK_TURN};
 
 #[path = "🏠️artifact-host-state-and-core/🦀️.rs"]
 mod artifact_host_state_and_core;

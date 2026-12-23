@@ -21,8 +21,12 @@ describe("flow displays", () => {
     for (const row of fixture.matches) expect(displayFor(displays, row.operator, row.channel, row.value)?.kind ?? null).toBe(row.expected);
   });
 
-  it("builds the content of each kind and keeps it bounded", () => {
+  it("builds the content of each kind and keeps it bounded", async () => {
     for (const row of fixture.contents) expect(displayContent(row.kind as AppCatalogueDisplay["kind"], row.value)).toEqual(row.expected);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path d="M0 0L1 1" stroke="#000"/></svg>';
+    const picture = displayContent("image", { $schema: "text", value: svg });
+    expect(picture.kind).toBe("image");
+    expect(await (await fetch((picture as { src: string }).src)).text()).toBe(svg);
     const long = displayContent("table", list(10000));
     expect(long.kind === "table" && [long.rows.length, long.total]).toEqual([DISPLAY_ROWS, 10000]);
     const plot = displayContent("chart", list(10000));

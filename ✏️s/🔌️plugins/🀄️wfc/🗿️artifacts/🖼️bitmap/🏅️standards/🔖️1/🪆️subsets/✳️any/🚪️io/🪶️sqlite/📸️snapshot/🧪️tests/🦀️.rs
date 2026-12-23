@@ -37,7 +37,7 @@ fn sqlite_snapshot_bitmap_controlled_native_interior_and_large_copy(){
 
 #[test]
 fn sqlite_snapshot_bitmap_explicit_controlled_native_output(){
- let f:serde_json::Value=serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let state=&f["ownedSparseState"];let mut sparse=fixture();sparse.schema=state["schema"].as_str().unwrap().into();sparse.input.pixels=state["pixels"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as u8).collect();assert!(state["ground"].is_null());assert!(state["palette"].as_array().unwrap().is_empty());assert!(state["pinned"].as_array().unwrap().is_empty());sparse.input.palette.clear();sparse.pinned.clear();sparse.model.ground=None;
+ let f:serde_json::Value=serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let state=&f["ownedSparseState"];let mut sparse=fixture();sparse.schema=state["schema"].as_str().unwrap().into();sparse.input.pixels=crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(state["pixels"].as_str().unwrap()).unwrap();assert!(state["ground"].is_null());assert!(state["palette"].as_array().unwrap().is_empty());assert!(state["pinned"].as_array().unwrap().is_empty());sparse.input.palette.clear();sparse.pinned.clear();sparse.model.ground=None;
  for source in[fixture(),BitmapSnapshot::default(),sparse]{
  for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{
   let expected=match encoding{SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&source)),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&source))};

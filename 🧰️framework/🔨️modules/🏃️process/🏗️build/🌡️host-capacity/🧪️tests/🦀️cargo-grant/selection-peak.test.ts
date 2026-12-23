@@ -1,14 +1,14 @@
-/** 🎯️ A Cargo selection is priced at no more than the peak its own class measured (vector shared with the Rust twin and the Python oracle).
+/** 🎯️ Only a subcommand that compiles no unit is priced at the peak its run measured (vector shared with the Rust twin and the Python oracle).
  * @see ./🐍️oracle/selection-peak.py */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {cargoSelectionPeakHintV1} from "../../🦀️cargo-grant/🟦️.ts";
+import {cargoUnitlessPeakV1} from "../../🦀️cargo-grant/🟦️.ts";
 import {requirePinnedTestToolV1} from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🧫️fixtures/selection-peak.json";
 
-test("a measured selection class caps the closure hint, an unmeasured one keeps it",()=>{
- for(const row of fixture.cases as readonly {name:string;hint?:number;measured?:number;expected?:number}[])expect(cargoSelectionPeakHintV1(row.hint,row.measured),row.name).toBe(row.expected);
+test("only a subcommand that compiles no unit keeps its measured run peak",()=>{
+ for(const row of fixture.cases as readonly {name:string;measured?:number;subcommand?:string;expected?:number}[])expect(cargoUnitlessPeakV1(row.measured,row.subcommand),row.name).toBe(row.expected);
 });
 
 test("the python oracle agrees",()=>{

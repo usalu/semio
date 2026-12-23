@@ -1,0 +1,48 @@
+{
+  "canvas": { "width": 64, "height": 64 },
+  "rect": { "left": 20, "top": 24, "width": 24, "height": 16 },
+  "color": [230, 40, 40, 255],
+  "cases": [
+    {
+      "name": "a hard shadow is the silhouette moved and tinted",
+      "style": { "dropShadow": { "color": "#000000", "opacity": 0.5, "offsetX": 6, "offsetY": 4, "blur": 0 } },
+      "samples": [[32, 32, 230, 40, 40, 255], [46, 32, 0, 0, 0, 128], [48, 42, 0, 0, 0, 128], [32, 41, 0, 0, 0, 128], [18, 32, 0, 0, 0, 0]]
+    },
+    {
+      "name": "a blurred shadow fades around the moved silhouette",
+      "style": { "dropShadow": { "color": "#102080", "opacity": 0.8, "offsetX": 4, "offsetY": 5, "blur": 8 } },
+      "samples": [[32, 32, 230, 40, 40, 255], [46, 32, 16, 32, 128, 102], [32, 41, 16, 32, 128, 158], [32, 44, 16, 32, 128, 110], [60, 60, 0, 0, 0, 0]]
+    },
+    {
+      "name": "an outside outline surrounds the content",
+      "style": { "outline": { "color": "#0000ffff", "width": 4, "position": "outside" } },
+      "samples": [[32, 32, 230, 40, 40, 255], [18, 32, 0, 0, 255, 255], [16, 32, 0, 0, 255, 255], [15, 32, 0, 0, 0, 0], [46, 32, 0, 0, 255, 255]]
+    },
+    {
+      "name": "an inside outline covers the content edge",
+      "style": { "outline": { "color": "#0000ffff", "width": 4, "position": "inside" } },
+      "samples": [[20, 32, 0, 0, 255, 255], [23, 32, 0, 0, 255, 255], [24, 32, 230, 40, 40, 255], [18, 32, 0, 0, 0, 0]]
+    },
+    {
+      "name": "a centred outline straddles the edge",
+      "style": { "outline": { "color": "#00c000ff", "width": 6, "position": "center" } },
+      "samples": [[18, 32, 0, 192, 0, 255], [20, 32, 0, 192, 0, 255], [23, 32, 230, 40, 40, 255], [16, 32, 0, 0, 0, 0], [46, 32, 0, 192, 0, 255]]
+    },
+    {
+      "name": "the shadow is cast by the content with its outline",
+      "style": {
+        "outline": { "color": "#ffffffff", "width": 3, "position": "outside" },
+        "dropShadow": { "color": "#000000", "opacity": 0.6, "offsetX": 5, "offsetY": 5, "blur": 6 }
+      },
+      "samples": [[32, 32, 230, 40, 40, 255], [18, 32, 255, 255, 255, 255], [46, 32, 255, 255, 255, 255], [32, 44, 0, 0, 0, 132]]
+    }
+  ],
+  "refused": [
+    { "dropShadow": { "color": "#00000000", "opacity": 0.5, "offsetX": 0, "offsetY": 0, "blur": 0 } },
+    { "dropShadow": { "color": "#000000", "opacity": 1.5, "offsetX": 0, "offsetY": 0, "blur": 0 } },
+    { "dropShadow": { "color": "#000000", "opacity": 1, "offsetX": 1001, "offsetY": 0, "blur": 0 } },
+    { "dropShadow": { "color": "#000000", "opacity": 1, "offsetX": 0, "offsetY": 0, "blur": 251 } },
+    { "outline": { "color": "#000000", "width": 3, "position": "outside" } },
+    { "outline": { "color": "#000000ff", "width": 0, "position": "inside" } }
+  ]
+}

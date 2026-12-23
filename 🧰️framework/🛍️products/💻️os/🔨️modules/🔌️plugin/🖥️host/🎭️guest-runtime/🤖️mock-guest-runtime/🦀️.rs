@@ -42,7 +42,7 @@ pub(super) fn mock_job_call<T>(execution: OriginalGuestExecutionBudget, original
 
 #[derive(Default)]
 pub struct MockInstanceState {
-    pub actor_context:semio_plugin_guest_contract::original_actor_context::OriginalActorGuestEntry,
+    pub actor_context:Box<semio_plugin_guest_contract::original_actor_context::OriginalActorGuestEntry>,
     pub(super) outputs: HashMap<u64, MockJobOutput>,
     #[allow(dead_code)]
     pub checkpoint: Option<Vec<u8>>,

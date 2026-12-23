@@ -1,7 +1,7 @@
 //! 🔬️ Probe documents of the headless workspace: ensuring the probe artifact and its apply, undo and redo mutations. See [`super`].
 
 use super::*;
-use semio_os_mcp_probe_document::probe_document::{close_probe_store_to_terminal, probe_authoring_identity};
+use semio_os_mcp_probe_document::probe_document::{close_probe_store_to_terminal, probe_authoring_identity, probe_head_pack, release_replaced_probe_states};
 use crate::artifact_history::REPLAY_CHUNK;
 use store::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
 use store::ReferenceSpaceMember as _;
@@ -106,6 +106,7 @@ impl HeadlessWorkspace {
         let mut observe = |_| true;
         let mut identity = self.probe_identity(&mut observe)?;
         probe.dispatch(command, &mut identity).await.map_err(|error| probe_error(artifact_id, "editing", error))?;
+        release_replaced_probe_states(probe).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("releasing replaced states of `{artifact_id}`: {error}")))?;
         if let Some(storage) = folder {
             let files = probe.snapshot_pack().await.map_err(|error| probe_error(artifact_id, "capturing", error))?;
             let committed = match baseline {
@@ -200,6 +201,13 @@ impl HeadlessWorkspace {
             step(done, total)?;
         }
         probe.read_prefix_state(total, value).map_err(|error| probe_error(artifact_id, "replaying", error))
+    }
+
+    /// 📸️ The open probe's snapshot pack at its head.
+    pub(crate) fn open_probe_head_pack(&self, artifact_id: &str) -> Result<Vec<u8>, GatewayError> {
+        let probes = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let probe = probes.get(artifact_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open probe store")))?;
+        Ok(probe_head_pack(probe))
     }
 
     /// ✍️ Commits the next probe value.

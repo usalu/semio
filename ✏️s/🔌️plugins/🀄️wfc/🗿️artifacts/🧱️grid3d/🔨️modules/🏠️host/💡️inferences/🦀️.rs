@@ -5,6 +5,11 @@ use semio_s_plugin_wfc_engine as engine;
 use std::collections::BTreeMap;
 use crate::standards::v1::subsets::any::schema::inferences::*;
 
+/// 📏️ The most assignment text one partial result carries, so a large grid stays under the host's partial limit; `solved` and `total` always count the whole grid.
+pub const GRID3D_PARTIAL_MAXIMUM_TEXT_BYTES: usize = 1 << 19;
+/// ⏱️ Least time between two counts of the decided cells.
+const DECIDED_COUNT_INTERVAL_US: u64 = 100_000;
+
 pub const GRID3D_INFERENCE_JOB_KIND: &str = "semio.infer";
 
 pub const GRID3D_INFERENCE_TOOL_ID: &str = "s.wfc.grid3d.solve";
@@ -22,17 +27,9 @@ pub const GRID3D_INFERENCE_REQUEST_SCHEMA: &str = r#"{
   "title": "Grid3dInferenceRequest",
   "type": "object",
   "additionalProperties": false,
-  "oneOf": [{ "required": ["document"] }, { "required": ["snapshot"] }],
   "properties": {
-    "document": {
-      "type": "object",
-      "description": "The artifact this solve runs on, bound by the gateway from `inference_run`'s `artifactId` — a caller names the artifact, never these bytes.",
-      "additionalProperties": false,
-      "required": ["pack", "spr"],
-      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
-    },
-    "snapshot": { "type": "object", "description": "The problem stated in full instead of read from an artifact: the grid3d solve's own document shape." },
-    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+    "seed": { "type": "integer", "minimum": 0, "description": "Replaces the artifact's own seed; the same seed over the same artifact gives the same result." },
+    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart. The host does not persist a checkpoint: take it from a partial result and pass it back with the same artifact and seed.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
   }
 }"#;
 
@@ -43,7 +40,7 @@ pub const GRID3D_INFERENCE_CONTRACT: semio_plugin::ArtifactInferencePayloadContr
     input_schema: GRID3D_INFERENCE_REQUEST_SCHEMA,
     output_schema: include_str!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json"),
     progress_unit: "cells",
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: true }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: true }),
     commit: None,
 };
 
@@ -64,28 +61,16 @@ pub const fn grid3d_inference_metadata() -> semio_plugin::ArtifactInferenceServi
 
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 pub struct Grid3dInferenceRequest {
-    /// 📸️ The problem, stated in full by the caller. Mutually exclusive with `document`: exactly one
-    /// of the two says which snapshot this solve runs over.
+    /// 📸️ The problem, stated in full by the caller.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<Grid3dSnapshot>,
-    /// 🔗️ The ARTIFACT this solve runs on, as its own canonical `pack`/`spr` pair. This is the
-    /// field `GRID3D_INFERENCE_CONTRACT`'s artifact binding names, so an agent that calls
-    /// `inference_run` with `artifactId` never has to state a snapshot it could not type: the
-    /// gateway binds the document here and the guest decodes it into its own snapshot below.
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<semio_plugin::ArtifactDocumentPayload>,
     pub checkpoint: Option<Vec<u8>>,
 }
 
 impl Grid3dInferenceRequest {
-    /// 📸️ The snapshot this request states, from whichever of its two carriers is present — the
-    /// ONE resolution path every caller of this inference takes.
+    /// 📸️ The stated snapshot, refused by name when the request carries none.
     pub fn resolve_snapshot(&self) -> Result<Grid3dSnapshot, String> {
-        match (&self.snapshot, &self.document) {
-            (Some(snapshot), _) => Ok(snapshot.clone()),
-            (None, Some(document)) => document.settled_snapshot::<Grid3dSnapshot, crate::Grid3dMutation>(),
-            (None, None) => Err("s.wfc.grid3d-inference-no-snapshot:state `snapshot`, or name the artifact with `artifactId` so `document` is bound".into()),
-        }
+        self.snapshot.clone().ok_or_else(|| "s.wfc.grid3d-inference-no-snapshot:state `snapshot`".into())
     }
 }
 
@@ -131,6 +116,9 @@ pub struct Grid3dInferenceJob {
     pub(crate) model: Option<engine::model::CompiledModel>,
     pub(crate) mask: Vec<bool>,
     pub(crate) masked_bits: Vec<u64>,
+    pub(crate) solved_cells: usize,
+    pub(crate) open_cells: usize,
+    pub(crate) counted_at_us: Option<u64>,
     pub(crate) topology: Option<engine::grid3d::Grid3dTopology>,
     pub(crate) fixed: Vec<(engine::ids::NodeId, engine::ids::PatternId)>,
     pub(crate) domains: Vec<engine::bitset::PatternSet>,
@@ -154,6 +142,8 @@ pub struct Grid3dInferenceJob {
     pub(crate) publication: Option<Box<engine::job::Publication>>,
     pub(crate) lent: Grid3dInferenceJobLent,
     pub(crate) restore_done: bool,
+    pub(crate) closing: bool,
+    pub(crate) publish_intermediate: bool,
     pub(crate) child_end: Option<InferenceChildEnd>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
 }
@@ -180,6 +170,7 @@ impl Grid3dInferenceJob {
                 masked_bits[index / 64] |= 1 << (index % 64);
             }
         }
+        let open_cells = cells - masked_bits.iter().map(|word| word.count_ones() as usize).sum::<usize>();
         Ok(Self {
             operation,
             snapshot,
@@ -193,6 +184,9 @@ impl Grid3dInferenceJob {
             model: None,
             mask: Vec::new(),
             masked_bits,
+            solved_cells: 0,
+            open_cells,
+            counted_at_us: None,
             topology: None,
             fixed: Vec::new(),
             domains: Vec::new(),
@@ -216,6 +210,8 @@ impl Grid3dInferenceJob {
             publication: None,
             lent: Grid3dInferenceJobLent::Own,
             restore_done: false,
+            closing: false,
+            publish_intermediate: true,
             child_end: None,
             output_payload: None,
         })
@@ -280,8 +276,10 @@ impl Grid3dInferenceJob {
         Grid3dInferenceJobRun::Staged
     }
 
-    pub(crate) fn preview_due(&self, now_ms: u64) -> bool {
-        self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
+    /// 👁️ A preview is due once the time interval has passed, or after enough units on a spent turn, so a large turn keeps working.
+    pub(crate) fn preview_due(&self, now_ms: u64, spent: bool) -> bool {
+        let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
+        elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
     }
 
     pub(crate) fn advance_compile(&mut self) -> Result<(), String> {
@@ -395,7 +393,8 @@ impl Grid3dInferenceJob {
                         self.stage = Grid3dInferenceStage::Restore;
                     } else {
                         self.topology = Some(topology.clone());
-                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed));
+                        let child = engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed);
+                        self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
                         self.stage = Grid3dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -430,6 +429,18 @@ impl Grid3dInferenceJob {
             self.stage = Grid3dInferenceStage::EncodeCommit;
         }
         Ok(())
+    }
+
+    /// 📤️ Encodes the result for as long as the step's own wallet and time allow.
+    pub(crate) fn encode_turn(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        loop {
+            let before = (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_pending_row);
+            self.encode_one(context)?;
+            let stalled = before == (context.retained_grant(), self.output_cursor, self.encoded_entries, self.output_chunk.is_some(), self.output_pending_row);
+            if stalled || self.stage != Grid3dInferenceStage::EncodeCommit || context.should_yield() || context.is_cancelled() {
+                return Ok(());
+            }
+        }
     }
 
     pub(crate) fn encode_one(&mut self, context:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure> {
@@ -565,7 +576,8 @@ impl Grid3dInferenceJob {
                 }
                 Grid3dInferenceStage::Restore => {
                     if self.restore_done {
-                        self.child = self.restore.as_mut().expect("restore job").take_job();
+                        let publish_intermediate = self.publish_intermediate;
+                        self.child = self.restore.as_mut().expect("restore job").take_job().map(|child| if publish_intermediate { child } else { child.with_terminal_publications() });
                         if let Some(restore)=self.restore.as_mut() {restore.begin_close();}
                         self.restore_done = false;
                         self.stage = Grid3dInferenceStage::Solve;
@@ -592,7 +604,9 @@ impl Grid3dInferenceJob {
             if context.is_cancelled() {
                 return Grid3dInferenceJobRun::Cancelled;
             }
-            if context.now_us().is_some_and(|now_us| self.preview_due(now_us / 1_000)) {
+            let now_us = context.now_us();
+            let spent = context.fuel_exhausted() || now_us.is_none_or(|now_us| now_us >= context.deadline_us());
+            if now_us.is_some_and(|now_us| self.preview_due(now_us / 1_000, spent)) {
                 return self.stage_preview(context);
             }
             if context.should_yield() {
@@ -640,7 +654,7 @@ impl Grid3dInferenceJob {
         if self.publication.as_ref().is_some_and(|publication| publication.needs_retirement()) {
             return self.retire_delivered(context);
         }
-        if context.is_cancelled() {
+        if context.is_cancelled() || (self.closing && self.restore.is_none() && self.child.is_none()) {
             return JobOutcomeBorrow::admit_cancelled(context).map_err(Into::into);
         }
         if context.operation() != self.operation.operation || context.generation() != self.operation.generation {
@@ -665,7 +679,7 @@ impl Grid3dInferenceJob {
                 self.lent = Grid3dInferenceJobLent::Restore;
                 Ok(result)
             }
-            Grid3dInferenceJobRun::StepOutput => {self.encode_one(context)?;Ok(None)}
+            Grid3dInferenceJobRun::StepOutput => {self.encode_turn(context)?;Ok(None)}
             Grid3dInferenceJobRun::StepChild => {
                 let result = self.child.as_mut().expect("WFC child").step_value(context)?;
                 let end = if matches!(result, Some(JobOutcomeBorrow::Complete { .. })) {
@@ -688,6 +702,107 @@ impl Grid3dInferenceJob {
     }
 }
 
+impl Grid3dInferenceJob {
+    /// 🏁️ Solves for a caller that reads only the result: the solver publishes no intermediate state on the way.
+    pub fn with_terminal_publications(mut self) -> Self {
+        self.publish_intermediate = false;
+        self
+    }
+}
+
+/// 🛣️ The production service of `s.wfc.grid3d.solve`.
+pub fn grid3d_inference_service() -> semio_plugin::ArtifactInferenceService {
+    semio_plugin::retained_job_inference_service::<Grid3dInferenceJob>(grid3d_inference_metadata())
+}
+
+impl Grid3dInferenceJob {
+    /// 🧩️ Every unmasked cell the solver has decided, in cell order, with its tile.
+    fn decided(&self) -> impl Iterator<Item = (usize, &String)> + '_ {
+        self.child.iter().flat_map(move |child| {
+            child.domain_counts().iter().enumerate().filter_map(move |(node, count)| {
+                let masked = self.masked_bits.get(node / 64).is_some_and(|word| word & (1 << (node % 64)) != 0);
+                if *count != 1 || masked {
+                    return None;
+                }
+                let pattern = child.domain(engine::ids::NodeId::from_index(node))?.first_set()?;
+                self.tile_ids.get(pattern.get() as usize).map(|tile| (node, tile))
+            })
+        })
+    }
+
+    /// 🔢️ Recounts the decided cells, at most once per interval.
+    pub fn count_decided(&mut self, now_us: Option<u64>) {
+        if self.child.is_none() || self.counted_at_us.zip(now_us).is_some_and(|(at, now)| now.saturating_sub(at) < DECIDED_COUNT_INTERVAL_US) {
+            return;
+        }
+        self.solved_cells = self.decided().count();
+        self.counted_at_us = now_us;
+    }
+}
+
+impl semio_plugin::RetainedInferenceJob for Grid3dInferenceJob {
+    fn admit(operation: semio_framework_job::Operation, document_pack: &[u8], request: semio_plugin::SeededInferenceRequest) -> Result<Self, String> {
+        let mut snapshot = <Grid3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(document_pack).map_err(|error| format!("grid3d-document:{error:?}"))?;
+        if let Some(seed) = request.seed {
+            snapshot.seed = seed;
+        }
+        Self::new(operation, Grid3dInferenceRequest { snapshot: Some(snapshot), checkpoint: request.checkpoint })
+    }
+
+    fn turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::InferenceJobTurn, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::JobOutcomeBorrow;
+        let refused = match self.step_value(cx)? {
+            Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => {
+                let mut bytes = Vec::new();
+                let mut index = 0;
+                while let Some(page) = state.page(index) {
+                    bytes.extend_from_slice(page);
+                    index += 1;
+                }
+                return Ok(semio_plugin::InferenceJobTurn::Checkpoint(bytes));
+            }
+            Some(JobOutcomeBorrow::Complete { .. }) => false,
+            Some(JobOutcomeBorrow::Cancelled { .. } | JobOutcomeBorrow::Fault { .. }) => true,
+            _ => {
+                let now_us = cx.now_us();
+                self.count_decided(now_us);
+                return Ok(semio_plugin::InferenceJobTurn::Working);
+            }
+        };
+        if refused {
+            return Ok(semio_plugin::InferenceJobTurn::Refused);
+        }
+        let mut bytes = Vec::new();
+        if let Some(payload) = self.output_payload.as_ref() {
+            let mut index = 0;
+            while let Some(page) = payload.page(index) {
+                bytes.extend_from_slice(page);
+                index += 1;
+            }
+        }
+        Ok(semio_plugin::InferenceJobTurn::Complete(bytes))
+    }
+
+    fn cells(&self) -> (usize, usize) {
+        (self.solved_cells, self.open_cells)
+    }
+
+    fn partial(&self) -> Option<Vec<u8>> {
+        let width = (self.snapshot.width as usize).max(1);
+        let height = (self.snapshot.height as usize).max(1);
+        let mut room = GRID3D_PARTIAL_MAXIMUM_TEXT_BYTES;
+        let assignments = self
+            .decided()
+            .map(|(node, tile)| Grid3dAssignment { x: (node % width) as u32, y: (node / width % height) as u32, z: (node / width / height) as u32, tile_id: tile.clone() })
+            .map_while(|row| {
+                room = room.checked_sub(semio_framework_pack_json::to_json_string(&row).len() + 1)?;
+                Some(row)
+            })
+            .collect();
+        Some(semio_framework_pack_json::to_json_string(&Grid3dInferenceCommit { satisfiable: true, assignments }).into_bytes())
+    }
+}
+
 impl InteractiveJob for Grid3dInferenceJob {
     fn step<'a>(&'a mut self,context:&mut semio_framework_job::StepContext<'_>,_claim:&mut semio_framework_job::OriginalJobReturnClaim)->semio_framework_job::InteractiveJobStep<'a>{semio_framework_job::InteractiveJobStep::from_callback(self.step_value(context))}
 
@@ -707,13 +822,13 @@ impl InteractiveJob for Grid3dInferenceJob {
     }
 
     fn begin_close(&mut self) {
+        self.closing = true;
         if let Some(restore) = self.restore.as_mut() {
             restore.begin_close();
         }
         if let Some(child) = self.child.as_mut() {
             child.begin_close();
         }
-
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
@@ -893,7 +1008,7 @@ pub fn solve(snapshot: &Grid3dSnapshot) -> Result<Grid3dInferenceCommit, semio_s
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &Grid3dSnapshot, now_us: fn() -> Option<u64>) -> Result<Grid3dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Grid3dInferenceJob, Grid3dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let job = Grid3dInferenceJob::new(operation, Grid3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+    let job = Grid3dInferenceJob::new(operation, Grid3dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?.with_terminal_publications();
     let cells = u64::from(snapshot.width) * u64::from(snapshot.height) * u64::from(snapshot.depth);
     let (items, lifetime_fuel, lifetime_budget_us) = headless_budget(cells, snapshot.tiles.len() as u64);
     engine::job::run_headless_supervised(

@@ -18,7 +18,7 @@ use semio_os_store_ledger::edit_retirement::ArtifactStoreDecodedEditRetirement;
 use semio_os_spr::command::MutationMessageLedgerRetirement as ArtifactStoreMessageLedgerRetirement;
 use semio_framework_value::factory::ArcRootRetirement as ReturnedSnapshotReadRetirement;
 use semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
-use semio_os_vcs::io::binary::entity_identity::mint_edit_id;
+use semio_os_vcs::io::binary::edit_identity::mint_list_edit_id;
 use semio_os_vcs::VcsError;
 use semio_os_store_one_item_publication::diagnostics::ArtifactStoreDiagnosticStage;
 use semio_os_vcs::ArtifactHistoryKey;

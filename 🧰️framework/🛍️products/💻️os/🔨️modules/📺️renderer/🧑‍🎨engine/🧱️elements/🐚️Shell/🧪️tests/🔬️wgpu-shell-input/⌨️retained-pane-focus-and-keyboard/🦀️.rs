@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 /// ⌨️ Retained pane focus and keyboard: concrete window pane actions, keyboard focus routing and successors, pane owner activation and the select and typeahead key mapper.
 
 #[test]

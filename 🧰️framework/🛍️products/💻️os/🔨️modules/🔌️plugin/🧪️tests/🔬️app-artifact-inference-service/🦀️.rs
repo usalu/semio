@@ -1,5 +1,6 @@
 mod artifact_inference_service_tests {
     use super::*;
+    use pack::snapshot::ArtifactPack;
 
     #[doc(hidden)]
 pub fn completed_child_demands(_request:&ArtifactInferenceExecutionRequest<'_>,_copy:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}

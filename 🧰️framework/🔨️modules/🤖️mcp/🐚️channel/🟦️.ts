@@ -85,21 +85,25 @@ export const EMPTY_PREPARED_OPS: ShellPreparedOpsV1 = { document: [], config: []
  * the human's history rather than looking like something they did themselves. */
 export type ShellMutationOriginV1 = { readonly kind: "agent"; readonly principal: string; readonly invocationId: string };
 
+/** 🪪️ The owner of an owner-bound call. */
+export type ShellWindowOwnerV1 = Readonly<{ ownerPluginId?: string; ownerWindowId?: string; ownerArtifactRef?: string }>;
+
 /** 📤️ Every command the gateway may send down the live artifact route. */
 export type ShellAppCommandV1 =
-  | { readonly kind: "readHistory" }
+  | ({ readonly kind: "readHistory" } & ShellWindowOwnerV1)
   | { readonly kind: "frameworkHistory"; readonly action: { readonly kind: "createAlternative"; readonly name: string } | { readonly kind: "commitCheckpoint"; readonly message: string | null } }
-  | { readonly kind: "readArtifact" }
-  | { readonly kind: "readLocalInteraction" }
+  | ({ readonly kind: "readArtifact" } & ShellWindowOwnerV1)
+  | { readonly kind: "readChildHeads" }
+  | ({ readonly kind: "readLocalInteraction" } & ShellWindowOwnerV1)
   | { readonly kind: "readViewState" | "readConfigState" | "readDraftState" | "readWindowConfigState" }
   | { readonly kind: "viewRun"; readonly capabilityId: string; readonly input: unknown }
   | { readonly kind: "viewRun"; readonly modeId: string }
   | { readonly kind: "readHistoryPatch" | "readConflictState" }
   | { readonly kind: "historyVerb"; readonly verb: string; readonly args: Readonly<Record<string, unknown>> }
-  | { readonly kind: "readDecodedState"; readonly query: unknown }
+  | { readonly kind: "readDecodedState" | "readSnapshotPack"; readonly query: unknown }
   | { readonly kind: "resolveConflict"; readonly conflictId: string; readonly resolution: number }
   | { readonly kind: "setMergePolicy"; readonly policy: number }
-  | { readonly kind: "pureCommand"; readonly capabilityId: string; readonly input: unknown; readonly context?: ResolvedPluginViewState | null; readonly ownerPluginId?: string; readonly ownerWindowId?: string }
+  | ({ readonly kind: "pureCommand"; readonly capabilityId: string; readonly input: unknown; readonly context?: ResolvedPluginViewState | null } & ShellWindowOwnerV1)
   | { readonly kind: "transactionPrepare"; readonly txnId: string; readonly ops: ShellPreparedOpsV1; readonly origin: ShellMutationOriginV1 }
   | { readonly kind: "transactionCommit"; readonly txnId: string }
   | { readonly kind: "approveReplacement"; readonly txnId: string }
@@ -118,13 +122,15 @@ export type ShellAppFrameV1 =
   | { readonly kind: "historySnapshot"; readonly artifactId: string; readonly headEditId: string; readonly cursor: string }
   | { readonly kind: "emit"; readonly ops: ShellPreparedOpsV1; readonly warnings: readonly string[]; readonly output?: unknown }
   | { readonly kind: "transactionPrepared"; readonly txnId: string }
-  | { readonly kind: "transactionCommitted"; readonly txnId: string; readonly editId: string; readonly output?: unknown }
+  | { readonly kind: "transactionCommitted"; readonly txnId: string; readonly editId: string; readonly output?: unknown; readonly followUp?: boolean }
   | { readonly kind: "transactionRolledBack"; readonly txnId: string }
   | { readonly kind: "transactionUndone"; readonly groupId: string }
   | { readonly kind: "transactionRedone"; readonly groupId: string }
   | { readonly kind: "localInteraction"; readonly capture: LocalInteractionCapture }
   | { readonly kind: "state"; readonly state: unknown }
   | { readonly kind: "artifact"; readonly pack: Uint8Array; readonly spr: Uint8Array }
+  | { readonly kind: "childHeads"; readonly members: readonly { readonly key: string; readonly pack: Uint8Array }[] }
+  | { readonly kind: "snapshotPack"; readonly pack: Uint8Array }
   | { readonly kind: "exported"; readonly port: string; readonly descriptor: Uint8Array; readonly data: Uint8Array }
   | { readonly kind: "error"; readonly code: string; readonly message: string };
 
@@ -170,6 +176,15 @@ function requireBytes(record: Record<string, unknown>, key: string): Uint8Array 
   return decoded;
 }
 
+/** 🪪️ The plugin, window and artifact an owner-bound call names: all three, or none for the shell to refuse. */
+function windowOwner(record: Record<string, unknown>): ShellWindowOwnerV1 {
+  const keys = ["ownerPluginId", "ownerWindowId", "ownerArtifactRef"] as const;
+  if (!keys.some(key => Object.hasOwn(record, key))) return {};
+  const [ownerPluginId, ownerWindowId, ownerArtifactRef] = keys.map(key => requireString(record, key));
+  if (!ownerPluginId.trim() || !ownerWindowId.trim() || !ownerArtifactRef.trim()) throw new Error("Invalid window owner");
+  return { ownerPluginId, ownerWindowId, ownerArtifactRef };
+}
+
 /** 📥️ Decodes one `GatewayToShell.appCommand` payload. Throws with a named reason on anything
  * malformed — the caller turns that into an `error` frame so the agent learns WHY rather than
  * timing out. */
@@ -182,7 +197,7 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
   const kind = record.kind;
   switch (kind) {
     case "readHistory":
-      return { kind: "readHistory" };
+      return { kind: "readHistory", ...windowOwner(record) };
     case "frameworkHistory": {
       const action = record.action;
       if (!action || typeof action !== "object" || Array.isArray(action)) throw new Error("Missing framework history action");
@@ -198,9 +213,11 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
       throw new Error("Invalid framework history action");
     }
     case "readArtifact":
-      return { kind: "readArtifact" };
+      return { kind: "readArtifact", ...windowOwner(record) };
+    case "readChildHeads":
+      return { kind: "readChildHeads" };
     case "readLocalInteraction":
-      return { kind: "readLocalInteraction" };
+      return { kind: "readLocalInteraction", ...windowOwner(record) };
     case "readViewState":
     case "readConfigState":
     case "readDraftState":
@@ -215,6 +232,7 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
       return { kind, verb: requireString(record, "verb"), args: args as Record<string, unknown> };
     }
     case "readDecodedState":
+    case "readSnapshotPack":
       return { kind, query: record.query };
     case "resolveConflict":
       return { kind, conflictId: requireString(record, "conflictId"), resolution: requireOrdinal(record, "resolution", 1) };
@@ -224,11 +242,7 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
       return Object.hasOwn(record, "modeId") ? { kind, modeId: requireString(record, "modeId") } : { kind, capabilityId: requireString(record, "capabilityId"), input: record.input };
     case "pureCommand": {
       if (Object.hasOwn(record, "expectedDocumentWitness") || Object.hasOwn(record, "expected_document_witness")) throw new Error("Document witness admission is not wired for this shell channel");
-      const hasOwner = Object.hasOwn(record, "ownerPluginId") || Object.hasOwn(record, "ownerWindowId");
-      const ownerPluginId = hasOwner ? requireString(record, "ownerPluginId") : undefined;
-      const ownerWindowId = hasOwner ? requireString(record, "ownerWindowId") : undefined;
-      if (hasOwner && (!ownerPluginId?.trim() || !ownerWindowId?.trim())) throw new Error("Invalid window owner");
-      return { kind: "pureCommand", capabilityId: requireString(record, "capabilityId"), input: record.input, ...(record.context == null ? {} : { context: parseResolvedPluginViewState(record.context) }), ...(hasOwner ? { ownerPluginId, ownerWindowId } : {}) };
+      return { kind: "pureCommand", capabilityId: requireString(record, "capabilityId"), input: record.input, ...(record.context == null ? {} : { context: parseResolvedPluginViewState(record.context) }), ...windowOwner(record) };
     }
     case "transactionPrepare": {
       const ops = (record.ops ?? {}) as Record<string, unknown>;
@@ -279,7 +293,7 @@ export function shellAppFrameToJson(frame: ShellAppFrameV1): Record<string, unkn
     case "transactionRolledBack":
       return { version, kind: frame.kind, txnId: frame.txnId };
     case "transactionCommitted":
-      return { version, kind: frame.kind, txnId: frame.txnId, editId: frame.editId, ...(frame.output === undefined ? {} : { output: frame.output }) };
+      return { version, kind: frame.kind, txnId: frame.txnId, editId: frame.editId, ...(frame.output === undefined ? {} : { output: frame.output }), ...(frame.followUp === undefined ? {} : { followUp: frame.followUp }) };
     case "transactionUndone":
     case "transactionRedone":
       return { version, kind: frame.kind, groupId: frame.groupId };
@@ -289,6 +303,10 @@ export function shellAppFrameToJson(frame: ShellAppFrameV1): Record<string, unkn
       return { version, kind: frame.kind, state: frame.state };
     case "artifact":
       return { version, kind: frame.kind, pack: encodeChannelBase64(frame.pack), spr: encodeChannelBase64(frame.spr) };
+    case "childHeads":
+      return { version, kind: frame.kind, members: frame.members.map((member) => ({ key: member.key, pack: encodeChannelBase64(member.pack) })) };
+    case "snapshotPack":
+      return { version, kind: frame.kind, pack: encodeChannelBase64(frame.pack) };
     case "exported":
       return { version, kind: frame.kind, port: frame.port, descriptor: encodeChannelBase64(frame.descriptor), data: encodeChannelBase64(frame.data) };
     case "error":

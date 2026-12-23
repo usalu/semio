@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Image Export Size",
+  "description": "How large an export is. Without a field the canvas size is kept. A side given alone keeps the aspect ratio; both sides name a box the image is fitted into. A percentage excludes both sides.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "percent": { "type": "integer", "minimum": 1, "maximum": 1600 },
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "pixelated": { "type": "boolean" }
+  },
+  "not": { "allOf": [{ "required": ["percent"] }, { "anyOf": [{ "required": ["width"] }, { "required": ["height"] }] }] }
+}

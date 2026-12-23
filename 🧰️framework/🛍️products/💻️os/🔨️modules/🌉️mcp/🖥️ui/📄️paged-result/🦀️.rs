@@ -32,10 +32,13 @@ impl PagedResults {
         Self { inline_bytes, page_bytes: page_bytes.max(4), store_bytes, entries: Mutex::new(VecDeque::new()) }
     }
 
-    /// ✂️ Replaces every member of the answer object that is larger than the inline limit by its summary.
+    /// ✂️ Replaces every member of the answer object that is larger than the inline limit by its summary. An untrusted
+    /// envelope keeps its provenance and pages only what is inside it.
     pub fn page_members(&self, owner: &str, answer: &mut serde_json::Value) {
         let Some(members) = answer.as_object_mut() else { return };
         for value in members.values_mut() {
+            let enveloped = ["schema", "provenance", "content"].iter().all(|field| value.get(field).is_some());
+            let Some(value) = (if enveloped { value.get_mut("content") } else { Some(value) }) else { continue };
             let text = value.to_string();
             if text.len() > self.inline_bytes {
                 *value = self.retain(owner, value, text);

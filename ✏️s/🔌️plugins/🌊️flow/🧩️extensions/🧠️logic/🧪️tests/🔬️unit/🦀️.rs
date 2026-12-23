@@ -2,7 +2,7 @@
 
 use super::*;
 use flow_extension_sdk::evaluate_json;
-use neural_engine::{ColdOwner, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
+use neural_engine::{ColdOwner, ColdRetire, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
 use semio_framework_job::{close_original_source_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_pack_json::{self as json, Value as Json};
 use semio_framework_value::{FromValue, RetainedCloneGrant as Grant, RetirementDemand, ToValue};
@@ -72,7 +72,12 @@ fn every_operator_has_cases_translations_an_icon_value_types_and_unique_names() 
     let (rows, translations, operators) = (fixture(), translations(), operators());
     let registered: BTreeSet<&str> = operators.iter().map(|operator| string(operator, "id")).collect();
     assert_eq!(registered, rows.iter().map(|row| string(row, "operator")).collect());
-    assert_eq!(registered, translations.as_object().unwrap().iter().map(|(id, _)| id).collect());
+    assert_eq!(registered, translations.as_object().unwrap().iter().map(|(id, _)| id).filter(|id| !id.contains(".template.")).collect());
+    for template in templates() {
+        assert!(["name", "summary"].iter().all(|key| translations.get(&template.id).and_then(|entry| entry.get(key)).is_some_and(|text| ["en", "de"].iter().all(|language| text.get(language).and_then(Json::as_str).is_some()))), "{}", template.id);
+        assert!(template.tree.neurons.iter().all(|neuron| registered.contains(neuron.kind.as_str())), "{}", template.id);
+        template.tree.retire_cold();
+    }
     let mut icons = BTreeSet::new();
     for operator in &operators {
         let id = string(operator, "id");

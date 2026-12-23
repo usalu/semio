@@ -37,6 +37,7 @@ pub fn dispose_plugin_bundle_cold<PA: PluginApp>(runtime: &PluginRuntime<PA>, cx
 pub async fn plugin_manifest<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> PluginManifest {
     if let Some(fault) = runtime.plugin_assembly_error.borrow().clone() {
         return PluginManifest {
+            child_slots: Vec::new(),
             plugin_id: "assembly-failed".into(),
             label: semio_plugin_plugin_program::LocalizedLabel::data(fault.message),
             version: "0.0.0".into(),
@@ -53,6 +54,7 @@ pub async fn plugin_manifest<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> Plug
     }
     runtime.plugin.borrow().as_ref().map_or_else(
         || PluginManifest {
+            child_slots: Vec::new(),
             plugin_id: "empty".into(),
             label: semio_plugin_plugin_program::LocalizedLabel::native("Empty", "Leer"),
             version: "0.0.0".into(),

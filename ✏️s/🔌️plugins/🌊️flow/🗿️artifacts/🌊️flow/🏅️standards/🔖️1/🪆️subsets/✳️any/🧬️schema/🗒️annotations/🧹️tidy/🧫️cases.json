@@ -1,0 +1,28 @@
+{
+  "nodes": [
+    { "id": "a", "x": 0, "y": 0, "width": 200, "height": 120 },
+    { "id": "b", "x": 300, "y": 40, "width": 200, "height": 120 },
+    { "id": "c", "x": 150, "y": 500, "width": 200, "height": 120 }
+  ],
+  "cases": [
+    {
+      "name": "a frame keeps its room around its nodes and a loose node gives way",
+      "annotations": [
+        { "id": "frame", "kind": "canvasFrame", "x": -124, "y": -100, "width": 548, "height": 224, "text": "Inputs", "color": "blue" },
+        { "id": "note", "kind": "canvasComment", "x": 50, "y": 580, "width": 200, "height": 60, "text": "Result", "color": "yellow" }
+      ],
+      "moves": { "a": [0, 0], "b": [300, 300], "c": [0, 200] },
+      "expected": {
+        "annotations": { "frame": [-124, -100, 548, 484], "note": [-100, 548, 200, 60] },
+        "nodes": { "a": [0, 0], "b": [300, 300], "c": [0, 468] }
+      }
+    },
+    {
+      "name": "an empty frame follows the nearest node and stays off it",
+      "annotations": [{ "id": "empty", "kind": "canvasFrame", "x": 500, "y": -20, "width": 100, "height": 80, "text": "Later", "color": "neutral" }],
+      "moves": { "b": [300, 640] },
+      "expected": { "annotations": { "empty": [500, 580, 100, 80] }, "nodes": { "a": [0, 0], "b": [300, 640], "c": [150, 500] } }
+    },
+    { "name": "nothing moves, nothing changes", "annotations": [{ "id": "frame", "kind": "canvasFrame", "x": -124, "y": -100, "width": 548, "height": 224, "text": "Inputs", "color": "blue" }], "moves": {}, "expected": { "annotations": {}, "nodes": {} } }
+  ]
+}

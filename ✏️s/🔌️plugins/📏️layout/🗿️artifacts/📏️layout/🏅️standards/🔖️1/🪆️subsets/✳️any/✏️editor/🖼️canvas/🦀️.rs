@@ -23,6 +23,7 @@ pub struct CanvasWindow<'a> {
     pub camera: &'a LayoutCamera,
     pub chrome: CanvasChrome,
     pub framing: &'a crate::modes::edit::windows::config_record::LayoutFraming,
+    pub notice: &'a [String],
 }
 
 /// 🗂️ The page `page_id` names, falling back to the document's first page when it no longer resolves.
@@ -129,10 +130,20 @@ pub fn canvas_layers(doc: &LayoutSnapshot, app: &LayoutConfig, window: &CanvasWi
     let list = build_interactive_display_list(doc, page, &page.id, &interaction.ids, interaction.hovered_id(), blueprint, camera.x, camera.y, camera.zoom, preview.as_ref());
     let mut layers = display_list_to_host_layers(&list, blueprint, window.chrome, transient.map_or(&LayoutDropPreviewState::default(), |transient| &transient.drop_preview));
     layers.extend(gumball_layers(doc, app, window.page_id, interaction, active_tool, blueprint, preview.as_ref()));
+    layers.extend(notice_layers(window.notice));
     serde_json::to_string(&layers).unwrap_or_else(|_| "[]".into())
 }
 //#endregion 🔖️CanvasScene
 
+
+/// 📋️ The lines of a window notice as text fixed to the top left corner of the viewport, first line on top.
+fn notice_layers(lines: &[String]) -> impl Iterator<Item = Value> + '_ {
+    const SIZE: f64 = 12.0;
+    lines.iter().enumerate().map(move |(index, line)| {
+        let y = SIZE + SIZE * 1.5 * index as f64;
+        serde_json::json!({ "id": format!("layout.notice.{index}"), "kind": "text", "viewportAnchored": true, "x": SIZE, "y": y, "width": SIZE * line.chars().count() as f64 * 0.6, "height": SIZE, "text": { "content": line, "size": SIZE, "fontFamily": "Anta" }, "fill": { "color": [0.72, 0.38, 0.0, 1.0] } })
+    })
+}
 
 /// 🧵️ Supplies the addressed canvas window's state and its authoring overlays; a window with a transient is a Blueprint.
 pub fn prepare_render_work(
@@ -157,6 +168,7 @@ pub fn prepare_render_work(
         overlay.push(chrome_layer("layout.drop-preview", &rect_segments(drop.x, drop.y, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT), Some(drop_preview_fill(&drop.kind)), Some(([0.1, 0.45, 0.95, 0.85], 2.0, None))));
     }
     overlay.extend(gumball_layers(doc, app, window.page_id, interaction, active_tool, true, preview.as_ref()));
+    overlay.extend(notice_layers(window.notice));
     let overlay = serde_json::to_string(&overlay).map_err(|error| error.to_string())?;
     work.prepare(doc, CanvasRenderInput {
         page_id: window.page_id, camera, selected_ids: &interaction.ids,

@@ -111,50 +111,166 @@ impl std::hash::Hasher for PackageHashFold {
 #[cfg(not(target_arch = "wasm32"))]
 type PackageHashMap<T> = HashMap<[u8; 32], T, std::hash::BuildHasherDefault<PackageHashFold>>;
 
+//#region 🌱️PreparationFlight
+
+/// 🌱️ How often a requester of a running preparation looks for its own cancel, deadline and the preparation's progress.
+#[cfg(not(target_arch = "wasm32"))]
+const PREPARATION_WATCH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(10);
+
+#[cfg(not(target_arch = "wasm32"))]
+static COMPONENT_PREPARATIONS_STARTED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[cfg(not(target_arch = "wasm32"))]
+static LIVE_COMPONENT_PREPARATIONS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// 🔢️ Component preparations this process has started — concurrent requesters of one component share one.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn component_preparations_started() -> u64 {
+    COMPONENT_PREPARATIONS_STARTED.load(std::sync::atomic::Ordering::Acquire)
+}
+
+/// 🔎️ Component preparations running right now — zero once each finished or stopped after its last requester left.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn live_component_preparations() -> usize {
+    LIVE_COMPONENT_PREPARATIONS.load(std::sync::atomic::Ordering::Acquire)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Default)]
-struct ComponentPreparationGate {
-    active: Mutex<bool>,
+struct PreparationState {
+    requesters: usize,
+    progress: Option<(ActivationPhase, f64)>,
+    outcome: Option<Result<semio_plugin_host::CompiledHandle, GatewayError>>,
+}
+
+/// 🛫️ One preparation of one component on its own thread, shared by every requester of the same content while it runs.
+/// A requester that cancels leaves and is answered at once; the preparation goes on for the others and stops when the
+/// last one has left, publishing nothing. Law: `🏠️workspace/🧫️fixtures/⏱️compile-cancellation-law.json`.
+#[cfg(not(target_arch = "wasm32"))]
+struct PreparationFlight {
+    state: Mutex<PreparationState>,
     changed: std::sync::Condvar,
+    abandoned: semio_framework_async::CancelToken,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-struct ComponentPreparationClaim<'a>(&'a ComponentPreparationGate);
+fn preparation_flights() -> std::sync::MutexGuard<'static, HashMap<[u8; 32], Arc<PreparationFlight>>> {
+    static FLIGHTS: OnceLock<Mutex<HashMap<[u8; 32], Arc<PreparationFlight>>>> = OnceLock::new();
+    FLIGHTS.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 #[cfg(not(target_arch = "wasm32"))]
-impl Drop for ComponentPreparationClaim<'_> {
-    fn drop(&mut self) {
-        *self.0.active.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = false;
-        self.0.changed.notify_all();
+impl PreparationFlight {
+    fn lock(&self) -> std::sync::MutexGuard<'_, PreparationState> {
+        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
-}
 
-#[cfg(not(target_arch = "wasm32"))]
-impl ComponentPreparationGate {
-    fn for_component(hash: [u8; 32]) -> Arc<Self> {
-        static GATES: OnceLock<Mutex<HashMap<[u8; 32], std::sync::Weak<ComponentPreparationGate>>>> = OnceLock::new();
-        let mut gates = GATES.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        gates.retain(|_, gate| gate.strong_count() != 0);
-        if let Some(gate) = gates.get(&hash).and_then(std::sync::Weak::upgrade) {
-            return gate;
+    /// 🤝️ Joins the running preparation of `package_hash`, starting it when there is none, and waits under `scope`.
+    fn join(package_hash: [u8; 32], plugin_id: &str, bytes: &[u8], retained: Option<PathBuf>, scope: &ActivationScope) -> Result<semio_plugin_host::CompiledHandle, GatewayError> {
+        let flight = {
+            let mut flights = preparation_flights();
+            match flights.get(&package_hash) {
+                Some(flight) => {
+                    flight.lock().requesters += 1;
+                    Arc::clone(flight)
+                }
+                None => {
+                    if let Some(compiled) = cached_component(package_hash, scope)? {
+                        return Ok(compiled);
+                    }
+                    let flight = Self::launch(package_hash, plugin_id.to_string(), bytes.to_vec(), retained)?;
+                    flights.insert(package_hash, Arc::clone(&flight));
+                    flight
+                }
+            }
+        };
+        let answer = flight.wait(scope);
+        flight.leave(package_hash);
+        answer
+    }
+
+    fn launch(package_hash: [u8; 32], plugin_id: String, bytes: Vec<u8>, retained: Option<PathBuf>) -> Result<Arc<Self>, GatewayError> {
+        let runtime = shared_plugin_runtime()?;
+        let flight = Arc::new(Self { state: Mutex::new(PreparationState { requesters: 1, ..PreparationState::default() }), changed: std::sync::Condvar::new(), abandoned: semio_framework_async::CancelToken::root_now() });
+        let worker = Arc::clone(&flight);
+        COMPONENT_PREPARATIONS_STARTED.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        LIVE_COMPONENT_PREPARATIONS.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        std::thread::Builder::new()
+            .name("semio-component-preparation".to_string())
+            .stack_size(semio_framework_async::WORKER_STACK_BYTES)
+            .spawn(move || worker.run(runtime, package_hash, &plugin_id, bytes, retained))
+            .map_err(|error| {
+                LIVE_COMPONENT_PREPARATIONS.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+                GatewayError::new(GatewayErrorCode::Internal, format!("starting a component preparation: {error}"))
+            })?;
+        Ok(flight)
+    }
+
+    fn run(self: Arc<Self>, runtime: Arc<GuestRuntimes>, package_hash: [u8; 32], plugin_id: &str, bytes: Vec<u8>, retained: Option<PathBuf>) {
+        let outcome = {
+            let reporter = Arc::clone(&self);
+            let scope = ActivationScope::new(self.abandoned.clone(), move |phase, fraction| reporter.lock().progress = Some((phase, fraction)));
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| prepare_component(runtime.as_ref(), plugin_id, &bytes, package_hash, retained.as_deref(), &scope)))
+                .unwrap_or_else(|_| Err(GatewayError::new(GatewayErrorCode::Internal, format!("preparing `{plugin_id}` panicked"))))
+        };
+        drop(bytes);
+        let mut flights = preparation_flights();
+        let outcome = outcome.map(|compiled| {
+            if self.abandoned.is_cancelled_now() {
+                return compiled;
+            }
+            compiled_components().lock().unwrap_or_else(std::sync::PoisonError::into_inner).entry(package_hash).or_insert(CompiledParent { compiled, homes: 0 }).compiled.clone()
+        });
+        if flights.get(&package_hash).is_some_and(|flight| Arc::ptr_eq(flight, &self)) {
+            flights.remove(&package_hash);
         }
-        let gate = Arc::new(Self::default());
-        gates.insert(hash, Arc::downgrade(&gate));
-        gate
+        if !self.abandoned.is_cancelled_now() {
+            self.lock().outcome = Some(outcome);
+        } else {
+            drop(outcome);
+        }
+        LIVE_COMPONENT_PREPARATIONS.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+        self.changed.notify_all();
     }
 
-    fn acquire(&self, scope: &ActivationScope) -> Result<ComponentPreparationClaim<'_>, GatewayError> {
-        let mut active = self.active.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    fn wait(&self, scope: &ActivationScope) -> Result<semio_plugin_host::CompiledHandle, GatewayError> {
+        let mut reported = None;
         loop {
             scope.checkpoint().map_err(activation_fault)?;
-            if !*active {
-                *active = true;
-                return Ok(ComponentPreparationClaim(self));
+            let progress = {
+                let state = self.lock();
+                if let Some(outcome) = &state.outcome {
+                    return outcome.clone();
+                }
+                state.progress
+            };
+            if progress != reported {
+                reported = progress;
+                if let Some((phase, fraction)) = progress {
+                    scope.advance(phase, fraction).map_err(activation_fault)?;
+                }
             }
-            active = self.changed.wait_timeout(active, std::time::Duration::from_millis(50)).unwrap_or_else(std::sync::PoisonError::into_inner).0;
+            let state = self.lock();
+            if state.outcome.is_none() {
+                drop(self.changed.wait_timeout(state, PREPARATION_WATCH_INTERVAL));
+            }
+        }
+    }
+
+    fn leave(self: &Arc<Self>, package_hash: [u8; 32]) {
+        let mut flights = preparation_flights();
+        let mut state = self.lock();
+        state.requesters -= 1;
+        if state.requesters == 0 && state.outcome.is_none() {
+            self.abandoned.cancel_now();
+            if flights.get(&package_hash).is_some_and(|flight| Arc::ptr_eq(flight, self)) {
+                flights.remove(&package_hash);
+            }
         }
     }
 }
+
+//#endregion 🌱️PreparationFlight
 
 /// 🌱️ Shares the owned descriptor stage's finite fuel and elapsed-time envelope for cold authored bundle construction.
 #[cfg(not(target_arch = "wasm32"))]
@@ -284,16 +400,27 @@ pub fn scoped_compiled_component(runtime: &GuestRuntimes, plugin_id: &str, compo
         ComponentBytes::Held(bytes) => (None, std::borrow::Cow::Borrowed(bytes)),
     };
     let package_hash = scoped_component_hash(&bytes, scope)?;
-    let gate = shared.then(|| ComponentPreparationGate::for_component(package_hash));
-    let _claim = gate.as_ref().map(|gate| gate.acquire(scope)).transpose()?;
-    if shared {
-        if let Some(compiled) = cached_component(package_hash, scope)? {
-            if let Some(identity) = identity {
-                identity.remember(package_hash);
-            }
-            return Ok(compiled);
-        }
+    let retained = match component {
+        ComponentBytes::File(path) if shared => Some(path),
+        _ => None,
+    };
+    if !shared {
+        return prepare_component(runtime, plugin_id, &bytes, package_hash, retained, scope);
     }
+    let compiled = match cached_component(package_hash, scope)? {
+        Some(compiled) => compiled,
+        None => PreparationFlight::join(package_hash, plugin_id, &bytes, retained.map(Path::to_path_buf), scope)?,
+    };
+    if let Some(identity) = identity {
+        identity.remember(package_hash);
+    }
+    Ok(compiled)
+}
+
+/// 🌱️ Loads or compiles one component and prepares its actor under `scope`, from the retained preparation of the staged
+/// file at `retained` when it has one.
+#[cfg(not(target_arch = "wasm32"))]
+fn prepare_component(runtime: &GuestRuntimes, plugin_id: &str, bytes: &[u8], package_hash: [u8; 32], retained: Option<&Path>, scope: &ActivationScope) -> Result<semio_plugin_host::CompiledHandle, GatewayError> {
     scope.enter(ActivationPhase::LoadingCompiledCode).map_err(activation_fault)?;
     let package = semio_plugin_host::PackageRef { package: semio_plugin_host::PackageId(plugin_id.to_string()), hash: semio_plugin_host::PackageHash(package_hash) };
     let mut compiled = match semio_framework_async::block_on(runtime.load_compiled(&package)) {
@@ -302,32 +429,26 @@ pub fn scoped_compiled_component(runtime: &GuestRuntimes, plugin_id: &str, compo
             scope.enter(ActivationPhase::CompilingComponent).map_err(activation_fault)?;
             match semio_framework_async::block_on(runtime.isolated_compile_target(&package)) {
                 Some(target) => {
-                    CompileFlight::join(target, &bytes, scope)?;
+                    CompileFlight::join(target, bytes, scope)?;
                     semio_framework_async::block_on(runtime.load_compiled(&package)).ok_or_else(|| GatewayError::new(GatewayErrorCode::Internal, format!("compiling `{plugin_id}`: the isolated compile finished but its compiled code does not load")))?
                 }
-                None => semio_framework_async::block_on(runtime.compile(&package, &bytes)).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("compiling `{plugin_id}`: {error}")))?,
+                None => {
+                    let compiled = semio_framework_async::block_on(runtime.compile_observed(&package, bytes, &mut || !scope.cancel().is_cancelled_now()));
+                    scope.checkpoint().map_err(activation_fault)?;
+                    compiled.map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("compiling `{plugin_id}`: {error}")))?
+                }
             }
         }
     };
-    let preparation = match component {
-        ComponentBytes::File(path) if shared => semio_os_mcp_catalog::plugin_paths_and_descriptor::retained_actor_preparation(path, plugin_id)?,
-        _ => None,
+    let preparation = match retained {
+        Some(path) => semio_os_mcp_catalog::plugin_paths_and_descriptor::retained_actor_preparation(path, plugin_id)?,
+        None => None,
     };
     match preparation {
-        Some(preparation) => actor_restore::restore_compiled_actor(&mut compiled, &bytes, &preparation, scope)?,
+        Some(preparation) => actor_restore::restore_compiled_actor(&mut compiled, bytes, &preparation, scope)?,
         None => prepare_compiled_actor(&mut compiled, plugin_id, scope)?,
     }
-    if !shared {
-        return Ok(compiled);
-    }
-    let compiled = {
-        let mut cache = compiled_components().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        scope.checkpoint().map_err(activation_fault)?;
-        cache.entry(package_hash).or_insert(CompiledParent { compiled, homes: 0 }).compiled.clone()
-    };
-    if let Some(identity) = identity {
-        identity.remember(package_hash);
-    }
+    scope.checkpoint().map_err(activation_fault)?;
     Ok(compiled)
 }
 

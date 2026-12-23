@@ -53,7 +53,6 @@ impl Wfc2dCollapseView {
 
 /// 👀️ Projects the document, the last solve and the live run onto what each slot shows.
 pub fn collapse_view(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>) -> Wfc2dCollapseView {
-    let traced: BTreeMap<&str, &str> = fill.filter(|run| !run.done).map(|run| run.trace.iter().filter(|event| !event.discarded).map(|event| (event.slot_id.as_str(), event.tile_id.as_str())).collect()).unwrap_or_default();
     let wave: BTreeSet<&str> = fill.map(|run| run.activity.wave.iter().map(String::as_str).collect()).unwrap_or_default();
     let undone: BTreeSet<&str> = fill.map(|run| run.activity.undone.iter().map(String::as_str).collect()).unwrap_or_default();
     let active = fill.and_then(|run| run.activity.active.as_deref());
@@ -66,7 +65,7 @@ pub fn collapse_view(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill:
             let id = slot.id.as_str();
             let authored = authored_candidates(document, slot);
             let solved = match fill {
-                Some(run) => traced.get(id).copied().or_else(|| run.assignments.get(id).and_then(Option::as_deref)),
+                Some(run) => run.assignments.get(id).and_then(Option::as_deref),
                 None => stored.get(id).copied(),
             };
             let pinned = slot.pinned_tile_id.as_deref().filter(|tile| document.tiles.iter().any(|known| known.id == *tile));

@@ -9,11 +9,13 @@ enum FemWaveform {
   FEM_WAVEFORM_RAMP = 0;
   FEM_WAVEFORM_SINE = 1;
 }
-message FemResultsAnimation {
-  double phase = 1;
-  bool playing = 2;
-  double speed = 3;
-  FemLoopMode loop_mode = 4;
-  FemWaveform waveform = 5;
-  bool reverse = 6;
+message FemPlaybackSettings {
+  double speed = 1;
+  FemLoopMode loop_mode = 2;
+  FemWaveform waveform = 3;
+}
+message FemPlaybackPatch {
+  optional double speed = 1;
+  optional FemLoopMode loop_mode = 2;
+  optional FemWaveform waveform = 3;
 }

@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 /// ⏱️ Frame pumps and edit ledger: remote and liveness probes, the frame pump, document opening settle, paired pumping and the applied-edit and membership ledgers.
 
 #[cfg(not(target_arch = "wasm32"))]

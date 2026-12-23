@@ -1,4 +1,4 @@
-//! 🖐️ Replaces the hand state of many cells in one atomic step: pin, restrict or release each one.
+//! 🖐️ Replaces the hand state of many cells in one atomic step: pin, restrict, release, mask or unmask each one.
 
 use crate::diff::Grid2dDiff;
 use crate::schema::snapshot::{Grid2dSnapshot, WfcCellAssignment2d};
@@ -23,11 +23,14 @@ where
     Op::from(AssignCells { cells })
 }
 
-/// 🧾️ The hand state every pinned or restricted cell of `base` carries, keyed by `(x, y)`.
+/// 🧾️ The hand state every masked, pinned or restricted cell of `base` carries, keyed by `(x, y)`; `masked` is stated for holes only.
 pub fn hand_states(base: &Grid2dSnapshot) -> HashMap<(u32, u32), WfcCellAssignment2d> {
-    let mut states: HashMap<(u32, u32), WfcCellAssignment2d> = base.restricted.iter().map(|cell| ((cell.x, cell.y), WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: None, allowed: cell.tile_ids.clone() })).collect();
+    let mut states: HashMap<(u32, u32), WfcCellAssignment2d> = base.restricted.iter().map(|cell| ((cell.x, cell.y), WfcCellAssignment2d { x: cell.x, y: cell.y, allowed: cell.tile_ids.clone(), ..Default::default() })).collect();
     for cell in &base.pinned {
-        states.entry((cell.x, cell.y)).or_insert_with(|| WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: None, allowed: Vec::new() }).pinned = Some(cell.tile_id.clone());
+        states.entry((cell.x, cell.y)).or_insert_with(|| WfcCellAssignment2d { x: cell.x, y: cell.y, ..Default::default() }).pinned = Some(cell.tile_id.clone());
+    }
+    for cell in &base.masked {
+        states.entry((cell.x, cell.y)).or_insert_with(|| WfcCellAssignment2d { x: cell.x, y: cell.y, ..Default::default() }).masked = Some(true);
     }
     states
 }
@@ -37,7 +40,7 @@ pub fn normalized(assignment: &WfcCellAssignment2d) -> WfcCellAssignment2d {
     let mut allowed = assignment.allowed.clone();
     allowed.sort_unstable();
     allowed.dedup();
-    WfcCellAssignment2d { x: assignment.x, y: assignment.y, pinned: assignment.pinned.clone(), allowed }
+    WfcCellAssignment2d { allowed, ..assignment.clone() }
 }
 
 impl<Op> MutationKind<Grid2dSnapshot, Op> for AssignCells

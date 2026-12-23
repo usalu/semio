@@ -47,14 +47,14 @@ pub fn port_value_types_compatible(source: &[String], target: &[String]) -> bool
     source.iter().any(|provided| target.iter().any(|accepted| accepted == provided))
 }
 
-pub(super) fn widget_has_declared_port(widget_id: &str, port_id: &str, side: PortSide, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> bool {
+pub fn widget_has_declared_port(widget_id: &str, port_id: &str, side: PortSide, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> bool {
     widgets.iter().find(|widget| widget_id_for(widget) == widget_id).is_some_and(|widget| {
         let (inputs, outputs, _, _) = widget_io_ports(widget, synapses, kind_infos);
         (if side == PortSide::Output { outputs } else { inputs }).iter().any(|port| port.id == port_id)
     })
 }
 
-pub(super) fn widget_has_output(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> bool {
+pub fn widget_has_output(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> bool {
     widgets.iter().any(|w| widget_id_for(w) == widget_id && !widget_io_ports(w, synapses, kind_infos).1.is_empty())
 }
 
@@ -84,11 +84,11 @@ impl<'n> NodePorts<'n> {
     }
 }
 
-pub(super) fn first_output_port(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> String {
+pub fn first_output_port(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> String {
     widgets.iter().find(|w| widget_id_for(w) == widget_id).and_then(|w| widget_io_ports(w, synapses, kind_infos).1.first().map(|port| port.id.clone())).unwrap_or_default()
 }
 
-pub(super) fn first_input_port(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> String {
+pub fn first_input_port(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> String {
     widgets
         .iter()
         .find(|w| widget_id_for(w) == widget_id)
@@ -99,7 +99,7 @@ pub(super) fn first_input_port(widget_id: &str, widgets: &[Widget], synapses: &[
         .unwrap_or_default()
 }
 
-pub(super) fn widget_has_input(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> bool {
+pub fn widget_has_input(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> bool {
     widgets.iter().any(|w| {
         if widget_id_for(w) != widget_id {
             return false;

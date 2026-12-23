@@ -19,17 +19,9 @@ pub const WFC3D_INFERENCE_REQUEST_SCHEMA: &str = r#"{
   "title": "Wfc3dInferenceRequest",
   "type": "object",
   "additionalProperties": false,
-  "oneOf": [{ "required": ["document"] }, { "required": ["snapshot"] }],
   "properties": {
-    "document": {
-      "type": "object",
-      "description": "The artifact this solve runs on, bound by the gateway from `inference_run`'s `artifactId` — a caller names the artifact, never these bytes.",
-      "additionalProperties": false,
-      "required": ["pack", "spr"],
-      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
-    },
-    "snapshot": { "type": "object", "description": "The problem stated in full instead of read from an artifact: the wfc3d solve's own document shape." },
-    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+    "seed": { "type": "integer", "minimum": 0, "description": "Replaces the artifact's own seed; the same seed over the same artifact gives the same result." },
+    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart. The host does not persist a checkpoint: take it from a partial result and pass it back with the same artifact and seed.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
   }
 }"#;
 
@@ -40,7 +32,7 @@ pub const WFC3D_INFERENCE_CONTRACT: semio_plugin::ArtifactInferencePayloadContra
     input_schema: WFC3D_INFERENCE_REQUEST_SCHEMA,
     output_schema: include_str!("../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json"),
     progress_unit: "slots",
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: true }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: true }),
     commit: None,
 };
 
@@ -61,28 +53,16 @@ pub const fn wfc3d_inference_metadata() -> semio_plugin::ArtifactInferenceServic
 
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 pub struct Wfc3dInferenceRequest {
-    /// 📸️ The problem, stated in full by the caller. Mutually exclusive with `document`: exactly one
-    /// of the two says which snapshot this solve runs over.
+    /// 📸️ The problem, stated in full by the caller.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<Wfc3dSnapshot>,
-    /// 🔗️ The ARTIFACT this solve runs on, as its own canonical `pack`/`spr` pair. This is the
-    /// field `WFC3D_INFERENCE_CONTRACT`'s artifact binding names, so an agent that calls
-    /// `inference_run` with `artifactId` never has to state a snapshot it could not type: the
-    /// gateway binds the document here and the guest decodes it into its own snapshot below.
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<semio_plugin::ArtifactDocumentPayload>,
     pub checkpoint: Option<Vec<u8>>,
 }
 
 impl Wfc3dInferenceRequest {
-    /// 📸️ The snapshot this request states, from whichever of its two carriers is present — the
-    /// ONE resolution path every caller of this inference takes.
+    /// 📸️ The stated snapshot, refused by name when the request carries none.
     pub fn resolve_snapshot(&self) -> Result<Wfc3dSnapshot, String> {
-        match (&self.snapshot, &self.document) {
-            (Some(snapshot), _) => Ok(snapshot.clone()),
-            (None, Some(document)) => document.settled_snapshot::<Wfc3dSnapshot, crate::Wfc3dMutation>(),
-            (None, None) => Err("s.wfc.wfc3d-inference-no-snapshot:state `snapshot`, or name the artifact with `artifactId` so `document` is bound".into()),
-        }
+        self.snapshot.clone().ok_or_else(|| "s.wfc.wfc3d-inference-no-snapshot:state `snapshot`".into())
     }
 }
 
@@ -156,10 +136,13 @@ pub struct Wfc3dInferenceJob {
     pub(crate) encoded_entries: usize,
     pub(crate) encode_total: usize,
     pub(crate) preview_units: u64,
+    /// 📰️ Whether the engine job publishes intermediate results; the headless adapter, which nobody reads them from, turns it off.
+    pub(crate) publish_intermediate: bool,
     pub(crate) last_preview_ms: Option<u64>,
     pub(crate) publication: Option<Box<engine::job::Publication>>,
     pub(crate) lent: Wfc3dInferenceJobLent,
     pub(crate) restore_done: bool,
+    pub(crate) closing: bool,
     pub(crate) child_end: Option<InferenceChildEnd>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
 }

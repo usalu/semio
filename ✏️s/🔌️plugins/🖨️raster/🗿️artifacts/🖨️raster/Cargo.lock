@@ -4321,6 +4321,7 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -4977,6 +4978,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-io",
@@ -6241,6 +6243,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
@@ -6937,6 +6940,8 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-plugin-mounted-owner",
@@ -9894,6 +9899,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-raster-raster-editor-export-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-os-store-test-support",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster",
+ "semio-s-artifact-raster-raster-editor",
+ "semio-s-artifact-raster-raster-host",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-raster-raster-editor-geometry"
 version = "0.1.0"
 dependencies = [
@@ -9933,6 +9962,22 @@ dependencies = [
  "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-image-tiles"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-pixels-tiles",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-model",
+ "serde_json",
 ]
 
 [[package]]
@@ -10053,6 +10098,7 @@ dependencies = [
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-contract",
+ "semio-ui-contract-values",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -10490,6 +10536,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-raster-raster-merge-set"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-s-artifact-raster-raster-model",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-raster-raster-model"
 version = "0.1.0"
 dependencies = [
@@ -10681,6 +10737,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-raster-raster-opaque-coverage"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-s-artifact-raster-raster-model",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-raster-raster-owned-map"
 version = "0.1.0"
 dependencies = [
@@ -10707,41 +10773,39 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-raster-raster-tests"
+name = "semio-s-artifact-raster-raster-stroke-history-tests"
 version = "0.1.0"
 dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-async",
  "semio-framework-async-macros",
  "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-io-base64",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-pixels",
  "semio-framework-value",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-owned",
- "semio-framework-value-testing-admission",
  "semio-os-kernel",
  "semio-os-store-test-support",
  "semio-plugin",
- "semio-s-artifact-raster-raster",
- "semio-s-artifact-raster-raster-diff",
- "semio-s-artifact-raster-raster-editor",
- "semio-s-artifact-raster-raster-examples",
  "semio-s-artifact-raster-raster-host",
- "semio-s-artifact-raster-raster-host-retirement-bounds",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layers",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async-macros",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-s-artifact-raster-raster-diff",
+ "semio-s-artifact-raster-raster-examples",
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
  "semio-s-artifact-raster-raster-mutations-layer-props",
- "semio-s-artifact-raster-raster-mutations-layers",
  "semio-s-artifact-raster-raster-mutations-pixels",
  "semio-s-artifact-stdio-semio-image",
- "semio-ui-locale",
  "serde_json",
 ]
 
@@ -10769,6 +10833,29 @@ dependencies = [
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
  "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-vocabulary-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-os-store-test-support",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-diff",
+ "semio-s-artifact-raster-raster-host",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-io-formats",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layer-props",
+ "semio-s-artifact-raster-raster-mutations-layers",
+ "semio-s-artifact-raster-raster-mutations-pixels",
  "serde_json",
 ]
 

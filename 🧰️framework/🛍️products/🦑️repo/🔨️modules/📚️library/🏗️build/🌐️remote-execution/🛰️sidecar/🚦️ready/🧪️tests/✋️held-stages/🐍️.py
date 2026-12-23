@@ -18,6 +18,8 @@ def decide(names, row, held, policy):
     inflight, failure = row["inflight"], row["failure"]
     index = stale_index(names, row["done"], row["recent"], held)
     result = lambda action, at, code=None, wait=0: {"action": action, "stageIndex": at, "code": code, "waitMilliseconds": wait}
+    if index < 0:
+        return result("mark", -1)
     blocked = names[index] in held
     if inflight is not None:
         if not blocked:
@@ -29,6 +31,20 @@ def decide(names, row, held, policy):
     if failure is not None and failure["stage"] == names[index] and failure["nextAttemptMs"] > row["now"]:
         return result("backoff", index, None, failure["nextAttemptMs"] - row["now"])
     return result("run", index)
+
+
+def passing(names, row, policy):
+    passable = {entry["stage"] for entry in policy["held"] if entry["passable"]}
+    passed = [name for name in row["held"] if name in passable and name != row["inflight"]]
+    turn = {**row, "done": row["done"] + passed, "recent": None, "failure": None, "now": 0}
+    return {"passed": passed, "expected": decide(names, turn, row["held"], policy)}
+
+
+def proof(names, row, policy):
+    index = names.index(row["stage"])
+    passable = {entry["stage"] for entry in policy["held"] if entry["passable"]}
+    required = [name for name in names[:index] if not (name in row["held"] and name in passable and name != row["stage"])]
+    return required if set(required) <= set(row["done"]) else None
 
 
 def valid_file(text, shape):
@@ -99,4 +115,4 @@ for sequence in vectors["sequences"]:
     sequences.append(steps)
 with open(sys.argv[4], encoding="utf-8") as file:
     delivered = rows(stages, file.read(), vectors["machines"]["m05"], hold, field)
-print(json.dumps({"decisions": [decide(names, row, row["held"], policy) for row in vectors["cases"]], "sequences": sequences, "delivered": delivered}))
+print(json.dumps({"decisions": [decide(names, row, row["held"], policy) for row in vectors["cases"]], "sequences": sequences, "delivered": delivered, "passing": [passing(names, row, policy) for row in vectors["passing"]], "proofs": [proof(names, row, policy) for row in vectors["proofs"]]}))

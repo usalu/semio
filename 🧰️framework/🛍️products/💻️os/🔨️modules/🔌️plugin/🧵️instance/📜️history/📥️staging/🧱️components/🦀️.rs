@@ -54,6 +54,8 @@ pub struct CommandHistory<A: ArtifactApp> {
     pub supersedes: SupersedeLedger,
     /// ⏩️ The chunked replay of a checkpoint off the current line between two state reads.
     pub past_replay: Option<Box<PastReplay<A::Snapshot>>>,
+    /// 🪓️ The encoded value of the running chunked state read.
+    pub chunked_read: Option<Box<protocol::ChunkedValue>>,
 }
 
 /// ⏩️ A checkpoint replay in flight: its checkpoint and store generation, how many of its edits are folded, and their state.
@@ -68,6 +70,7 @@ impl<A: ArtifactApp> CommandHistory<A> {
     pub fn new() -> Self {
         Self {
             past_replay: None,
+            chunked_read: None,
             cache: None,
             cache_parked: Vec::new(),
             command_log: PagedCommandLog::new(),

@@ -3,7 +3,6 @@
 use super::*;
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use semio_framework_value::{DslValue, FromValue, ToValue};
-use semio_framework_value_derive::{FromValue, ToValue};
 use semio_os_kernel::os_store::{PackDecodeOptions, PackEncodeOptions, PackError};
 use std::cell::{Cell, RefCell};
 

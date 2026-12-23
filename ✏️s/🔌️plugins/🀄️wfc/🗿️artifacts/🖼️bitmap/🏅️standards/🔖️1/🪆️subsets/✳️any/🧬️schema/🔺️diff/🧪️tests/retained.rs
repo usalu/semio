@@ -63,7 +63,7 @@ fn retained_bitmap_preflight_is_atomic_cancellable_and_original_bound(){
     for case in law["cases"].as_array().unwrap(){
         let base=two_by_one(pins(&case["basePins"]));
         let target=pins(&case["afterPins"]);
-        let diff=BitmapDiff{pinned:BitmapPinnedDelta{removed:base.pinned.iter().enumerate().map(|(index,p)|BitmapPinnedRemoval{id:pin_key(p.x,p.y),index}).collect(),inserted:target.iter().enumerate().map(|(index,p)|BitmapPinnedInsertion{index,row:*p}).collect(),..Default::default()},input:BitmapInputPatch{size:None,writes:case.get("writes").and_then(serde_json::Value::as_array).into_iter().flatten().map(|r|BitmapInputWrite::Region{region:BitmapPixelRegion{x:r["x"].as_u64().unwrap() as u32,y:r["y"].as_u64().unwrap() as u32,width:r["width"].as_u64().unwrap() as u32,height:r["height"].as_u64().unwrap() as u32,pixels:r["pixels"].as_array().unwrap().iter().map(|x|x.as_u64().unwrap() as u8).collect()}}).collect()},..Default::default()};
+        let diff=BitmapDiff{pinned:BitmapPinnedDelta{removed:base.pinned.iter().enumerate().map(|(index,p)|BitmapPinnedRemoval{id:pin_key(p.x,p.y),index}).collect(),inserted:target.iter().enumerate().map(|(index,p)|BitmapPinnedInsertion{index,row:*p}).collect(),..Default::default()},input:BitmapInputPatch{size:None,writes:case.get("writes").and_then(serde_json::Value::as_array).into_iter().flatten().map(|r|BitmapInputWrite::Region{region:BitmapPixelRegion{x:r["x"].as_u64().unwrap() as u32,y:r["y"].as_u64().unwrap() as u32,width:r["width"].as_u64().unwrap() as u32,height:r["height"].as_u64().unwrap() as u32,pixels:semio_framework_value::bytes::decode_base64(r["pixels"].as_str().unwrap()).unwrap()}}).collect()},..Default::default()};
         let original=source(base.clone());let mut post=PostFixture::new(base.clone());let diff=source(diff);let mut owner=new_owner();
         let (admitted,_)=run_preflight(&mut owner,&diff,&original,&post,&base,None);
         assert_eq!(admitted,case["admitted"].as_bool(),"{}",case["id"]);
@@ -97,7 +97,7 @@ fn unchanged_owned_fields_preserve_the_original_projection_allocation_budget(){
     let original=source(base.clone());
     let mut baseline=None;
     for case in law["allocationCases"].as_array().unwrap(){
-        let diff=BitmapDiff{seed:case.get("seed").and_then(serde_json::Value::as_u64),input:BitmapInputPatch{size:None,writes:case.get("pixels").map(|v|vec![BitmapInputWrite::Region{region:BitmapPixelRegion{x:0,y:0,width:2,height:1,pixels:v.as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect()}}]).unwrap_or_default()},palette:case.get("paletteR").map(|v|BitmapPaletteDelta::recoloring(0,BitmapColor::opaque(v.as_u64().unwrap() as u32,0,0))).unwrap_or_default(),..Default::default()};
+        let diff=BitmapDiff{seed:case.get("seed").and_then(serde_json::Value::as_u64),input:BitmapInputPatch{size:None,writes:case.get("pixels").map(|v|vec![BitmapInputWrite::Region{region:BitmapPixelRegion{x:0,y:0,width:2,height:1,pixels:semio_framework_value::bytes::decode_base64(v.as_str().unwrap()).unwrap()}}]).unwrap_or_default()},palette:case.get("paletteR").map(|v|BitmapPaletteDelta::recoloring(0,BitmapColor::opaque(v.as_u64().unwrap() as u32,0,0))).unwrap_or_default(),..Default::default()};
         let diff=source(diff);let mut post=PostFixture::new(base.clone());let mut owner=new_owner();
         let (admitted,allocated)=run_preflight(&mut owner,&diff,&original,&post,&base,None);assert_eq!(admitted,Some(true),"{}",case["id"]);
         let baseline=*baseline.get_or_insert(allocated);

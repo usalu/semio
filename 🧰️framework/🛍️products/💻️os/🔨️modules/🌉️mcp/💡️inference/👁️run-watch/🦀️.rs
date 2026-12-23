@@ -35,7 +35,9 @@ pub(super) fn relay_inference_partial(jobs: &JobRegistry, job_id: &str, partial:
         jobs.report_progress(job_id, progress, Some(format!("{note}: intermediate result {} was skipped", partial.sequence)));
         return;
     };
-    jobs.set_partial(job_id, serde_json::json!({ "partial": true, "complete": false, "sequence": partial.sequence, "payload": run_handler::inference_run_result_value(payload), "payloadBytes": payload.len() }));
+    let origin = guest_job(job_id).map_or(serde_json::Value::Null, |job| serde_json::json!({ "artifactId": job.document_id, "artifactKind": job.service.declared.artifact_kind }));
+    let untrusted = run_handler::inference_run_result_value(payload).map(|value| run_handler::untrusted_inference_value(&origin, None, value));
+    jobs.set_partial(job_id, serde_json::json!({ "partial": true, "complete": false, "sequence": partial.sequence, "untrusted": untrusted, "payloadBytes": payload.len() }));
     jobs.report_progress(job_id, progress, Some(format!("intermediate result {} is available", partial.sequence)));
 }
 

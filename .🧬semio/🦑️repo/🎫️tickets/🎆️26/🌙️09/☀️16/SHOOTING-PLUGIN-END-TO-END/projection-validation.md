@@ -1,5 +1,7 @@
 # Shooting Geometry Projection Verification
 
+> 🕰️ State of September to early December 2026, kept as a record. Current state: [drawing-editor-result.md](drawing-editor-result.md).
+
 ## Current evidence
 
 The retained GLB decoder plans surface triangles and authored line modes independently. The bundled Base Icon contains 212 triangle instances and 247 line-strip instances. A native harness compiled the production GLB schema and plan modules and verified both counts, line-only admission, exact embedded BRep bufferView selection, strict extension shape and accessor capacity. The independent Three.js GLTFLoader fixture verifies indexed line pairs, indexed loops, open strips and node transforms. The full renderer crate compile is still pending. The focused native schema harness passed four tests on the latest decoder.

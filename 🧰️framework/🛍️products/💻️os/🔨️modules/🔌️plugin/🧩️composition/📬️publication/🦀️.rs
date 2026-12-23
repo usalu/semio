@@ -94,6 +94,22 @@ pub struct ComposedGestureResult {
     pub inverse_group: UndoGroup,
 }
 
+impl ComposedGestureResult {
+    /// 📮️ Whether a composed publication may commit: only a requested result needs room in the host outbox.
+    pub fn publication_ready(retain: bool, queue_has_room: bool) -> bool {
+        !retain || queue_has_room
+    }
+
+    /// 🔎️ Takes the queued result of one operation and keeps every other result in order.
+    pub fn take_for_operation(queue: &mut std::collections::VecDeque<Self>, operation: u64) -> Option<Self> {
+        queue.iter().position(|result| result.operation == operation).and_then(|index| queue.remove(index))
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️receipt-selection.rs"]
+mod receipt_selection_laws;
+
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PendingChildGroupPublicationPhase {

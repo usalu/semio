@@ -3,6 +3,7 @@ use super::*;
 
 #[test]
 fn mask_panel_keeps_disabled_masks_and_authors_semantic_controls() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️controls/🔣️.json")).unwrap();
     let document: RasterDocument = semio_framework_pack_json::from_json_str(&fixture["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {

@@ -13,11 +13,10 @@ use semio_s_artifact_procedural_3d_io_text::snapshot::catalogue::catalogue;
 use std::cell::RefCell;
 use std::sync::Arc;
 use semio_s_artifact_procedural_3d_model::catalogue::Quality;
-use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
 use semio_s_artifact_procedural_3d_model::generation_host_snapshot_for;
 use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
 use protocol::DepHash;
-use semio_plugin::{ArtifactDocumentPayload, ArtifactInferenceExecution, ArtifactInferenceExecutionStep, ArtifactInferenceExecutionError, ArtifactInferenceExecutionRequest, ArtifactInferencePayloadContract, ArtifactInferenceService, ArtifactInferenceServiceMetadata, WireArtifactInferenceCacheMode, WireArtifactInferenceDiagnostic};
+use semio_plugin::{ArtifactInferenceExecution, ArtifactInferenceExecutionStep, ArtifactInferenceExecutionError, ArtifactInferenceExecutionRequest, ArtifactInferencePayloadContract, ArtifactInferenceService, ArtifactInferenceServiceMetadata, WireArtifactInferenceCacheMode, WireArtifactInferenceDiagnostic};
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::{RetirementDemand, ToValue as _, ValueError};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -110,17 +109,15 @@ pub struct GeometryRequest {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<Generation3dSnapshot>,
     #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<ArtifactDocumentPayload>,
-    #[value(default, skip_serializing_if = "Option::is_none")]
     pub generation: Option<String>,
 }
 
 impl GeometryRequest {
     /// 📸️ The snapshot this request evaluates, with the selected generation applied; ownership moves to the caller.
-    pub fn into_snapshot(self) -> Result<Generation3dSnapshot, String> {
-        let mut snapshot = match (self.snapshot, self.document) {
+    pub fn into_snapshot(self, document: Option<&[u8]>) -> Result<Generation3dSnapshot, String> {
+        let mut snapshot = match (self.snapshot, document) {
             (Some(snapshot), None) => snapshot,
-            (None, Some(document)) => document.settled_snapshot::<Generation3dSnapshot, Generation3dMutation>()?,
+            (None, Some(pack)) => <Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).map_err(|error| format!("artifact-document-decode:{error:?}"))?,
             (Some(snapshot), Some(_)) => {
                 snapshot.retire_cold();
                 return Err("state exactly one of `snapshot` and `document`".into());
@@ -142,7 +139,7 @@ pub const GEOMETRY_INFERENCE_CONTRACT: ArtifactInferencePayloadContract = Artifa
     input_schema: include_str!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/📥️request.json"),
     output_schema: include_str!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/📤️result.json"),
     progress_unit: GEOMETRY_PROGRESS_UNIT,
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: false }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: false }),
     commit: None,
 };
 
@@ -250,7 +247,8 @@ fn infer_geometry(request: &ArtifactInferenceExecutionRequest<'_>, context: &dyn
     if request.budgets.work_units == 0 || request.canonical_payload.len() as u64 > request.budgets.allocation_bytes {
         return Err(invalid("geometry inference exceeds its execution budget"));
     }
-    let digest = digest_of(request.canonical_payload);
+    let document = semio_plugin::inference_document_pack(request.dependencies);
+    let digest = format!("{}{}", digest_of(request.canonical_payload), document.map_or_else(String::new, digest_of));
     let mode = cache_mode(&request.requested_cache_mode);
     if let Some(bytes) = request.previous_state {
         let text = std::str::from_utf8(bytes).map_err(|error| invalid(error.to_string()))?;
@@ -276,7 +274,7 @@ fn infer_geometry(request: &ArtifactInferenceExecutionRequest<'_>, context: &dyn
                     }
                     let text=std::str::from_utf8(request.canonical_payload).map_err(|error|invalid(error.to_string()))?;
                     let parsed:GeometryRequest=semio_framework_pack_json::from_json_str(text,semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error|invalid(error.to_string()))?;
-                    let snapshot=parsed.into_snapshot().map_err(invalid)?;
+                    let snapshot=parsed.into_snapshot(document).map_err(invalid)?;
                     host.checkpoint_published.set(false);
                     **admission=Some(EngineAdmission::new(digest.clone(),snapshot,mode,request.cancellation_id.to_string()));
                 }

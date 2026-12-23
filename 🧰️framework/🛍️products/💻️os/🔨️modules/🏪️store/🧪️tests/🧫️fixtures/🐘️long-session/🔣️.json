@@ -1,0 +1,5 @@
+{
+  "law": "A session of any length stays below the fixed authority of the displaced queue without a maintenance turn, and a command of any size is identified without its text counting against the caller's identity ceiling.",
+  "displaced": { "changes": 2000, "ownersPerChange": 3, "stepsPerOwner": 40, "pressureMark": 256 },
+  "identity": { "replica": 7, "sequence": 3, "forwards": 64, "bytesPerForward": 65536, "ceilingBytes": 1048576 }
+}

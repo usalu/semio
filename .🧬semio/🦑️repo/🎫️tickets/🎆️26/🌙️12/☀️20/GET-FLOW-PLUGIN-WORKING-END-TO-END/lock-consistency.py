@@ -70,4 +70,6 @@ for index, block in enumerate(blocks):
         blocks[index] = body + "\n" + ("dependencies = [\n" + "".join(f' "{r}",\n' for r in rows) + "]\n" if rows else "") + "\n"
 print(lock_path[-60:], "packages", len(blocks), "different", wrong)
 if fix and wrong:
-    open(lock_path, "w", encoding="utf-8").write((head + "[[package]]" + "[[package]]".join(blocks)).rstrip("\n") + "\n")
+    with open(lock_path + ".next", "w", encoding="utf-8") as target:
+        target.write((head + "[[package]]" + "[[package]]".join(blocks)).rstrip("\n") + "\n")
+    os.replace(lock_path + ".next", lock_path)

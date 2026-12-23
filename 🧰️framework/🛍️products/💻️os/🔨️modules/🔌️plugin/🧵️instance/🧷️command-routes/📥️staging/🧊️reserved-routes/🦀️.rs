@@ -396,6 +396,23 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(Some(ToolOperations::<A>::empty_result(action, meta, vec![Effect::ReplayShellCommand { action_id: inverse.action_id, args: inverse.args }], vec![history_changed_event().await], UiDirtyScope::Full).await))
     }
 
+    /// 📥️ Undo or redo across a document load: hands the host the archive on the other side of the newest load record, with
+    /// this document as its way back.
+    async fn restore_kept_document_action(&mut self, action: &str, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
+        let current = self.child_composition.document_archive(&*self.stores).await?;
+        let restored = store::os_store::text_format::restore_kept_document(&current, action == "redo", self.stores.store.local_actor_id(), self.stores.store.clock_now())
+            .await
+            .map_err(|error| error.into_fault())?
+            .ok_or_else(|| plugin_sdk_fault("the due document load record is gone"))?;
+        let pack = protocol::encode_document_archive_bytes(&restored.archive).map_err(|error| plugin_sdk_fault(error.to_string()))?;
+        let mut effects = vec![Effect::LoadDocument { pack, spr: Vec::new() }];
+        if restored.way_back_dropped {
+            effects.push(Effect::Notify { message: store::os_store::text_format::KEPT_DOCUMENT_DROPPED_MESSAGE.to_string() });
+        }
+        self.tools.record_command(&mut *self.history, action, ActionKind::History, None, None, Vec::new(), None);
+        Ok(ToolOperations::<A>::empty_result(action, meta, effects, vec![history_changed_event().await], UiDirtyScope::Full).await)
+    }
+
     async fn commit_framework_history_route(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, defer_receipt:bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<FrameworkHistoryRouteOutcome, Fault> {
         semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] history route action={action}"));
         if permit.lease.is_cancelled().await {
@@ -408,7 +425,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if let Some(result) = self.dispatch_chrome_history_action(action, meta).await? {
                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
             }
-            let parent_group_id = if action == "undo" { self.stores.store.tail_group_id().await } else { self.stores.store.redo_tail().await.and_then(|(_, group_id)| group_id) };
+            let load_due = self.stores.kept_document_due(action == "redo");
+            let parent_group_id = if load_due { None } else if action == "undo" { self.stores.store.tail_group_id().await } else { self.stores.store.redo_tail().await.and_then(|(_, group_id)| group_id) };
             let group_id = match parent_group_id {
                 Some(group_id) => Some(group_id),
                 None => self.child_composition.child_group_history_target(&*self.history, action).await,
@@ -418,6 +436,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 if grouped.ui_scope != UiDirtyScope::None {
                     return Ok(FrameworkHistoryRouteOutcome::Complete(grouped));
                 }
+            }
+            if load_due {
+                return Ok(FrameworkHistoryRouteOutcome::Complete(self.restore_kept_document_action(action, meta).await?));
             }
         }
         let checkout_before = (action == "checkoutCheckpoint").then(|| (self.stores.store.applied_edit_ids().len(), self.stores.store.viewer_head_now()));

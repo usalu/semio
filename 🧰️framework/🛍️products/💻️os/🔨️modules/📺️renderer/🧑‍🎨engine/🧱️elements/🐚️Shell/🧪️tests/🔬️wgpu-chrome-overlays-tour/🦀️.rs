@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use super::*;
 
 /// 🧹️ Returns a pristine owned chrome state for each test.

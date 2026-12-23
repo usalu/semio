@@ -1,0 +1,11 @@
+{
+  "viewport": [800, 600],
+  "pixelRatio": 2,
+  "layer": { "id": "notice", "kind": "text", "viewportAnchored": true, "x": 12, "y": 12, "text": { "content": "⚠ Export", "size": 12, "fontFamily": "Anta" }, "fill": { "color": [0.72, 0.38, 0, 1] } },
+  "screen": [12, 24],
+  "cameras": [
+    { "name": "page fitted tightly", "matrix": [1.34, 0, 0, 1.34, 0, -8] },
+    { "name": "page zoomed in", "matrix": [6, 0, 0, 6, -900, -1400] },
+    { "name": "page panned out of view", "matrix": [1, 0, 0, 1, 5000, -5000] }
+  ]
+}

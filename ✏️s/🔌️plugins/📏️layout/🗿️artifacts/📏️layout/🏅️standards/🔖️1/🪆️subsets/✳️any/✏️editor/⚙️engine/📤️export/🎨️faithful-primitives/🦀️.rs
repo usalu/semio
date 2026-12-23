@@ -128,7 +128,7 @@ impl FidelityState {
             let mut work = RetainedWorkLedger::new(grant);
             let Some((result, performed)) = context.with_original_effect(grant, |_, effect| -> Result<Option<usize>, String> {
                 if !work.slot(list, effect).map_err(|error| error.to_string())? { return Ok(None); }
-                if !effect.performed(1).map_err(|error| error.to_string())? { return Err("layout-export-image-work-limit".into()); }
+                semio_s_artifact_layout_layout_engine::scene::metadata_index::record_native_step(effect).map_err(|error| error.to_string())?;
                 let decoder = ImageDecodeJob::new(ImageDecodeInput { mime, data: proxy, max_source_bytes: MAX_LAYOUT_EXPORT_RAW_BYTES, max_bytes: MAX_LAYOUT_EXPORT_OUTPUT_BYTES.min(64 << 20), max_pixels: MAX_LAYOUT_EXPORT_PIXELS as usize, max_chunks: 512 }).map_err(|error| error.to_string())?;
                 let index = list.len();
                 work.push(list, decoder).map_err(|(error, _)| error)?;

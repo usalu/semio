@@ -1,4 +1,5 @@
 //! 🎮️ Interaction state: the state a frame checks out to every worker (shell, input, pointer capture, text streams) with its keyboard and pointer entry points, and the normalized-event dispatch that drives it; the frame-actions crate of the renderer partition, below the runtime mailbox (plan section 5.3, inversion I2).
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use super::*;
 use semio_renderer_wgpu_host_plumbing::input_wire::{event_modifiers_to_pointer, key_action_from_dispatch, pointer_button_to_i16};
 use semio_renderer_wgpu_shell_pointer::PointerCtx;

@@ -460,7 +460,7 @@ impl ArtifactActor {
 
     #[cfg(any(test, feature = "testing"))]
     pub async fn handle_test_document_archive(&mut self, archive: Vec<u8>) {
-        let _ = self.handle_cmd(ArtifactActorMsg::LocalDocumentArchive { archive, references: None }).await;
+        let _ = self.handle_cmd(ArtifactActorMsg::LocalDocumentArchive { archive, references: Vec::new() }).await;
     }
 
     #[cfg(any(test, feature = "testing"))]

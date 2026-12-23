@@ -530,11 +530,11 @@ fn page_button(page_id: &str, field: &str, label: LabelText) -> UiAssemblyResult
     page_button_value(page_id, field, "true", label)
 }
 
-/// 🧹️ The destructive `clearPageDrawing` command of one page, addressed by its explicit page id.
-fn clear_page_drawing_button(page_id: &str, label: LabelText) -> UiAssemblyResult<BuiltNode> {
-    let (action, args) = layout_action("clearPageDrawing", Some(ui_value_map([("pageId", ui_value_text(page_id)?)])?))?;
-    let control = ui::button(ui::Label(text(label.as_str())?)).try_id("layout-play-inspector.clearPageDrawing.input").map_err(|_| admit())?.try_on_with(Trigger::Activate, action, args.ok_or_else(admit)?).map_err(|_| admit())?.try_build().map_err(|_| admit())?;
-    ui::tree_item(ui::Label(text(label.as_str())?)).try_id("layout-play-inspector.clearPageDrawing").map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
+/// 🖊️ The `createPageDrawing` or destructive `clearPageDrawing` command of one page, addressed by its explicit page id.
+fn page_drawing_button(page_id: &str, command: &str, id: &str, label: LabelText) -> UiAssemblyResult<BuiltNode> {
+    let (action, args) = layout_action(command, Some(ui_value_map([("pageId", ui_value_text(page_id)?)])?))?;
+    let control = ui::button(ui::Label(text(label.as_str())?)).try_id(format!("{id}.input")).map_err(|_| admit())?.try_on_with(Trigger::Activate, action, args.ok_or_else(admit)?).map_err(|_| admit())?.try_build().map_err(|_| admit())?;
+    ui::tree_item(ui::Label(text(label.as_str())?)).try_id(id).map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
 }
 
 fn page_button_value(page_id: &str, field: &str, value: &str, label: LabelText) -> UiAssemblyResult<BuiltNode> {
@@ -613,7 +613,10 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
                 ui::tree_item(ui::Label(text(labels.copy_document_drawing.as_str())?)).try_id("layout-play-inspector.patchPage.copyDocumentDrawing").map_err(|_| admit())?.description(text(labels.drawing_copy_unavailable.as_str())?).try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
             }));
         }
-        if page.background_drawing.is_some() { page_rows.push(lazy(|| clear_page_drawing_button(&page.id, labels.clear_page_drawing))); }
+        page_rows.push(lazy(|| match page.background_drawing {
+            Some(_) => page_drawing_button(&page.id, "clearPageDrawing", "layout-play-inspector.clearPageDrawing", labels.clear_page_drawing),
+            None => page_drawing_button(&page.id, "createPageDrawing", "layout-play-inspector.createPageDrawing", labels.create_page_drawing),
+        }));
         page_rows.push(lazy(|| page_button(&page.id, "addGuide", labels.add_guide)));
         page_rows.push(lazy(|| page_button(&page.id, "moveEarlier", labels.move_earlier)));
         page_rows.push(lazy(|| page_button(&page.id, "moveLater", labels.move_later)));

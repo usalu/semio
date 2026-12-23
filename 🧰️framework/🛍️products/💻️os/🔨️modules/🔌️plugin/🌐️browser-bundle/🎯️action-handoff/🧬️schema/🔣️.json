@@ -209,7 +209,6 @@
                 }
               }
             },
-            "operationCompletion": { "const": true },
             "windowSelectionReceipt": {
               "type": "object",
               "additionalProperties": false,
@@ -1209,36 +1208,6 @@
                 "const": 0
               }
             }
-          }
-        }
-      ]
-    },
-    "operationCompletion": {
-      "allOf": [
-        { "$ref": "#/definitions/owner" },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started"],
-          "properties": {
-            "kind": { "const": "browser-actor-operation-completion" },
-            "scope": { "$ref": "#/definitions/scope" },
-            "verifiedSurfaceId": { "type": "string" },
-            "appChannelVersion": { "const": 26 },
-            "activationGeneration": { "type": "string" },
-            "instanceId": { "type": "integer" },
-            "surfaceRevision": { "type": "integer" },
-            "actionSequence": { "type": "integer" },
-            "started": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["operationId", "generation"],
-              "properties": {
-                "operationId": { "$ref": "#/definitions/downloadOperationId" },
-                "generation": { "$ref": "#/definitions/u64Decimal" }
-              }
-            },
-            "fault": { "type": "string", "minLength": 1, "maxLength": 4096 }
           }
         }
       ]

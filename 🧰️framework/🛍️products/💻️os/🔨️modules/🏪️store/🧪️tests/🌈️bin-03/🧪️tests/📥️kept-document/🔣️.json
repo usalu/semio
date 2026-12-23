@@ -1,0 +1,320 @@
+{
+  "documents": {
+    "plan": [
+      "a1",
+      "a2"
+    ],
+    "import": [
+      "b1"
+    ],
+    "blank": [],
+    "other": [
+      "d1"
+    ]
+  },
+  "scripts": [
+    {
+      "id": "load-undo-redo",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edits-after-a-load-are-undone-first",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "edit:c1",
+          "document": "import",
+          "applied": [
+            "b1",
+            "c1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two-loads-need-two-undos",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "load:other",
+          "document": "other",
+          "applied": [
+            "d1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "other",
+          "applied": [
+            "d1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-new-edit-ends-the-redo-of-a-load",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "edit:c1",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2",
+            "c1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2",
+            "c1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "an-edit-free-document-is-restored",
+      "open": "blank",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "blank",
+          "applied": []
+        },
+        {
+          "command": "redo",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loading-an-edit-free-document",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:blank",
+          "document": "blank",
+          "applied": []
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "blank",
+          "applied": []
+        }
+      ]
+    },
+    {
+      "id": "a-load-after-an-undone-load",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "load:other",
+          "document": "other",
+          "applied": [
+            "d1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "other",
+          "applied": [
+            "d1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "earlier-edits-are-reachable-after-the-undo",
+      "open": "plan",
+      "steps": [
+        {
+          "command": "load:import",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "undo",
+          "document": "plan",
+          "applied": [
+            "a1"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "plan",
+          "applied": [
+            "a1",
+            "a2"
+          ]
+        },
+        {
+          "command": "redo",
+          "document": "import",
+          "applied": [
+            "b1"
+          ]
+        }
+      ]
+    }
+  ]
+}

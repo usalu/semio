@@ -19,6 +19,7 @@ use semio_s_artifact_raster_raster_diff::painted;
 use semio_s_artifact_raster_raster_diff::painted_diff;
 use semio_s_artifact_raster_raster_diff::rect_samples;
 use semio_s_artifact_raster_raster_diff::released;
+use semio_s_artifact_raster_raster_diff::restorable_by_region;
 use semio_s_artifact_raster_raster_diff::{RasterDiff, RasterPixelRegion};
 
 #[cfg(test)] use semio_s_artifact_raster_raster_model::find_layer;
@@ -444,10 +445,10 @@ fn changed_region(image_width: u32, before: &[u8], after: &[u8], layer_id: &str,
     Some(RasterPixelRegion { layer_id: layer_id.to_string(), target: target.to_string(), x, y, width: region_width, height: region_height, samples: rect_samples(after, image_width, x, y, region_width, region_height)? })
 }
 
-/// 🔺️ The diff a repaint makes: one pixel region (the changed rectangle with its new samples) when the layer already shows an
-/// image, otherwise the first image filed whole (`painted_diff`).
+/// 🔺️ The diff a repaint makes: one pixel region (the changed rectangle with its new samples) when the layer shows an image
+/// filed under its content, otherwise the image filed whole (`painted_diff`).
 pub fn repainted_diff(painted: Painted, base: &RasterSnapshot, layer_id: &str, target: &str) -> protocol::MutationOutcome<RasterDiff> {
-    if painted.canvas.previous.is_some() {
+    if restorable_by_region(base, layer_id, target) {
         if let (Some(before), Some(after)) = (painted.canvas.source.frames.first(), painted.asset.frames.first()) {
             if let Some(region) = changed_region(painted.canvas.source.width, &before.rgba8, &after.rgba8, layer_id, target) {
                 return protocol::MutationOutcome::new(RasterDiff { pixels: vec![region], ..Default::default() });
@@ -459,9 +460,9 @@ pub fn repainted_diff(painted: Painted, base: &RasterSnapshot, layer_id: &str, t
 
 
 /// ↩️ The steps that undo a repaint: one `write-pixel-region` with `base`'s samples of the changed pixels when the layer
-/// already showed an image, otherwise the whole-image restoration (`painted_inverse`).
+/// showed an image filed under its content, otherwise the whole-image restoration (`painted_inverse`).
 pub fn repainted_inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(painted: Painted, base: &RasterSnapshot, layer_id: &str, target: &str) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    if painted.canvas.previous.is_some() {
+    if restorable_by_region(base, layer_id, target) {
         if let (Some(before), Some(after)) = (painted.canvas.source.frames.first(), painted.asset.frames.first()) {
             if let Some(region) = changed_region(painted.canvas.source.width, &before.rgba8, &after.rgba8, layer_id, target) {
                 if let Some(restore) = inverse_pixel_region(&region, base) {
@@ -508,9 +509,9 @@ pub fn diff(payload: &PaintStroke, base: &RasterSnapshot) -> protocol::MutationO
 fn painted_change(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<RasterDiff>, protocol::MutationOutcome<RasterDiff>> {
     let refuse = |refusal| refused(refusal, &payload.layer_id);
     match bounded(payload, base).map_err(refuse)? {
-        Some(Bounded::Region(after, _)) => return Ok(Some(RasterDiff { pixels: vec![after], ..Default::default() })),
+        Some(Bounded::Region(after, _)) if restorable_by_region(base, &payload.layer_id, &payload.target) => return Ok(Some(RasterDiff { pixels: vec![after], ..Default::default() })),
         Some(Bounded::Unchanged) => return Ok(None),
-        None => {}
+        Some(Bounded::Region(..)) | None => {}
     }
     let Some(painted) = paint(payload, base).map_err(refuse)? else { return Ok(None) };
     let outcome = repainted_diff(painted, base, &payload.layer_id, &payload.target);
@@ -550,9 +551,9 @@ fn paint_inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + Fro
         return Ok(Vec::new());
     }
     match bounded(payload, base) {
-        Ok(Some(Bounded::Region(after, restore))) => return Ok(crate::write_pixel_region::restoration(restore, &after.samples).map(Op::from).into_iter().collect()),
+        Ok(Some(Bounded::Region(after, restore))) if restorable_by_region(base, &payload.layer_id, &payload.target) => return Ok(crate::write_pixel_region::restoration(restore, &after.samples).map(Op::from).into_iter().collect()),
         Ok(Some(Bounded::Unchanged)) | Err(_) => return Ok(Vec::new()),
-        Ok(None) => {}
+        Ok(Some(Bounded::Region(..)) | None) => {}
     }
     let Ok(Some(painted)) = paint(payload, base) else { return Ok(Vec::new() )};
     repainted_inverse(painted, base, &payload.layer_id, &payload.target)?

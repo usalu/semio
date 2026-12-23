@@ -15,9 +15,14 @@ import { admitNaturalSourceStepV1, crossActorNaturalSourceV1, naturalSourceRecei
 
 const WINDOW_SELECTION_RECEIPT_TRANSPORT_READY = false;
 
+type CommitWitnessCustody = { readonly receivers: ReturnType<ReservationSession["witnessReceivers"]>; readonly child: NonNullable<ReservationSession["child"]>; publication?: BrowserActorActionPublication };
+
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { actions: ReservationActionDispatch }
 }
+
+/** 🚫️ The refusal a subscriber reads when this guest or channel serves no commit witness. */
+export const COMMIT_WITNESS_UNAVAILABLE = "action-witness-unavailable: the plugin does not support commit witnesses — das Plugin unterstützt keine Commit-Nachweise";
 
 /** 🎯️ Applies one authenticated action in issue order on the turn lane. */
 export class ReservationActionDispatch {
@@ -59,6 +64,22 @@ export class ReservationActionDispatch {
       }
     }
     throw new Error("mounted-download-turn-stalled");
+  }
+
+  /** 🪪️ Whether the request names this activation's document, surface, channel and an unused place in issue order. */
+  private addressesActivation(request: BrowserActorActionRequestV1, fields: ReturnType<ReservationSession["lease"]["fields"]>): boolean {
+    return request.scope.spaceId === fields.scope.spaceId && request.scope.documentId === fields.scope.documentId && request.verifiedSurfaceId === fields.surface.surfaceId && request.appChannelVersion === BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION && request.activationGeneration === this.session.generation.toString() && request.instanceId === 0 && request.actionSequence > this.session.lastActionSequence;
+  }
+
+  /** 🎟️ Reserves witness custody in issue order, before the command queues, so its receiver can cancel it at any point. */
+  private reserveCommitWitness(request: BrowserActorActionRequestV1): CommitWitnessCustody {
+    this.hub.backbone.assertDocumentOwnerCurrent();
+    if (!this.addressesActivation(request, this.session.lease.fields())) throw new Error("action-owner-mismatch");
+    const child = this.session.child;
+    if (child === null || !this.session.lease.browserActorCommitWitnessNegotiated(child)) throw new Error(COMMIT_WITNESS_UNAVAILABLE);
+    const receivers = this.session.witnessReceivers();
+    receivers.reserve(request, child);
+    return { receivers, child };
   }
 
   /** 🔎️ Runs one read-only query on the exact painted document actor. */
@@ -106,9 +127,12 @@ export class ReservationActionDispatch {
     let invoked = false;
     const issuedPicker: {current:{child:object; sequence:number} | null} = {current:null};
     const registeredPicker={current:false};
+    let witness: CommitWitnessCustody | null = null;
+    const bindWitnessStart = () => { if (witness?.publication?.started !== undefined) witness.receivers.bindStarted(request, witness.child, witness.publication.started); };
     try {
+      if (request.commitWitness) witness = this.reserveCommitWitness(request);
       await this.awaitUiQuiescence();
-      return await this.hub.lanes.enqueueTurn(async () => {
+      const result = await this.hub.lanes.enqueueTurn(async () => {
         if (this.session.pendingUiPatch !== null) await this.session.pendingUiPatch.settled;
         const fields = this.session.lease.fields();
         this.hub.backbone.assertDocumentOwnerCurrent();
@@ -119,16 +143,7 @@ export class ReservationActionDispatch {
         const painted = command?.secondaryKind !== undefined
           ? this.session.admitsPaintedSecondaryWindow(surfaceKey, command.secondaryKind, request.surfaceRevision)
           : request.surfaceRevision >= 1 && request.surfaceRevision <= (this.session.renderedSurfaceRevisions.get(surfaceKey) ?? 0);
-        if (
-          request.scope.spaceId !== fields.scope.spaceId ||
-          request.scope.documentId !== fields.scope.documentId ||
-          request.verifiedSurfaceId !== fields.surface.surfaceId ||
-          request.appChannelVersion !== BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION ||
-          request.activationGeneration !== this.session.generation.toString() ||
-          request.instanceId !== 0 ||
-          !painted ||
-          request.actionSequence <= this.session.lastActionSequence
-        ) throw new Error("action-owner-mismatch");
+        if (!this.addressesActivation(request, fields) || !painted) throw new Error("action-owner-mismatch");
         if (
           payload.kind !== "segmented-download" && payload.kind !== "mounted-download" && !(payload.kind === "original-media" && payload.frame.phase === "cancel") && !(payload.kind === "natural-source" && !naturalSourceStepOpensV1(payload)) && documentCatchingUpV1({
             bound: this.session.documentBinding !== null,
@@ -142,7 +157,7 @@ export class ReservationActionDispatch {
         ) throw new Error("action-catching-up");
         const child = this.session.child;
         if (child === null) throw new Error("action-child-unavailable");
-        if (request.commitWitness) throw new Error("action-witness-unavailable");
+        if (witness !== null && (witness.child !== child || !this.session.lease.browserActorCommitWitnessNegotiated(child))) throw new Error(COMMIT_WITNESS_UNAVAILABLE);
         if (request.windowSelectionReceipt) {
           if (!WINDOW_SELECTION_RECEIPT_TRANSPORT_READY || !command?.actionId || !this.session.windowSelectionReceiver().issue(child,request,{appId:fields.surface.appId,windowKindId:command.secondaryKind ?? command.surfaceKey,windowId:command.surfaceKey,actionId:command.actionId})) throw new Error("action-selection-receipt-unavailable");
         }
@@ -188,13 +203,14 @@ export class ReservationActionDispatch {
           };
         }
         const publication: BrowserActorActionPublication = { ...(request.operationCompletion === true ? { owner: request } : {}), selectionRequested: !!request.windowSelectionReceipt, kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
+        if (witness !== null) witness.publication = publication;
         let mutationCount = 0;
         if (intent !== null) {
           invoked = true;
           const result = await this.hub.lanes.invokePoll(child, [{ tag: "ui-intent", val: { instance: 0, intent: intent.bytes, origin: { activationGeneration: this.session.generation, actionSequence: BigInt(request.actionSequence) } } }], null, () => this.hub.backbone.assertDocumentOwnerCurrent());
           mutationCount = await this.hub.patches.driveTurnResult(result, child, () => this.hub.backbone.assertDocumentOwnerCurrent(), publication);
         } else {
-          const pages = createShardCommandIngressPages({ owner: 0n, generation: this.session.generation, commandIndex: 0, commandCount: 1, instance: 0, seq: BigInt(request.actionSequence), command: command!.bytes, ...(request.windowSelectionReceipt ? {windowSelectionReceipt:true as const} : {}) });
+          const pages = createShardCommandIngressPages({ owner: 0n, generation: this.session.generation, commandIndex: 0, commandCount: 1, instance: 0, seq: BigInt(request.actionSequence), command: command!.bytes, ...(witness?.receivers.has(request, child) && witness.receivers.markDispatched(request, child) ? {commitWitness:true as const} : {}), ...(request.windowSelectionReceipt ? {windowSelectionReceipt:true as const} : {}) });
           const lastPage = pages.at(-1)!.cursor;
           const requireCommandIngress = (terminal: string, result: Parameters<typeof browserActorSettledRevisionRefusalV1>[0]) => {
             if (terminal === "fault" && browserActorSettledRevisionRefusalV1(result, lastPage)) throw new BrowserActorGuestRefusalV1("staging.document-revision");
@@ -242,7 +258,13 @@ export class ReservationActionDispatch {
         this.session.artifact.actorRecovery = documentActorRecoveryStepV1(this.session.artifact.actorRecovery, { kind: "applied", atMs: Date.now() }).memory;
         return {...browserActorActionDisposition(request, "guest-applied", mutationCount, publication.commit, parseBrowserActorHostEffectBytesV1(publication.hostEffects), undefined, parseBrowserActorHistoryPatchBytesV1(publication.historyPatches), publication.started), ...(windowSelectionReceipt===undefined?{}:{windowSelectionReceipt})};
       });
+      bindWitnessStart();
+      witness?.receivers.start(result, witness.child);
+      return result;
     } catch (error) {
+      bindWitnessStart();
+      if (error instanceof BrowserActorGuestRefusalV1) witness?.receivers.discard(request, witness.child);
+      witness?.receivers.cancel(request);
       if (request.windowSelectionReceipt) this.session.closeWindowSelection();
       if (registeredPicker.current) this.session.originalMedia.retire();
       if (issuedPicker.current) this.session.pickerActions.revoke(issuedPicker.current.child,issuedPicker.current.sequence);

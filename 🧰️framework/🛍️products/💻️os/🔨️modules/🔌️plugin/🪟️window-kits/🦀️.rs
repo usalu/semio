@@ -845,6 +845,11 @@ impl AppActionRegistry {
     /// 🕹️ Every declared interaction domain, in no particular order — `clearSelection`/`selectAll`
     /// (which carry no `domainId` arg, applying to every declared domain at once) iterate this.
     #[doc(hidden)]
+    /// 🗂️ The body keys of the app's panel tabs.
+    pub fn panel_bodies(&self) -> &[String] {
+        &self.panel_body_keys
+    }
+
     pub async fn interactions(&self) -> impl Iterator<Item = &InteractionDefinition> {
         self.interactions.values().chain(self.native.as_ref().into_iter().flat_map(|native|native.definition().interactions.iter()))
     }

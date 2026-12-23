@@ -254,6 +254,10 @@
       "en": "check only",
       "de": "nur Prüfung"
     },
+    "lock.introduced": {
+      "en": "{file}: {item} is new lock lag in {lock}. Stage the refreshed lock: repo stage lock <stage>.",
+      "de": "{file}: {item} lässt {lock} neu veralten. Die erneuerte Lockdatei mit vorbereiten: repo stage lock <Stage>."
+    },
     "dangling.json-file": {
       "en": "{file} imports {specifier}, and the JSON file {path} is missing from the overlay",
       "de": "{file} importiert {specifier}. Die JSON-Datei {path} fehlt im Overlay"

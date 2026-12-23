@@ -8,16 +8,17 @@ use semio_os_mcp_schema::schema::SnapshotContentStamp;
 pub const INFERENCE_MAXIMUM_EXACT_INTEGER: u64 = 9_007_199_254_740_991;
 
 /// 🧮️ Guest logical work units of a run that names none. A guest spends one unit per checkpoint, so work grows with the
-/// document: a run that names no limit is bounded by elapsed time and cancellation, never by work.
-pub const INFERENCE_DEFAULT_WORK_UNITS: u64 = INFERENCE_MAXIMUM_EXACT_INTEGER;
+/// document; the default is far above what a document needs and still ends a run that loops.
+pub const INFERENCE_DEFAULT_WORK_UNITS: u64 = 1 << 32;
 
 /// 🧱️ The most guest logical work units a caller may request.
-pub const INFERENCE_MAXIMUM_WORK_UNITS: u64 = INFERENCE_MAXIMUM_EXACT_INTEGER;
+pub const INFERENCE_MAXIMUM_WORK_UNITS: u64 = 1 << 40;
 
-/// ⏰️ No fixed end: without a caller deadline a run goes on while it moves. The value is the largest exact integer,
-/// which the host clamps to its own operation lifetime; a caller's `maximumElapsedMilliseconds` is its deadline.
-pub const INFERENCE_DEFAULT_ELAPSED_MILLISECONDS: u64 = INFERENCE_MAXIMUM_EXACT_INTEGER;
-pub const INFERENCE_MAXIMUM_ELAPSED_MILLISECONDS: u64 = INFERENCE_MAXIMUM_EXACT_INTEGER;
+/// ⏰️ The deadline of a run whose caller names none.
+pub const INFERENCE_DEFAULT_ELAPSED_MILLISECONDS: u64 = 30 * 60_000;
+
+/// 🛎️ The latest deadline a caller may request.
+pub const INFERENCE_MAXIMUM_ELAPSED_MILLISECONDS: u64 = 24 * 60 * 60_000;
 
 /// 🪫️ A run in which no host turn, intermediate result or progress report happens for this long is stopped. Long
 /// enough for a first compilation of a large component.

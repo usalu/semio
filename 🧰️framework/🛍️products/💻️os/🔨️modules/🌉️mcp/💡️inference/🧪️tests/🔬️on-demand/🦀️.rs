@@ -52,7 +52,7 @@ fn open_folder(path: &std::path::Path) -> HeadlessWorkspace {
     for descriptor in descriptors.as_array_mut().expect("descriptor list") {
         let Some(services) = descriptor.pointer_mut("/contributions/inferenceServices").and_then(serde_json::Value::as_array_mut) else { continue };
         for service in services.iter_mut().filter(|service| service["inferenceSchema"] == SERVICE) {
-            service["payload"] = serde_json::json!({ "payloadSchemaId": "test.neutral.wfc3d.request.v1", "inputSchema": "{\"type\":\"object\"}", "outputSchema": "{}", "progressUnit": "cells", "artifactBinding": { "field": "document", "encoding": semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, "required": true } });
+            service["payload"] = serde_json::json!({ "payloadSchemaId": "test.neutral.wfc3d.request.v1", "inputSchema": "{\"type\":\"object\"}", "outputSchema": "{}", "progressUnit": "cells", "artifactBinding": { "field": "", "encoding": semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, "required": true } });
         }
     }
     workspace.test_discovery = Some(serde_json::from_value(descriptors).expect("descriptors decode"));
@@ -60,7 +60,7 @@ fn open_folder(path: &std::path::Path) -> HeadlessWorkspace {
 }
 
 struct Harness {
-    directory: semio_os_store_test_support::TempDir,
+    _directory: semio_os_store_test_support::TempDir,
     workspace: Arc<HeadlessWorkspace>,
     channel: MockArtifactChannel,
     handles: Arc<HandleTable>,
@@ -80,7 +80,7 @@ impl Harness {
         let principal = AgentPrincipal::from_scope_names("agent:test", "claude-code", &["artifacts.read".to_string(), "jobs.spawn".to_string()], None);
         let mut registry = InMemoryToolRegistry::new();
         register_inference_job_tools(&mut registry, catalog(), Some(workspace.clone()), actions, principal, SessionHandle::new(SESSION));
-        Self { directory, workspace, channel, handles, registry }
+        Self { _directory: directory, workspace, channel, handles, registry }
     }
 
     fn call(&self, tool: &str) -> CallToolResult {
@@ -164,37 +164,44 @@ async fn a_read_computes_once_retains_and_changes_nothing() {
     let computed = harness.answer("inference_get");
     assert_eq!(computed["status"], "SUCCEEDED");
     let retained = harness.answer("inference_get");
-    assert_eq!((retained["payload"].clone(), retained["contentStamp"].clone(), harness.runs()), (computed["payload"].clone(), computed["contentStamp"].clone(), 1));
+    assert_eq!((retained["untrusted"].clone(), retained["contentStamp"].clone(), harness.runs()), (computed["untrusted"].clone(), computed["contentStamp"].clone(), 1));
     let uri = format!("semio://artifact/{ARTIFACT}/inference/{SERVICE}");
-    let resource = read_inference_resource(&uri, Some(&harness.workspace), Some(&SessionHandle::new(SESSION))).expect("ours").expect("reads");
+    let resource = read_inference_resource(&uri, Some(&harness.workspace), Some(&SessionHandle::new(SESSION)), Some(&AgentPrincipal::from_scope_names("agent:test", "claude-code", &["artifacts.read".to_string(), "jobs.spawn".to_string()], None))).expect("ours").expect("reads");
     assert_eq!(serde_json::from_str::<serde_json::Value>(resource[0].text.as_deref().expect("json")).expect("body"), retained);
     assert_eq!(harness.bytes(), before, "an inference changes neither the artifact nor its history");
     assert!(harness.channel.frame_log().iter().all(|(_, command)| matches!(command, AppCommand::Infer(_))));
 }
 
+/// 🔐️ A resource read starts no computation the reader could not start with `inference_run`.
 #[tokio::test]
-async fn a_result_is_stale_once_the_content_changes() {
+async fn a_resource_read_without_the_job_scope_computes_nothing() {
     let harness = Harness::open(1).await;
-    let first = harness.answer("inference_get");
-    let other = Harness::open(2).await;
-    for entry in std::fs::read_dir(other.directory.path()).expect("list") {
-        copy_tree(&entry.expect("entry").path(), harness.directory.path());
+    let uri = format!("semio://artifact/{ARTIFACT}/inference/{SERVICE}");
+    for scopes in [vec![], vec!["artifacts.read".to_string()]] {
+        let principal = AgentPrincipal::from_scope_names("agent:test", "claude-code", &scopes, None);
+        let refused = read_inference_resource(&uri, Some(&harness.workspace), Some(&SessionHandle::new(SESSION)), Some(&principal)).expect("ours").expect_err("refused");
+        assert_eq!(refused.code, semio_os_mcp_foundation::errors::GatewayErrorCode::PermissionDenied);
     }
-    let second = harness.answer("inference_get");
-    assert_ne!(first["contentStamp"], second["contentStamp"]);
-    assert_eq!(harness.runs(), 2, "the retained result of the old content is never answered again");
+    assert_eq!(harness.runs(), 0, "nothing was computed");
 }
 
-fn copy_tree(source: &std::path::Path, into: &std::path::Path) {
-    let target = into.join(source.file_name().expect("name"));
-    if source.is_dir() {
-        std::fs::create_dir_all(&target).expect("directory");
-        for entry in std::fs::read_dir(source).expect("list") {
-            copy_tree(&entry.expect("entry").path(), &target);
-        }
-    } else {
-        std::fs::copy(source, target).expect("copy");
-    }
+/// ✍️ Edit, then infer: the run reads the edited head and its result is new; undo: the earlier retained result answers again.
+#[tokio::test]
+async fn an_edit_is_reflected_and_an_undo_answers_the_earlier_result() {
+    let harness = Harness::open(1).await;
+    let first = harness.answer("inference_get");
+    harness.workspace.apply_probe_mutation(ARTIFACT, serde_json::json!({ "n": 2 }).into()).await.expect("edit");
+    let edited = harness.answer("inference_get");
+    assert_ne!(first["contentStamp"], edited["contentStamp"]);
+    assert_eq!(harness.runs(), 2, "the retained result of the old content is never answered for the new one");
+    let packs: Vec<Vec<u8>> = harness.channel.frame_log().into_iter().map(|(_, command)| {
+        let AppCommand::Infer(command) = command else { panic!("expected an Infer command, got {command:?}") };
+        command.artifact_document.expect("bound document").pack
+    }).collect();
+    assert_ne!(packs[0], packs[1], "the second run reads the edited snapshot, not genesis");
+    harness.workspace.undo_probe_mutation(ARTIFACT).await.expect("undo");
+    let undone = harness.answer("inference_get");
+    assert_eq!((undone["contentStamp"].clone(), undone["untrusted"].clone(), harness.runs()), (first["contentStamp"].clone(), first["untrusted"].clone(), 2));
 }
 
 #[tokio::test]

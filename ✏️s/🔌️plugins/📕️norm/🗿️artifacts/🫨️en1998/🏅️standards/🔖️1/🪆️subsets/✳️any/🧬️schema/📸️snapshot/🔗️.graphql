@@ -24,6 +24,7 @@ type En1998Snapshot {
   pierBases: [En1998PierBase!]!
   criticalRegions: [En1998CriticalRegion!]!
   cases: [CaseRow!]!
+  tankShellAssessments: [En1998TankShellAssessment!]!
 }
 enum EnGroundType {
   a
@@ -512,4 +513,28 @@ type En1998CriticalRegion {
   hoopLegsY: Float!
   restrainedBarCount: Float!
   restrainedBarSpacingM: Float!
+}
+type En1998TankShellSection {
+  id: String!
+  bottomM: Float!
+  topM: Float!
+  source: String!
+  radiusM: Float!
+  thicknessM: Float!
+  modulusPa: Float!
+  yieldPa: Float!
+  minPressurePa: Float!
+  maxPressurePa: Float!
+  quality: String!
+  elasticDemandPa: Float!
+  plasticDemandPa: Float!
+  elasticCoverageSource: String!
+}
+type En1998TankShellAssessment {
+  id: String!
+  tankId: String!
+  scope: String!
+  heightM: Float!
+  rosterSource: String!
+  sections: [En1998TankShellSection!]!
 }

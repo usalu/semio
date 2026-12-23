@@ -259,14 +259,14 @@ fn lookup_inference_distinguishes_no_such_service_from_execute() {
 #[test]
 fn a_non_inference_uri_falls_through_as_none() {
     for uri in ["semio://workspace", "semio://artifact/a", "semio://artifact/a/schema", "semio://artifact/a/history"] {
-        assert!(read_inference_resource(uri, None, None).is_none(), "{uri}");
+        assert!(read_inference_resource(uri, None, None, None).is_none(), "{uri}");
     }
 }
 
 #[test]
 fn a_malformed_inference_uri_is_a_well_formed_not_found() {
     for uri in ["semio://artifact//inference", "semio://artifact/a/inference/", "semio://artifact/a/inference/field/extra"] {
-        let result = read_inference_resource(uri, None, None).unwrap_or_else(|| panic!("{uri} must be recognized as ours"));
+        let result = read_inference_resource(uri, None, None, None).unwrap_or_else(|| panic!("{uri} must be recognized as ours"));
         let error = result.expect_err("malformed");
         assert_eq!(error.code, GatewayErrorCode::NotFound, "{uri}");
     }
@@ -274,7 +274,7 @@ fn a_malformed_inference_uri_is_a_well_formed_not_found() {
 
 #[test]
 fn bare_tier_inference_index_read_is_retryable_plugin_unavailable() {
-    let result = read_inference_resource("semio://artifact/a/inference", None, None).expect("ours");
+    let result = read_inference_resource("semio://artifact/a/inference", None, None, None).expect("ours");
     let error = result.expect_err("no workspace bound");
     assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
     assert!(error.retryable);
@@ -284,7 +284,7 @@ fn bare_tier_inference_index_read_is_retryable_plugin_unavailable() {
 async fn bound_tier_inference_index_read_lists_the_real_declared_roster() {
     let workspace = open_workspace(neutral_only_catalog());
     workspace.ensure_probe_artifact("probe-idx", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
-    let result = read_inference_resource("semio://artifact/probe-idx/inference", Some(&workspace), None).expect("ours");
+    let result = read_inference_resource("semio://artifact/probe-idx/inference", Some(&workspace), None, None).expect("ours");
     let contents = result.expect("bound workspace resolves");
     let body: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().unwrap()).unwrap();
     assert_eq!(body["artifactKind"], PROBE_SCHEMA);
@@ -348,7 +348,7 @@ async fn inference_run_dispatches_a_neutral_declared_service_through_the_infer_c
     assert_eq!(structured["status"], "SUCCEEDED");
     assert_eq!(structured["pluginId"], "neutral-remote");
     assert_eq!(structured["inferenceSchema"], "test.neutral-remote.document.inference");
-    assert_eq!(structured["payload"], serde_json::json!({ "probe": 1 }), "the guest's own result payload, not a host-synthesised one");
+    assert_eq!(structured["untrusted"]["content"], serde_json::json!({ "probe": 1 }), "the guest's own result payload, not a host-synthesised one");
     assert!(structured["jobId"].as_str().expect("a registry correlation id").starts_with("job_"));
     assert!(structured["jobHandle"].as_str().expect("the session-owned handle").starts_with("job_"));
 
@@ -372,7 +372,7 @@ async fn inference_run_dispatches_a_previously_not_wired_service_identically() {
     let structured = result.structured_content.expect("structured content");
     assert_eq!(structured["status"], "SUCCEEDED");
     assert_eq!(structured["pluginId"], "neutral");
-    assert_eq!(structured["payload"], serde_json::json!({ "seed": 7 }));
+    assert_eq!(structured["untrusted"]["content"], serde_json::json!({ "seed": 7 }));
 
     let log = channel.frame_log();
     let AppCommand::Infer(command) = &log[0].1 else { panic!("expected an Infer command, got {:?}", log[0].1) };
@@ -450,7 +450,7 @@ async fn inference_get_does_not_reuse_a_caller_specific_result() {
     workspace.bind_declared_artifact_kind("probe-retained", "neutral", "neutral.editor", "test.neutral.wfc3d");
     let run = call_inference_run(&registry, serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "payload": { "seed": 7 } }));
     assert!(!run.is_error, "{run:?}");
-    assert_eq!(run.structured_content.expect("run result")["payload"], serde_json::json!({ "seed": 7 }));
+    assert_eq!(run.structured_content.expect("run result")["untrusted"]["content"], serde_json::json!({ "seed": 7 }));
     let read = registry.call("inference_get", serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
     assert!(read.is_error, "a service without a payload contract cannot be computed from the artifact alone: {read:?}");
     assert_eq!(read.structured_content.expect("structured error payload")["details"]["field"], "payload");
@@ -478,7 +478,7 @@ fn contract_row(required: bool, input_schema: &str) -> DeclaredInference {
             input_schema: input_schema.to_string(),
             output_schema: "{}".to_string(),
             progress_unit: "cells".to_string(),
-            artifact_binding: Some(semio_framework::InferenceArtifactBinding { field: "document".to_string(), encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64.to_string(), required }),
+            artifact_binding: Some(semio_framework::InferenceArtifactBinding { field: String::new(), encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER.to_string(), required }),
             commit: None,
         }),
     }
@@ -493,7 +493,6 @@ fn an_artifact_bound_inference_without_an_artifact_is_input_invalid_naming_artif
     let error = validate_inference_request(&contract_row(true, "{\"type\":\"object\"}"), None, None).expect_err("an artifact-bound inference needs an artifact");
     assert_eq!(error.code, GatewayErrorCode::InputInvalid);
     assert_eq!(error.details.get("field").and_then(serde_json::Value::as_str), Some("artifactId"));
-    assert!(error.message.contains("payload.document"), "the refusal names the field the binding fills: {}", error.message);
 }
 
 /// ✅️ …and the same call WITH an artifact passes the gate, so the refusal is a gate and not a wall.
@@ -515,16 +514,16 @@ fn a_payload_missing_a_contract_required_field_names_that_field() {
 /// ✍️ A read or a run that names only the artifact is refused with the caller input the contract requires.
 #[test]
 fn a_required_caller_input_is_named_when_only_the_artifact_is_given() {
-    let row = contract_row(true, "{\"type\":\"object\",\"required\":[\"document\",\"neuronId\"]}");
+    let row = contract_row(true, "{\"type\":\"object\",\"required\":[\"neuronId\"]}");
     let error = validate_inference_request(&row, None, Some("art-1")).expect_err("a required caller input is missing");
     assert_eq!(error.code, GatewayErrorCode::InputInvalid);
     assert_eq!(error.details.get("field").and_then(serde_json::Value::as_str), Some("neuronId"));
     let read = validate_inference_read(&row, "art-1").expect_err("a read cannot carry the input");
     assert_eq!(read.details["tool"], "inference_run");
-    assert_eq!(read.details["inputSchema"]["required"], serde_json::json!(["document", "neuronId"]));
+    assert_eq!(read.details["inputSchema"]["required"], serde_json::json!(["neuronId"]));
     assert!(read.details["remedy"]["en"].as_str().is_some_and(|text| text.contains("inference_run") && text.contains("neuronId")));
     assert!(read.details["remedy"]["de"].as_str().is_some_and(|text| text.contains("inference_run") && text.contains("neuronId")));
-    validate_inference_request(&contract_row(true, "{\"type\":\"object\",\"required\":[\"document\"],\"properties\":{\"neuronId\":{\"type\":\"string\"}}}"), None, Some("art-1")).expect("an optional input may be left out");
+    validate_inference_request(&contract_row(true, "{\"type\":\"object\",\"properties\":{\"neuronId\":{\"type\":\"string\"}}}"), None, Some("art-1")).expect("an optional input may be left out");
 }
 
 /// 🫙 An inference that publishes no contract at all and is called with no payload says so — the
@@ -558,7 +557,7 @@ fn a_committed_contract_reaches_the_published_roster_row() {
     let row = DeclaredInference::from(&metadata);
     let published = serde_json::to_value(&row).expect("a roster row serialises");
     assert_eq!(published["payload"]["payloadSchemaId"], "test.neutral.bitmap.inference.request.v1");
-    assert_eq!(published["payload"]["artifactBinding"]["field"], "document");
+    assert_eq!(published["payload"]["artifactBinding"]["field"], "");
     assert_eq!(published["payload"]["progressUnit"], "cells");
 }
 

@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 /// 🎯️ Canvas pointer, wheel and catalogue drag: published canvas capture, the renderer canvas pointer sequence, secondary drag, retargeting, wheel bursts, catalogue drops and double click.
 
 fn install_editable_canvas_owner(shell: &mut ShellState, surface: &str) {

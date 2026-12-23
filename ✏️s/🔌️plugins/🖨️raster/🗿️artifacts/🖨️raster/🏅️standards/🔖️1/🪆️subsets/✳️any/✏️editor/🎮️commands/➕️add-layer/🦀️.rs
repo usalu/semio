@@ -17,7 +17,10 @@ pub struct AddLayer {
 /// 🖱️ Creates a layer and selects it through the framework interaction lane after publication.
 pub fn handle(payload: &AddLayer, doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     let document = doc.snapshot;
-    let layer = create_layer_of_kind(&payload.kind);
+    let mut layer = create_layer_of_kind(&payload.kind);
+    if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { width, height, .. } = &mut layer {
+        (*width, *height) = (Some(document.canvas.width), Some(document.canvas.height));
+    }
     let selection=crate::layer_selection::select_layer_effect(semio_s_artifact_raster_raster_model::layer_node_id(&layer))?;
     Ok(Emit { artifact_mutations: vec![RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id: None, index: document.layers.len(), layer: Box::new(layer) })], effects:vec![selection], ..Default::default() })
 }

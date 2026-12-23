@@ -165,13 +165,13 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             pop_owner!(self.state.domain_counts);
             pop_owner!(self.state.domain_weight_sums);
             pop_owner!(self.state.domain_weighted_log_sums);
-            pop_owner!(self.state.revisions);
             if self.state.queue.pop_front().is_some() {
                 return Ok(InteractiveJobCloseStep::Pending { progress: one });
             }
             pop_owner!(self.state.queued_marks);
             pop_owner!(self.state.trail);
             pop_owner!(self.state.decisions);
+            pop_owner!(self.state.support);
             pop_owner!(self.state.propagation_wave);
             pop_owner!(self.state.backtrack_path);
             pop_owner!(self.state.observed);
@@ -179,7 +179,7 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             pop_owner!(self.state.scope_marks);
             pop_owner!(self.state.unreported);
             pop_owner!(self.state.unreported_marks);
-            if self.state.entropy_heap.pop().is_some() || self.checkpoint_build.take().is_some() || self.commit_build.take().is_some() || self.completed_commit.take().is_some() {
+            if self.state.entropy_heap.release_one() || self.checkpoint_build.take().is_some() || self.commit_build.take().is_some() || self.completed_commit.take().is_some() {
                 return Ok(InteractiveJobCloseStep::Pending { progress: one });
             }
             Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() })
@@ -213,12 +213,12 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             && self.state.domain_counts.is_empty()
             && self.state.domain_weight_sums.is_empty()
             && self.state.domain_weighted_log_sums.is_empty()
-            && self.state.revisions.is_empty()
             && self.state.queue.is_empty()
             && self.state.queued_marks.is_empty()
             && self.state.trail.is_empty()
             && self.state.decisions.is_empty()
             && self.state.entropy_heap.is_empty()
+            && self.state.support.is_empty()
             && self.state.propagation_wave.is_empty()
             && self.state.backtrack_path.is_empty()
             && self.state.observed.is_empty()

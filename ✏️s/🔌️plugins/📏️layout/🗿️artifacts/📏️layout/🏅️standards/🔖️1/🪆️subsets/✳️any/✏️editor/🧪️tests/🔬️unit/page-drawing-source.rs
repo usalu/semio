@@ -57,13 +57,14 @@ fn original_page_drawing_parent_fence_rejects_replacement() {
             use semio_plugin::app::{MemberKeyRef, child_read::OriginalChildMemberLookup};
             use semio_s_artifact_draw_drawing_model::vector_source::DRAWING_CHILD_VECTOR_READ;
             use semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource;
+            for one_unit in [false, true] {
             let lease = parent_registry.try_issue(Arc::clone(&parent_root)).unwrap_or_else(|_| panic!("page source parent lease"));
             let read = store::os_store::snapshot_read::SnapshotRead::new(Arc::clone(&parent_root), lease);
             let mut page_source = OriginalPageDrawingSource::from_original(DrawingSourceAddress::Document, read);
             let (mut lookup, _) = OriginalChildMemberLookup::admit(turn()).unwrap();
             for _ in 0..10_000 {
                 if page_source.ready() { break; }
-                caller.turn(turn(), |cx| {
+                let mut step = |cx: &mut semio_framework_job::StepContext<'_>| -> Result<(), semio_framework_job::OriginalTurnFailure> {
                     let grant = cx.retained_grant();
                     if page_source.needs_member_read() {
                         let parent = page_source.original_parent()?;
@@ -83,9 +84,10 @@ fn original_page_drawing_parent_fence_rejects_replacement() {
                         result?;
                     }
                     Ok(())
-                }).unwrap();
+                };
+                caller.turn(turn(), |cx| if one_unit { cx.with_original_work_loan(1, u64::MAX, &mut step) } else { step(cx) }).unwrap();
             }
-            assert!(page_source.ready());
+            assert!(page_source.ready(), "one unit per turn {one_unit}: phase progress stalled");
             assert!(std::ptr::eq(page_source.original_child().unwrap().get(), Arc::as_ptr(&child_root)));
             assert!(page_source.canvas_at(&parent_root, DrawingSourceAddress::Document).unwrap().is_some());
             let replacement = (*parent_root).clone();
@@ -94,11 +96,12 @@ fn original_page_drawing_parent_fence_rejects_replacement() {
             for row in cases.as_array().unwrap() {
                 let selected = if row["parent"] == "original" { &*parent_root } else { &replacement };
                 let address = if row["address"] == "original" { DrawingSourceAddress::Document } else { DrawingSourceAddress::Page(0) };
-                let actual = if row["address"] == "original" { page_source.verify_original_parent(selected).is_ok() } else { page_source.canvas_at(selected, address).is_ok() };
+                let actual = page_source.canvas_at(selected, address).is_ok();
                 assert_eq!(actual, row["accept"].as_bool().unwrap(), "{}", row["name"]);
             }
             close(page_source, &mut caller);
             close(lookup, &mut caller);
+            }
     close(children, &mut caller);
     drop(parent_root);
     drop(child_root);

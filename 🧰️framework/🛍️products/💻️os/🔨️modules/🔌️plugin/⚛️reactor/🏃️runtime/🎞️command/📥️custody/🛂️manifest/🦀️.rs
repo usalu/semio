@@ -122,6 +122,12 @@ if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"
  pub(crate) fn dispatch_parts(&mut self)->(&ManifestCommandAddress,&mut Option<DslValue>,&mut Option<Fault>,&mut Option<ActionMeta>){(self.address.as_ref().unwrap(),&mut self.args,&mut self.fault,&mut self.metadata.as_mut().unwrap().meta)}
  pub(crate) fn finish_dispatch(&mut self,result:InvocationResult){*self.result=Some(result);self.finished=true}
  pub(crate) fn finish_refusal(&mut self,fault:Fault){*self.refusal=Some(fault);self.finished=true}
+ /// 🚪️ Settles a dispatched verb's own refusal as this input's answer, so the caller hears it at once and the instance stays; a failure that also refused a receipt, context or work settlement stays the turn's failure and is handed back.
+ pub fn settle_refused_dispatch(&mut self,failure:OriginalTurnFailure)->Option<OriginalTurnFailure>{
+  if !self.begun||self.finished||failure.receipt_refusal.is_some()||failure.context_refusal.is_some()||failure.work_refusal().is_some(){return Some(failure)}
+  let refused=failure.primary_fault().cloned().or_else(||failure.primary_value().filter(|error|error.kind==ValueRefusalKind::InvalidValue).map(|error|Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new("command.refused"),error.message.to_string())));
+  match refused{Some(fault)=>{self.finish_refusal(fault);None}None=>Some(failure)}
+ }
  /// 🚪️ `true` exactly once per input: the first dispatch pass, the only one the input boundary may still refuse.
  pub(crate) fn begin_dispatch(&mut self)->bool{!std::mem::replace(&mut self.begun,true)}
  pub fn finished(&self)->bool{self.finished}

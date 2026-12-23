@@ -21,7 +21,7 @@ use semio_os_mcp_foundation::audit::{AgentAuditEvent, AuditDecision, AuditSinks,
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
 use semio_os_mcp_foundation::reports::{InvocationStatus, RevisionStamp};
-use semio_os_mcp_port::channel_port::{OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
+use semio_os_mcp_port::channel_port::{DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE, OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
 use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_wire::protocol::ClientFeatures;
@@ -1488,4 +1488,109 @@ fn committed_notices_are_kept_per_artifact_as_the_corpus_says() {
     }
     let kept = log.of("full");
     assert_eq!((kept.len(), kept[0]["text"].as_str()), (crate::actions::NOTICES_PER_ARTIFACT, Some("3")));
+}
+
+//#region 🔖️RetrySafety
+
+/// 🔁️ A repeated undo or redo of one token is refused instead of run twice.
+#[test]
+fn a_repeated_undo_or_redo_runs_once() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    let catalog = real_fixture_catalog();
+    let session = SessionHandle::new("sess_1");
+    let principal = principal(&["artifact.write"]);
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let report = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 1).unwrap();
+    let token = report.undo_token.expect("undo token");
+    let undos = || channel.frame_log().iter().filter(|(_, command)| matches!(command, AppCommand::TransactionUndo { .. })).count();
+
+    assert_eq!(adapter.history_redo(&session, &token, 2).unwrap_err().details["reason"], "notUndone");
+    adapter.history_undo(&session, &token, 3).unwrap();
+    assert_eq!(adapter.history_undo(&session, &token, 4).unwrap_err().details["reason"], "alreadyUndone");
+    assert_eq!(undos(), 1);
+}
+
+/// 🪢️ A saga commits once, and only while every member's previewed head is still the head.
+#[test]
+fn a_saga_commits_once_and_only_against_the_previewed_head() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    let catalog = two_capability_catalog(synthetic_capability("gateway.memberA", &[], ApprovalMode::Never, false), synthetic_capability("gateway.memberB", &[], ApprovalMode::Never, false));
+    let session = SessionHandle::new("sess_saga_once");
+    let principal = principal(&[]);
+    let prepare = |capability: &str| adapter.prepare(&catalog, &principal, &session, capability, serde_json::json!({}), 0, 0).unwrap().prepared_handle;
+    let commits = || channel.frame_log().iter().filter(|(_, command)| matches!(command, AppCommand::TransactionCommit { .. })).count();
+
+    let saga = adapter.transaction_begin(&session, &[prepare("gateway.memberA")], 1).unwrap();
+    adapter.transaction_commit(&principal, &session, &saga, 2).unwrap();
+    assert!(adapter.transaction_commit(&principal, &session, &saga, 3).is_err());
+    assert_eq!(commits(), 1);
+
+    let stale = adapter.transaction_begin(&session, &[prepare("gateway.memberA")], 4).unwrap();
+    adapter.invoke(&catalog, &principal, &session, InvokeRequest { capability_id: Some("gateway.memberB".into()), input: Some(serde_json::json!({})), ..Default::default() }, 0, 5).unwrap();
+    assert_eq!(adapter.transaction_commit(&principal, &session, &stale, 6).unwrap_err().code, GatewayErrorCode::RevisionConflict);
+    assert_eq!(commits(), 2);
+}
+
+/// 🧩️ Members on one artifact commit in the one transaction its guest can hold, and undo together.
+#[test]
+fn saga_members_on_one_artifact_commit_in_one_transaction() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    let catalog = two_capability_catalog(synthetic_capability("gateway.memberA", &[], ApprovalMode::Never, false), synthetic_capability("gateway.memberB", &[], ApprovalMode::Never, false));
+    let session = SessionHandle::new("sess_saga_one_artifact");
+    let principal = principal(&[]);
+    let prepared: Vec<String> = ["gateway.memberA", "gateway.memberB"].into_iter().map(|capability| adapter.prepare(&catalog, &principal, &session, capability, serde_json::json!({}), 0, 0).unwrap().prepared_handle).collect();
+    let saga = adapter.transaction_begin(&session, &prepared, 1).unwrap();
+    let report = adapter.transaction_commit(&principal, &session, &saga, 2).unwrap();
+    assert_eq!(report.members.len(), 2);
+    assert_eq!(report.members[0].edit_id, report.members[1].edit_id);
+    let log = channel.frame_log();
+    let prepares: Vec<usize> = log.iter().filter_map(|(_, command)| match command { AppCommand::TransactionPrepare { ops, .. } => Some(ops.document.len()), _ => None }).collect();
+    assert_eq!(prepares, vec![2]);
+    assert_eq!(adapter.history_undo(&session, &report.undo_token, 3).unwrap().members, 1);
+}
+
+/// 🔑️ A key never answers another request with an earlier success, and a failure it did not settle runs again.
+#[test]
+fn an_idempotency_key_is_bound_to_its_arguments() {
+    let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+    let catalog = single_capability_catalog(synthetic_capability("gateway.memberA", &[], ApprovalMode::Never, false));
+    let session = SessionHandle::new("sess_key");
+    let principal = principal(&[]);
+    let invoke = |value: u64| adapter.invoke(&catalog, &principal, &session, InvokeRequest { capability_id: Some("gateway.memberA".into()), input: Some(serde_json::json!({ "value": value })), idempotency_key: Some("k".into()), ..Default::default() }, 0, value);
+    channel.force_commit_fault(0, Fault { code: "transaction.generation-mismatch".into(), message: "the head moved".into() });
+    assert_eq!(invoke(1).unwrap_err().code, GatewayErrorCode::RevisionConflict);
+    assert!(!invoke(1).unwrap().replayed, "a conflict is not retained");
+    assert!(invoke(1).unwrap().replayed);
+    assert_eq!(invoke(2).unwrap_err().details["reason"], "idempotencyKeyReused");
+}
+
+//#endregion 🔖️RetrySafety
+
+/// 🩹️ Every refusal that protects a saved history or reports an unrunnable job tells the agent what to do next, in both languages.
+#[test]
+fn history_protecting_refusals_carry_a_remedy() {
+    for code in [DOCUMENT_REOPEN_FAULT_CODE, HISTORY_SHORTENED_FAULT_CODE, INSTANCE_LOST_FAULT_CODE, JOB_UNRUNNABLE_FAULT_CODE] {
+        let mapped = map_fault(&Fault { code: code.to_string(), message: "x".into() });
+        assert_ne!(mapped.code, GatewayErrorCode::Internal, "{code}");
+        let details = mapped.details;
+        assert_eq!(details["faultCode"], code);
+        for language in ["en", "de"] {
+            assert!(details["remedy"][language].as_str().is_some_and(|remedy| !remedy.is_empty()), "{code} {language}");
+        }
+    }
+}
+
+/// 🤝️ A model of another app channel is named as too old or too new with both versions, however the refusal travelled.
+#[test]
+fn an_app_channel_mismatch_is_a_typed_error_with_both_versions() {
+    for (guest, host, word) in [(25, 26, "too old"), (27, 26, "too new")] {
+        for code in ["plugin.channel-mismatch", GUEST_REFUSED_FAULT_CODE, "some.unrecognised.code"] {
+            let mapped = map_fault(&Fault { code: code.to_string(), message: format!("guest poll: Refused(\"the guest speaks app channel {guest}, the host app channel {host}\")") });
+            assert_eq!((mapped.code, mapped.retryable), (GatewayErrorCode::PluginUnavailable, false), "{code}");
+            assert!(mapped.message.contains(word), "{}", mapped.message);
+            assert_eq!((mapped.details["guestChannelVersion"].clone(), mapped.details["hostChannelVersion"].clone()), (guest.into(), host.into()));
+            assert_ne!(mapped.details["summary"]["en"], mapped.details["summary"]["de"]);
+            assert_ne!(mapped.details["remedy"]["en"], mapped.details["remedy"]["de"]);
+        }
+    }
 }

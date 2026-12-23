@@ -6,7 +6,7 @@ use crate::schema::snapshot::{pack_slot_words, slot_layout_digest, unpack_slot_w
 use std::collections::HashMap;
 
 /// 🧾️ The prior restrictions of the slots `held` accepts, as one operation; nothing when it accepts none.
-pub(crate) fn restoring<Op>(base: &Wfc2dSnapshot, held: impl Fn(usize) -> bool) -> Result<Option<Op>, semio_framework_value::ValueError>
+pub fn restoring<Op>(base: &Wfc2dSnapshot, held: impl Fn(usize) -> bool) -> Result<Option<Op>, semio_framework_value::ValueError>
 where
     Op: From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
 {

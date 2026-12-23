@@ -4,7 +4,7 @@ use super::check_len;
 use db_io_driver::{WalFileWriterGuard, WalWriterTable};
 use super::{
     close_db_io_backend, register_db_io_backend_prepared_with_use, retire_db_io_backend, submit_db_io_task_admitted, ArtifactId, ByteRange, ContentHash, DbError, DbIoAsyncDriverFuture, DbIoBackendControl, DbIoBackendKind, DbIoBackendRollbackReservation,
-    DbIoExecutionStep, DbIoPageWriter, DbIoPageWriterRejected, DbIoPages, DbIoResult, DbIoTask, DbIoTaskExecutor, DbIoText, DbIoU64List, DbStorageOpenRejected, DurabilityClass, EpochFence, LeaseInfo, DB_IO_MAX_READ_BYTES,
+    DbIoExecutionStep, DbIoPageWriter, DbIoPageWriterRejected, DbIoPages, DbIoPayloadSourceTable, DbIoResult, DbIoTask, DbIoTaskExecutor, DbIoText, DbIoU64List, DbStorageOpenRejected, DurabilityClass, EpochFence, LeaseInfo, DB_IO_MAX_READ_BYTES,
 };
 use super::{CatalogStorage, DbIoWriterReleaseStep, IndexStorage, LeaseStorage, PayloadStorage, SnapshotStorage, StorageCapabilities, WalSegmentState, WalStorage, WalWriterPermit};
 use semio_framework_async::WorkerPool;
@@ -45,3 +45,7 @@ pub use fs_storage_backend::FsStorage;
 
 #[cfg(test)]
 include!("../../🧪️tests/🔬️fs-storage-directory-durability/🦀️.rs");
+
+#[cfg(test)]
+#[path = "📦️payload-source-test.rs"]
+mod payload_source_tests;

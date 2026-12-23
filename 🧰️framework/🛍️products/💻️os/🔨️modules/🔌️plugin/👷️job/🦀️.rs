@@ -530,18 +530,17 @@ pub const AGENT_LANE_PRESENTATION_LANES: [&str; 2] = ["a notice", "selection cha
 /// publish them. A document replacement, a follow-up, a host request, an extension call and an app event are not among
 /// them, because each can change a document outside its transaction.
 #[doc(hidden)]
-pub const AGENT_LANE_VIEW_LANES: [&str; 10] = ["a file download", "a dialog", "a notice", "a clipboard write", "a shell change", "selection changes", "window configuration changes", "presence changes", "transient state changes", "window transient state changes"];
+pub const AGENT_LANE_VIEW_LANES: [&str; 9] = ["a file download", "a dialog", "a notice", "a shell change", "selection changes", "window configuration changes", "presence changes", "transient state changes", "window transient state changes"];
 
 /// 🏷️ Every lane an agent transaction cannot carry, in the order a refusal names them.
 #[doc(hidden)]
-pub const AGENT_LANE_UNCARRIED_LANES: [&str; 17] = [
+pub const AGENT_LANE_UNCARRIED_LANES: [&str; 16] = [
     "a whole-document replacement",
     "a file download",
     "a file request",
     "a follow-up dispatch",
     "a dialog",
     "a notice",
-    "a clipboard write",
     "a shell change",
     "a host request",
     "extension calls",
@@ -561,15 +560,17 @@ impl AgentLanePublication<'_> {
         self.document_ops == 0 && self.effects.iter().filter(|effect| matches!(effect, Effect::LoadDocument { .. })).count() == 1
     }
 
-    /// 🚚️ Whether anything of the run rides the gateway's commit.
+    /// 🚚️ Whether anything of the run reaches the caller: operations or a replacement riding the gateway's commit, or a
+    /// clipboard fragment riding the result.
     pub fn carries(&self) -> bool {
-        self.carried_ops != 0 || self.replaces_document()
+        self.carried_ops != 0 || self.replaces_document() || self.effects.iter().any(|effect| matches!(effect, Effect::ClipboardWrite { .. }))
     }
 }
 
 /// 🚧️ The agent lane fails closed: the lanes of one previewed command its transaction cannot carry, each once, in
 /// [`AGENT_LANE_UNCARRIED_LANES`] order. The carried set is enumerated, not inferred — only document, config, draft and
-/// owned-child ops ride an agent transaction, and the [`AGENT_LANE_HELD_LANES`] follow its commit — so every host effect is named by an exhaustive match (a new [`Effect`]
+/// owned-child ops ride an agent transaction, a clipboard write rides the preview's result as its `clipboard` payload (no
+/// clipboard is written), and the [`AGENT_LANE_HELD_LANES`] follow its commit — so every host effect is named by an exhaustive match (a new [`Effect`]
 /// variant does not compile until it is classified; a guest-emitted interaction verb, [`is_inline_interaction_verb`], is
 /// a selection change whichever effect carries it) and every other non-empty lane is named too, except the
 /// [`AGENT_LANE_HELD_LANES`] beside carried operations. The preview settles only on an empty answer; anything
@@ -577,7 +578,7 @@ impl AgentLanePublication<'_> {
 /// acts where its transaction would do nothing. Language-agnostic fixture: `🧫️fixtures/🤖️agent-lane-carriage.json`.
 #[doc(hidden)]
 pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec<&'static str> {
-    let effect_lanes = publication.effects.iter().filter(|effect| !(publication.replaces_document() && matches!(effect, Effect::LoadDocument { .. }))).map(|effect| match effect {
+    let effect_lanes = publication.effects.iter().filter(|effect| !matches!(effect, Effect::ClipboardWrite { .. }) && !(publication.replaces_document() && matches!(effect, Effect::LoadDocument { .. }))).map(|effect| match effect {
         _ if is_inline_interaction_verb(effect) => "selection changes",
         Effect::LoadDocument { .. } => "a whole-document replacement",
         Effect::LoadOperationDocument { .. } => "a whole-document replacement",
@@ -586,7 +587,6 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
         Effect::DispatchAction { .. } => "a follow-up dispatch",
         Effect::OpenDialog { .. } => "a dialog",
         Effect::Notify { .. } => "a notice",
-        Effect::ClipboardWrite { .. } => "a clipboard write",
         Effect::OpenWindow { .. }
         | Effect::CloseWindow { .. }
         | Effect::SetPanel { .. }
@@ -632,6 +632,7 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
         | Effect::ReleaseCapability { .. }
         | Effect::Subscribe { .. }
         | Effect::Unsubscribe { .. }
+        | Effect::ClipboardWrite { .. }
         | Effect::RequestServiceOperation { .. } => "a host request",
         Effect::InvokeExtension { .. } => "extension calls",
     });
@@ -875,6 +876,10 @@ use semio_framework_job_worker_authority::{WorkerJobCloseStep as Worker};
         Ok(Close::Complete{progress:Default::default()})
     }
 }
+/// ⏯️ Whether a preview continuation returns its producer in the turn that acknowledged its outcome; every other acknowledged continuation returns it on its next turn. Language-agnostic truth table: `🧪️tests/🧫️fixtures/preview-ack-resume.json`.
+#[doc(hidden)]
+pub fn preview_resume_after_ack(acknowledged:bool,funded:bool,yielding:bool,cancelled:bool)->bool{acknowledged&&funded&&!yielding&&!cancelled}
+
 #[doc(hidden)]
 pub fn drive_agent_lane_preview<J:semio_framework_job::InteractiveJob+'static>(owner:&mut OriginalPreviewDrive<J>,verb:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<u64>,semio_framework_job::OriginalTurnFailure>{
     use semio_framework_job_worker::{WorkerJobPoll as Poll};
@@ -885,15 +890,23 @@ pub fn drive_agent_lane_preview<J:semio_framework_job::InteractiveJob+'static>(o
         if !owner.terminal_is_empty()||cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(None)}cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;return owner.verdict.take().unwrap_or(Ok(owner.steps)).map(Some)
     }
     if owner.pending.as_ref().is_some_and(|pending|pending.terminal_is_empty()){semio_plugin_ownership::reserved_job_session::RefusedWorkerSource::retire_empty(&mut owner.pending,cx)?;return Ok(None)}
+    if owner.pending.is_some()&&cx.is_cancelled(){owner.verdict=Some(Err(Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.cancelled"),format!("the preview of action '{verb}' was cancelled")).into()));owner.begin_close();return Ok(None)}
     if let Some(pending)=owner.pending.as_mut(){pending.admit_pending_batch(owner.config,&mut owner.session,cx)?;return Ok(None)}
     let session=owner.session.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"preview continuation lost its admitted producer"))?;
-    if owner.acknowledgement_pending{if session.acknowledge_outcome(cx)?{let grant=cx.retained_grant();if !cx.retirement_should_yield()&&grant.maximum_items>0&&grant.maximum_depth>0{owner.acknowledgement_pending=false;owner.resume_pending=true;semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome::<_,semio_framework_value::ValueError>{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1})?;}}return Ok(None)}
+    if owner.acknowledgement_pending{
+        let acknowledged=session.acknowledge_outcome(cx)?;let grant=cx.retained_grant();let funded=!cx.retirement_should_yield()&&grant.maximum_items>0&&grant.maximum_depth>0;
+        if !acknowledged||!funded{return Ok(None)}
+        owner.acknowledgement_pending=false;owner.resume_pending=true;semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome::<_,semio_framework_value::ValueError>{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1})?;
+        if !preview_resume_after_ack(acknowledged,funded,cx.should_yield(),cx.is_cancelled()){return Ok(None)}
+    }
     if owner.resume_pending{session.resume().map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"preview continuation could not return its original outcome"))?;owner.resume_pending=false;return Ok(None)}
     let terminal=match session.step_on_original_caller(cx){Ok(Poll::Outcome)=>false,Ok(Poll::Terminal)=>true,Ok(_)=>return Ok(None),Err(failure)=>{owner.begin_close();return Err(failure)}};
     if !session.checkout_outcome(){return Ok(None)}
     let Some((issued,receipt))=session.take_checked_out_retained_step_receipt()else{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original preview callback receipt is absent").into())};
     if !receipt.fits(issued){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original preview callback exceeded its issued receipt").into())}
     let Some(outcome)=session.checked_out_outcome()? else {
+        let refused:Option<semio_framework_job::OriginalTurnFailure>=session.checked_out_refusal().and_then(|failure|match failure.primary_fault(){Some(fault)=>Some(fault.clone().into()),None=>failure.primary_value().map(|error|error.clone().into())});
+        if let Some(refused)=refused{owner.verdict=Some(Err(refused));owner.begin_close();return Ok(None)}
         if terminal{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original preview terminal outcome is absent").into())}
         owner.acknowledgement_pending=true;
         return Ok(None);

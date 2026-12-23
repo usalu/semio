@@ -251,7 +251,7 @@ impl DocumentState {
                 (None, true) => None,
             };
             let label = definition.label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string();
-            if definition.args.is_empty() {
+            if !semio_framework::args_require_staged_form(&definition.args) {
                 let invocation = semio_framework::manifest::CommandInvocation { address: address.clone(), arguments: BTreeMap::new() };
                 items.push(SearchPaletteItem {
                     id: format!("command.{}", command_address_stable_key(&address).replace(':', ".")),

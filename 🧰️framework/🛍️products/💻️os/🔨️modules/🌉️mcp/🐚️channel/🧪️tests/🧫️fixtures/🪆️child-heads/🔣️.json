@@ -1,0 +1,28 @@
+{
+  "command": {
+    "version": 1,
+    "kind": "readChildHeads"
+  },
+  "reply": {
+    "version": 1,
+    "kind": "childHeads",
+    "members": [
+      {
+        "key": "child:sheets/a",
+        "pack": "AQID"
+      },
+      {
+        "key": "child:sheets/a/cells/b",
+        "pack": ""
+      }
+    ]
+  },
+  "bytes": [
+    [
+      1,
+      2,
+      3
+    ],
+    []
+  ]
+}

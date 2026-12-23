@@ -1,0 +1,279 @@
+{
+  "$comment": "A checkpoint belongs to a problem, not to a run. It is taken of `problem` solved with `seed` and restored, always under a new operation, revision and generation, with `inputs` replacing fields of the problem. `resumed` continues to the result of the uninterrupted run; any other outcome names the refusal. Damaged bytes are refused whatever the damage: `digest` is the integrity digest that closes a checkpoint, over `vector`.",
+  "seed": 7,
+  "problem": {
+    "weights": [
+      0.1,
+      0.7,
+      0.3
+    ],
+    "allowed": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "nodes": 8,
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        5,
+        7
+      ],
+      [
+        6,
+        7
+      ]
+    ],
+    "pins": [],
+    "domains": null,
+    "scope": null,
+    "restart": null,
+    "attempts": 1
+  },
+  "cases": [
+    {
+      "id": "same-problem",
+      "inputs": {},
+      "outcome": "resumed"
+    },
+    {
+      "id": "same-problem-spelled-out",
+      "inputs": {
+        "domains": [
+          null,
+          [
+            0,
+            1,
+            2
+          ],
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "outcome": "resumed"
+    },
+    {
+      "id": "other-seed",
+      "inputs": {
+        "seed": 8
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "other-weight",
+      "inputs": {
+        "weights": [
+          0.1,
+          0.7,
+          0.4
+        ]
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "other-rule",
+      "inputs": {
+        "allowed": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "other-edge-same-node-count",
+      "inputs": {
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            4,
+            7
+          ]
+        ]
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "other-node-count",
+      "inputs": {
+        "nodes": 9
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "other-restart-schedule",
+      "inputs": {
+        "restart": 3
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "other-attempt-limit",
+      "inputs": {
+        "attempts": 2
+      },
+      "outcome": "input"
+    },
+    {
+      "id": "added-pin",
+      "inputs": {
+        "pins": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "outcome": "pins"
+    },
+    {
+      "id": "added-restriction",
+      "inputs": {
+        "domains": [
+          null,
+          [
+            1,
+            2
+          ],
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "outcome": "restrictions"
+    }
+  ],
+  "digest": {
+    "vector": [
+      83,
+      87,
+      70,
+      67,
+      74,
+      48,
+      48,
+      54,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "value": "17990683712739083673"
+  }
+}

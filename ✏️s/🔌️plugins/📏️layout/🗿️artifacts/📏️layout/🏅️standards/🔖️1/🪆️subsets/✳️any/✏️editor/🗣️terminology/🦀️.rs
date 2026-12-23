@@ -27,6 +27,7 @@ semio_ui_locale::app_labels! {
         copy_document_drawing: native_en "Use Document Drawing", native_de "Dokumentzeichnung übernehmen", reuse_en "Use Document Drawing", reuse_de "Dokumentzeichnung übernehmen";
         drawing_copy_unavailable: native_en "Copying a Drawing requires creating a separate Drawing source.", native_de "Zum Kopieren einer Zeichnung muss eine eigene Zeichnungsquelle erstellt werden.", reuse_en "Copying a Drawing requires creating a separate Drawing source.", reuse_de "Zum Kopieren einer Zeichnung muss eine eigene Zeichnungsquelle erstellt werden.";
         clear_page_drawing: native_en "Clear Page Drawing", native_de "Seitenzeichnung entfernen", reuse_en "Clear Page Drawing", reuse_de "Seitenzeichnung entfernen";
+        create_page_drawing: native_en "Create Page Drawing", native_de "Seitenzeichnung anlegen", reuse_en "Create Page Drawing", reuse_de "Seitenzeichnung anlegen";
         rotation: native_en "Rotation", native_de "Drehung", reuse_en "Rotation", reuse_de "Drehung";
         print_target: native_en "Print Target", native_de "Druckziel", reuse_en "Print Target", reuse_de "Druckziel";
         data_fields: native_en "Data Fields", native_de "Datenfelder", reuse_en "Data Fields", reuse_de "Datenfelder";

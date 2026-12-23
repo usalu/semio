@@ -2,17 +2,16 @@
 
 use futures::SinkExt;
 use futures::StreamExt;
-use std::sync::Arc;
 use tokio_tungstenite::tungstenite::Message as TungsteniteMessage;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use crate::transport::HttpAdmission;
+use crate::transport::BridgeAdmission;
 use semio_os_mcp_bridge::session::{BridgeHandle, ShellConnectionId};
 use semio_os_mcp_bridge_codec::bridge::{BRIDGE_VERSION, BridgeFlags, GatewayToShell, ShellKind, ShellToGateway};
 #[cfg(test)]
 use crate::bridge_server::bridge_router;
 
 async fn boot(token: &str, allowed_origins: Vec<String>) -> (std::net::SocketAddr, BridgeHandle, tokio::task::JoinHandle<()>) {
-    let admission = HttpAdmission::Fixture(Arc::from(token.as_bytes()));
+    let admission = BridgeAdmission::fixture(token);
     let (router, handle) = bridge_router(admission, allowed_origins);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -106,7 +105,7 @@ async fn full_bridge_lifecycle_hello_state_push_and_command_result() {
     assert_eq!(handle.last_shell_state(id), Some(state_frame));
 
     let mut waiter = handle.register_shell_command_result(id, 7).expect("reply capacity");
-    let pushed = GatewayToShell::ShellCommand { seq: 7, command: vec![1, 2, 3] };
+    let pushed = GatewayToShell::ShellCommand { seq: 7, command: vec![1, 2, 3], approved: false };
     assert!(handle.send_to(id, pushed.clone()), "send_to must reach the live connection");
     assert_eq!(recv_frame(&mut socket).await, pushed);
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kept merge policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["space", "documentId", "mergePolicy"],
+  "properties": {
+    "space": { "type": "string", "minLength": 1 },
+    "documentId": { "type": "string", "minLength": 1 },
+    "mergePolicy": { "type": "integer", "minimum": 0, "maximum": 2 }
+  }
+}

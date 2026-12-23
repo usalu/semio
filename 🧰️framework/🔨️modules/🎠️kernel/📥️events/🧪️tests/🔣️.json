@@ -488,6 +488,18 @@
       }
     },
     {
+      "variant": "runJob",
+      "input": {
+        "runJob": {
+          "job": 3,
+          "kind": "framework.reserved.tool",
+          "input": [
+            8
+          ]
+        }
+      }
+    },
+    {
       "variant": "message",
       "input": {
         "message": {

@@ -227,17 +227,22 @@ let nextTask=1;
 /** 🧵️ Gives one logical task (the invocation behind a control, or a bare signal) a small stable number inside this process. */
 export function leaseTaskIdV1(key:object):number{let id=taskIds.get(key);if(id===undefined){id=nextTask++;taskIds.set(key,id);}return id;}
 
-type LeaseScope={readonly id:number;readonly parent?:LeaseScope};
+type LeaseScope={readonly id:number;readonly parent?:LeaseScope;finished?:true};
 const scopes=new AsyncLocalStorage<LeaseScope>();
 /** ▶️ Runs a body as its own lease task, a child of the task running now: the child sees what its ancestors hold (it runs inside their extent) but never what a concurrent sibling holds, so two siblings waiting for each other's lease are an ordinary wait or a wait-for cycle, never a self-deadlock. */
-export function withLeaseTaskV1<T>(body:()=>T):T{const parent=scopes.getStore();return scopes.run({id:nextTask++,...parent?{parent}:{}},body);}
+export function withLeaseTaskV1<T>(body:()=>T):T{
+ const parent=scopes.getStore(),scope:LeaseScope={id:nextTask++,...parent?{parent}:{}},finish=():void=>{scope.finished=true;};
+ let result:T;try{result=scopes.run(scope,body);}catch(error){finish();throw error;}
+ if(result instanceof Promise)return result.finally(finish) as T;
+ finish();return result;
+}
 /** 🌊️ The task running now followed by its ancestors, innermost first; undefined outside any scope. */
 export function currentLeaseLineageV1():readonly number[]|undefined{const lineage:number[]=[];for(let scope=scopes.getStore();scope;scope=scope.parent)lineage.push(scope.id);return lineage.length?lineage:undefined;}
 
 type Live={readonly id:number;readonly directory:string;readonly resource:string;readonly mode:LeaseModeV1;readonly atMs:number;readonly task:number};
 type Waiting={readonly id:number;readonly directory:string;readonly resource:string;readonly mode:LeaseModeV1;readonly sinceMs:number;readonly task:number;readonly queued:boolean};
 let nextId=1;
-const holds=new Map<number,Live>(),waits=new Map<number,Waiting>(),handles=new WeakMap<object,()=>void>(),ancestors=new Map<number,readonly number[]>();
+const holds=new Map<number,Live>(),waits=new Map<number,Waiting>(),handles=new WeakMap<object,()=>void>(),ancestors=new Map<number,readonly number[]>(),custodians=new Map<number,LeaseScope>();
 let inherited:readonly HeldLeaseV1[]|undefined,inheritedKey:string|undefined;
 
 /** 👪️ The leases a parent process declared in `SEMIO_LEASE_INHERITED`; they count as held by every task of this process. */
@@ -260,11 +265,16 @@ export function heldLeasesV1(task:number,ancestors:readonly number[]=[]):readonl
  return [...inheritedLeasesV1(),...[...holds.values()].filter(row=>row.task===task||ancestors.includes(row.task))];
 }
 
+/** 🪆️ The exclusive holds that outlived the task which took them, now in the custody of its nearest running ancestor, when that is the given task or one of its ancestors: the task cannot wait for them, but a running holder's concurrent sibling can. */
+export function retainedLeasesV1(task:number,ancestors:readonly number[]=[]):readonly HeldLeaseV1[]{
+ return [...holds.values()].filter(row=>{let scope=custodians.get(row.id);if(row.mode!=="exclusive"||!scope?.finished)return false;while(scope?.finished)scope=scope.parent;return scope!==undefined&&(scope.id===task||ancestors.includes(scope.id));});
+}
+
 /** 📸️ The leases and waits of this process, for the registry. */
 export function leaseLedgerSnapshotV1():Readonly<{holds:readonly Live[];waits:readonly Waiting[];ancestry:Readonly<Record<string,readonly number[]>>}>{const active=new Set<number>([...holds.values()].map(row=>row.task).concat([...waits.values()].map(row=>row.task))),ancestry:Record<string,readonly number[]>={};for(const task of active){const chain=ancestors.get(task);if(chain?.length)ancestry[task]=chain;}for(const task of [...ancestors.keys()])if(!active.has(task)&&ancestors.size>4096)ancestors.delete(task);return Object.freeze({holds:[...holds.values()],waits:[...waits.values()],ancestry:Object.freeze(ancestry)});}
 
 /** 🔬️ Lets tests start from an empty ledger. */
-export function resetLeaseLedgerV1():void{holds.clear();waits.clear();ancestors.clear();inherited=undefined;inheritedKey=undefined;}
+export function resetLeaseLedgerV1():void{holds.clear();waits.clear();ancestors.clear();custodians.clear();inherited=undefined;inheritedKey=undefined;}
 
 /** 🧷️ Everything one acquisition needs: the early order check, the contention check while it waits, and the hold bookkeeping once it succeeds. */
 export type LeaseOrderGuardV1=Readonly<{contention(waitedMilliseconds:number):void|Promise<void>;finish():void;hold(lease:{release():void}):void}>;
@@ -283,7 +293,7 @@ function react(policy:LeaseOrderPolicyV1,rule:LeaseOrderRuleV1,row:LeaseViolatio
 /** 🚦️ Begins one acquisition: runs the early checks, which throw under `enforce`, and returns the guard the wait loop and the success path use. */
 export function beginLeaseOrderV1(request:Request&Readonly<{task:number;ancestors?:readonly number[];queued:boolean}>,environment:Readonly<Record<string,string|undefined>>=process.env):LeaseOrderGuardV1{
  if(environment[protocol.modeEnvironment]==="off")return NOOP;
- const policy=leaseOrderPolicyV1(environment),started=Date.now(),held=heldLeasesV1(request.task,request.ancestors),early=checkLeaseOrderV1(policy,held,request);
+ const scope=scopes.getStore(),policy=leaseOrderPolicyV1(environment),started=Date.now(),held=heldLeasesV1(request.task,request.ancestors),early=checkLeaseOrderV1(policy,held,request);
  if(request.ancestors?.length)ancestors.set(request.task,request.ancestors);
  if(early&&!(request.mode==="shared"&&held.some(row=>row.mode==="shared"&&row.directory===request.directory&&row.resource===request.resource)))react(policy,policy.rules.outOfOrder,early,request.directory);
  let waitId:number|undefined,lastCycle=0,lastNotice=0,finished=false;
@@ -291,7 +301,7 @@ export function beginLeaseOrderV1(request:Request&Readonly<{task:number;ancestor
  const contention=async(waitedMilliseconds:number):Promise<void>=>{
   if(finished||request.nonblocking)return;
   if(waitId===undefined){waitId=nextId++;waits.set(waitId,Object.freeze({id:waitId,directory:request.directory,resource:request.resource,mode:request.mode,sinceMs:started,task:request.task,queued:request.queued}));leaseRegistryV1.changed(request.directory,policy,true);}
-  const current=heldLeasesV1(request.task,request.ancestors),own=checkSelfDeadlockV1(policy,current,request,waitedMilliseconds);
+  const current=heldLeasesV1(request.task,request.ancestors),own=checkSelfDeadlockV1(policy,[...current,...retainedLeasesV1(request.task,request.ancestors)],request,waitedMilliseconds);
   if(own)react(policy,policy.rules.selfDeadlock,own,request.directory);
   const now=Date.now();
   if(policy.rules.cycle!=="off"&&now-lastCycle>=policy.cycle.intervalMilliseconds){
@@ -312,9 +322,9 @@ export function beginLeaseOrderV1(request:Request&Readonly<{task:number;ancestor
  const hold=(lease:{release():void}):void=>{
   finish();
   const id=nextId++,live:Live=Object.freeze({id,directory:request.directory,resource:request.resource,mode:request.mode,atMs:Date.now(),task:request.task});
-  holds.set(id,live);leaseRegistryV1.changed(request.directory,policy);
+  holds.set(id,live);if(scope?.id===request.task)custodians.set(id,scope);leaseRegistryV1.changed(request.directory,policy);
   const release=lease.release;let open=true;
-  const drop=():void=>{if(!open)return;open=false;holds.delete(id);leaseRegistryV1.held(request.directory,request.resource,request.mode,live.atMs);leaseRegistryV1.changed(request.directory,policy);};
+  const drop=():void=>{if(!open)return;open=false;holds.delete(id);custodians.delete(id);leaseRegistryV1.held(request.directory,request.resource,request.mode,live.atMs);leaseRegistryV1.changed(request.directory,policy);};
   handles.set(lease,drop);
   lease.release=function(){try{release.call(lease);}finally{drop();}};
  };

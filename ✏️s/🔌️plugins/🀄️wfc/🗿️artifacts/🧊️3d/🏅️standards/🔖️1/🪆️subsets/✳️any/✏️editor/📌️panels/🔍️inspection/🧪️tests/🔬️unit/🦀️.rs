@@ -8,7 +8,7 @@ fn inspect(document: &Wfc3dSnapshot, selected: &[&str], locale: Locale) -> Strin
     let transient = Wfc3dTransient::default();
     let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
     let node = render(document, &view, &Wfc3dInspection { transient: &transient, live: None, selected: &selected, view_mode: "all", neighbour_depth: 1 }).expect("the inspector renders");
-    format!("{node:?}")
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the fixture tree projects")
 }
 
 #[test]
@@ -36,4 +36,22 @@ fn a_slot_selection_offers_every_batch_action() {
     for command in ["pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected", "change-view"] {
         assert!(body.contains(command), "{command}");
     }
+}
+
+/// 🚫️ A tile the restriction of a selected slot excludes is listed as unavailable and offers no pin, in both languages.
+#[test]
+fn an_excluded_candidate_is_unavailable_instead_of_pinnable() {
+    let mut document = crate::examples::two_room_corridor::snapshot();
+    let open = document.tiles[0].id.clone();
+    for slot in &mut document.slots {
+        slot.pinned_tile_id = None;
+        slot.restricted_tile_ids = Vec::new();
+    }
+    let free = inspect(&document, &["slot:room-a"], Locale::En);
+    document.slots.iter_mut().find(|slot| slot.id == "room-a").expect("room-a").restricted_tile_ids = vec![open];
+    let narrowed = inspect(&document, &["slot:room-a"], Locale::En);
+    assert!(!free.contains("Unavailable: excluded by the restriction"));
+    assert!(narrowed.contains("Unavailable: excluded by the restriction"));
+    assert_eq!(narrowed.matches("pin-slots").count(), free.matches("pin-slots").count() - (document.tiles.len() - 1));
+    assert!(inspect(&document, &["slot:room-a"], Locale::De).contains("Nicht verfügbar: durch die Einschränkung ausgeschlossen"));
 }

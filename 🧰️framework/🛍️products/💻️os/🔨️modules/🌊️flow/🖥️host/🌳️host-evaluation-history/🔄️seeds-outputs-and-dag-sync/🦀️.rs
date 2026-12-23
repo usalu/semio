@@ -96,7 +96,7 @@ impl FlowHost {
     }
 
     /// 🩹️ Re-projects only the touched widgets onto their canvas nodes and returns how many were written; every other node stays as it is.
-    pub(in super::super) fn sync_dag_display(&mut self, touched: &BTreeSet<String>) -> usize {
+    pub fn sync_dag_display(&mut self, touched: &BTreeSet<String>) -> usize {
         if touched.is_empty() {
             return 0;
         }

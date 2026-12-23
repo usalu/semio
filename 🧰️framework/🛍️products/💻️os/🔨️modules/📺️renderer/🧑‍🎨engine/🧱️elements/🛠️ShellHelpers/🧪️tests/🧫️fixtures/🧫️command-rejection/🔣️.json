@@ -370,24 +370,6 @@
         "en": "Change not applied: it is too large to send",
         "de": "Änderung nicht übernommen: Sie ist zu groß zum Senden"
       }
-    },
-    {
-      "name": "a change naming images the shared space cannot take yet",
-      "rejection": {
-        "kind": "rejected",
-        "code": "local.blob-unsupported",
-        "reason": "the shared space cannot take the images this change names",
-        "messages": [],
-        "detail": {
-          "envelopes": 1
-        }
-      },
-      "kind": "error",
-      "code": "local.blob-unsupported",
-      "notice": {
-        "en": "Change not applied: this shared space cannot store its images yet",
-        "de": "Änderung nicht übernommen: Dieser gemeinsame Bereich kann ihre Bilder noch nicht speichern"
-      }
     }
   ]
 }

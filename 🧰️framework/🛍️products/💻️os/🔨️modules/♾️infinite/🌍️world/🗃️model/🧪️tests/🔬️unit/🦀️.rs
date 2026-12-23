@@ -614,3 +614,78 @@ fn point_cloud_lane_decodes_like_the_react_layer() {
     let record: semio_os_infinite_world_model::WorldPointCloudRecord = serde_json::from_value(fixture["layers"][0].clone()).unwrap();
     assert_eq!(record.point_draw(fixture["budget"]["cap"].as_u64().unwrap() as usize).unwrap().vertices.len() as u64, fixture["budget"]["expectedVertices"].as_u64().unwrap());
 }
+
+//#region 🧱️InstanceBatch
+fn batch_floats<const N: usize>(value: &serde_json::Value) -> [f32; N] {
+    std::array::from_fn(|index| value[index].as_f64().expect("number") as f32)
+}
+
+fn batch_vector(value: &serde_json::Value) -> ui_scene::math::Vec3 {
+    let [x, y, z] = batch_floats::<3>(value);
+    ui_scene::math::Vec3::new(x, y, z)
+}
+
+#[test]
+fn a_batch_picks_marquees_and_marks_each_instance_as_the_fixture_states() {
+    let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧱️instance-batch.json")).expect("instance batch fixture");
+    let mut batch = semio_os_infinite_world_model::WorldInstanceBatch::new("cube");
+    for row in law["instances"].as_array().unwrap() {
+        batch.push(row["id"].as_str().unwrap(), batch_floats(&row["position"]), batch_floats(&row["rotation"]), batch_floats(&row["scale"]), [255; 4]).expect("admitted");
+    }
+    let (min, max, centre) = (batch_floats::<3>(&law["mesh"]["min"]), batch_floats(&law["mesh"]["max"]), batch_floats(&law["mesh"]["centre"]));
+    let named = |index: u32| batch.id(index).expect("id").to_string();
+    for ray in law["rays"].as_array().unwrap() {
+        let hit = batch.pick(batch_vector(&ray["origin"]), batch_vector(&ray["direction"]), min, max);
+        assert_eq!(hit.map(|(index, _)| named(index)), ray["hit"].as_str().map(str::to_string), "{ray}");
+        if let Some((_, distance)) = hit {
+            assert!((f64::from(distance) - ray["distance"].as_f64().unwrap()).abs() < 1e-4, "{ray}");
+        }
+    }
+    let flat: [f32; 16] = batch_floats(&law["viewProjection"]);
+    let view_projection = Mat4 { cols: std::array::from_fn(|column| std::array::from_fn(|row| flat[column * 4 + row])) };
+    for marquee in law["marquees"].as_array().unwrap() {
+        let inside: Vec<String> = batch.marquee(view_projection, centre, batch_floats(&law["viewport"]), batch_floats(&marquee["rectangle"])).into_iter().map(named).collect();
+        assert_eq!(serde_json::json!(inside), marquee["inside"], "{marquee}");
+    }
+    for mark in law["marks"].as_array().unwrap() {
+        let ids = mark["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect();
+        assert_eq!(serde_json::json!(batch.mark(semio_os_infinite_world_model::WORLD_BATCH_SELECTED, &ids)), mark["changed"], "{mark}");
+    }
+}
+
+/// ⏱️ Prints what 262,144 cells cost to admit, pick, marquee and mark; the bounds are the capacity and the right answers.
+#[test]
+fn a_full_batch_holds_262144_instances_and_refuses_the_next() {
+    use semio_os_infinite_world_model::{WorldBatchFault, WorldInstanceBatch, WORLD_BATCH_INSTANCE_CAPACITY, WORLD_BATCH_SELECTED};
+    let started = std::time::Instant::now();
+    let mut batch = WorldInstanceBatch::new("cube");
+    for index in 0..WORLD_BATCH_INSTANCE_CAPACITY {
+        let at = [(index % 64) as f32 * 2.0, (index / 64 % 64) as f32 * 2.0, (index / 4096) as f32 * 2.0];
+        batch.push(&format!("cell:{index}"), at, [0.0, 0.0, 0.0, 1.0], [1.0; 3], [200; 4]).expect("admitted");
+    }
+    let admitted = started.elapsed();
+    assert_eq!(batch.push("one-more", [0.0; 3], [0.0, 0.0, 0.0, 1.0], [1.0; 3], [0; 4]), Err(WorldBatchFault::Capacity));
+    let started = std::time::Instant::now();
+    let hit = batch.pick(ui_scene::math::Vec3::new(0.5, 0.5, 1000.0), ui_scene::math::Vec3::new(0.0, 0.0, -1.0), [0.0; 3], [1.0; 3]);
+    let picked = started.elapsed();
+    assert_eq!(hit.and_then(|(index, _)| batch.id(index)), Some("cell:258048"));
+    let started = std::time::Instant::now();
+    let inside = batch.marquee(Mat4::identity(), [0.5; 3], [0.0, 0.0, 2.0, 2.0], [1.0, 0.0, 2.0, 1.0]);
+    let marqueed = started.elapsed();
+    let started = std::time::Instant::now();
+    assert_eq!(batch.mark(WORLD_BATCH_SELECTED, &std::collections::HashSet::from(["cell:7"])), vec![7]);
+    println!("instance batch of {}: admit {admitted:?}, pick {picked:?}, marquee {marqueed:?} ({} inside), mark {:?}", batch.len(), inside.len(), started.elapsed());
+}
+#[test]
+fn batch_upload_runs_match_the_fixture_and_stay_within_one_upload() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧱️instance-runs.json")).unwrap();
+    for case in law["cases"].as_array().unwrap() {
+        let changed: Vec<u32> = serde_json::from_value(case["changed"].clone()).unwrap();
+        let expected: Vec<[u32; 2]> = serde_json::from_value(case["runs"].clone()).unwrap();
+        let runs: Vec<[u32; 2]> = world_instance_batch_runs(&changed, case["count"].as_u64().unwrap() as u32).into_iter().map(|run| [run.start, run.end]).collect();
+        assert_eq!(runs, expected, "{}", case["id"]);
+    }
+    let everything: Vec<u32> = (0..10_000).collect();
+    assert_eq!(world_instance_batch_runs(&everything, 10_000), [0..4_096, 4_096..8_192, 8_192..10_000]);
+}
+//#endregion 🧱️InstanceBatch

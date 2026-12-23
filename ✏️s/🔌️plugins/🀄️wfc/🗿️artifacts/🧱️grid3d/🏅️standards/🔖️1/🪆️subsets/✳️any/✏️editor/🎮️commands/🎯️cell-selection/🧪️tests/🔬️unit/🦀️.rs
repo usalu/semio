@@ -35,22 +35,23 @@ fn every_fixture_row_expands_to_its_cell_set() {
 }
 
 #[test]
-fn a_pin_batch_lifts_the_restriction_and_leaves_masked_cells_alone() {
+fn a_pin_batch_keeps_the_restriction_refuses_an_excluded_tile_and_leaves_masked_cells_alone() {
     let mut snapshot = crate::examples::blocks::snapshot();
     let cell = (0, 1, 0);
-    let tile = snapshot.tiles[0].id.clone();
+    let (tile, other) = (snapshot.tiles[0].id.clone(), snapshot.tiles[1].id.clone());
     for mutation in restrict_batch(&snapshot, &[cell], std::slice::from_ref(&tile)) {
         snapshot = vcs::apply_mutation(&snapshot, &mutation).expect("restriction applies").0;
     }
     let masked = snapshot.masked.first().map(|cell| (cell.x, cell.y, cell.z)).expect("blocks masks one cell");
-    let batch = pin_batch(&snapshot, &[cell, masked], &tile);
-    assert_eq!(batch.len(), 2);
+    assert_eq!(pin_batch(&snapshot, &[cell, (1, 1, 0), masked], &other), Err(1), "one excluded cell refuses the whole edit");
+    let batch = pin_batch(&snapshot, &[cell, masked], &tile).expect("the allowed tile pins");
+    assert_eq!(batch.len(), 1);
     for mutation in batch {
         snapshot = vcs::apply_mutation(&snapshot, &mutation).expect("pin applies").0;
     }
-    assert!(snapshot.restricted.is_empty());
-    assert!(pin_batch(&snapshot, &[cell], &tile).is_empty(), "pinning twice changes nothing");
-    assert_eq!(release_batch(&snapshot, &[cell]).len(), 1);
+    assert_eq!(snapshot.restricted.len(), 1, "a pin leaves the restriction alone");
+    assert_eq!(pin_batch(&snapshot, &[cell], &tile), Ok(Vec::new()), "pinning twice changes nothing");
+    assert_eq!(release_batch(&snapshot, &[cell]).len(), 2);
 }
 
 #[test]

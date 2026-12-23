@@ -83,8 +83,15 @@ export function buildShellStateFrame(state: ShellState): ShellToGateway {
   return { variant: "shellState", revision: BigInt(state.revision), state: encodeJsonPayload(state) };
 }
 
-/** 🎛️ The host's real chrome as the bridge sees it: `observe` reads its `ShellState` (`null` until mounted) and `execute` moves it for one `ShellCommand`, answering `null` or the fault that refused it — a command the chrome cannot honour is never acknowledged. */
-export type AgentShellPortV1 = Readonly<{ observe: () => ShellState | null; execute: (command: ShellCommand) => string | null }>;
+/** 🎛️ The host's real chrome as the bridge sees it: `observe` reads its `ShellState` (`null` until mounted) and `execute` moves it for one `ShellCommand`, answering `null` or the fault that refused it, later when the command starts work whose outcome decides that — a command the chrome cannot honour is never acknowledged. */
+/** 📣️ Sends a frame nobody asked for about one instance, at any time after a command. */
+export type AgentShellNoticeV1 = (instanceId: string, frame: ShellAppFrameV1) => void;
+export type AgentShellPortV1 = Readonly<{ observe: () => ShellState | null; execute: (command: ShellCommand, notice?: AgentShellNoticeV1, approved?: boolean) => string | null | Promise<string | null> }>;
+
+/** 🔌️ A port that follows `current`, for a bridge mounted before the chrome it drives. */
+export function followAgentShellPortV1(slot: { readonly current: AgentShellPortV1 }): AgentShellPortV1 {
+  return { observe: () => slot.current.observe(), execute: (...request) => slot.current.execute(...request) };
+}
 
 /** 🧮️ The port of a host with no chrome of its own (an embedder, a harness): the shell schema's reducer over one held state. */
 export function createReducerShellPortV1(initial: ShellState = defaultShellState()): AgentShellPortV1 {
@@ -122,7 +129,7 @@ export type ApplyInboundShellCommandOutcome = {
 };
 
 /** 🧮️ Runs one inbound `shellCommand` frame's JSON payload on `port` and builds its `shellCommandResult` answer. */
-export function applyInboundShellCommand(port: AgentShellPortV1, seq: bigint, commandBytes: Uint8Array): ApplyInboundShellCommandOutcome {
+export async function applyInboundShellCommand(port: AgentShellPortV1, seq: bigint, commandBytes: Uint8Array, send: (message: ShellToGateway) => void = () => {}, approved = false): Promise<ApplyInboundShellCommandOutcome> {
   let command: ShellCommand;
   try {
     command = decodeJsonPayload<ShellCommand>(commandBytes);
@@ -132,7 +139,7 @@ export function applyInboundShellCommand(port: AgentShellPortV1, seq: bigint, co
   }
   let fault: string | null;
   try {
-    fault = port.execute(command);
+    fault = await port.execute(command, (instanceId, frame) => send({ variant: "appFrames", inReplyTo: 0n, instanceId, frames: [encodeShellAppFrame(frame)] }), approved);
   } catch (error) {
     fault = error instanceof Error ? error.message : "shell command failed";
   }
@@ -152,7 +159,8 @@ export type AgentAppCommandRequest = {
  * executes `request` against the LIVE plugin instance — through the same action-dispatch lane the
  * UI uses, so the human sees the edit and can undo it — and answers the frames. Returning an
  * `error` frame is a first-class outcome; throwing is turned into one, never into silence. */
-export type AgentAppCommandHandler = (request: AgentAppCommandRequest) => Promise<readonly ShellAppFrameV1[]> | readonly ShellAppFrameV1[];
+/** 📣️ `notice` sends a frame nobody asked for, about the same instance, at any time after the request. */
+export type AgentAppCommandHandler = (request: AgentAppCommandRequest, notice: (frame: ShellAppFrameV1) => void) => Promise<readonly ShellAppFrameV1[]> | readonly ShellAppFrameV1[];
 
 /** 🚫️ The answer a shell with no artifact route mounted gives. It is a REFUSAL, not a timeout: the
  * agent learns immediately that this shell renders the agent chrome but does not own documents for
@@ -167,13 +175,14 @@ export const NO_ARTIFACT_ROUTE_MESSAGE = "this shell has no live artifact route 
 /** 🔶️ Builds the `appFrames` answer for one request, never throwing: a handler that rejects or
  * throws becomes a single `channel.not-wired` error frame naming the failure. The correlation id
  * and the instance id are echoed verbatim — the gateway refuses a reply addressed elsewhere. */
-export async function answerAgentAppCommand(request: AgentAppCommandRequest, handler: AgentAppCommandHandler | undefined): Promise<ShellToGateway> {
+export async function answerAgentAppCommand(request: AgentAppCommandRequest, handler: AgentAppCommandHandler | undefined, send: (message: ShellToGateway) => void = () => {}): Promise<ShellToGateway> {
+  const notice = (frame: ShellAppFrameV1): void => send({ variant: "appFrames", inReplyTo: 0n, instanceId: request.instanceId, frames: [encodeShellAppFrame(frame)] });
   let frames: readonly ShellAppFrameV1[];
   if (handler === undefined) {
     frames = [shellAppFault("plugin.unavailable", NO_ARTIFACT_ROUTE_MESSAGE)];
   } else {
     try {
-      frames = await handler(request);
+      frames = await handler(request, notice);
     } catch (error) {
       frames = [shellAppFault("channel.not-wired", error instanceof Error ? error.message : "the shell's artifact route failed without a message")];
     }

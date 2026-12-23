@@ -252,7 +252,7 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
                 if run.content.is_empty() {
                     return;
                 }
-                layers.push(json!({ "id": format!("{}.text", run.object_id), "kind": "text", "x": run.origin_x, "y": run.origin_y, "width": run.font_size * run.content.chars().count() as f32 * 0.6, "height": run.font_size, "text": { "content": run.content, "size": run.font_size }, "fill": { "color": run.color } }));
+                layers.push(json!({ "id": format!("{}.text", run.object_id), "kind": "text", "x": run.origin_x, "y": run.origin_y, "width": run.font_size * run.content.chars().count() as f32 * 0.6, "height": run.font_size, "text": { "content": run.content, "size": run.font_size, "fontFamily": "Anta" }, "fill": { "color": run.color } }));
             }
         }
 }

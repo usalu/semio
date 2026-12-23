@@ -1,0 +1,397 @@
+[
+ {
+  "name": "the identical call replays, key order aside",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "answers": {
+     "value": 1,
+     "replayed": false
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "input": {
+      "y": 2,
+      "x": 1
+     },
+     "capabilityId": "note.place",
+     "idempotencyKey": "k"
+    },
+    "atMs": 1,
+    "answers": {
+     "value": 1,
+     "replayed": true
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     },
+     "approvalHandle": "appr_1"
+    },
+    "atMs": 2,
+    "answers": {
+     "value": 1,
+     "replayed": true
+    },
+    "runs": 1
+   }
+  ]
+ },
+ {
+  "name": "other arguments under the key are refused",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "answers": {
+     "value": 1,
+     "replayed": false
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 9,
+      "y": 2
+     }
+    },
+    "atMs": 1,
+    "answers": {
+     "error": "INPUT_INVALID",
+     "reason": "idempotencyKeyReused"
+    },
+    "runs": 1
+   },
+   {
+    "tool": "view_apply",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 2,
+    "answers": {
+     "error": "INPUT_INVALID",
+     "reason": "idempotencyKeyReused"
+    },
+    "runs": 1
+   }
+  ]
+ },
+ {
+  "name": "approval required is not retained",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "fails": "APPROVAL_REQUIRED",
+    "details": null,
+    "answers": {
+     "error": "APPROVAL_REQUIRED",
+     "reason": null
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 1,
+    "answers": {
+     "value": 2,
+     "replayed": false
+    },
+    "runs": 2
+   }
+  ]
+ },
+ {
+  "name": "a revision conflict is not retained",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "fails": "REVISION_CONFLICT",
+    "details": null,
+    "answers": {
+     "error": "REVISION_CONFLICT",
+     "reason": null
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 1,
+    "answers": {
+     "value": 2,
+     "replayed": false
+    },
+    "runs": 2
+   }
+  ]
+ },
+ {
+  "name": "cancelled and transient failures are not retained",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "fails": "CANCELLED",
+    "details": null,
+    "answers": {
+     "error": "CANCELLED",
+     "reason": null
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 1,
+    "fails": "PLUGIN_UNAVAILABLE",
+    "details": null,
+    "answers": {
+     "error": "PLUGIN_UNAVAILABLE",
+     "reason": null
+    },
+    "runs": 2
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 2,
+    "answers": {
+     "value": 3,
+     "replayed": false
+    },
+    "runs": 3
+   }
+  ]
+ },
+ {
+  "name": "an unknown effect is retained",
+  "steps": [
+   {
+    "tool": "history_apply",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "fails": "PLUGIN_UNAVAILABLE",
+    "details": {
+     "outcome": "unknown"
+    },
+    "answers": {
+     "error": "PLUGIN_UNAVAILABLE",
+     "reason": null
+    },
+    "runs": 1
+   },
+   {
+    "tool": "history_apply",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 1,
+    "answers": {
+     "error": "PLUGIN_UNAVAILABLE",
+     "reason": null
+    },
+    "runs": 1
+   }
+  ]
+ },
+ {
+  "name": "a half compensated commit is retained",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "fails": "COMPENSATION_FAILED",
+    "details": null,
+    "answers": {
+     "error": "COMPENSATION_FAILED",
+     "reason": null
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 1,
+    "answers": {
+     "error": "COMPENSATION_FAILED",
+     "reason": null
+    },
+    "runs": 1
+   }
+  ]
+ },
+ {
+  "name": "a retained outcome expires after a day",
+  "steps": [
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 0,
+    "answers": {
+     "value": 1,
+     "replayed": false
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 1,
+      "y": 2
+     }
+    },
+    "atMs": 86399999,
+    "answers": {
+     "value": 1,
+     "replayed": true
+    },
+    "runs": 1
+   },
+   {
+    "tool": "action_invoke",
+    "arguments": {
+     "idempotencyKey": "k",
+     "capabilityId": "note.place",
+     "input": {
+      "x": 9,
+      "y": 2
+     }
+    },
+    "atMs": 86400000,
+    "answers": {
+     "value": 2,
+     "replayed": false
+    },
+    "runs": 2
+   }
+  ]
+ }
+]

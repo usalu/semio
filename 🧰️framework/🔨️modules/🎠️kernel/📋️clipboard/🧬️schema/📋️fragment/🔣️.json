@@ -1,0 +1,23 @@
+{
+  "title": "Clipboard Fragment",
+  "description": "The typed clipboard payload: a copy or cut answers it as `clipboard`, a paste takes it as `fragment`. No clipboard of any person is read or written.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "mediaType", "dslText", "sourceApp", "label"],
+  "properties": {
+    "schema": { "type": "string" },
+    "mediaType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "form"],
+      "properties": {
+        "class": { "enum": ["twoD", "threeD", "text", "data", "graph", "kit", "computation", "presentation"] },
+        "form": { "enum": ["any", "vector", "raster", "brep", "mesh", "document", "value", "dag", "trinity", "type", "design", "kit", "flow", "sequence", "procedure", "deck"] }
+      }
+    },
+    "dslText": { "type": "string", "maxLength": 1048576 },
+    "packBytes": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "sourceApp": { "type": "string" },
+    "label": { "type": "string" }
+  }
+}

@@ -26,17 +26,9 @@ pub const GRID2D_INFERENCE_REQUEST_SCHEMA: &str = r#"{
   "title": "Grid2dInferenceRequest",
   "type": "object",
   "additionalProperties": false,
-  "oneOf": [{ "required": ["document"] }, { "required": ["snapshot"] }],
   "properties": {
-    "document": {
-      "type": "object",
-      "description": "The artifact this solve runs on, bound by the gateway from `inference_run`'s `artifactId` — a caller names the artifact, never these bytes.",
-      "additionalProperties": false,
-      "required": ["pack", "spr"],
-      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
-    },
-    "snapshot": { "type": "object", "description": "The problem stated in full instead of read from an artifact: the grid2d solve's own document shape." },
-    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+    "seed": { "type": "integer", "minimum": 0, "description": "Replaces the artifact's own seed; the same seed over the same artifact gives the same result." },
+    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart. The host does not persist a checkpoint: take it from a partial result and pass it back with the same artifact and seed.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
   }
 }"#;
 
@@ -47,22 +39,15 @@ pub const GRID2D_INFERENCE_CONTRACT: semio_plugin::ArtifactInferencePayloadContr
     input_schema: GRID2D_INFERENCE_REQUEST_SCHEMA,
     output_schema: include_str!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json"),
     progress_unit: "cells",
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: true }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: true }),
     commit: None,
 };
 
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 pub struct Grid2dInferenceRequest {
-    /// 📸️ The problem, stated in full by the caller. Mutually exclusive with `document`: exactly one
-    /// of the two says which snapshot this solve runs over.
+    /// 📸️ The problem, stated in full by the caller.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<Grid2dSnapshot>,
-    /// 🔗️ The ARTIFACT this solve runs on, as its own canonical `pack`/`spr` pair. This is the
-    /// field `GRID2D_INFERENCE_CONTRACT`'s artifact binding names, so an agent that calls
-    /// `inference_run` with `artifactId` never has to state a snapshot it could not type: the
-    /// gateway binds the document here and the guest decodes it into its own snapshot below.
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<semio_plugin::ArtifactDocumentPayload>,
     pub checkpoint: Option<Vec<u8>>,
 }
 
@@ -88,14 +73,9 @@ fn close_effect<E: Into<semio_framework_job::OriginalTurnPrimary>>(
 }
 
 impl Grid2dInferenceRequest {
-    /// 📸️ The snapshot this request states, from whichever of its two carriers is present — the
-    /// ONE resolution path every caller of this inference takes.
+    /// 📸️ The stated snapshot, refused by name when the request carries none.
     pub fn resolve_snapshot(&self) -> Result<Grid2dSnapshot, String> {
-        match (&self.snapshot, &self.document) {
-            (Some(snapshot), _) => Ok(snapshot.clone()),
-            (None, Some(document)) => document.settled_snapshot::<Grid2dSnapshot, crate::Grid2dMutation>(),
-            (None, None) => Err("s.wfc.grid2d-inference-no-snapshot:state `snapshot`, or name the artifact with `artifactId` so `document` is bound".into()),
-        }
+        self.snapshot.clone().ok_or_else(|| "s.wfc.grid2d-inference-no-snapshot:state `snapshot`".into())
     }
 }
 
@@ -138,6 +118,7 @@ pub struct Grid2dInferenceJob {
     pub(crate) output: Option<semio_framework_job_payload::RetainedPayloadBuilder>,
     pub(crate) output_chunk: Option<Vec<u8>>,
     pub(crate) output_cursor: usize,
+    pub(crate) chunk_entries: usize,
     pub(crate) encode_phase: u8,
     pub(crate) encoded_entries: usize,
     pub(crate) encode_total: usize,
@@ -146,6 +127,8 @@ pub struct Grid2dInferenceJob {
     pub(crate) publication: Option<Box<wfc::job::Publication>>,
     pub(crate) lent: Grid2dInferenceJobLent,
     pub(crate) restore_done: bool,
+    pub(crate) closing: bool,
+    pub(crate) publish_intermediate: bool,
     pub(crate) child_end: Option<InferenceChildEnd>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
 }
@@ -195,6 +178,7 @@ impl Grid2dInferenceJob {
             output: Some(semio_framework_job_payload::RetainedPayloadBuilder::new(semio_framework_job_payload::JobPayloadStream::CommitOutput)),
             output_chunk: None,
             output_cursor: 0,
+            chunk_entries: 0,
             encode_phase: 0,
             encoded_entries: 0,
             encode_total: 0,
@@ -202,7 +186,8 @@ impl Grid2dInferenceJob {
             last_preview_ms: None,
             publication: None,
             lent: Grid2dInferenceJobLent::Own,
-            restore_done: false,
+            restore_done: false, closing: false,
+            publish_intermediate: true,
             child_end: None,
             output_payload: None,
         })
@@ -210,6 +195,16 @@ impl Grid2dInferenceJob {
 
     pub fn operation(&self) -> semio_framework_job::Operation {
         self.operation
+    }
+
+    /// 🔇️ For headless solves, whose previews and intermediate checkpoints nobody reads: only the result is published.
+    pub fn with_terminal_publications(mut self) -> Self {
+        self.publish_intermediate = false;
+        self
+    }
+
+    pub(crate) fn published(&self, child: wfc::job::WfcJob<wfc::grid2d::Grid2dTopology>) -> wfc::job::WfcJob<wfc::grid2d::Grid2dTopology> {
+        if self.publish_intermediate { child } else { child.with_terminal_publications() }
     }
 
     pub(crate) fn validate_id(value: &str) -> Result<(), String> {
@@ -273,8 +268,10 @@ impl Grid2dInferenceJob {
         self.child.is_some()
     }
 
-    pub(crate) fn preview_due(&self, now_ms: u64) -> bool {
-        self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
+    /// 👁️ A preview is due after enough units or time, and ends the turn only once the turn is spent or the time interval has passed, so a large turn keeps working.
+    pub(crate) fn preview_now(&self, now_ms: u64, spent: bool) -> bool {
+        let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
+        self.publish_intermediate && (elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL))
     }
 
     pub(crate) fn is_masked(&self, x: u32, y: u32) -> bool {
@@ -355,7 +352,7 @@ impl Grid2dInferenceJob {
                         self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed, checkpoint)?.with_scope(None));
                         self.stage = Grid2dInferenceStage::Restore;
                     } else {
-                        self.child = Some(wfc::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed));
+                        self.child = Some(self.published(wfc::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed)));
                         self.stage = Grid2dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -408,8 +405,8 @@ impl Grid2dInferenceJob {
             }
             1 => {
                 if self.cursor < self.assignments.len() {
-                    self.cursor += 1;
-                    self.encoded_entries += 1;
+                    self.cursor += self.chunk_entries;
+                    self.encoded_entries += self.chunk_entries;
                 } else {
                     self.encode_phase = 2;
                     self.cursor = 0;
@@ -417,14 +414,26 @@ impl Grid2dInferenceJob {
             }
             2 => {
                 if self.cursor < self.cell_count() {
-                    self.cursor += 1;
-                    self.encoded_entries += 1;
+                    self.cursor += self.chunk_entries;
+                    self.encoded_entries += self.chunk_entries;
                 } else {
                     self.encode_phase = 3;
                     self.stage = Grid2dInferenceStage::Complete;
                 }
             }
             _ => {}
+        }
+    }
+
+    /// 📤️ Encodes until the result is sealed or the turn is spent.
+    pub(crate) fn encode_turn(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        loop {
+            let before = (context.retained_grant(), self.output_cursor, self.encode_phase, self.encoded_entries, self.output_chunk.is_some());
+            let sealed = self.encode_one(context)?;
+            let stalled = before == (context.retained_grant(), self.output_cursor, self.encode_phase, self.encoded_entries, self.output_chunk.is_some());
+            if sealed || stalled || context.should_yield() || context.is_cancelled() {
+                return Ok(());
+            }
         }
     }
 
@@ -448,7 +457,8 @@ impl Grid2dInferenceJob {
         if self.output_chunk.is_none() {
             let demand = semio_framework_value::RetirementDemand { capacity_bytes: MAX_GRID2D_ID_BYTES * 16 + 4096, depth: 1, ..Default::default() };
             if !context.retained_work_can_enter(demand) { return Ok(false); }
-            let Some(chunk) = self.encode_chunk() else { return Ok(false); };
+            let Some((chunk, entries)) = self.encode_chunk() else { return Ok(false); };
+            self.chunk_entries = entries;
             let capacity = chunk.capacity();
             self.output_chunk = Some(chunk);
             self.output_cursor = 0;
@@ -518,7 +528,7 @@ impl Grid2dInferenceJob {
         if self.contradiction {
             self.encode_total = self.cell_count();
         }
-        self.stage_preview(context)
+        if self.publish_intermediate { self.stage_preview(context) } else { self.run(context) }
     }
 
     /// ⏭️ Runs the bounded compile, map and encode spans; a child or restore turn is requested, never taken here.
@@ -544,13 +554,16 @@ impl Grid2dInferenceJob {
                 }
                 Grid2dInferenceStage::Restore => {
                     if self.restore_done {
-                        self.child = self.restore.as_mut().expect("restore job").take_job();
+                        self.child = self.restore.as_mut().expect("restore job").take_job().map(|child| self.published(child));
                         if let Some(restore) = self.restore.as_mut() {
                             restore.begin_close();
                         }
                         self.restore_done = false;
                         self.stage = Grid2dInferenceStage::Solve;
-                        return self.stage_preview(context);
+                        if self.publish_intermediate {
+                            return self.stage_preview(context);
+                        }
+                        continue;
                     }
                     return Grid2dInferenceJobRun::StepRestore;
                 }
@@ -572,7 +585,9 @@ impl Grid2dInferenceJob {
             if context.is_cancelled() {
                 return Grid2dInferenceJobRun::Cancelled;
             }
-            if context.now_us().is_some_and(|now_us| self.preview_due(now_us / 1_000)) {
+            let now_us = context.now_us();
+            let spent = context.fuel_exhausted() || now_us.is_none_or(|now_us| now_us >= context.deadline_us());
+            if now_us.is_some_and(|now_us| self.preview_now(now_us / 1_000, spent)) {
                 return self.stage_preview(context);
             }
             if context.should_yield() {
@@ -624,7 +639,7 @@ impl Grid2dInferenceJob {
         if self.publication.as_ref().is_some_and(|publication| publication.needs_retirement()) {
             return self.retire_delivered(context);
         }
-        if context.is_cancelled() {
+        if context.is_cancelled() || (self.closing && self.restore.is_none() && self.child.is_none()) {
             return Ok(JobOutcomeBorrow::admit_cancelled(context)?);
         }
         if context.operation() != self.operation.operation || context.generation() != self.operation.generation {
@@ -639,7 +654,7 @@ impl Grid2dInferenceJob {
         }
         match self.run(context) {
             Grid2dInferenceJobRun::StepOutput => {
-                self.encode_one(context)?;
+                self.encode_turn(context)?;
                 Ok(None)
             }
             Grid2dInferenceJobRun::Yield | Grid2dInferenceJobRun::Staged => Ok(None),
@@ -694,6 +709,7 @@ impl InteractiveJob for Grid2dInferenceJob {
     }
 
     fn begin_close(&mut self) {
+        self.closing = true;
         if let Some(restore) = self.restore.as_mut() {
             restore.begin_close();
         }
@@ -860,7 +876,7 @@ pub fn headless_budget(cells: u64, patterns: u64) -> (u64, usize, u64) {
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &Grid2dSnapshot, now_us: fn() -> Option<u64>) -> Result<Grid2dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Grid2dInferenceJob, Grid2dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+    let job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?.with_terminal_publications();
     let (lifetime_fuel, maximum_items, lifetime_budget_us) = headless_budget(u64::from(snapshot.width) * u64::from(snapshot.height), snapshot.tiles.len() as u64);
     wfc::job::run_headless_supervised(
         job,
@@ -944,5 +960,87 @@ pub const fn grid2d_inference_metadata() -> semio_plugin::ArtifactInferenceServi
         algorithm_version: 1,
         policy_version: 1,
         payload: Some(GRID2D_INFERENCE_CONTRACT),
+    }
+}
+
+/// 📏️ The most coordinate and tile text, as JSON writes it, one partial result names, so a large grid stays under the host's partial limit.
+pub const WFC_GRID2D_PARTIAL_MAXIMUM_TEXT_BYTES: usize = 1 << 19;
+
+/// 🛣️ The production service of `s.wfc.grid2d.solve`.
+pub fn grid2d_inference_service() -> semio_plugin::ArtifactInferenceService {
+    semio_plugin::retained_job_inference_service::<Grid2dInferenceJob>(grid2d_inference_metadata())
+}
+
+impl Grid2dInferenceJob {
+    /// 🧩️ Every node the solver has decided, with its tile.
+    fn decided(&self) -> Vec<(usize, &String)> {
+        let mut patterns = Vec::new();
+        if let Some(child) = self.child.as_ref() {
+            child.write_singleton_patterns(&mut patterns);
+        }
+        patterns.iter().enumerate().filter_map(|(node, pattern)| self.tile_ids.get(*pattern as usize).map(|tile| (node, tile))).collect()
+    }
+}
+
+impl semio_plugin::RetainedInferenceJob for Grid2dInferenceJob {
+    fn admit(operation: semio_framework_job::Operation, document_pack: &[u8], request: semio_plugin::SeededInferenceRequest) -> Result<Self, String> {
+        let mut snapshot = <Grid2dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(document_pack).map_err(|error| format!("grid2d-document:{error:?}"))?;
+        if let Some(seed) = request.seed {
+            snapshot.seed = seed;
+        }
+        Self::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot), checkpoint: request.checkpoint })
+    }
+
+    fn turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::InferenceJobTurn, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::JobOutcomeBorrow;
+        let refused = match self.step_value(cx)? {
+            Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => {
+                let mut bytes = Vec::new();
+                let mut index = 0;
+                while let Some(page) = state.page(index) {
+                    bytes.extend_from_slice(page);
+                    index += 1;
+                }
+                return Ok(semio_plugin::InferenceJobTurn::Checkpoint(bytes));
+            }
+            Some(JobOutcomeBorrow::Complete { .. }) => false,
+            Some(JobOutcomeBorrow::Cancelled { .. } | JobOutcomeBorrow::Fault { .. }) => true,
+            _ => return Ok(semio_plugin::InferenceJobTurn::Working),
+        };
+        if refused {
+            return Ok(semio_plugin::InferenceJobTurn::Refused);
+        }
+        let mut bytes = Vec::new();
+        if let Some(payload) = self.output_payload.as_ref() {
+            let mut index = 0;
+            while let Some(page) = payload.page(index) {
+                bytes.extend_from_slice(page);
+                index += 1;
+            }
+        }
+        Ok(semio_plugin::InferenceJobTurn::Complete(bytes))
+    }
+
+    fn cells(&self) -> (usize, usize) {
+        let width = (self.snapshot.width as usize).max(1);
+        let open = |node: usize| !self.is_masked((node % width) as u32, (node / width) as u32);
+        let solved = self.decided().into_iter().filter(|(node, _)| open(*node)).count();
+        (solved, (0..width * self.snapshot.height as usize).filter(|node| open(*node)).count())
+    }
+
+    fn partial(&self) -> Option<Vec<u8>> {
+        let mut commit = Grid2dInferenceCommit::default();
+        let width = (self.snapshot.width as usize).max(1);
+        let mut room = WFC_GRID2D_PARTIAL_MAXIMUM_TEXT_BYTES;
+        for (node, tile) in self.decided() {
+            let (x, y) = ((node % width) as u32, (node / width) as u32);
+            if !self.is_masked(x, y) {
+                let text = x.to_string().len() + y.to_string().len() + semio_framework_pack_json::to_json_string(tile).len() + 5;
+                let Some(left) = room.checked_sub(text) else { break };
+                room = left;
+                commit.assignments.push((x, y, tile.clone()));
+            }
+        }
+        Some(semio_framework_pack_json::to_json_string(&commit).into_bytes())
     }
 }

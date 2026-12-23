@@ -41,6 +41,10 @@ mod world_material_and_effect_encoding;
 #[path = "🪟️scene-content-glass-and-composite/🦀️.rs"]
 mod scene_content_glass_and_composite;
 
+#[path = "🧱️retained-instance-batches/🦀️.rs"]
+mod retained_instance_batches;
+pub use retained_instance_batches::{RetainedInstanceBuffer, RETAINED_INSTANCE_CAPACITY};
+
 #[cfg(test)]
 #[path="🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

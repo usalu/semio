@@ -43,7 +43,7 @@ await call("artifact_validate", { artifactId: "probe-note" });
 await call("artifact_export", { artifactId: "probe-note" });
 await call("artifact_state", { artifactRef: "probe-note" });
 await call("history_get", { artifactRef: "probe-note" });
-await call("history_apply", { artifactRef: "probe-note", verb: "undo" });
+await call("history_apply", { artifactRef: "probe-note", verb: "undo", expectedRevision: (await call("history_get", { artifactRef: "probe-note" }))?.revision });
 await call("conflict_resolve", { artifactRef: "probe-note", mergePolicy: "normal" });
 await call("view_get", { artifactRef: "probe-note", locale: "en" });
 await call("view_apply", { artifactRef: "probe-note", locale: "en" });

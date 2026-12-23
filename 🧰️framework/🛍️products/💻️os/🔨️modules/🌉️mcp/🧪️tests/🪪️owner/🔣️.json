@@ -1,0 +1,29 @@
+{
+  "resolve": [
+    { "name": "the only window", "listed": ["pane-a"], "observed": [], "window": "pane-a" },
+    { "name": "the focused window of several", "listed": ["pane-a", "pane-b"], "observed": [], "active": "pane-b", "window": "pane-b" },
+    { "name": "the first window when the focus is elsewhere", "listed": ["pane-a", "pane-b"], "observed": [], "active": "other", "window": "pane-a" },
+    { "name": "the first mounted window when the focus is elsewhere", "listed": ["pane-a", "pane-b"], "observed": [["pane-b", "editor"]], "active": "other", "window": "pane-b" },
+    { "name": "a named window over the focus", "listed": ["pane-a", "pane-b"], "observed": [], "active": "pane-a", "named": "pane-b", "window": "pane-b" },
+    { "name": "the window of the capability's kind over the focus", "listed": ["outline", "pane-2"], "observed": [["outline", "tree"], ["pane-2", "editor"]], "active": "outline", "kind": "editor", "window": "pane-2" },
+    { "name": "a window named after its kind", "listed": ["tree", "editor"], "observed": [], "kind": "editor", "window": "editor" },
+    { "name": "an unknown kind keeps every window", "listed": ["pane-a", "pane-b"], "observed": [], "active": "pane-b", "kind": "editor", "window": "pane-b" },
+    { "name": "no window", "listed": [], "observed": [], "active": "other", "refusal": "no-window" },
+    { "name": "a foreign named window", "listed": ["pane-a"], "observed": [], "named": "pane-b", "refusal": "foreign-window" }
+  ],
+  "live": { "pluginId": "note", "appId": "note", "instanceId": "2", "artifactRef": "note:note:2", "windowIds": ["note-a::editor"] },
+  "owned": [
+    { "name": "the complete owner", "owner": { "ownerPluginId": "note", "ownerWindowId": "note-a::editor", "ownerArtifactRef": "note:note:2" }, "accepted": true },
+    { "name": "no owner", "owner": {}, "accepted": false },
+    { "name": "no artifact", "owner": { "ownerPluginId": "note", "ownerWindowId": "note-a::editor" }, "accepted": false },
+    { "name": "no window", "owner": { "ownerPluginId": "note", "ownerArtifactRef": "note:note:2" }, "accepted": false },
+    { "name": "a foreign plugin", "owner": { "ownerPluginId": "draw", "ownerWindowId": "note-a::editor", "ownerArtifactRef": "note:note:2" }, "accepted": false },
+    { "name": "a foreign window", "owner": { "ownerPluginId": "note", "ownerWindowId": "note-b::editor", "ownerArtifactRef": "note:note:2" }, "accepted": false },
+    { "name": "a foreign artifact", "owner": { "ownerPluginId": "note", "ownerWindowId": "note-a::editor", "ownerArtifactRef": "note:note:3" }, "accepted": false }
+  ],
+  "ownerBoundKinds": [
+    { "kind": "pureCommand", "capabilityId": "note.note.cmd.refresh", "input": {} },
+    { "kind": "readHistory" },
+    { "kind": "readLocalInteraction" }
+  ]
+}

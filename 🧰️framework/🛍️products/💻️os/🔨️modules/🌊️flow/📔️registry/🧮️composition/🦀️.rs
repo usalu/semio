@@ -108,6 +108,8 @@ impl FlowAdmissionLedger {
         for FlowTemplate { id: template_id, tree } in contributes.templates {
             if template_id.is_empty() || tree.neurons.is_empty() {
                 self.refuse(&id, plugin_id, FlowDiagnosticCode::InvalidTemplate, "templates", &template_id, None);
+            } else if let Some(wire) = dangling_wire(&tree) {
+                self.refuse(&id, plugin_id, FlowDiagnosticCode::DanglingWire, "templates", &template_id, Some(&wire));
             } else if let Some(owner) = self.templates.get(&template_id).cloned() {
                 self.refuse(&id, plugin_id, FlowDiagnosticCode::DuplicateTemplate, "templates", &template_id, Some(&owner));
             } else {
@@ -142,6 +144,13 @@ fn own_operator<'r>(registry: &'r neural::Registry, surface: &FlowExtensionSurfa
 
 fn declares(channels: &[ChannelSpec], name: &str) -> bool {
     channels.iter().any(|channel| channel.name == name)
+}
+
+/// 🪢️ The first wire of a template, or of a cluster inside it, that names a node its own tree lacks.
+fn dangling_wire(tree: &neural::Tree) -> Option<String> {
+    let held: BTreeSet<&str> = tree.neurons.iter().map(|neuron| neuron.id.as_str()).collect();
+    let own = tree.synapses.iter().find(|wire| !held.contains(wire.from.as_str()) || !held.contains(wire.to.as_str())).map(|wire| wire.id.clone());
+    own.or_else(|| tree.neurons.iter().filter_map(|neuron| neuron.tree.as_deref()).find_map(dangling_wire))
 }
 
 fn check_display(registry: &neural::Registry, surface: &FlowExtensionSurface, display: &FlowDisplay) -> Result<(), (FlowDiagnosticCode, String)> {

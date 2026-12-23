@@ -65,8 +65,9 @@ for(const tool of ["Color picker","Magic wand"])test(tool+(tool==="Color picker"
     expect([...decoded]).toEqual(row.pixels);return {width:row.width,height:row.height,close};
   });
   vi.stubGlobal("createImageBitmap",bitmap);
+  let cropped=0;
   vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(function(this:HTMLCanvasElement){
-    return this.width===row.width&&this.height===row.height?{drawImage:vi.fn(),getImageData:()=>({data}),createImageData:()=>({data:new Uint8ClampedArray(data.length)}),putImageData:vi.fn()} as unknown as CanvasRenderingContext2D:null;
+    return this.width===1&&this.height===1?{drawImage:(_:unknown,x:number,y:number)=>{cropped=(y*row.width+x)*4;},getImageData:()=>({data:data.slice(cropped,cropped+4)})} as unknown as CanvasRenderingContext2D:null;
   } as unknown as HTMLCanvasElement["getContext"]);
   const host=document.createElement("div"),dispatch=vi.fn();host.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100} as DOMRect);
   const view=render(<PixelEditingOverlay documentJson={JSON.stringify({layers:[{kind:"pixel",id:"p",width:row.width,height:row.height,imageKey:"source"}]})} assetsJson={JSON.stringify({source:{mime:"image/png",data:png.toString("base64")}})} assetExtentsJson={JSON.stringify({source:{width:row.width,height:row.height}})} selectionJson='["p"]' activeUtility={tool==="Color picker"?"sampleColor":"selectWand"} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);

@@ -1,0 +1,39 @@
+{
+  "schema": null,
+  "id": null,
+  "title": null,
+  "layers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "caption",
+        "patch": {
+          "layerStyle": {
+            "style": {
+              "dropShadow": {
+                "color": "#000000",
+                "opacity": 0.5,
+                "offsetX": 6.0,
+                "offsetY": 6.0,
+                "blur": 8.0
+              }
+            }
+          },
+          "name": null,
+          "visible": null,
+          "locked": null,
+          "opacity": null,
+          "blendMode": null,
+          "transformX": null,
+          "transformY": null,
+          "width": null,
+          "height": null,
+          "adjustmentKind": null
+        }
+      }
+    ]
+  },
+  "assets": null
+}

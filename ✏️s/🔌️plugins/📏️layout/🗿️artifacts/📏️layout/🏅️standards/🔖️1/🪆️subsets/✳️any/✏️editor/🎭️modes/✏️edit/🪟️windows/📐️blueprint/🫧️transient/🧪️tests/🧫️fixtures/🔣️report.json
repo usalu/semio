@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {
+      "name": "clean",
+      "losses": [],
+      "report": null
+    },
+    {
+      "name": "dxf image",
+      "losses": [
+        [
+          "layout.export.image-dropped",
+          "photo.png"
+        ],
+        [
+          "layout.export.card-geometry-only",
+          "card-1"
+        ],
+        [
+          "layout.export.card-geometry-only",
+          "card-2"
+        ]
+      ],
+      "report": {
+        "losses": [
+          {
+            "code": "layout.export.image-dropped",
+            "subject": "photo.png",
+            "count": 1
+          },
+          {
+            "code": "layout.export.card-geometry-only",
+            "subject": "card-1",
+            "count": 2
+          }
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "bounded",
+      "losses": [
+        [
+          "code-0",
+          "x"
+        ],
+        [
+          "code-1",
+          "x"
+        ],
+        [
+          "code-2",
+          "x"
+        ],
+        [
+          "code-3",
+          "x"
+        ],
+        [
+          "code-4",
+          "x"
+        ],
+        [
+          "code-5",
+          "x"
+        ],
+        [
+          "code-6",
+          "x"
+        ],
+        [
+          "code-7",
+          "x"
+        ],
+        [
+          "code-8",
+          "x"
+        ],
+        [
+          "code-9",
+          "x"
+        ]
+      ],
+      "report": {
+        "losses": [
+          {
+            "code": "code-0",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-1",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-2",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-3",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-4",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-5",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-6",
+            "subject": "x",
+            "count": 1
+          },
+          {
+            "code": "code-7",
+            "subject": "x",
+            "count": 1
+          }
+        ],
+        "more": 2
+      }
+    }
+  ]
+}

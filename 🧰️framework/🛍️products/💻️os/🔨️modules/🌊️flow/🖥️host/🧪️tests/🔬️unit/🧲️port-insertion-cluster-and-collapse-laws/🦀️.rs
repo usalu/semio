@@ -287,9 +287,10 @@ fn a_cluster_publishes_the_values_of_its_inner_nodes() {
         prepare_fixture_window(&mut session);
         while session.tick_cold(&mut host, None) {}
         let picks: Vec<(String, usize, usize)> = cluster.iter().map(|id| (id.clone(), 0, 0)).collect();
-        session.request_cluster_level(&picks, 1);
-        while session.advance_cluster_level(&host.kind_infos, 1) {}
-        let eval = session.scene_eval_json_for_level(&host.host_snapshot, &host.kind_infos, &picks, 1).expect("a settled scene");
+        assert_eq!(session.request_cluster_level(&picks, 1), !picks.is_empty(), "an unrecorded level owes one evaluation");
+        while session.tick_cold(&mut host, None) {}
+        assert!(!session.cluster_level_owed());
+        let eval = session.scene_eval_json_for_level(&host.host_snapshot, &host.kind_infos, &picks, 1, "en").expect("a settled scene");
         let channels = serde_json::from_str::<serde_json::Value>(&eval).unwrap()["channels"].clone();
         session.retire_cold();
         host.retire_cold();
@@ -301,7 +302,7 @@ fn a_cluster_publishes_the_values_of_its_inner_nodes() {
     assert_eq!(grouped[&inner]["out"], flat["add"]["out"], "{grouped}");
 }
 
-/// 🔁️ A level publishes the rounds asked for slice by slice, clamped to the rounds there are, says whether more follow, and walks nothing once cancelled.
+/// 🔁️ A level publishes the rounds asked for as the evaluation recorded them, clamped to the rounds there are, and keeps them while the request stays inside them.
 #[test]
 fn a_repeating_cluster_publishes_the_round_asked_for() {
     let mut host = host_with_test_bridge();
@@ -315,31 +316,29 @@ fn a_repeating_cluster_publishes_the_round_asked_for() {
     let mut session = FlowEvalSession::new();
     prepare_fixture_window(&mut session);
     while session.tick_cold(&mut host, None) {}
-    let level = |session: &FlowEvalSession, round: usize, count: usize| {
-        let eval = session.scene_eval_json_for_level(&host.host_snapshot, &host.kind_infos, &[(cluster.clone(), 0, round)], count).expect("a settled scene");
+    let level = |session: &FlowEvalSession, host: &FlowHost, round: usize, count: usize| {
+        let eval = session.scene_eval_json_for_level(&host.host_snapshot, &host.kind_infos, &[(cluster.clone(), 0, round)], count, "en").expect("a settled scene");
         serde_json::from_str::<serde_json::Value>(&eval).unwrap()["channels"].clone()
     };
     let meta = format!("{cluster}/@");
-    let page = |channels: &serde_json::Value| ["round", "rounds", "more", "loading", "halted"].map(|key| channels[&meta][key].clone());
-    for (asked, expected) in [(0, serde_json::json!([0, 2, true, false, false])), (9, serde_json::json!([2, 3, false, false, false]))] {
-        session.request_cluster_level(&[(cluster.clone(), 0, asked)], 1);
-        assert_eq!(level(&session, asked, 1)[&meta]["loading"], true, "nothing is walked by a render");
-        while session.advance_cluster_level(&host.kind_infos, 1) {}
-        assert_eq!(serde_json::json!(page(&level(&session, asked, 1))), expected);
+    let page = |channels: &serde_json::Value| ["round", "rounds", "ready", "loading", "halted"].map(|key| channels[&meta][key].clone());
+    for (asked, expected) in [(0, serde_json::json!([0, 3, 1, false, false])), (9, serde_json::json!([2, 3, 1, false, false]))] {
+        assert!(session.request_cluster_level(&[(cluster.clone(), 0, asked)], 1));
+        assert_eq!(level(&session, &host, asked, 1)[&meta]["loading"], true, "nothing is evaluated by a render");
+        while session.tick_cold(&mut host, None) {}
+        assert_eq!(serde_json::json!(page(&level(&session, &host, asked, 1))), expected);
     }
     assert!(session.request_cluster_level(&[(cluster.clone(), 0, 0)], 3));
-    assert!(session.advance_cluster_level(&host.kind_infos, 1), "one round is one slice");
-    let partial = level(&session, 0, 3);
-    assert!(partial.get(format!("{cluster}/#0/add")).is_some() && partial.get(format!("{cluster}/#1/add")).is_none(), "{partial}");
-    assert_eq!(partial[&meta]["ready"], 1);
     session.halt_evaluation(1);
-    assert!(!session.advance_cluster_level(&host.kind_infos, 8));
-    assert_eq!(level(&session, 0, 3)[&meta]["halted"], true);
+    assert!(!session.cluster_level_owed());
+    assert_eq!(level(&session, &host, 0, 3)[&meta]["halted"], true);
     assert!(session.request_cluster_level(&[(cluster.clone(), 0, 1)], 3), "a new request resumes");
-    while session.advance_cluster_level(&host.kind_infos, 8) {}
-    let filled = level(&session, 1, 3);
+    while session.tick_cold(&mut host, None) {}
+    let filled = level(&session, &host, 1, 3);
     assert!(["#1", "#2"].iter().all(|round| filled.get(format!("{cluster}/{round}/add")).is_some()), "{filled}");
     assert_eq!(filled[&meta]["ready"], 2);
+    assert!(!session.request_cluster_level(&[(cluster.clone(), 0, 2)], 1), "a recorded round is kept");
+    assert!(!session.request_cluster_level(&[], 1));
     session.retire_cold();
     host.retire_cold();
 }

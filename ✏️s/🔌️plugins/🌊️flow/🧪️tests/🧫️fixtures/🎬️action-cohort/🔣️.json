@@ -2,9 +2,12 @@
   "schema": "semio.flow-note.action-cohort.v1",
   "owner": "FlowPlayApp",
   "source": "🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-  "routeCount": 45,
+  "routeCount": 46,
   "retainedRoutes": [
     "addWidget",
+        "addComment",
+        "addFrame",
+        "addTemplate",
     "removeWidget",
     "deleteSelection",
     "disconnect",
@@ -56,6 +59,9 @@
       ],
       "routes": [
         "addWidget",
+        "addComment",
+        "addFrame",
+        "addTemplate",
         "removeWidget",
         "deleteSelection",
         "disconnect",

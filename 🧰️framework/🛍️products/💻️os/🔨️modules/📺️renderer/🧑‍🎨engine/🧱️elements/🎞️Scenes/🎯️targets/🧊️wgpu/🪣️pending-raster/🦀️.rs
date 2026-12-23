@@ -125,14 +125,14 @@ pub struct PendingRasterSurface {
     #[doc(hidden)]
     pub retiring: Option<PreparedRasterRejected>,
     #[cfg(not(any(test, feature = "testkit")))]
-    pub(crate) retiring: Option<PreparedRasterRejected>,
+    pub retiring: Option<PreparedRasterRejected>,
     pub closing: Option<PreparedRasterProducer>,
     /// 🖼️ Per-image refusals awaiting silent bounded retirement ([`PendingRasterSurface::park_refusal`]).
     #[cfg(any(test, feature = "testkit"))]
     #[doc(hidden)]
     pub refused: [Option<PreparedRasterRejected>; RASTER_REFUSALS_PER_SURFACE],
     #[cfg(not(any(test, feature = "testkit")))]
-    pub(crate) refused: [Option<PreparedRasterRejected>; RASTER_REFUSALS_PER_SURFACE],
+    pub refused: [Option<PreparedRasterRejected>; RASTER_REFUSALS_PER_SURFACE],
 }
 
 impl PendingRasterSurface {
@@ -489,7 +489,7 @@ pub enum PendingRasterUploadStep {
 pub struct PendingRasterCheckedOut {
     pub surface: AdmittedSurfaceToken,
     pub queue: PendingRasterQueueToken,
-    pub(crate) active: bool,
+    pub active: bool,
 }
 
 impl PendingRasterCheckedOut {
@@ -596,7 +596,7 @@ impl std::ops::Deref for RasterSurfaceRetirement { type Target=PendingRasterSurf
 impl std::ops::DerefMut for RasterSurfaceRetirement { fn deref_mut(&mut self)->&mut Self::Target { match self { Self::Inline(value)=>value, Self::Boxed(value)=>value.as_deref_mut().expect("retained raster surface") } } }
 
 pub struct PendingRasterSurfaceRetirement {
-    pub(crate) id: String,
+    pub id: String,
     surface: RasterSurfaceRetirement,
     producer: Option<PreparedRasterProducer>,
     id_released: bool,
@@ -605,15 +605,15 @@ pub struct PendingRasterSurfaceRetirement {
 }
 
 impl PendingRasterSurfaceRetirement {
-    pub(crate) fn new(owner: AdmittedSurfaceCloseOwner<PendingRasterSurface>) -> Self {
+    pub fn new(owner: AdmittedSurfaceCloseOwner<PendingRasterSurface>) -> Self {
         Self { id: owner.id, surface: RasterSurfaceRetirement::Inline(owner.value), producer: None, id_released: false, scalars_released: false, ready_scanned: false }
     }
 
-    pub(crate) fn new_boxed(owner: AdmittedSurfaceCloseOwner<Box<PendingRasterSurface>>) -> Self {
+    pub fn new_boxed(owner: AdmittedSurfaceCloseOwner<Box<PendingRasterSurface>>) -> Self {
         Self { id: owner.id, surface: RasterSurfaceRetirement::Boxed(Some(owner.value)), producer: None, id_released: false, scalars_released: false, ready_scanned: false }
     }
 
-    pub(crate) fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if matches!(&self.surface, RasterSurfaceRetirement::Boxed(None)) { return Ok(true); }
         if !self.surface.close_mounted_roster(cx)? { return Ok(false); }
         if self.producer.is_some() {
@@ -718,7 +718,7 @@ impl PendingRasterSurfaceRetirement {
         Ok(true)
     }
 
-    pub(crate) fn terminal_is_empty(&self) -> bool {
+    pub fn terminal_is_empty(&self) -> bool {
         if matches!(&self.surface, RasterSurfaceRetirement::Boxed(None)) { return true; }
         self.id.is_empty()
             && self.id.capacity() == 0

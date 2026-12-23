@@ -28,6 +28,9 @@ pub mod mutations;
 #[path = "🧭️topology/🦀️.rs"]
 pub mod interaction_topology;
 
+#[path = "🎯️tree-targets/🦀️.rs"]
+pub mod tree_targets;
+
 /// 🧩 Fallible fixed-capacity UI assembly result shared by plugin render boundaries.
 pub type UiAssemblyResult<T> = Result<T, PluginAssemblyError>;
 

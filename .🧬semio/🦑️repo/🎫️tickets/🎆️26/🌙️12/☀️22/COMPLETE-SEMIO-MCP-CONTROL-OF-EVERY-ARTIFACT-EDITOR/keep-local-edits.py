@@ -1,5 +1,5 @@
-# 🧷️ Puts a file edited on this machine back when it silently returns to the last commit's content. python3 keep-local-edits.py
-# ↩️ A deliberate return to that content is named in accepted-reverts.txt first.
+# 🧷️ Reports a file edited on this machine that returned to the last commit's content; it writes nothing, because that content can be another machine's newer version. python3 keep-local-edits.py
+# ↩️ A return that is right is named in accepted-reverts.txt.
 import json,os,subprocess,time,hashlib
 os.chdir('/Users/ueli/Documents/semio')
 here=os.path.dirname(os.path.abspath(__file__)); store=here+'/🗑️generated/shared/local-edits'; os.makedirs(store,exist_ok=True)
@@ -38,8 +38,6 @@ while True:
         if b!=base.get(p): open(keep,'wb').write(data)
         elif os.path.exists(keep) and p in accepted():
             os.remove(keep); print(time.strftime('%H:%M:%S'),'revert accepted',p,flush=True)
-        elif os.path.exists(keep):
-            with open(p,'wb') as f: f.write(read(keep))
-            print(time.strftime('%H:%M:%S'),'put back',p,flush=True); s=os.stat(p)
+        elif os.path.exists(keep): print(time.strftime('%H:%M:%S'),'returned to the last commit',p,'our text:',keep,flush=True)
         known[p]=((s.st_mtime_ns,s.st_size),)
     time.sleep(3)

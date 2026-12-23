@@ -4,6 +4,7 @@
     fn loads_plugin_apps_into_registry() {
         let mut host = PluginHost::new();
         let manifest = PluginManifest {
+            child_slots: Vec::new(),
             plugin_id: "draw".into(),
             label: LocalizedLabel::data("Draw"),
             version: "0.1.0".into(),
@@ -176,6 +177,7 @@
         host.load_plugin(LoadedProgram {
             plugin_id: "draw".into(),
             manifest: PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "draw".into(),
                 label: LocalizedLabel::data("Draw"),
                 version: "0.1.0".into(),
@@ -196,6 +198,7 @@
         let event = host.hot_swap_plugin(LoadedProgram {
             plugin_id: "draw".into(),
             manifest: PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "draw".into(),
                 label: LocalizedLabel::data("Draw"),
                 version: "0.2.0".into(),

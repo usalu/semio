@@ -80,6 +80,12 @@ pub fn missing_required_args(defs: &[ActionArgDef], effective: &DslValue) -> Vec
         .collect()
 }
 
+/// 🧰️ Whether invoking a bare action or command opens its staged form: it declares an argument a person can enter. Hidden
+/// arguments are never asked for, so an action whose every argument is hidden fires. The twin of React's `actionRequiresStagedForm`.
+pub fn args_require_staged_form(defs: &[ActionArgDef]) -> bool {
+    defs.iter().any(|def| !matches!(def.presentation, Some(semio_framework_manifest_arg_schema::ArgPresentation::Hidden)))
+}
+
 /// 🔽️ Closed choices must belong to their current host-resolved option set.
 pub fn action_arg_requires_choice(def: &ActionArgDef) -> bool {
     matches!(&def.schema, ArgSchema::String { options, format, .. } if !options.is_empty() || matches!(format, Some(ArgFormat::ArtifactKind { .. } | ArgFormat::SurfaceApp { .. })))

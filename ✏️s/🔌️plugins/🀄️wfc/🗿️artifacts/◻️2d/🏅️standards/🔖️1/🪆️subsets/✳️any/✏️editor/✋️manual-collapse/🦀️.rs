@@ -39,26 +39,23 @@ fn compact(document: &Wfc2dSnapshot, rows: Vec<Wfc2dMutation>) -> Vec<Wfc2dMutat
         }
     }
     let layout = slot_layout_digest(document);
-    if !sets.is_empty() {
-        rest.push(set_slot_restrictions(layout.clone(), pack_tile_sets(&sets), pack_slot_words(&words)));
-    }
     if pins.iter().any(|word| *word != KEEP_PIN) {
-        rest.push(set_slot_pins(layout, pack_slot_words(&pins)));
+        rest.push(set_slot_pins(layout.clone(), pack_slot_words(&pins)));
+    }
+    if !sets.is_empty() {
+        rest.push(set_slot_restrictions(layout, pack_tile_sets(&sets), pack_slot_words(&words)));
     }
     rest
 }
 
-/// 📌️ Fixes every chosen slot to `tile` and lifts a restriction that rules the tile out.
-pub fn pin_slots(document: &Wfc2dSnapshot, ids: &[String], tile: &str) -> Vec<Wfc2dMutation> {
-    let rows = chosen(document, ids)
-        .flat_map(|slot| {
-            let barred = !slot.allowed_tile_ids.is_empty() && !slot.allowed_tile_ids.iter().any(|allowed| allowed == tile);
-            let lift = barred.then(|| restrict_slot(slot.id.clone(), Vec::new()));
-            let pin = (slot.pinned_tile_id.as_deref() != Some(tile)).then(|| pin_slot(slot.id.clone(), tile.to_string()));
-            lift.into_iter().chain(pin)
-        })
-        .collect();
-    compact(document, rows)
+/// 📌️ Fixes every chosen slot to `tile`, or none when restrictions bar it: then the number of barring slots.
+pub fn pin_slots(document: &Wfc2dSnapshot, ids: &[String], tile: &str) -> Result<Vec<Wfc2dMutation>, usize> {
+    let barring = chosen(document, ids).filter(|slot| slot.excludes(tile)).count();
+    if barring > 0 {
+        return Err(barring);
+    }
+    let rows = chosen(document, ids).filter(|slot| slot.pinned_tile_id.as_deref() != Some(tile)).map(|slot| pin_slot(slot.id.clone(), tile.to_string())).collect();
+    Ok(compact(document, rows))
 }
 
 /// ✂️ Leaves every chosen slot the tiles of `tiles` and drops a pin that would hide the restriction. Naming every tile lifts it.
@@ -98,7 +95,7 @@ pub fn keep_slots(document: &Wfc2dSnapshot, ids: &[String], shown: &BTreeMap<Str
     let words: Vec<u16> = document
         .slots
         .iter()
-        .map(|slot| shown.get(&slot.id).filter(|tile| (wanted.is_empty() || wanted.contains(slot.id.as_str())) && slot.pinned_tile_id.as_ref() != Some(*tile)).and_then(|tile| index.get(tile.as_str()).copied()).unwrap_or(KEEP_PIN))
+        .map(|slot| shown.get(&slot.id).filter(|tile| (wanted.is_empty() || wanted.contains(slot.id.as_str())) && slot.pinned_tile_id.as_ref() != Some(*tile) && !slot.excludes(tile)).and_then(|tile| index.get(tile.as_str()).copied()).unwrap_or(KEEP_PIN))
         .collect();
     if words.iter().all(|word| *word == KEEP_PIN) {
         return Vec::new();

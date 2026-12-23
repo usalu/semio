@@ -1,4 +1,5 @@
 import type { PixelSelectionSpanV1 } from "@semio-tech/framework/pixels/selection";
+import { turnYielder } from "./📥️source/🟦️.ts";
 /** 🧭️ Paint surface coordinates and compact selection transport. */
 export type PixelLayer = { id: string; name: string; visible: boolean; locked:boolean; width: number; height: number; imageKey: string | null; matrix: readonly number[]; target:"pixels"|"mask"; maskRevision?:string; content?:boolean; alphaLocked?:boolean };
 /** 🖌️ Captures only the target properties that keep an in-flight gesture valid. */
@@ -66,18 +67,22 @@ export async function editSelection(length:number,source:Uint8Array|undefined,mo
 function checkSelectionScan(options:SelectionScanOptions):void {
   if(options.signal?.aborted) throw new DOMException("Cancelled","AbortError");
 }
-async function scanSelection(mask:Uint8Array,visit:(index:number,value:number)=>void,options:SelectionScanOptions):Promise<void> {
+async function scanGrants(total:number,visit:(start:number,end:number)=>void,options:SelectionScanOptions):Promise<void> {
   checkSelectionScan(options);
-  if(mask.length>16777216) throw new Error("Selection exceeds the pixel budget");
-  for(let start=0;start<mask.length;start+=32768) {
+  if(total>16777216) throw new Error("Selection exceeds the pixel budget");
+  const turn=turnYielder();
+  for(let start=0;start<total;start+=32768) {
     checkSelectionScan(options);
-    const end=Math.min(mask.length,start+32768);
-    for(let index=start;index<end;index++) visit(index,mask[index]!);
-    options.onProgress?.({completed:end,total:mask.length,done:end===mask.length});
+    const end=Math.min(total,start+32768);
+    visit(start,end);
+    options.onProgress?.({completed:end,total,done:end===total});
     checkSelectionScan(options);
-    if(end<mask.length) await new Promise<void>(resolve=>setTimeout(resolve,0));
+    if(end<total) await turn();
   }
   checkSelectionScan(options);
+}
+function scanSelection(mask:Uint8Array,visit:(index:number,value:number)=>void,options:SelectionScanOptions):Promise<void> {
+  return scanGrants(mask.length,(start,end)=>{for(let index=start;index<end;index++) visit(index,mask[index]!);},options);
 }
 export async function selectionSpans(mask:Uint8Array|undefined,options:SelectionScanOptions={}):Promise<PixelSelectionSpanV1[]|null> {
   checkSelectionScan(options);
@@ -118,9 +123,30 @@ export async function restoreSelection(spans:readonly PixelSelectionSpanV1[],cou
     previous=start+length;
   }
   const result=new Uint8Array(count);let cursor=0;
-  await scanSelection(result,index=>{
-    while(cursor<spans.length&&index>=spans[cursor]!.start+spans[cursor]!.length)cursor++;
-    if(cursor<spans.length&&index>=spans[cursor]!.start)result[index]=spans[cursor]!.coverage;
+  await scanGrants(count,(from,to)=>{
+    for(;cursor<spans.length;cursor++){
+      const span=spans[cursor]!,end=span.start+span.length;
+      if(span.start>=to)return;
+      result.fill(span.coverage,Math.max(from,span.start),Math.min(to,end));
+      if(end>to)return;
+    }
   },options);
   return result;
+}
+
+/** 🐜️ Writes the selection tint, its border and the coverage that clips strokes into two transparent RGBA buffers, in cancellable,
+ * bounded pixel grants. */
+export async function paintSelectionOverlay(mask:Uint8Array,width:number,tint:Uint8ClampedArray,clip:Uint8ClampedArray,options:SelectionScanOptions={}):Promise<void>{
+  const count=mask.length;
+  await scanGrants(count,(from,to)=>{
+    for(let index=from;index<to;index++){
+      const value=mask[index]!;
+      if(!value)continue;
+      const at=index*4,column=index%width;
+      clip[at+3]=value;
+      const edge=column===0||column===width-1||index<width||index>=count-width||!mask[index-1]||!mask[index+1]||!mask[index-width]||!mask[index+width];
+      if(edge){tint[at]=255;tint[at+1]=255;tint[at+2]=255;tint[at+3]=220;}
+      else{tint[at]=40;tint[at+1]=120;tint[at+2]=220;tint[at+3]=Math.round(value*0.2);}
+    }
+  },options);
 }

@@ -95,11 +95,11 @@ impl OriginalShardIdentity{
  }
  /// 📸️ Resumes the original identity through the entire asynchronous checkpoint callback.
  pub async fn checkpoint(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance)->Result<Vec<u8>,PluginHostError>{
-  self.with_identity(async|identity|runtime.checkpoint(instance,identity).await).map_err(|error|PluginHostError::NativeIo(error))?
+  self.with_identity(async|identity|runtime.checkpoint(instance,identity).await).map_err(|error|PluginHostError::native_io(error))?
  }
  /// ▶️ Restores through the same receiving port, cumulative ledger and cancellation observer.
  pub async fn restore(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,state:&[u8])->Result<(),PluginHostError>{
-  self.with_identity(async|identity|runtime.restore(instance,state,identity).await).map_err(|error|PluginHostError::NativeIo(error))?
+  self.with_identity(async|identity|runtime.restore(instance,state,identity).await).map_err(|error|PluginHostError::native_io(error))?
  }
  /// 🏃️ Retains the same caller admission after successful, yielded and refused actor turns.
  pub async fn execute_turn(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,events:&mut [semio_framework::kernel::Event],budget:semio_framework::kernel::Budget)->Result<semio_framework::kernel::TurnResult,TurnFault>{

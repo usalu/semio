@@ -3,16 +3,9 @@
  "crate": "semio-os-flow-artifact-nodes",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261222T1200",
- "origin": "g1-m16",
- "atMs": 1797977385848,
- "digest": "6725505912816c7a",
- "firstError": {
-  "code": "E0432",
-  "target": "test:artifact_nodes_law",
-  "message": "unresolved imports `semio_os_flow_artifact_nodes::ephemeral`, `semio_os_flow_artifact_nodes::host`, `semio_os_flow_artifact_nodes::Outgoing`",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🔗️artifact-nodes/🧪️tests/🔬️unit/🦀️.rs",
-  "line": 2
- }
+ "status": "ok",
+ "revision": "sidecar-lease-stage-20261223T091550-360085",
+ "origin": "g1-server",
+ "atMs": 1798023394988,
+ "digest": ""
 }

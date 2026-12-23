@@ -90,7 +90,7 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
         assert_eq!(store.snapshot_ref().n, head);
         if matches!(step, ReplayStep::Finished(_)) { break; }
         pending_steps += 1;
-        assert!(pending_steps < 100_000, "history preview made no progress in {pending_steps} steps; last step {step:?} spent {work} work under grant {grant:?}");
+        assert!(pending_steps < 100_000, "history preview made no progress in {pending_steps} steps; last step {step:?} spent {work} work under grant {grant:?}; {}", preview.as_ref().map(|p| format!("cursor={} operation={} target={:?} plan={} derived={} source={} input={} issuer={} issuer_close={:?} displaced={} closing={} adopted={} replacing={} receipt={:?} work={:?}", p.cursor, p.operation, p.target, p.plan.is_some(), p.derived_operation.is_some(), p.history_source.is_some(), p.history_input.is_some(), p.history_issuer.is_some(), p.history_issuer_close.as_ref().map(|f| (f.has_ticket(), f.original().is_some(), f.demands(grant.maximum_copy_bytes))), p.displaced_operation.is_some(), p.operation_close.is_some(), p.operation_adopted, p.replacement.operation.is_some(), p.preparation_receipt, p.preparation_work)).unwrap_or_default());
     }
     assert!(pending_steps > 2, "planning and same-edit prefix operations yield separately");
     let before = store.finish_derived_history_preview(&mut preview).unwrap();

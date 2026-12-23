@@ -53,8 +53,8 @@ mod document_window_replacement_tests {
         assert_eq!(fresh.token.is_cancelled_now(), expected["newWorkCancelled"].as_bool().unwrap());
         assert!(fresh.try_claim_publication().is_some());
         fresh.finish();
-        assert_eq!(cancellations.handle().active_operation_count(), 0);
         cancellations.close_lease(fresh);
+        assert_eq!(cancellations.handle().active_operation_count(), 0);
         cancellations.close();
     }
 

@@ -122,32 +122,44 @@ pub struct AgentBridgeState {
     observed_shell_revision: u64,
     connection_epoch: u64,
     last_observed_shell: Option<serde_json::Value>,
+    last_instances: Option<Vec<BridgeInstanceRef>>,
     pub(super) outbox: Vec<ShellToGateway>,
+    /// 🧾️ Deferred plans this connection holds, by plugin, instance and transaction: the plan text and whether a human approved its replacement.
+    pub agent_plans: std::collections::BTreeMap<(String, u32, String), (String, bool)>,
+    agent_run: Option<AgentRun>,
+    agent_follow_ups: std::collections::BTreeMap<(String, u32, String), AgentFollow>,
+    /// 🚧️ Which effects belong to which agent run; it outlives the connection, so a late replacement stays held.
+    pub replacement_guard: ReplacementGuard,
     inbound_shell_commands: Vec<InboundShellCommand>,
     selection_reads: Vec<(bool, AgentSelectionRead)>,
-    preview_reads: Vec<(bool, AgentPreviewRead)>,
+    artifact_calls: Vec<(bool, AgentArtifactCall)>,
 }
 
 const SELECTION_READ_LIMIT: usize = 16;
+/// 🪪️ The queued calls that must name the live plugin, window and artifact.
+pub const OWNER_BOUND_CALLS: [&str; 3] = ["pureCommand", "readHistory", "readArtifact"];
+/// 📇️ The queued calls an instance id alone addresses.
+pub const INSTANCE_CALLS: [&str; 21] = ["frameworkHistory", "readViewState", "readConfigState", "readDraftState", "readWindowConfigState", "viewRun", "readHistoryPatch", "readConflictState", "historyVerb", "readDecodedState", "readSnapshotPack", "resolveConflict", "setMergePolicy", "transactionPrepare", "transactionCommit", "approveReplacement", "transactionRollback", "transactionUndo", "transactionRedo", "exportMedia", "readChildHeads"];
 
-/// 🔍️ One bounded preview tied to its exact committed native window.
+/// 📮️ One bounded gateway call to a live instance; owner-bound calls name the plugin, window and artifact, the others leave them empty.
 #[derive(Clone, Debug)]
-pub struct AgentPreviewRead {
+pub struct AgentArtifactCall {
     seq: u64,
     pub instance_id: u32,
     pub plugin_id: String,
     pub window_id: String,
+    pub artifact_ref: String,
     pub command: serde_json::Value,
-    result: Arc<AgentPreviewResult>,
+    result: Arc<AgentArtifactResult>,
 }
 
 #[derive(Debug, Default)]
-struct AgentPreviewResult {
+struct AgentArtifactResult {
     cancelled: AtomicBool,
     answer: Mutex<Option<Result<serde_json::Value, String>>>,
 }
 
-impl AgentPreviewRead {
+impl AgentArtifactCall {
     /// 🛑️ Reports request or connection cancellation.
     pub fn is_cancelled(&self) -> bool { self.result.cancelled.load(Ordering::Acquire) }
     /// 📥️ Completes the preview with its gateway frame or a refusal.
@@ -169,6 +181,7 @@ pub struct AgentSelectionRead {
     pub instance_id: u32,
     pub plugin_id: String,
     pub window_id: String,
+    pub artifact_ref: String,
     result: Arc<AgentSelectionResult>,
 }
 
@@ -192,17 +205,47 @@ fn selection_owner(value: &serde_json::Value, key: &str) -> Option<String> {
     value.get(key).and_then(serde_json::Value::as_str).filter(|id| !id.is_empty() && id.len() <= 256).map(str::to_owned)
 }
 
+/// 🎚️ Which open session a mode switch moves: the primary one (`Some(None)`), a spawned one (`Some(Some(instance))`), or none.
+pub fn agent_mode_target<'a>(primary: Option<u32>, spawned: impl IntoIterator<Item = u32>, instance_id: u32, declared_modes: impl IntoIterator<Item = &'a str>, mode_id: &str) -> Option<Option<u32>> {
+    if !declared_modes.into_iter().any(|declared| declared == mode_id) { return None; }
+    if primary == Some(instance_id) { return Some(None); }
+    spawned.into_iter().find(|instance| *instance == instance_id).map(Some)
+}
+
+/// 🧺️ What the dispatch of one agent call has answered so far.
+#[derive(Clone, Debug)]
+struct AgentRun {
+    plugin_id: String,
+    instance_id: u32,
+    output: serde_json::Value,
+    loads_document: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AgentFollowUp { Running, Applied, Refused }
+
+/// 🧵️ One followed transaction: its load, if it asked for one, and the run it is.
+#[derive(Clone, Copy, Debug)]
+struct AgentFollow { state: AgentFollowUp, loads: bool, cause: Option<u64> }
+
+/// 🪪️ Whether this shell still owns all three parts of a read's owner: the plugin's instance in that window, holding that artifact.
+pub fn owns_agent_read(routes: &std::collections::BTreeMap<String, (u32, String)>, document: Option<&str>, instance_id: u32, plugin_id: &str, window_id: &str, artifact_ref: &str) -> bool {
+    routes.get(window_id).is_some_and(|(instance, plugin)| *instance == instance_id && plugin == plugin_id) && document == Some(artifact_ref)
+}
+
 /// 🎛️ One inbound `ShellCommand`, decoded off the wire, awaiting the host's execution on its chrome.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InboundShellCommand {
     pub seq: u64,
     pub command: Box<semio_os_shell::ShellCommand>,
+    /// ⛩️ Whether a human approved exactly this command at the gateway, so it may replace the document.
+    pub approved: bool,
 }
 
 /// 🔎️ Decodes one `ShellCommand` JSON payload; `Err` carries the reason the gateway is told.
-pub fn decode_inbound_shell_command(seq: u64, command: &[u8]) -> Result<InboundShellCommand, String> {
+pub fn decode_inbound_shell_command(seq: u64, command: &[u8], approved: bool) -> Result<InboundShellCommand, String> {
     let command = serde_json::from_slice(command).map_err(|error| format!("malformed ShellCommand: {error}"))?;
-    Ok(InboundShellCommand { seq, command: Box::new(command) })
+    Ok(InboundShellCommand { seq, command: Box::new(command), approved })
 }
 
 impl AgentBridgeState {
@@ -234,6 +277,16 @@ impl AgentBridgeState {
         true
     }
 
+    /// 📇️ Publishes which app instances are open and which windows each owns, once per change.
+    pub fn publish_instances(&mut self, entries: Vec<BridgeInstanceRef>) -> bool {
+        if self.status != AgentBridgeStatus::Open || self.last_instances.as_ref() == Some(&entries) {
+            return false;
+        }
+        self.last_instances = Some(entries.clone());
+        self.outbox.push(ShellToGateway::Instances { entries });
+        true
+    }
+
     /// 📤️ Takes every inbound chrome command the host has not applied yet. The host applies each
     /// one and then calls [`AgentBridgeState::settle_shell_command`] — an acknowledgement is only
     /// honest AFTER the chrome moved, which is exactly what distinguishes this from the React
@@ -247,20 +300,95 @@ impl AgentBridgeState {
         self.outbox.push(ShellToGateway::ShellCommandResult { in_reply_to: seq, ok, fault });
     }
 
+    /// 🎬️ Starts collecting what the next dispatch of this instance answers.
+    pub fn begin_agent_run(&mut self, plugin_id: &str, instance_id: u32) {
+        self.agent_run = Some(AgentRun { plugin_id: plugin_id.into(), instance_id, output: serde_json::Value::Null, loads_document: false });
+    }
+
+    /// 👀️ Records a settled guest turn of the instance the running agent dispatch addresses.
+    pub fn observe_agent_run(&mut self, plugin_id: &str, instance_id: u32, output: &semio_framework_value::DslValue, loads_document: bool) {
+        let Some(run) = self.agent_run.as_mut().filter(|run| run.plugin_id == plugin_id && run.instance_id == instance_id) else { return };
+        let output = serde_json::Value::from(output.clone());
+        if !output.is_null() { run.output = output; }
+        run.loads_document |= loads_document;
+    }
+
+    /// 🏁️ Ends the collection; a committed transaction that still loads a document is followed under its id.
+    pub fn finish_agent_run(&mut self, txn_id: Option<&str>) -> (serde_json::Value, bool) {
+        let Some(run) = self.agent_run.take() else { return (serde_json::Value::Null, false) };
+        if let Some(txn_id) = txn_id.filter(|_| run.loads_document) {
+            self.agent_follow_ups.insert((run.plugin_id, run.instance_id, txn_id.into()), AgentFollow { state: AgentFollowUp::Running, loads: true, cause: None });
+        }
+        (run.output, run.loads_document)
+    }
+
+    /// 🔗️ Follows a committed transaction as the run it is and says whether its outcome is still open.
+    pub fn follow_agent_run(&mut self, plugin_id: &str, instance_id: u32, txn_id: &str, cause: u64) -> bool {
+        let key = (plugin_id.to_string(), instance_id, txn_id.to_string());
+        if let Some(follow) = self.agent_follow_ups.get_mut(&key) {
+            follow.cause = Some(cause);
+        } else if self.replacement_guard.state(cause) == "running" {
+            self.agent_follow_ups.insert(key, AgentFollow { state: AgentFollowUp::Running, loads: false, cause: Some(cause) });
+        } else {
+            self.replacement_guard.report_final(cause, txn_id);
+            return false;
+        }
+        true
+    }
+
+    /// 🚧️ Whether a batch with these replacements is held; a hold after the run was reported final tells the gateway once.
+    pub fn hold_agent_replacement(&mut self, plugin_id: &str, instance_id: u32, origins: &[Option<u64>], now_ms: u64) -> bool {
+        let (held, late) = self.replacement_guard.refuses(plugin_id, instance_id, origins, now_ms);
+        if let Some(late) = late {
+            let frame = serde_json::json!({"version":1,"kind":"state","state":{"lateReplacement":late}});
+            self.outbox.push(ShellToGateway::AppFrames { in_reply_to: 0, instance_id: instance_id.to_string(), frames: vec![frame.to_string().into_bytes()] });
+        }
+        held
+    }
+
+    /// 📌️ Settles every followed load of one instance.
+    pub fn settle_agent_follow_ups(&mut self, plugin_id: &str, instance_id: u32, applied: bool) {
+        for ((plugin, instance, _), AgentFollow { state, loads, .. }) in &mut self.agent_follow_ups {
+            if plugin == plugin_id && *instance == instance_id && *loads && *state == AgentFollowUp::Running { *state = if applied { AgentFollowUp::Applied } else { AgentFollowUp::Refused }; }
+        }
+    }
+
+    /// 🔁️ Answers one poll of a followed load and forgets it once it ended; a load nothing holds any more was refused.
+    pub fn poll_agent_follow_up(&mut self, plugin_id: &str, instance_id: u32, txn_id: &str, load_pending: bool) -> Option<&'static str> {
+        let key = (plugin_id.to_string(), instance_id, txn_id.to_string());
+        let follow = *self.agent_follow_ups.get(&key)?;
+        let run = follow.cause.map(|cause| self.replacement_guard.state(cause));
+        let state = match (run, follow.loads, follow.state) {
+            (Some("held"), _, _) => "held",
+            (_, true, AgentFollowUp::Running) if load_pending => return Some("running"),
+            (_, true, AgentFollowUp::Applied) => "applied",
+            (_, true, _) => "refused",
+            (Some("running"), false, _) => return Some("running"),
+            (run, false, _) => run.unwrap_or("refused"),
+        };
+        self.agent_follow_ups.remove(&key);
+        if let Some(cause) = follow.cause.filter(|_| state != "held") { self.replacement_guard.report_final(cause, txn_id); }
+        Some(state)
+    }
+
     /// 📥️ Takes preview requests once for dispatch by their owner.
-    pub fn take_preview_reads(&mut self) -> Vec<AgentPreviewRead> {
-        self.preview_reads.iter_mut().filter_map(|(started, read)| {
+    pub fn take_artifact_calls(&mut self) -> Vec<AgentArtifactCall> {
+        self.artifact_calls.iter_mut().filter_map(|(started, read)| {
             if *started { return None; }
             *started = true;
             if read.is_cancelled() { read.complete(Err("preview cancelled".into())); None } else { Some(read.clone()) }
         }).collect()
     }
 
-    /// 📤️ Settles only previews whose exact window remains owned.
-    pub fn settle_preview_reads(&mut self, owns_window: impl Fn(&AgentPreviewRead) -> bool) -> bool {
+    /// 📤️ Settles calls; one whose owner left before it answered is refused and its work cancelled.
+    pub fn settle_artifact_calls(&mut self, owns_window: impl Fn(&AgentArtifactCall) -> bool) -> bool {
         let mut frames = Vec::new();
-        self.preview_reads.retain(|(_, read)| {
-            if !owns_window(read) { read.cancel(); }
+        self.artifact_calls.retain(|(_, read)| {
+            if !owns_window(read) && !read.is_cancelled() {
+                read.cancel();
+                frames.push((read.seq, read.instance_id.to_string(), Ok(serde_json::json!({"version":1,"kind":"error","code":"app.command.rejected","message":"the owner of this call closed — der Eigentümer dieses Aufrufs wurde geschlossen"}))));
+                return false;
+            }
             let Some(answer) = read.take_answer() else { return true };
             if !read.is_cancelled() { frames.push((read.seq, read.instance_id.to_string(), answer)); }
             false
@@ -276,7 +404,7 @@ impl AgentBridgeState {
     /// 🛑️ Cancels captured work before a committed window owner is removed or rebuilt.
     pub fn retire_window_reads(&mut self, window_id: &str) {
         for (_, read) in &self.selection_reads { if read.window_id == window_id { read.cancel(); } }
-        for (_, read) in &self.preview_reads { if read.window_id == window_id { read.cancel(); } }
+        for (_, read) in &self.artifact_calls { if read.window_id == window_id { read.cancel(); } }
     }
 
     /// 📥️ Takes undispatched selection reads whose connection is still open.
@@ -314,11 +442,13 @@ impl AgentBridgeState {
 
     fn cancel_selection_reads(&mut self) {
         for (_, read) in self.selection_reads.drain(..) { read.cancel(); }
-        for (_, read) in self.preview_reads.drain(..) { read.cancel(); }
+        for (_, read) in self.artifact_calls.drain(..) { read.cancel(); }
         self.outbox.retain(|frame| !matches!(frame, ShellToGateway::AppFrames { .. }));
+        self.agent_plans.clear();
+        self.agent_run = None;
+        self.agent_follow_ups.clear();
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     fn accept_selection_read(&mut self, seq: u64, instance_id: &str, command: &[u8]) -> bool {
         if self.status != AgentBridgeStatus::Open || command.len() > 1024 * 1024 { return false; }
         let Ok(value) = serde_json::from_slice::<serde_json::Value>(command) else { return false };
@@ -328,17 +458,22 @@ impl AgentBridgeState {
         match value["kind"].as_str() {
             Some("cancel") if value["cancelSeq"].as_u64() == Some(seq) => {
                 if let Some((_, read)) = self.selection_reads.iter().find(|(_, read)| read.seq == seq && read.instance_id == instance) { read.cancel(); }
-                if let Some((_, read)) = self.preview_reads.iter().find(|(_, read)| read.seq == seq && read.instance_id == instance) { read.cancel(); }
+                if let Some((_, read)) = self.artifact_calls.iter().find(|(_, read)| read.seq == seq && read.instance_id == instance) { read.cancel(); }
                 true
             }
-            Some("readLocalInteraction") if self.selection_reads.len() < SELECTION_READ_LIMIT && !self.selection_reads.iter().any(|(_, read)| read.seq == seq) && !self.preview_reads.iter().any(|(_, read)| read.seq == seq) => {
-                let (Some(plugin_id), Some(window_id)) = (selection_owner(&value, "ownerPluginId"), selection_owner(&value, "ownerWindowId")) else { return false };
-                self.selection_reads.push((false, AgentSelectionRead { seq, instance_id: instance, plugin_id, window_id, result: Arc::default() }));
+            Some("readLocalInteraction") if self.selection_reads.len() < SELECTION_READ_LIMIT && !self.selection_reads.iter().any(|(_, read)| read.seq == seq) && !self.artifact_calls.iter().any(|(_, read)| read.seq == seq) => {
+                let (Some(plugin_id), Some(window_id), Some(artifact_ref)) = (selection_owner(&value, "ownerPluginId"), selection_owner(&value, "ownerWindowId"), selection_owner(&value, "ownerArtifactRef")) else { return false };
+                self.selection_reads.push((false, AgentSelectionRead { seq, instance_id: instance, plugin_id, window_id, artifact_ref, result: Arc::default() }));
                 true
             }
-            Some("pureCommand" | "readHistory") if self.preview_reads.len() < SELECTION_READ_LIMIT && !self.preview_reads.iter().any(|(_, read)| read.seq == seq) && !self.selection_reads.iter().any(|(_, read)| read.seq == seq) => {
-                let (Some(plugin_id), Some(window_id)) = (selection_owner(&value, "ownerPluginId"), selection_owner(&value, "ownerWindowId")) else { return false };
-                self.preview_reads.push((false, AgentPreviewRead { seq, instance_id: instance, plugin_id, window_id, command: value, result: Arc::default() }));
+            Some(kind) if (OWNER_BOUND_CALLS.contains(&kind) || INSTANCE_CALLS.contains(&kind)) && self.artifact_calls.len() < SELECTION_READ_LIMIT && !self.artifact_calls.iter().any(|(_, read)| read.seq == seq) && !self.selection_reads.iter().any(|(_, read)| read.seq == seq) => {
+                let owner = (selection_owner(&value, "ownerPluginId"), selection_owner(&value, "ownerWindowId"), selection_owner(&value, "ownerArtifactRef"));
+                let (plugin_id, window_id, artifact_ref) = match owner {
+                    (Some(plugin), Some(window), Some(artifact)) => (plugin, window, artifact),
+                    _ if OWNER_BOUND_CALLS.contains(&kind) => return false,
+                    _ => Default::default(),
+                };
+                self.artifact_calls.push((false, AgentArtifactCall { seq, instance_id: instance, plugin_id, window_id, artifact_ref, command: value, result: Arc::default() }));
                 true
             }
             _ => false,
@@ -351,7 +486,8 @@ impl AgentBridgeState {
     pub fn note_socket_closed(&mut self) {
         self.cancel_selection_reads();
         self.last_observed_shell = None;
-        self.outbox.retain(|frame| !matches!(frame, ShellToGateway::ShellState { .. }));
+        self.last_instances = None;
+        self.outbox.retain(|frame| !matches!(frame, ShellToGateway::ShellState { .. } | ShellToGateway::Instances { .. }));
         self.presence = AgentBridgePresence::default();
         if self.status.is_terminal() {
             return;
@@ -368,8 +504,8 @@ impl AgentBridgeState {
         reconnect_delay_ms(self.reconnect_attempt)
     }
 
-    /// 📥️ Queues supported chrome commands for host settlement and explicitly refuses artifact
-    /// commands while this carrier has no live artifact route.
+    /// 📥️ Queues supported chrome commands and artifact calls for host settlement and explicitly
+    /// refuses the artifact commands the live route does not answer.
     pub fn apply_frame(&mut self, frame: GatewayToShell, now_ms: f64) {
         match frame {
             GatewayToShell::Welcome { bridge_version, .. } if bridge_version != BRIDGE_VERSION => {
@@ -392,15 +528,12 @@ impl AgentBridgeState {
             GatewayToShell::Refused { reason: BridgeRefusal::Capacity, .. } => {
                 self.status = AgentBridgeStatus::Unavailable;
             }
-            GatewayToShell::ShellCommand { seq, command } => match decode_inbound_shell_command(seq, &command) {
+            GatewayToShell::ShellCommand { seq, command, approved } => match decode_inbound_shell_command(seq, &command, approved) {
                 Ok(inbound) => self.inbound_shell_commands.push(inbound),
                 Err(fault) => self.outbox.push(ShellToGateway::ShellCommandResult { in_reply_to: seq, ok: false, fault: Some(fault) }),
             },
             GatewayToShell::AppCommand { seq, instance_id, command } => {
-                #[cfg(not(target_arch = "wasm32"))]
                 if self.accept_selection_read(seq, &instance_id, &command) { return; }
-                #[cfg(target_arch = "wasm32")]
-                let _ = command;
                 let frame = serde_json::json!({
                     "version": 1,
                     "kind": "error",
@@ -575,15 +708,49 @@ impl AgentBridgeState {
 mod preview_tests {
     use super::*;
 
+    /// 🏁️ The commit corpus shared with the TypeScript shell.
+    #[test]
+    fn committed_runs_match_the_shared_corpus() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json")).unwrap();
+        for case in fixture["commits"].as_array().unwrap() {
+            let mut state = AgentBridgeState::default();
+            state.begin_agent_run("note", 2);
+            state.observe_agent_run("other", 2, &semio_framework_value::DslValue::from(serde_json::json!("ignored")), true);
+            state.observe_agent_run("note", 2, &semio_framework_value::DslValue::from(case["output"].clone()), case["loadsDocument"].as_bool().unwrap());
+            let (output, follow_up) = state.finish_agent_run(Some("txn"));
+            assert_eq!(output, case["output"], "{}", case["name"]);
+            assert_eq!(follow_up, case["loadsDocument"].as_bool().unwrap(), "{}", case["name"]);
+            for poll in case["polls"].as_array().unwrap() {
+                if let Some(settled) = poll["settle"].as_str() { state.settle_agent_follow_ups("note", 2, settled == "applied"); }
+                assert_eq!(state.poll_agent_follow_up("note", 2, "txn", true), poll["state"].as_str(), "{}", case["name"]);
+            }
+        }
+    }
+
+    /// 🎚️ The mode switch corpus shared with the TypeScript shell.
+    #[test]
+    fn mode_switches_match_the_shared_corpus() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json")).unwrap();
+        let shell = &fixture["modes"];
+        let number = |value: &serde_json::Value| value.as_u64().unwrap() as u32;
+        for case in shell["cases"].as_array().unwrap() {
+            let spawned = shell["spawned"].as_array().unwrap().iter().map(number);
+            let declared = shell["declared"].as_array().unwrap().iter().filter_map(serde_json::Value::as_str);
+            let target = agent_mode_target(Some(number(&shell["primary"])), spawned, number(&case["instance"]), declared, case["mode"].as_str().unwrap());
+            let expected = match case["target"].as_str() { Some("primary") => Some(None), Some("spawned") => Some(Some(number(&case["instance"]))), _ => None };
+            assert_eq!(target, expected, "{}", case["name"]);
+        }
+    }
+
     #[test]
     fn retired_window_cannot_settle_after_same_id_reappears() {
         let mut state = AgentBridgeState::default();
         state.status = AgentBridgeStatus::Open;
-        assert!(state.accept_selection_read(1, "3", br#"{"version":1,"kind":"readLocalInteraction","ownerPluginId":"p","ownerWindowId":"w"}"#));
-        assert!(state.accept_selection_read(2, "3", br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","capabilityId":"p.a.x","input":{}}"#));
-        assert!(state.accept_selection_read(3, "3", br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"other","capabilityId":"p.a.x","input":{}}"#));
+        assert!(state.accept_selection_read(1, "3", br#"{"version":1,"kind":"readLocalInteraction","ownerPluginId":"p","ownerWindowId":"w","ownerArtifactRef":"a"}"#));
+        assert!(state.accept_selection_read(2, "3", br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","ownerArtifactRef":"a","capabilityId":"p.a.x","input":{}}"#));
+        assert!(state.accept_selection_read(3, "3", br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"other","ownerArtifactRef":"a","capabilityId":"p.a.x","input":{}}"#));
         let selection = state.take_selection_reads().pop().unwrap();
-        let reads = state.take_preview_reads();
+        let reads = state.take_artifact_calls();
         state.retire_window_reads("w");
         assert!(selection.is_cancelled());
         assert!(reads[0].is_cancelled());
@@ -591,10 +758,10 @@ mod preview_tests {
         selection.complete(Ok(semio_framework_value::DslValue::Null));
         reads[0].complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
         assert!(!state.settle_selection_reads(|_| true));
-        assert!(!state.settle_preview_reads(|_| true));
+        assert!(!state.settle_artifact_calls(|_| true));
         assert!(state.take_outbox().is_empty());
         reads[1].complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
-        assert!(state.settle_preview_reads(|_| true));
+        assert!(state.settle_artifact_calls(|_| true));
         assert_eq!(state.take_outbox().len(), 1);
     }
 
@@ -603,20 +770,20 @@ mod preview_tests {
         let mut state = AgentBridgeState::default();
         state.status = AgentBridgeStatus::Open;
         assert!(!state.accept_selection_read(1, "3", br#"{"version":1,"kind":"pureCommand"}"#));
-        let request = br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","capabilityId":"p.a.x","input":{}}"#;
+        let request = br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","ownerArtifactRef":"a","capabilityId":"p.a.x","input":{}}"#;
         assert!(state.accept_selection_read(1, "3", request));
-        let read = state.take_preview_reads().pop().unwrap();
+        let read = state.take_artifact_calls().pop().unwrap();
         read.complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
-        assert!(!state.settle_preview_reads(|_| false));
-        assert!(state.take_outbox().is_empty());
+        assert!(state.settle_artifact_calls(|_| false));
+        assert!(matches!(state.take_outbox().pop(), Some(ShellToGateway::AppFrames { frames, .. }) if String::from_utf8_lossy(&frames[0]).contains("app.command.rejected")));
         assert!(state.accept_selection_read(2, "3", request));
-        let read = state.take_preview_reads().pop().unwrap();
+        let read = state.take_artifact_calls().pop().unwrap();
         assert!(state.accept_selection_read(2, "4", br#"{"version":1,"kind":"cancel","cancelSeq":2}"#));
         assert!(!read.is_cancelled());
         assert!(state.accept_selection_read(2, "3", br#"{"version":1,"kind":"cancel","cancelSeq":2}"#));
         assert!(read.is_cancelled());
         read.complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
-        assert!(!state.settle_preview_reads(|_| true));
+        assert!(!state.settle_artifact_calls(|_| true));
         assert!(state.take_outbox().is_empty());
     }
 
@@ -624,19 +791,19 @@ mod preview_tests {
     fn reconnect_cancels_old_preview_even_when_sequence_is_reused() {
         let mut state = AgentBridgeState::default();
         state.status = AgentBridgeStatus::Open;
-        let request = br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","capabilityId":"p.a.x","input":{}}"#;
+        let request = br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","ownerArtifactRef":"a","capabilityId":"p.a.x","input":{}}"#;
         assert!(state.accept_selection_read(9, "3", request));
         assert!(!state.accept_selection_read(9, "3", request));
-        let old = state.take_preview_reads().pop().unwrap();
+        let old = state.take_artifact_calls().pop().unwrap();
         state.note_socket_closed();
         assert!(old.is_cancelled());
         state.status = AgentBridgeStatus::Open;
         assert!(state.accept_selection_read(9, "3", request));
-        let current = state.take_preview_reads().pop().unwrap();
+        let current = state.take_artifact_calls().pop().unwrap();
         old.complete(Ok(serde_json::json!({"version":1,"kind":"emit","output":"old"})));
-        assert!(!state.settle_preview_reads(|_| true));
+        assert!(!state.settle_artifact_calls(|_| true));
         current.complete(Ok(serde_json::json!({"version":1,"kind":"emit","output":"new"})));
-        assert!(state.settle_preview_reads(|_| true));
+        assert!(state.settle_artifact_calls(|_| true));
         let frames = state.take_outbox();
         assert_eq!(frames.len(), 1);
         let ShellToGateway::AppFrames { in_reply_to, frames, .. } = &frames[0] else { panic!("expected app frames") };
@@ -650,10 +817,33 @@ mod preview_tests {
         state.status = AgentBridgeStatus::Open;
         assert!(!state.accept_selection_read(5, "3", br#"{"version":1,"kind":"readHistory"}"#));
         assert!(state.accept_selection_read(5, "3", br#"{"version":1,"kind":"readHistory","ownerPluginId":"p","ownerWindowId":"w","ownerArtifactRef":"a"}"#));
-        let read = state.take_preview_reads().pop().unwrap();
+        let read = state.take_artifact_calls().pop().unwrap();
         read.complete(Ok(serde_json::json!({"version":1,"kind":"historySnapshot","artifactId":"a","headEditId":"e","cursor":"1"})));
-        assert!(state.settle_preview_reads(|owner| owner.instance_id == 3 && owner.plugin_id == "p" && owner.window_id == "w"));
+        assert!(state.settle_artifact_calls(|owner| owner.instance_id == 3 && owner.plugin_id == "p" && owner.window_id == "w"));
         assert_eq!(state.take_outbox().len(), 1);
+    }
+
+    /// 🪪️ The owner corpus shared with the gateway and the TypeScript shell.
+    #[test]
+    fn owner_bound_reads_need_the_complete_live_owner() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🌉️mcp/🧪️tests/🪪️owner/🔣️.json")).expect("owner corpus");
+        let live = &fixture["live"];
+        let instance: u32 = live["instanceId"].as_str().unwrap().parse().unwrap();
+        let routes: std::collections::BTreeMap<String, (u32, String)> = live["windowIds"].as_array().unwrap().iter().map(|window| (window.as_str().unwrap().to_string(), (instance, live["pluginId"].as_str().unwrap().to_string()))).collect();
+        let document = live["artifactRef"].as_str();
+        for kind in fixture["ownerBoundKinds"].as_array().unwrap() {
+            for (row, seq) in fixture["owned"].as_array().unwrap().iter().zip(1u64..) {
+                let mut command = kind.as_object().unwrap().clone();
+                command.insert("version".into(), 1.into());
+                command.extend(row["owner"].as_object().unwrap().clone());
+                let mut state = AgentBridgeState::default();
+                state.status = AgentBridgeStatus::Open;
+                let accepted = state.accept_selection_read(seq, &instance.to_string(), &serde_json::to_vec(&command).unwrap());
+                let held = state.take_selection_reads().iter().any(|read| owns_agent_read(&routes, document, read.instance_id, &read.plugin_id, &read.window_id, &read.artifact_ref))
+                    || state.take_artifact_calls().iter().any(|read| owns_agent_read(&routes, document, read.instance_id, &read.plugin_id, &read.window_id, &read.artifact_ref));
+                assert_eq!(accepted && held, row["accepted"].as_bool().unwrap(), "{} {}", kind["kind"], row["name"]);
+            }
+        }
     }
 
     #[test]

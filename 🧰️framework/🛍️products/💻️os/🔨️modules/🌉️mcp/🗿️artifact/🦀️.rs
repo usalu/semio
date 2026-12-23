@@ -308,7 +308,14 @@ fn artifact_validate_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: 
     }
 }
 
-fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, _owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
+/// 📑️ Replaces each oversized string of an artifact body's untrusted content by a paged-result summary this session can read.
+pub fn page_artifact_body(session: &SessionHandle, body: &mut serde_json::Value) {
+    if let Some(content) = body.pointer_mut("/untrusted/content") {
+        semio_os_mcp_wire::paged_result::paged_results().page_members(&session.0, content);
+    }
+}
+
+fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
     let artifact_id = match require_field(&arguments, "artifactId") {
         Ok(value) => value.to_string(),
         Err(error) => return CallToolResult::tool_error(&error),
@@ -329,7 +336,7 @@ fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, _owner:
     };
     match workspace.read_resource(&format!("semio://artifact/{artifact_id}")) {
         Ok(contents) => {
-            let Some(structured) = contents.first().and_then(|content| content.text.as_deref()).and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok()) else {
+            let Some(mut structured) = contents.first().and_then(|content| content.text.as_deref()).and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok()) else {
                 return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "artifact snapshot has no readable body"));
             };
             let current = structured.get("contentStamp").and_then(|value| serde_json::from_value::<SnapshotContentStamp>(value.clone()).ok());
@@ -337,6 +344,7 @@ fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, _owner:
             if requested.as_ref().is_some_and(|stamp| stamp != &current) {
                 return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::PreconditionFailed, "only the current snapshot content is retrievable").with_details(serde_json::json!({"requested":requested,"current":current})));
             }
+            page_artifact_body(&owner.session, &mut structured);
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("snapshot of {artifact_id}") }], Some(structured))
         }
         Err(error) => CallToolResult::tool_error(&error),
@@ -521,10 +529,7 @@ pub fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: O
         let tool = tool_from_capability(&definition, tool_name);
         let (workspace, principal, owner) = (workspace.clone(), principal.clone(), owner.clone());
         registry
-            .register(tool, move |arguments| match authorize_capability_scopes(&principal, &definition) {
-                Ok(()) => handler(&workspace, &owner, arguments),
-                Err(error) => CallToolResult::tool_error(&error),
-            })
+            .register_admitted(tool, move || authorize_capability_scopes(&principal, &definition), move |arguments| handler(&workspace, &owner, arguments))
             .expect("artifact tool names are valid");
     }
 }
@@ -539,6 +544,24 @@ pub fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: O
 #[cfg(test)]
 mod tests {
     use super::select_export_metadata;
+
+    #[test]
+    fn an_oversized_pack_is_paged_inside_its_untrusted_envelope() {
+        use semio_os_mcp_foundation::handles::SessionHandle;
+        use semio_os_mcp_wire::paged_result::{paged_results, RESULT_INLINE_BYTES, RESULT_RESOURCE_PREFIX};
+        let pack = "QUJD".repeat(RESULT_INLINE_BYTES / 2);
+        let mut body = serde_json::json!({ "artifactId": "doc", "untrusted": { "provenance": { "source": "artifact-body" }, "content": { "packBase64": pack, "sprBase64": "QQ==" } } });
+        let session = SessionHandle::new("reader");
+        super::page_artifact_body(&session, &mut body);
+        let summary = &body["untrusted"]["content"]["packBase64"];
+        assert_eq!(body["untrusted"]["content"]["sprBase64"], "QQ==");
+        assert_eq!(body["untrusted"]["provenance"]["source"], "artifact-body");
+        let sha256 = summary["sha256"].as_str().unwrap();
+        let pages: String = (0..summary["pageCount"].as_u64().unwrap()).map(|page| paged_results().read(&session.0, &format!("{sha256}/{page}")).unwrap()).collect();
+        assert_eq!(serde_json::from_str::<String>(&pages).unwrap(), pack);
+        assert_eq!(summary["resource"], format!("{RESULT_RESOURCE_PREFIX}{sha256}/{{page}}"));
+        assert!(paged_results().read("another", &format!("{sha256}/0")).is_err());
+    }
 
     #[test]
     fn artifact_job_handle_is_published_only_with_registered_success() {

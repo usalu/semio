@@ -40,7 +40,7 @@ fn toggling_a_candidate_assigns_exactly_the_committed_cells() {
             assert_eq!(outcome.expect_err("refused").code.0.as_str(), refusal, "{}", case["id"]);
             continue;
         }
-        let expected: Vec<WfcCellAssignment2d> = list(&case["expected"]).iter().map(|cell| WfcCellAssignment2d { x: number(&cell["x"]), y: 0, pinned: cell["pinned"].as_str().map(str::to_string), allowed: list(&cell["allowed"]).iter().map(text).collect() }).collect();
+        let expected: Vec<WfcCellAssignment2d> = list(&case["expected"]).iter().map(|cell| WfcCellAssignment2d { x: number(&cell["x"]), y: 0, pinned: cell["pinned"].as_str().map(str::to_string), allowed: list(&cell["allowed"]).iter().map(text).collect(), masked: None }).collect();
         assert_eq!(outcome.expect("assigned"), expected, "{}", case["id"]);
     }
 }
@@ -53,10 +53,13 @@ fn pinning_keeps_the_restriction_and_refuses_an_excluded_tile() {
         let cells: Vec<(u32, u32)> = list(&case["cells"]).iter().map(|x| (number(x), 0)).collect();
         let outcome = pinning(&document, &cells, &text(&case["tile"])).map(|assignments| changes(&document, assignments));
         if let Some(refusal) = case["refusal"].as_str() {
-            assert_eq!(outcome.expect_err("refused").code.0.as_str(), refusal, "{}", case["id"]);
+            let fault = outcome.expect_err("refused");
+            assert_eq!(fault.code.0.as_str(), refusal, "{}", case["id"]);
+            let count = case["excluded"].as_u64().map(|count| count.to_string());
+            assert_eq!(fault.params.as_ref().and_then(|params| params.get("count")), count.as_deref(), "{}", case["id"]);
             continue;
         }
-        let expected: Vec<WfcCellAssignment2d> = list(&case["expected"]).iter().map(|cell| WfcCellAssignment2d { x: number(&cell["x"]), y: 0, pinned: cell["pinned"].as_str().map(str::to_string), allowed: cell["allowed"].as_array().map(|ids| ids.iter().map(text).collect()).unwrap_or_default() }).collect();
+        let expected: Vec<WfcCellAssignment2d> = list(&case["expected"]).iter().map(|cell| WfcCellAssignment2d { x: number(&cell["x"]), y: 0, pinned: cell["pinned"].as_str().map(str::to_string), allowed: cell["allowed"].as_array().map(|ids| ids.iter().map(text).collect()).unwrap_or_default(), masked: None }).collect();
         assert_eq!(outcome.expect("assigned"), expected, "{}", case["id"]);
     }
 }

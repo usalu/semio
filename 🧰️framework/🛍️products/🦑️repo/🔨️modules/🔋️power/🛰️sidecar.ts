@@ -16,6 +16,7 @@ const {
   SEMIO_FLEET_ROOT: worktree,
   SEMIO_FLEET_SIDECAR_RECORD: record,
   SEMIO_FLEET_SIDECAR_LEASE: base,
+  SEMIO_FLEET_SIDECAR_LEASE_MS: declared,
 } = process.env;
 if (!store || !self || !worktree || !record || !base || !/^g[0-9]+-(server|m[0-9]+)$/.test(self)) throw Error("fleet context missing");
 const abort = new AbortController(),
@@ -24,11 +25,12 @@ for (const name of ["SIGTERM", "SIGINT"] as const) process.once(name, stop);
 const startedMs = Date.now(),
   entrySha256 = protocol.sidecarEntryHashV1(fileURLToPath(import.meta.url));
 if (!entrySha256) throw Error("power entry unreadable");
-const lease = protocol.sidecarLeaseOfV1(base, process.pid);
+const lease = protocol.sidecarLeaseOfV1(base, process.pid),
+  expire = Number(declared) || protocol.sidecarProtocolV1.leaseMilliseconds;
 const tick = () => {
   const other = protocol.readSidecarRecordV1(record);
   if (other && other.pid !== process.pid && protocol.sidecarRecordLivesV1(other) && Date.now() - other.wallMs < 15000) return stop();
-  if (protocol.sidecarLeaseExpiredV1(lease, Date.now(), 30000, startedMs)) return stop();
+  if (protocol.sidecarLeaseExpiredV1(lease, Date.now(), expire, startedMs)) return stop();
   protocol.writeSidecarRecordV1(record, {
     version: 1,
     name: "fleet-power",

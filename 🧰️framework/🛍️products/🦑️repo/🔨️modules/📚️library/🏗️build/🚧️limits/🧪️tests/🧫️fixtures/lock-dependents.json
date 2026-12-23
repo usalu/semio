@@ -1,0 +1,17 @@
+{
+  "files": {
+    "leaf/Cargo.toml": "[package]\nname = \"leaf\"\nversion = \"0.1.0\"\n",
+    "extra/Cargo.toml": "[package]\nname = \"extra\"\nversion = \"0.1.0\"\n",
+    "test-only/Cargo.toml": "[package]\nname = \"test-only\"\nversion = \"0.1.0\"\n",
+    "optional/Cargo.toml": "[package]\nname = \"optional\"\nversion = \"0.1.0\"\n",
+    "shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n\n[dependencies]\nleaf = { path = \"../leaf\" }\n",
+    "app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\nshared = { path = \"../shared\" }\n\n[workspace]\n"
+  },
+  "locked": "app",
+  "cases": [
+    {"name": "a shared crate gains a dependency", "append": "extra = { path = \"../extra\" }\n", "introduced": [["dependency", "shared -> extra"]], "cargoChanges": true},
+    {"name": "a shared crate loses a dependency", "replace": "leaf = { path = \"../leaf\" }\n", "introduced": [["stale", "shared -> leaf"]], "cargoChanges": true},
+    {"name": "a development dependency of a crate that is no member is in no lock", "append": "\n[dev-dependencies]\ntest-only = { path = \"../test-only\" }\n", "introduced": [], "cargoChanges": false},
+    {"name": "an optional dependency no feature selects is in no lock", "append": "optional = { path = \"../optional\", optional = true }\n", "introduced": [], "cargoChanges": false}
+  ]
+}

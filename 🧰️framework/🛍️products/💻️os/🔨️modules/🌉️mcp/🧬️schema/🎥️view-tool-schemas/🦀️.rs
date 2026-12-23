@@ -89,8 +89,8 @@ pub fn view_apply_input_shape() -> serde_json::Value {
         "window": { "type": "string" },
         "verbId": { "type": "string" },
         "input": { "type": "object" },
-        "expectedRevision": { "type": "object" },
-        "idempotencyKey": { "type": "string" },
+        "expectedRevision": revision_stamp_shape(),
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Repeat it only to retry this exact call. — Nur wiederholen, um genau diesen Aufruf erneut zu versuchen." },
         "approvalHandle": { "type": "string" },
     }))
 }

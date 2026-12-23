@@ -1,0 +1,5 @@
+[
+  { "id": "a-written-document", "part": { "headEditId": "edit-b1220b54cc0eaa6e", "cursor": 3, "canUndo": true, "canRedo": false }, "stamp": { "headEditId": "edit-b1220b54cc0eaa6e", "cursor": "3" } },
+  { "id": "a-fresh-document", "part": { "headEditId": "", "cursor": 0, "canUndo": false, "canRedo": false }, "stamp": { "headEditId": "", "cursor": "0" } },
+  { "id": "not-a-revision", "part": { "upserts": [] }, "stamp": null }
+]

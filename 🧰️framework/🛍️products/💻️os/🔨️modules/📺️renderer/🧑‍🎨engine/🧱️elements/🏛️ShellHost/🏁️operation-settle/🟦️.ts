@@ -61,6 +61,8 @@ export const OPERATION_ALREADY_FINISHED_CODE_V1 = "interactive-job.cancellation-
 export type DocumentLoadOperationV1 = Readonly<{ instanceId: number; operation: bigint; generation: bigint }>;
 type DocumentLoadCancellationV1 = "cancelled" | "committed";
 type ActiveOperationDocumentLoadV1 = Readonly<{ current: () => boolean; abort: AbortController; settled: Promise<boolean> }>;
+/** 📊️ What one running operation document load shows: its owner, label, byte progress and whether it is stopping. */
+export type OperationDocumentLoadRowV1 = Readonly<{ pluginId: string; operation: DocumentLoadOperationV1; label: string; completed: number; total: number | null; cancelling: boolean }>;
 type OperationDocumentLoadDecisionV1 = Readonly<{ current: () => boolean; kind: "cancel-requested" | "committed" }>;
 
 /** 🎟️ Reads the exact operation and generation carried by a cancellation binding. */
@@ -78,12 +80,30 @@ export function createOperationDocumentLoadsV1(activeCapacity = OPERATION_SETTLE
   const active = new Map<string, ActiveOperationDocumentLoadV1>();
   const decisions = new Map<string, OperationDocumentLoadDecisionV1>();
   const keyOf = (pluginId: string, operation: DocumentLoadOperationV1) => JSON.stringify([pluginId, operation.instanceId, String(operation.operation), String(operation.generation)]);
+  const listeners = new Set<() => void>();
+  const rows = new Map<string, OperationDocumentLoadRowV1>();
+  let visible: readonly OperationDocumentLoadRowV1[] = [];
+  const publish = () => {
+    visible = [...rows.values()];
+    for (const listener of listeners) listener();
+  };
+  const update = (key: string, change: Partial<OperationDocumentLoadRowV1>) => {
+    const row = rows.get(key);
+    if (!row || Object.entries(change).every(([field, value]) => row[field as keyof OperationDocumentLoadRowV1] === value)) return;
+    rows.set(key, { ...row, ...change });
+    publish();
+  };
   const remember = (key: string, decision: OperationDocumentLoadDecisionV1) => {
     decisions.set(key, decision);
     if (decisions.size > receiptCapacity) decisions.delete(decisions.keys().next().value!);
   };
   return {
-    begin(pluginId: string, operation: DocumentLoadOperationV1, current: () => boolean) {
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    snapshot: (): readonly OperationDocumentLoadRowV1[] => visible,
+    begin(pluginId: string, operation: DocumentLoadOperationV1, current: () => boolean, label: string = pluginId) {
       const key = keyOf(pluginId, operation);
       const previous = decisions.get(key);
       if (!current() || active.size >= activeCapacity || active.has(key) || (previous?.kind === "committed" && previous.current())) return undefined;
@@ -93,13 +113,23 @@ export function createOperationDocumentLoadsV1(activeCapacity = OPERATION_SETTLE
       const outcome = Promise.withResolvers<boolean>();
       const load = { current, abort, settled: outcome.promise };
       active.set(key, load);
+      rows.set(key, { pluginId, operation, label, completed: 0, total: null, cancelling: abort.signal.aborted });
+      publish();
       return {
         signal: abort.signal,
+        progress(completed: number, total: number | null) {
+          if (active.get(key) === load) update(key, { completed, total });
+        },
+        markCancelling() {
+          if (active.get(key) === load) update(key, { cancelling: true });
+        },
         finish(applied: boolean) {
           if (active.get(key) !== load) return;
           active.delete(key);
           const succeeded = applied && current();
           if (succeeded) remember(key, { current, kind: "committed" });
+          rows.delete(key);
+          publish();
           outcome.resolve(succeeded);
         },
       };
@@ -110,6 +140,7 @@ export function createOperationDocumentLoadsV1(activeCapacity = OPERATION_SETTLE
       const load = active.get(key);
       if (load?.current()) {
         load.abort.abort();
+        update(key, { cancelling: true });
         const applied = await load.settled;
         return load.current() ? (applied ? "committed" : "cancelled") : undefined;
       }

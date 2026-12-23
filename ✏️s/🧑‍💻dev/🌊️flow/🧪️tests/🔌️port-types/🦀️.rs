@@ -8,6 +8,7 @@
 //!
 //! Ticket 26/09/09/PROCEDURAL-3D-END-TO-END.
 
+use semio_os_flow_host_edits::FlowHostPorts as _;
 // #region 🔖️Imports
 use semio_os_flow::{port_value_types_compatible, widget_port_value_types, PortSide};
 use semio_framework_artifact_flow_flow::{SynapseSpec, Widget};

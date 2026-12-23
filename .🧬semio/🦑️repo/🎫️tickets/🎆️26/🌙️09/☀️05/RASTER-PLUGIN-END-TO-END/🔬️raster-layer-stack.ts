@@ -43,7 +43,7 @@ async function action(page: Page, verb: string) {
   const selector = `[id="action.${verb}"]:visible`;
   const row = page.locator(selector).first();
   const transferActions: Readonly<Record<string, string>> = {
-    importPng: "Import PNG",
+    importPng: "Import Image",
     exportPng: "Downloads the visible image as PNG with transparency. Layers remain editable.",
     [IMPORT_ARTIFACT_DOCUMENT_ACTION_ID]: "Import Document…",
     [EXPORT_ARTIFACT_DOCUMENT_ACTION_ID]: "Export Document",

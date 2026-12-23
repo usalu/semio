@@ -23,6 +23,14 @@ type Diagnostic = { extensionId: string; pluginId: string; code: string; member:
 
 const admits = new Ajv({ strict: false }).compile(schema);
 
+type WiredTree = { readonly neurons: readonly { readonly id: string; readonly tree?: WiredTree }[]; readonly synapses?: readonly { readonly id: string; readonly from: string; readonly to: string }[] };
+
+function danglingWire(tree: WiredTree): string | undefined {
+  const held = new Set(tree.neurons.map((neuron) => neuron.id));
+  const own = (tree.synapses ?? []).find((wire) => !held.has(wire.from) || !held.has(wire.to))?.id;
+  return own ?? tree.neurons.map((neuron) => (neuron.tree ? danglingWire(neuron.tree) : undefined)).find((wire) => wire !== undefined);
+}
+
 function compose(contributions: readonly Contribution[]) {
   const table = new Map<string, { pluginId: string; manifest: Manifest }>();
   const diagnostics: Diagnostic[] = [];
@@ -88,7 +96,9 @@ function compose(contributions: readonly Contribution[]) {
     }
     for (const template of contributes.templates ?? []) {
       const owner = templates.get(template.id);
+      const wire = danglingWire(template.tree);
       if (!template.id || template.tree.neurons.length === 0) refuse("invalidTemplate", "templates", template.id);
+      else if (wire !== undefined) refuse("danglingWire", "templates", template.id, wire);
       else if (owner) refuse("duplicateTemplate", "templates", template.id, owner);
       else templates.set(template.id, id);
     }

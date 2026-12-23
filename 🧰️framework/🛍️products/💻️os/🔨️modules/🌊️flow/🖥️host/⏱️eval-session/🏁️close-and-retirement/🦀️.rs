@@ -4,7 +4,7 @@ use super::*;
 
 impl FlowEvalSession {
     /// 🧹️ Marks the original session closed without releasing or replacing any source.
-    pub fn begin_close(&mut self){self.closing=true;self.tick_scheduled=false;semio_os_flow_operators::artifact_nodes::ephemeral::clear(self.preview_cache_identity);if let Some(walk)=self.state.level_walk.take(){walk.retire_cold();}}
+    pub fn begin_close(&mut self){self.closing=true;self.tick_scheduled=false;semio_os_flow_operators::artifact_nodes::ephemeral::clear(self.preview_cache_identity);self.release_levels();}
 
     fn owns_session_source(&self)->bool{
         let state=&*self.state;

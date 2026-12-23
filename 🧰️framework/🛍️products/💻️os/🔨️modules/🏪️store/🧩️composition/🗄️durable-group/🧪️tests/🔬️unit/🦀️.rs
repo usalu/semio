@@ -6,6 +6,7 @@ use std::sync::Arc;
 use semio_framework_value::ErasedSnapshotRetirement as _;
 use pack::snapshot::{ArtifactDsl, ArtifactPack};
 use semio_os_store_engine::lifted_store::ArtifactStore;
+use semio_os_store_testing_prelude::{print_document_pack, store_from_pair};
 use semio_os_store_one_item_publication::{ArtifactStoreOneItemLiveAuthority, ArtifactStoreOneItemPrepared};
 use semio_os_store_durable_group_wire::lifted_durable_group::{DRAWING_ROLE, DURABLE_OWNED_GROUP_BOUND_OUTCOME_SCHEMA_V1, DURABLE_OWNED_GROUP_EVENT_MAX_BYTES, DURABLE_OWNED_GROUP_JSON_MAX_DEPTH, DURABLE_OWNED_GROUP_JSON_MAX_ITEMS, DURABLE_OWNED_GROUP_RECOVERY_PACK_MAX_BYTES, DURABLE_OWNED_GROUP_STRUCTURAL_MAX_BYTES, DURABLE_OWNED_GROUP_UNBOUND_OUTCOME_SCHEMA_V1, DurableBoundOneItemOutcomeV1, DurableOwnedGroupDecisionError, DurableOwnedGroupJournalAdvanceV1, DurableOwnedGroupJournalCommitV1, DurableOwnedGroupJournalReceiptV1, DurableOwnedGroupJournalSinkV1, DurableOwnedGroupMapFrontiersV1, DurableOwnedGroupMapHandlesV1, DurableOwnedGroupMemberV1, DurableOwnedMapMemberAdmissionV1, DurableOwnedMapRecoveryAdvanceV1, DurableOwnedThreeStoreCommitAdvanceV1, DurableOwnedThreeStoreCommitPhaseV1, DurableOwnedThreeStoreMapAssemblyAdvanceV1, DurableOwnedThreeStoreMapAssemblyFailureV1, DurableOwnedThreeStoreMapAssemblyPhaseV1, DurableStorePreparedOutcomeV1, DurableStorePreparedOutcomesV1, DurableUnboundOneItemOutcomeV1, PARENT_RECOVERY_SCHEMA, PARENT_ROLE, VALUE_ROLE, close_journal_owner, parse_canonical_json_value, valid_identity, validate_json_budget};
 use semio_framework_value::{DslValue, ToValue as ValueToValue};
@@ -35,14 +36,15 @@ include!("📔️fake-journal-and-map-assembly-fixtures/🦀️.rs");
 include!("🗺️map-assembly-and-decision-laws/🦀️.rs");
 include!("🧾️journal-commit-cancellation-and-stage-error-laws/🦀️.rs");
 include!("🎰️map-host-slot-foreign-anchor-and-carrier-laws/🦀️.rs");
+include!("🔁️recovery-over-history-laws/🦀️.rs");
 
 #[cfg(feature = "durable-group-testing")]
-fn fixture_test_member(case: &serde_json::Value, ordinal: u64) -> (DurableOwnedGroupTestMember<DemoSnapshot, String>, std::sync::Weak<DemoSnapshot>) {
-    let actor = semio_framework_value::SharedUtf8::admit(fixture()["openedActor"].as_str().unwrap().to_string(), semio_framework_value::testing::physical_test_close_grant()).unwrap_or_else(|(error, _)| panic!("original fixture actor: {error}" )).0;
-    let edit = Edit { id: format!("durable-fixture-edit-{ordinal}"), actor: Some(actor.clone()), line: None, forwards: serde_json::from_value(case["forwards"].clone()).unwrap(), inverse: serde_json::from_value::<Vec<String>>(case["inverse"].clone()).unwrap().into(), mutation_meta: vec![crate::os_spr::MutationMeta { mutation_id: Some(crate::os_spr::MutationId(format!("durable-fixture-edit-{ordinal}#0"))), dependencies: Vec::new(), base_version: ordinal, author_id: Some(crate::os_spr::ActorId(actor)), timestamp: HybridLogicalTimestamp { actor: ordinal, physical_ms: 1_000 + ordinal, logical: 1 }, undo_policy: crate::os_spr::UndoPolicy::ExactBaseOnly, payload_hash: None, semantic_kind: None, label: None, group_id: None, origin: Default::default(), transaction: None }], verb: None, sequence_number: ordinal as i32, started_at: String::new(), finished_at: None };
+fn fixture_test_member(case: &serde_json::Value, ordinal: u64) -> (DurableOwnedGroupTestMember<DemoSnapshot, DemoMutation>, std::sync::Weak<DemoSnapshot>) {
+    let actor = semio_framework_value::SharedUtf8::admit(fixture()["openedActor"].as_str().unwrap().to_string(), semio_framework_value::testing::physical_test_close_grant(), &mut None).result.unwrap_or_else(|(error, _)| panic!("original fixture actor: {error}" )).0;
+    let edit = Edit { id: format!("durable-fixture-edit-{ordinal}"), actor: Some(actor.clone()), line: None, forwards: serde_json::from_value(case["forwards"].clone()).unwrap(), inverse: serde_json::from_value::<Vec<DemoMutation>>(case["inverse"].clone()).unwrap().into(), mutation_meta: vec![semio_os_spr::MutationMeta { mutation_id: Some(semio_os_spr::MutationId(format!("durable-fixture-edit-{ordinal}#0"))), dependencies: Vec::new(), base_version: ordinal, author_id: Some(semio_os_spr::ActorId(actor)), timestamp: HybridLogicalTimestamp { actor: ordinal, physical_ms: 1_000 + ordinal, logical: 1 }, undo_policy: semio_os_spr::UndoPolicy::ExactBaseOnly, payload_hash: None, semantic_kind: None, label: None, group_id: None, origin: Default::default(), transaction: None }], verb: None, sequence_number: ordinal as i32, started_at: String::new(), finished_at: None };
     let post_snapshot = Arc::new(serde_json::from_value::<DemoSnapshot>(case["postSnapshot"].clone()).unwrap());
     let weak = Arc::downgrade(&post_snapshot);
-    (DurableOwnedGroupTestMember { edit, post_snapshot, mutation_retirement: Arc::new(semio_framework_value::OwnedValueRetirementFactory::<String>::default()), snapshot_retirement: Arc::new(semio_framework_value::SharedValueRetirementFactory::<DemoSnapshot>::default()) }, weak)
+    (DurableOwnedGroupTestMember { edit, post_snapshot, mutation_retirement: Arc::new(semio_framework_value::OwnedValueRetirementFactory::<DemoMutation>::default()), snapshot_retirement: Arc::new(semio_framework_value::SharedValueRetirementFactory::<DemoSnapshot>::default()) }, weak)
 }
 
 #[cfg(feature = "durable-group-testing")]

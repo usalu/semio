@@ -160,6 +160,10 @@ impl SnapshotStorage for PostgresStorage {
 }
 
 impl PayloadStorage for PostgresStorage {
+    async fn open_payload_source(&self, hash: &ContentHash) -> Result<db_io_core::DbIoPayloadSource, DbError> {
+        db_io_driver::open_db_io_payload_source(self.control, hash).await
+    }
+
     async fn put(&self, bytes: DbIoPages) -> Result<ContentHash, DbError> {
         match self.execute(DbIoTask::PayloadPut { backend: self.control, input: bytes }).await? {
             DbIoResult::Hash(hash) => Ok(hash),

@@ -20,5 +20,13 @@
     4096
   ],
   "width": 1,
-  "height": 1
+  "height": 1,
+  "invalidSegments": [
+    "00",
+    "ff00",
+    "ffda",
+    "ffe00001",
+    "ffc00006",
+    "ffc000080800000001"
+  ]
 }

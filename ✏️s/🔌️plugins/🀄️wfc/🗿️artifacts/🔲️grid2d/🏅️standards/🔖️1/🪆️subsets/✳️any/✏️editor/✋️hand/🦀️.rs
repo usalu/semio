@@ -1,11 +1,11 @@
-//! ✋️ Collapse by hand: what the selection, the pointer and the keyboard turn into. Every document change is one `assign-cells` (or mask) tool transaction, so a batch is one undo step; selection moves are interaction writes and never touch the document.
+//! ✋️ Collapse by hand: what the selection, the pointer and the keyboard turn into. Every document change is one `assign-cells` tool transaction, so a batch is one undo step; selection moves are interaction writes and never touch the document.
 
 use crate::editor::grid2d::cells::{self, CellDomain, Hand};
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 use crate::editor::grid2d::modes::edit::tools::fill::Grid2dFillPayload;
 use crate::editor::grid2d::window::{effective_camera, Grid2dWindowConfig};
 use crate::editor::grid2d::board;
-use crate::mutations::{assign_cells, mask_cell, unmask_cell};
+use crate::mutations::assign_cells;
 use crate::schema::snapshot::{Grid2dSnapshot, WfcCellAssignment2d, WfcDirection2d};
 use crate::Grid2dMutation;
 use semio_plugin::{Emit, Fault, InteractionWrite};
@@ -75,7 +75,7 @@ pub fn changes(document: &Grid2dSnapshot, assignments: Vec<WfcCellAssignment2d>)
         .filter(|cell| {
             let key = (cell.x, cell.y);
             let restricted = hand.restricted.get(&key).copied().unwrap_or_default();
-            hand.pinned.get(&key).copied() != cell.pinned.as_deref() || restricted != cell.allowed.as_slice()
+            hand.pinned.get(&key).copied() != cell.pinned.as_deref() || restricted != cell.allowed.as_slice() || cell.masked.is_some_and(|masked| masked != hand.masked.contains(&key))
         })
         .collect()
 }
@@ -98,15 +98,19 @@ fn known_tile(document: &Grid2dSnapshot, tile: &str) -> Result<(), Fault> {
 /// 📌️ Assignments pinning each `(x, y, tile)` beside the restriction the cell holds; a tile the restriction excludes is refused.
 fn pinned(document: &Grid2dSnapshot, pins: impl IntoIterator<Item = (u32, u32, String)>) -> Result<Vec<WfcCellAssignment2d>, Fault> {
     let restricted = Hand::of(document).restricted;
-    pins.into_iter()
+    let mut excluded = 0usize;
+    let assignments = pins
+        .into_iter()
         .map(|(x, y, tile)| {
             let allowed = restricted.get(&(x, y)).copied().unwrap_or_default();
-            if !allowed.is_empty() && !allowed.contains(&tile) {
-                return Err(refusal("wfc.grid2d.cell.tile-excluded"));
-            }
-            Ok(WfcCellAssignment2d { x, y, pinned: Some(tile), allowed: allowed.to_vec() })
+            excluded += usize::from(!allowed.is_empty() && !allowed.contains(&tile));
+            WfcCellAssignment2d { x, y, pinned: Some(tile), allowed: allowed.to_vec(), masked: None }
         })
-        .collect()
+        .collect();
+    if excluded > 0 {
+        return Err(refusal("wfc.grid2d.cell.tile-excluded").with_param("count", excluded.to_string()));
+    }
+    Ok(assignments)
 }
 
 /// 📌️ Fully collapses `cells` to `tile`.
@@ -143,22 +147,28 @@ pub fn restriction(document: &Grid2dSnapshot, cells: &[(u32, u32)], tile: &str) 
             return Err(refusal("wfc.grid2d.cell.no-candidate"));
         }
         let allowed = if allowed.len() == document.tiles.len() { Vec::new() } else { allowed };
-        assignments.push(WfcCellAssignment2d { x: cell.0, y: cell.1, pinned: None, allowed });
+        assignments.push(WfcCellAssignment2d { x: cell.0, y: cell.1, pinned: None, allowed, masked: None });
     }
     Ok(assignments)
 }
 
 /// 🔓️ Removes pins and restrictions from `cells`.
 pub fn release(document: &Grid2dSnapshot, cells: &[(u32, u32)], seed: &str) -> Emit<Grid2dMutation> {
-    let assignments = cells.iter().map(|&(x, y)| WfcCellAssignment2d { x, y, pinned: None, allowed: Vec::new() }).collect();
+    let assignments = cells.iter().map(|&(x, y)| WfcCellAssignment2d { x, y, ..Default::default() }).collect();
     assign(document, "release-cells", seed, assignments)
 }
 
-/// 🕳️ Masks every cell of the selection, or unmasks them when all are already holes.
+/// 🕳️ Masks every cell of the selection, or unmasks them when all are already holes; a new hole loses its pin and keeps its restriction.
 pub fn toggle_mask(document: &Grid2dSnapshot, cells: &[(u32, u32)], seed: &str) -> Emit<Grid2dMutation> {
+    let hand = Hand::of(document);
     let open = unmasked(document, cells);
-    let leaves = if open.is_empty() { cells.iter().map(|&(x, y)| unmask_cell(x, y)).collect() } else { open.into_iter().map(|(x, y)| mask_cell(x, y)).collect() };
-    transaction("toggle-mask-cells", seed, leaves)
+    let mask = !open.is_empty();
+    let targets = if mask { open } else { cells.to_vec() };
+    let assignments = targets
+        .into_iter()
+        .map(|(x, y)| WfcCellAssignment2d { x, y, pinned: hand.pinned.get(&(x, y)).filter(|_| !mask).map(|tile| (*tile).to_string()), allowed: hand.restricted.get(&(x, y)).copied().unwrap_or_default().to_vec(), masked: Some(mask) })
+        .collect();
+    assign(document, "toggle-mask-cells", seed, assignments)
 }
 
 /// 💾️ Pins the shown assignment, of the selection when there is one, else of every cell.

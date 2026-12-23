@@ -89,7 +89,7 @@ fn every_cycle_case_refuses_the_named_writers() {
     for case in list(&fixtures()["cycles"]) {
         let wires: Vec<(String, String)> = list(&case["wires"]).iter().map(|wire| (word(&wire[0]), word(&wire[1]))).collect();
         let accesses = |key: &str| list(&case[key]).iter().map(typed).collect::<Vec<cycles::Access>>();
-        assert_eq!(cycles::refused(&wires, &accesses("reads"), &accesses("writes")), list(&case["refused"]).iter().map(word).collect::<Vec<_>>(), "{}", word(&case["name"]));
+        assert_eq!(cycles::refused(case.get("document").and_then(DslValue::as_str).unwrap_or_default(), &wires, &accesses("reads"), &accesses("writes")), list(&case["refused"]).iter().map(word).collect::<Vec<_>>(), "{}", word(&case["name"]));
     }
 }
 
@@ -137,13 +137,25 @@ fn corners(triangle: &DslValue) -> Vec<[f32; 3]> {
 
 fn triangles(data: &str) -> Vec<Vec<[f32; 3]>> {
     let bytes = semio_framework_io_base64::base64_standard_decode(data).expect("base64");
-    let document = gltf::Gltf::from_slice(&bytes).expect("third-party reader reads the GLB");
-    let blob = document.blob.as_deref().expect("binary chunk");
-    let primitive = document.meshes().next().expect("mesh").primitives().next().expect("primitive");
-    let reader = primitive.reader(|_| Some(blob));
-    let positions: Vec<[f32; 3]> = reader.read_positions().expect("positions").collect();
-    let indices: Vec<u32> = reader.read_indices().expect("indices").into_u32().collect();
-    indices.chunks(3).map(|triangle| triangle.iter().map(|index| positions[*index as usize]).collect()).collect()
+    let word32 = |bytes: &[u8], at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().expect("four bytes"));
+    assert_eq!((&bytes[..4], word32(&bytes, 4), word32(&bytes, 8) as usize), (b"glTF".as_slice(), 2, bytes.len()));
+    let length = word32(&bytes, 12) as usize;
+    let document: serde_json::Value = serde_json::from_slice(&bytes[20..20 + length]).expect("third-party parser reads the JSON chunk");
+    let blob = &bytes[28 + length..];
+    let number = |value: &serde_json::Value| value.as_u64().unwrap_or_default() as usize;
+    let accessor = |index: &serde_json::Value, size: usize| {
+        let accessor = &document["accessors"][number(index)];
+        let view = &document["bufferViews"][number(&accessor["bufferView"])];
+        let stride = view["byteStride"].as_u64().map_or(size, |stride| stride as usize);
+        let start = number(&view["byteOffset"]) + number(&accessor["byteOffset"]);
+        (0..number(&accessor["count"])).map(move |row| start + row * stride).collect::<Vec<_>>()
+    };
+    let primitive = &document["meshes"][0]["primitives"][0];
+    let positions: Vec<[f32; 3]> = accessor(&primitive["attributes"]["POSITION"], 12).into_iter()
+        .map(|at| std::array::from_fn(|axis| f32::from_bits(word32(blob, at + axis * 4)))).collect();
+    assert_eq!(document["accessors"][number(&primitive["indices"])]["componentType"], 5125, "indices are unsigned 32-bit");
+    let indices = accessor(&primitive["indices"], 4).into_iter().map(|at| word32(blob, at) as usize).collect::<Vec<_>>();
+    indices.chunks(3).map(|triangle| triangle.iter().map(|index| positions[*index]).collect()).collect()
 }
 
 #[test]

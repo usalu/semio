@@ -68,6 +68,11 @@
    }
   }
  ],
+ "uncredited": {
+  "_comment": "Measured on a 16 GB Mac on 23 December: the sampler credits no compressor page as available on darwin, so the charge has nothing to take back there; a host whose sampler does credit them keeps the take-back up to its cap.",
+  "host": { "totalMegabytes": 16384, "availableMegabytes": 6931, "swapUsedMegabytes": 557, "compressedMegabytes": 3793, "pressure": "normal", "unmanagedMegabytes": 9941, "cores": 10, "load": 1 },
+  "cases": [ { "platform": "darwin", "availableMegabytes": 6931 }, { "platform": "linux", "availableMegabytes": 5703 } ]
+ },
  "guarantee": {
   "_comment": "Policy: the shipped one without lightLane and without the charge cap (the cap has its own vectors above); one waiter, 20 minutes old, that needs `needMegabytes` in one job. Expected verdicts come from 🐍️guarantee.py.",
   "cases": [

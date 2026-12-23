@@ -4,7 +4,7 @@ use faithful_primitives::{FidelityState, PaintShape, source_over};
 use semio_framework_2d_engine::PathSegment;
 
 fn plan_fixture(rows:impl IntoIterator<Item=PdfItem>)->PlanItems{let mut owner=PlanItems::new();for row in rows{append_plan_fixture(&mut owner,row);}owner}
-fn corpus() -> serde_json::Value { serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎨️export-fidelity/🔣️.json")).unwrap() }
+fn corpus() -> serde_json::Value { serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🎨️export-fidelity/🔣️.json")).unwrap() }
 fn color(value: &serde_json::Value) -> Option<[f32; 4]> { value.as_array().map(|rows| std::array::from_fn(|i| rows[i].as_f64().unwrap() as f32)) }
 fn prepare(items:&PlanItems,text:Option<&ExportTextState>)->FidelityState{let mut state=FidelityState::new();for _ in 0..1_000_000{if state.prepared{return state;}crate::fixture_effect(LAYOUT_EXPORT_FIXTURE_TURN,|effect|{let mut work=semio_framework_2d_text_font::work::RetainedWorkLedger::new(LAYOUT_EXPORT_FIXTURE_TURN);let turn=state.prepare_one(items,text,None,&mut work,effect);(turn,work.receipt())}).unwrap();}panic!("bounded primitive plan did not terminate");}
 fn pixel(state: &mut FidelityState, shape: usize, x: u32, y: u32) -> [u8; 4] { let mut output = [255; 4]; for _ in 0..1_000_000 { if let Some((fill, stroke)) = state.sample_path_one(shape, x, y) { source_over(&mut output, fill); source_over(&mut output, stroke); return output; } } panic!("bounded raster sample did not terminate"); }

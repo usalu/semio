@@ -94,6 +94,42 @@ pub(super) fn local_point(host:&RasterHost,world:Point)->Option<(String,[f64;2])
     (local.x.is_finite()&&local.y.is_finite()).then(||(id.clone(),[local.x,local.y]))
 }
 
+/// ✉️ The samples one released retouch stroke may carry: its action holds 256 nodes, nine for the other arguments and two
+/// per sample.
+const RETOUCH_POINT_CAP:usize=120;
+
+/// 🪢️ `points` simplified until at most `limit` remain: Ramer–Douglas–Peucker with a tolerance that doubles from a quarter
+/// pixel, both ends kept.
+fn fit_points(points:Vec<[f64;2]>,limit:usize)->Vec<[f64;2]>{
+    if points.len()<=limit{return points;}
+    let mut tolerance=0.25;
+    loop{
+        let fitted=simplified(&points,tolerance);
+        if fitted.len()<=limit{return fitted;}
+        tolerance*=2.0;
+    }
+}
+
+/// 📐️ `points` without those closer than `tolerance` to the segment that replaces them.
+fn simplified(points:&[[f64;2]],tolerance:f64)->Vec<[f64;2]>{
+    let last=points.len()-1;
+    let mut kept=vec![false;points.len()];
+    (kept[0],kept[last])=(true,true);
+    let mut spans=vec![(0,last)];
+    while let Some((start,end))=spans.pop(){
+        let (mut far,mut distance)=(start,0.0);
+        for index in start+1..end{
+            let ([x,y],[ax,ay],[bx,by])=(points[index],points[start],points[end]);
+            let (dx,dy)=(bx-ax,by-ay);
+            let along=if dx==0.0&&dy==0.0{0.0}else{(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)).clamp(0.0,1.0)};
+            let away=(x-ax-along*dx).hypot(y-ay-along*dy);
+            if away>distance{(far,distance)=(index,away);}
+        }
+        if distance>tolerance{kept[far]=true;spans.push((start,far));spans.push((far,end));}
+    }
+    points.iter().zip(kept).filter_map(|(point,keep)|keep.then_some(*point)).collect()
+}
+
 impl PaintGesture {
     pub fn begin(host:&RasterHost,point:Point,tool:&'static str)->Option<Self>{
         let id=host.selected_ids.first()?;
@@ -167,6 +203,7 @@ impl PaintGesture {
         }
         if self.points.len()<if matches!(self.command.params,EditParams::Gradient{..}){2}else{1}{return None;}
         self.command.points=std::mem::take(&mut self.points);
+        if matches!(self.command.params,EditParams::Retouch{..}){self.command.points=fit_points(self.command.points,RETOUCH_POINT_CAP);}
         Some(self.command)
     }
 

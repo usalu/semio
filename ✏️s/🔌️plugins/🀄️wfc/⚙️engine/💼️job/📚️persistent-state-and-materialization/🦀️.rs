@@ -17,50 +17,12 @@ pub(super) struct Decision {
     pub(super) rng_state: [u64; 4],
 }
 
-#[derive(Clone, Copy, Debug, Eq)]
-pub(super) struct EntropyEntry {
-    pub(super) entropy_bits: u64,
-    pub(super) node: NodeId,
-    pub(super) revision: u64,
-}
-
-semio_framework_value::artifact_retire_leaf!(Removal, Decision, EntropyEntry);
-
-impl PartialEq for EntropyEntry {
-    fn eq(&self, other: &Self) -> bool {
-        (self.entropy_bits, self.node, self.revision) == (other.entropy_bits, other.node, other.revision)
-    }
-}
-
-impl Ord for EntropyEntry {
-    fn cmp(&self, other: &Self) -> Ordering {
-        other.entropy_bits.cmp(&self.entropy_bits).then_with(|| other.node.cmp(&self.node)).then_with(|| other.revision.cmp(&self.revision))
-    }
-}
-
-impl PartialOrd for EntropyEntry {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-pub(super) enum InitPhase {
-    #[default]
-    Acquire,
-    BuildFull,
-    Fixed,
-    Measure,
-}
-
-semio_framework_value::artifact_retire_leaf!(InitPhase);
+semio_framework_value::artifact_retire_leaf!(Removal, Decision);
 
 #[derive(Clone, Debug, Default, semio_framework_value::RetireOwned)]
 pub(super) struct InitCursor {
-    pub(super) phase: InitPhase,
-    pub(super) word: usize,
-    pub(super) fixed: usize,
     pub(super) pattern: usize,
+    pub(super) arc: usize,
     pub(super) required: Option<PatternId>,
     pub(super) domain: Option<PatternSet>,
     pub(super) count: u32,
@@ -90,47 +52,31 @@ pub(super) struct ChoiceCursor {
 
 semio_framework_value::artifact_retire_leaf!(ChoiceCursor);
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct ArcTarget {
+    pub(super) node: NodeId,
+    pub(super) relation: RelationId,
+    pub(super) source_word: usize,
+    pub(super) source_bits: u64,
+    pub(super) gathered: bool,
+    pub(super) restrict_word: usize,
+    pub(super) removed: u64,
+    pub(super) removed_word: usize,
+    pub(super) changed: bool,
+}
+
+semio_framework_value::artifact_retire_leaf!(ArcTarget);
+
 #[derive(Clone, Debug, semio_framework_value::RetireOwned)]
 pub(super) struct ArcCursor {
     pub(super) source: NodeId,
     pub(super) raw_index: usize,
     pub(super) raw_bound: usize,
-    pub(super) target: Option<NodeId>,
-    pub(super) relation: Option<RelationId>,
-    pub(super) allowed: Option<PatternSet>,
-    pub(super) allowed_word: usize,
-    pub(super) allowed_pattern: usize,
-    pub(super) allowed_accumulator: u64,
-    pub(super) restrict_word: usize,
-    pub(super) removed_word: u64,
-    pub(super) removed_word_index: usize,
-    pub(super) changed: bool,
-}
-
-impl ArcCursor {
-    pub(super) fn new(source: NodeId, raw_bound: usize) -> Self {
-        Self { source, raw_index: 0, raw_bound, target: None, relation: None, allowed: None, allowed_word: 0, allowed_pattern: 0, allowed_accumulator: 0, restrict_word: 0, removed_word: 0, removed_word_index: 0, changed: false }
-    }
-
-    pub(super) fn clear_arc(&mut self) {
-        self.target = None;
-        self.relation = None;
-        self.allowed = None;
-        self.allowed_word = 0;
-        self.allowed_pattern = 0;
-        self.allowed_accumulator = 0;
-        self.restrict_word = 0;
-        self.removed_word = 0;
-        self.removed_word_index = 0;
-        self.changed = false;
-    }
+    pub(super) target: Option<ArcTarget>,
 }
 
 #[derive(Clone, Debug, semio_framework_value::RetireOwned)]
 pub(super) struct WfcState {
-    pub(super) operation_id: u64,
-    pub(super) base_revision: u64,
-    pub(super) generation: u64,
     pub(super) operation_seed: u64,
     pub(super) preview_sequence: u64,
     pub(super) topology_nodes: usize,
@@ -142,18 +88,18 @@ pub(super) struct WfcState {
     pub(super) domain_weighted_log_sums: Vec<f64>,
     pub(super) singleton_count: usize,
     pub(super) empty_count: usize,
-    pub(super) revisions: Vec<u64>,
     pub(super) init_node: usize,
     pub(super) init_cursor: InitCursor,
     pub(super) queue: VecDeque<NodeId>,
     pub(super) queued_marks: Vec<u64>,
     pub(super) queue_epoch: u64,
     pub(super) arc_cursor: Option<ArcCursor>,
+    pub(super) support: Vec<u64>,
     pub(super) choice_cursor: Option<ChoiceCursor>,
     pub(super) trail: Vec<Removal>,
     pub(super) decisions: Vec<Decision>,
     pub(super) backtrack_frame: Option<Decision>,
-    pub(super) entropy_heap: BinaryHeap<EntropyEntry>,
+    pub(super) entropy_heap: EntropyQueue,
     pub(super) rng: JobRng,
     pub(super) active_slot: Option<NodeId>,
     pub(super) tested_tile: Option<PatternId>,
@@ -176,6 +122,7 @@ pub(super) struct WfcState {
     pub(super) scope_open: usize,
     pub(super) pins_digest: u64,
     pub(super) restrictions_digest: u64,
+    pub(super) topology_digest: u64,
 }
 
 impl WfcState {
@@ -217,7 +164,7 @@ impl CheckpointCounts {
 
     pub(super) fn checked_bytes(self) -> Option<usize> {
         let domain_bytes = self.domain_count.checked_mul(self.pattern_count.div_ceil(u64::BITS as usize).checked_add(2)?)?.checked_mul(size_of::<u64>())?;
-        CHECKPOINT_FIXED_HEADER_BYTES
+        (CHECKPOINT_FIXED_HEADER_BYTES + CHECKPOINT_TRAILER_BYTES)
             .checked_add(domain_bytes)?
             .checked_add(self.trail_count.checked_mul(CHECKPOINT_TRAIL_ENTRY_BYTES)?)?
             .checked_add(self.decision_count.checked_mul(CHECKPOINT_DECISION_ENTRY_BYTES)?)?
@@ -247,6 +194,8 @@ pub(super) struct CheckpointBuild {
     pub(super) outer: usize,
     pub(super) inner: usize,
     pub(super) terminal: bool,
+    pub(super) digest: u64,
+    pub(super) digested: usize,
 }
 
 impl CheckpointBuild {
@@ -257,7 +206,7 @@ impl CheckpointBuild {
         }
         let mut bytes = Vec::new();
         bytes.try_reserve_exact(capacity).map_err(|_| empty_job_fault())?;
-        Ok(Self { bytes, byte_limit: capacity, phase: CheckpointPhase::Header, outer: 0, inner: 0, terminal })
+        Ok(Self { bytes, byte_limit: capacity, phase: CheckpointPhase::Header, outer: 0, inner: 0, terminal, digest: INPUT_DIGEST_SEED, digested: 0 })
     }
 }
 

@@ -2,6 +2,7 @@
 
 use semio_framework::manifest;
 use semio_framework_test_fixtures::fixture_text;
+use semio_os_mcp_schema::schema::{compile_validator, validate};
 use semio_ui_locale::Locale;
 use semio_ui_locale::Terminology;
 #[cfg(any(test, feature = "testkit"))]
@@ -118,4 +119,25 @@ fn the_description_census_reports_undescribed_agent_verbs_by_capability_id() {
     let after = description_findings(&source);
     assert!(after.contains(&DescriptionFinding { capability_id: "draw.s.draw.drawing@1/*#editor.cmd.addLayer".into(), problem: DescriptionProblem::Missing }), "{after:?}");
     assert_eq!(after.len(), before.len() + 1, "{after:?}");
+}
+
+#[test]
+fn clipboard_verbs_publish_their_typed_payload_and_never_need_a_persons_clipboard() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🗂️catalog/🧪️tests/🧫️fixtures/📋️clipboard-capabilities/🔣️.json")).expect("the clipboard fixture is JSON");
+    let source = source_builders::note_and_cad_source();
+    for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let catalog = compile(&source, locale, Terminology::Native).expect("compiles");
+        for row in fixture["capabilities"].as_array().expect("capability rows") {
+            let capability = catalog.entries.iter().find(|entry| entry.id.as_str() == row["id"].as_str().unwrap()).expect("the clipboard verb is published");
+            assert_eq!(capability.policy.scopes.iter().map(|scope| scope.0.as_str()).collect::<Vec<_>>(), row["scopes"].as_array().unwrap().iter().map(|scope| scope.as_str().unwrap()).collect::<Vec<_>>(), "{}", capability.id.as_str());
+            let required = capability.input_schema.get("required").cloned().unwrap_or_else(|| serde_json::json!([]));
+            assert_eq!(required, row["required"], "{}", capability.id.as_str());
+            assert!(capability.description.contains(row["description"][language].as_str().unwrap()), "{}: {}", capability.id.as_str(), capability.description);
+            let payload = if row["payload"] == "input" { &capability.input_schema["properties"]["fragment"] } else { &capability.output_schema["properties"]["clipboard"] };
+            let validator = compile_validator(payload).expect("the published payload schema compiles");
+            for fragment in fixture["fragments"].as_array().expect("fragment rows") {
+                assert_eq!(validate(&validator, &fragment["value"]).is_ok(), fragment["valid"].as_bool().unwrap(), "{}: {}", capability.id.as_str(), fragment["name"]);
+            }
+        }
+    }
 }

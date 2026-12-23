@@ -15,7 +15,7 @@ import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json";
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"host"};
-const unit=(crate:string,pid=1):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid});
+const unit=(crate:string,pid=1):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid,emitsLink:true});
 const history=(crate:string,peak:number)=>{const key=unitKeyV1(unit(crate),pass.profile);return new Map<string,readonly UnitObservationV1[]>([[key,[{v:1,key,peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]]);};
 const connect=(endpoint:string,request:AdmitRequestV1)=>{
  const socket=createConnection(endpoint),replies:Record<string,unknown>[]=[];

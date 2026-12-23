@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-kernel-pool/testkit", "semio-renderer-wgpu-kernel-protocol/testkit"]
 
 [dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 flow = { path = "../../../../../../../🌊️flow/📦️packages/🦀️rust", package = "semio-os-flow" }
 semio-framework-async = { workspace = true }
 semio-framework-hash = { path = "../../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
@@ -60,6 +61,7 @@ wasm-bindgen = "0.2.106"
 semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync"] }
 
 [dev-dependencies]
+ui_contract = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract", features = ["testkit"] }
 semio-framework-actor = { workspace = true }
 semio-plugin-host = { path = "../../../../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }

@@ -2,7 +2,7 @@
 //!
 //! 🧵️ The mounted artifact instance `VcsArtifactApp`: its state, its turns and its `PluginApp` implementation.
 use semio_plugin_decl_app::ArtifactApp;
-use semio_framework_artifact_reference::{ArtifactDialect, ArtifactRef};
+use semio_framework_artifact_reference::ArtifactRef;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
 use semio_framework::kernel::Effect;
@@ -29,40 +29,10 @@ impl<A: ArtifactApp> InstanceStores<A> {
         Ok(Effect::LoadDocument { pack, spr })
     }
 
-    /// 🚪️ EVERY effect leaving this instance passes the stamp, not just the mounted typed-operation
-    /// ladder's. An app mints its replacement log with `store::os_store::text_format::empty_document_spr`, which carries no
-    /// composition section at all, and the archive loader's parent hydration refuses such a log
-    /// outright (`MemberOpenDiagnostic::Identity`, `💧️hydration/🦀️.rs` `Phase::Begin`) before any of
-    /// the three replacement legs even runs. The stamp is therefore not an optimisation on one lane,
-    /// it is the whole contract between `Effect::LoadDocument` and `load_document_archive` — and the
-    /// plain dispatch lane and the refresh poll both used to skip it, which is why every
-    /// `setActiveExample` whose verb is not a mounted retained tool died in the browser.
-    pub fn stamp_load_document_effects(&self, effects: Vec<Effect>) -> Result<Vec<Effect>, Fault> {
-        if !effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })) {
-            return Ok(effects);
-        }
-        effects.into_iter().map(|effect| self.stamp_load_document_identity(effect)).collect()
-    }
-
-    /// 🪪️ The refresh poll's twin — that lane has no error channel, so an undecodable log rides on
-    /// unchanged and the archive loader reports its own identity refusal, rather than the effect
-    /// disappearing without a word.
-    pub fn stamp_polled_load_document_effects(&self, effects: Vec<Effect>) -> Vec<Effect> {
-        if !effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })) {
-            return effects;
-        }
+    /// ⏱️ Whether an undo (`redo` false) or a redo of this document restores the document on the other side of a load.
+    pub fn kept_document_due(&self, redo: bool) -> bool {
         let envelope = self.store.envelope();
-        let dialect: ArtifactDialect = A::DIALECT.into();
-        effects
-            .into_iter()
-            .filter_map(|effect| match effect {
-                Effect::LoadDocument { pack, spr } => {
-                    let stamped = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::stamp_document_spr_identity(&spr, &envelope.id, A::DOCUMENT_SCHEMA, &dialect, envelope.owner.as_ref())).ok();
-                    Some(Effect::LoadDocument { pack, spr: stamped.unwrap_or(spr) })
-                }
-                Effect::LoadOperationDocument { .. } => None,
-                other => Some(other),
-            })
-            .collect()
+        store::os_store::text_format::kept_load_header(envelope.transitions.iter(), redo)
+            .is_some_and(|header| header.is_due(self.store.applied_edit_ids().last().map(String::as_str), envelope.vcs.edits.len() as u64))
     }
 }

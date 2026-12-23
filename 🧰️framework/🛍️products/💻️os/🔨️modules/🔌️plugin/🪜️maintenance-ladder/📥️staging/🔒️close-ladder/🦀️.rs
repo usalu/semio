@@ -78,6 +78,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         let child = child_grant(grant);
         let done = |progress: RetainedCloneProgress| Ok(RetainedCloneStep::Progress(progress));
+        if self.history.chunked_read.take().is_some() {
+            return done(handoff());
+        }
         if self.history.history_view.take().is_some() {
             return done(handoff());
         }
@@ -296,6 +299,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: I
             && self.history.cache_parked.is_empty()
             && self.history.cache_retirement.is_none()
             && self.history.history_view.is_none()
+            && self.history.chunked_read.is_none()
             && self.history.command_log.terminal_is_empty()
             && self.history.history_dirty_sequences.is_empty()
             && self.child_composition.pending_child_pins.is_empty()
@@ -581,6 +585,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             (self.history.cache_retirement.is_none(), "cache_retirement"),
             (self.history.cache_parked.is_empty(), "cache_parked"),
             (self.history.cache.is_none(), "cache"),
+            (self.history.chunked_read.is_none(), "chunked_read"),
             (self.history.command_log.terminal_is_empty(), "command_log"),
             (self.history.history_dirty_sequences.is_empty(), "history_dirty_sequences"),
             (self.child_composition.pending_child_pins.is_empty(), "pending_child_pins"),

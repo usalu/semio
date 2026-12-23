@@ -28,12 +28,34 @@
             "enum": [
               "horizontal",
               "vertical"
-            ]
+            ],
+            "x-semio-ui": {
+              "label": {
+                "en": "Axis",
+                "de": "Achse"
+              },
+              "options": {
+                "horizontal": {
+                  "en": "Horizontal",
+                  "de": "Horizontal"
+                },
+                "vertical": {
+                  "en": "Vertical",
+                  "de": "Vertikal"
+                }
+              }
+            }
           },
           "position": {
             "type": "number",
             "minimum": -1000000,
-            "maximum": 1000000
+            "maximum": 1000000,
+            "x-semio-ui": {
+              "label": {
+                "en": "Position",
+                "de": "Position"
+              }
+            }
           }
         }
       },
@@ -62,12 +84,34 @@
             "enum": [
               "horizontal",
               "vertical"
-            ]
+            ],
+            "x-semio-ui": {
+              "label": {
+                "en": "Axis",
+                "de": "Achse"
+              },
+              "options": {
+                "horizontal": {
+                  "en": "Horizontal",
+                  "de": "Horizontal"
+                },
+                "vertical": {
+                  "en": "Vertical",
+                  "de": "Vertikal"
+                }
+              }
+            }
           },
           "position": {
             "type": "number",
             "minimum": -1000000,
-            "maximum": 1000000
+            "maximum": 1000000,
+            "x-semio-ui": {
+              "label": {
+                "en": "Position",
+                "de": "Position"
+              }
+            }
           }
         }
       },

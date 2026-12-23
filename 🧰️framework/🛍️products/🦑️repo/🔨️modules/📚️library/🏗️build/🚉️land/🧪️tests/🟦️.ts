@@ -15,6 +15,8 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landMergeGitV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
+import {javascriptLockInputFilesV1,javascriptStaleLockTextsV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
+import lockCorpus from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🧪️tests/🔣️.json" with {type:"json"};
 import {landBuildOverlayV1,landBindDependenciesV1,landBindNestedDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1} from "../🪟️overlay/🟦️.ts";
 import {landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1} from "../🔬️gates/🟦️.ts";
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
@@ -715,6 +717,14 @@ test("a project manifest the owner registry names below a folder outside the clo
  expect(read(overlay,"old/demo/📋️project.json")).toBe("{}");expect(existsSync(join(overlay,"old/demo/src"))).toBe(false);expect(existsSync(join(overlay,"old/gone"))).toBe(false);expect(existsSync(join(overlay,"lib/x"))).toBe(false);
 }));
 
+test("the overlay holds every lock and member manifest the stale-lock check reads, so it judges the overlay as it judges the live tree",scratch(async directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay"),files=lockCorpus.scopes[0]!.files as Record<string,string>;
+ for(const [file,text] of Object.entries(files))write(live,file,text);mkdirSync(overlay,{recursive:true});
+ landManifestFoldersV1(live,overlay,readLandPolicyV1());
+ expect(javascriptLockInputFilesV1(overlay)).toEqual(javascriptLockInputFilesV1(live));
+ expect(javascriptStaleLockTextsV1(overlay,["en"])).toEqual(javascriptStaleLockTextsV1(live,["en"]));
+}));
+
 test("a failing test file that does not exist on the live tree is not run there: it is a true red of the changeset",scratch(async directory=>{
  const env=mini(directory);
  write(env.root,"lib/a.ts","export const a=1;\n");
@@ -1357,14 +1367,18 @@ test("the overlays of a checkout sit on the device of the checkout so they are c
  expect(landDeviceOfV1(join(home,"missing","deeper"))).toBe(landDeviceOfV1(home));
 }));
 
-test("the overlay mirror holds the receipt of a cache partition as a physical file and links the rest, because the reset observes the receipt without following links",scratch(directory=>{
+test("the overlay mirror holds the receipt and the backing record of a cache partition as physical single-link files and links the rest, because the storage laws observe both without following links and no overlay write may reach the live record",scratch(directory=>{
  const live=join(directory,"live"),overlay=join(directory,"overlay");
- write(live,"b/l/image.json","{\"version\":1}");write(live,"b/l/fixed.dir","image");write(live,"b/c/queue.sqlite","queue");
+ write(live,"b/l/image.json","{\"version\":1}");write(live,"b/l/fixed.dir","record");write(live,"b/l/other.dir","image");write(live,"b/c/queue.sqlite","queue");
  landMirrorDirectoriesV1(live,overlay,3,policy.overlay.materialized);
  const receipt=lstatSync(join(overlay,"b/l/image.json"));
  expect(receipt.isFile()&&!receipt.isSymbolicLink()&&receipt.nlink===1).toBe(true);
  expect(read(overlay,"b/l/image.json")).toBe("{\"version\":1}");
- expect(lstatSync(join(overlay,"b/l/fixed.dir")).isSymbolicLink()).toBe(true);
+ const observed=spawnSync("python3",["-I","-c","import os,stat,sys\nfor name in sys.argv[1:]:\n s=os.lstat(name); print(int(stat.S_ISREG(s.st_mode)),s.st_nlink)",join(overlay,"b/l/fixed.dir"),join(overlay,"b/l/image.json")],{encoding:"utf8"});
+ expect(observed.stdout).toBe("1 1\n1 1\n");
+ writeFileSync(join(overlay,"b/l/fixed.dir"),"overlay");
+ expect(read(live,"b/l/fixed.dir")).toBe("record");
+ expect(lstatSync(join(overlay,"b/l/other.dir")).isSymbolicLink()).toBe(true);
  expect(lstatSync(join(overlay,"b/c/queue.sqlite")).isSymbolicLink()).toBe(true);
  write(live,"b/l/image.json","{\"version\":2}");
  landMirrorDirectoriesV1(live,overlay,3,policy.overlay.materialized);

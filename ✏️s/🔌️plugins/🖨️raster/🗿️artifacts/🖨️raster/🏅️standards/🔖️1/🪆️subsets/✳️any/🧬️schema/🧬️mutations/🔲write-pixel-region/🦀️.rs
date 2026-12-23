@@ -3,7 +3,7 @@
 //! from the base image), and a gesture of its own for a host that already holds the pixels to write.
 
 use semio_s_artifact_raster_raster_diff::{RasterDiff, RasterPixelRegion};
-use semio_s_artifact_raster_raster_diff::{canvas, rect_samples};
+use semio_s_artifact_raster_raster_diff::{canvas, rect_samples, restorable_by_region};
 use crate::paint_stroke::{painted_inverse, refused, RASTER_PAINT_TARGETS};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 
@@ -117,7 +117,7 @@ pub fn restoration(before: RasterPixelRegion, after: &[u8]) -> Option<WritePixel
 //#endregion 🔖️Runs
 
 //#region 🔖️Diff
-/// 🔺️ A sparse region on a bound image, or a filed image and binding on an unbound target. Error `target-missing`/`target-mismatch` when the layer or its image is
+/// 🔺️ A sparse region on an image filed under its content, otherwise a filed image and binding. Error `target-missing`/`target-mismatch` when the layer or its image is
 /// not there; Fatal `invariant` when the payload's vocabulary or rectangle is broken; Warning `no-op` when the rectangle
 /// already holds the samples.
 pub fn diff(payload: &WritePixelRegion, base: &RasterSnapshot) -> protocol::MutationOutcome<RasterDiff> {
@@ -143,7 +143,7 @@ pub fn diff(payload: &WritePixelRegion, base: &RasterSnapshot) -> protocol::Muta
     if current == written {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The region of layer \"{}\" already holds those samples.", payload.layer_id));
     }
-    if target.previous.is_none() {
+    if !restorable_by_region(base, &payload.layer_id, &payload.target) {
         let Ok(painted) = semio_s_artifact_raster_raster_diff::painted_region(base, &payload.region(written)) else {
             return protocol::MutationOutcome::fatal("mutation.apply.invalid-region", "The validated pixel region could not be painted.", [payload.layer_id.clone()]);
         };
@@ -163,7 +163,7 @@ pub fn inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<
     let Ok(target) = canvas(&payload.layer_id, &payload.target, base) else { return Ok(Vec::new()) };
     let Some(current) = target.source.frames.first().and_then(|frame| rect_samples(&frame.rgba8, target.source.width, payload.x, payload.y, payload.width, payload.height)) else { return Ok(Vec::new()) };
     let Some(written) = payload.written(&current) else { return Ok(Vec::new()) };
-    if target.previous.is_some() {
+    if restorable_by_region(base, &payload.layer_id, &payload.target) {
         return Ok(restoration(payload.region(current), &written).map(Op::from).into_iter().collect());
     }
     let Ok(painted) = semio_s_artifact_raster_raster_diff::painted_region(base, &payload.region(written)) else { return Ok(Vec::new()) };

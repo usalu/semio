@@ -1,4 +1,5 @@
 //! 🧪️ Shared export admission, failure isolation and cancellation laws.
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 use super::*;
 
 fn fixture() -> serde_json::Value {

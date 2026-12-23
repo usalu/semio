@@ -34,7 +34,7 @@ pub(super) fn reply_owned_host<'loan,'source>(state: &mut OwnedGuestInstance, ca
             let outcome = receiver.ok_or_else(|| operation_authority::refusal(6)).and_then(|receiver| receiver.begin());
             let mut result = [0u8;16];
             match outcome { Ok(maximum) => result[8..].copy_from_slice(&(maximum as u64).to_le_bytes()), Err(error) => { result[..4].copy_from_slice(&1u32.to_le_bytes()); result[8..12].copy_from_slice(&operation_authority::refusal_code(error.kind).to_le_bytes()); } }
-            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, &result).map_err(turn_fault_host)?;
+            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, &result).map_err(turn_fault_host)?;
             Vec::new()
         }
         ("semio:framework/pure@1.0.0", "operation-progress" | "operation-allocation" | "operation-finish") => {
@@ -50,8 +50,8 @@ pub(super) fn reply_owned_host<'loan,'source>(state: &mut OwnedGuestInstance, ca
             vec![Value::I32(outcome.map_or_else(|error|operation_authority::refusal_code(error.kind) as i32,|()|0))]
         }
         ("semio:framework/pure@1.0.0", "operation-clock-us") => {
-            let binding=match call.arguments.first(){Some(Value::I64(value))=>u64::from_ne_bytes(value.to_ne_bytes()),_=>return Err(PluginHostError::NativeIo(operation_authority::refusal(4)))};let mut result=[0u8;16];if let Some(now)=state.original_job_clock.filter(|(original,_)|*original==binding).and_then(|(_,clock)|clock()){result[..4].copy_from_slice(&1u32.to_le_bytes());result[8..].copy_from_slice(&now.to_le_bytes());}
-            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?,owned_argument_i32(call,1)?,&result).map_err(turn_fault_host)?;Vec::new()
+            let binding=match call.arguments.first(){Some(Value::I64(value))=>u64::from_ne_bytes(value.to_ne_bytes()),_=>return Err(PluginHostError::native_io(operation_authority::refusal(4)))};let mut result=[0u8;16];if let Some(now)=state.original_job_clock.filter(|(original,_)|*original==binding).and_then(|(_,clock)|clock()){result[..4].copy_from_slice(&1u32.to_le_bytes());result[8..].copy_from_slice(&now.to_le_bytes());}
+            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?,owned_argument_i32(call,1)?,&result).map_err(turn_fault_host)?;Vec::new()
         }
         ("semio:framework/pure@1.0.0", "now-ms") => vec![Value::I64(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |duration| duration.as_millis() as i64))],
         ("semio:framework/pure@1.0.0", "log") | ("semio:framework/pure@1.0.0", "trace-span") | ("semio:framework/pure@1.0.0", "report-fault") => Vec::new(),
@@ -83,41 +83,41 @@ pub(super) fn reply_owned_host<'loan,'source>(state: &mut OwnedGuestInstance, ca
         ("wasi:clocks/monotonic-clock@0.2.0", "now") => vec![owned_wasi_monotonic_clock()?],
         ("wasi:random/insecure-seed@0.2.9", "insecure-seed") => {
             let seed = [owned_wasi_entropy()?.to_le_bytes(), owned_wasi_entropy()?.to_le_bytes()].concat();
-            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, &seed).map_err(turn_fault_host)?;
+            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, &seed).map_err(turn_fault_host)?;
             Vec::new()
         }
         ("wasi:random/random@0.2.9", "get-random-u64") => vec![Value::I64(i64::from_le_bytes(owned_wasi_entropy()?.to_le_bytes()))],
         ("wasi:cli/environment@0.2.0", "get-environment") => {
-            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, 8)?;
+            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, 8)?;
             Vec::new()
         }
         ("wasi:clocks/wall-clock@0.2.0", "now") => {
-            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, &owned_wasi_wall_clock()?).map_err(turn_fault_host)?;
+            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, &owned_wasi_wall_clock()?).map_err(turn_fault_host)?;
             Vec::new()
         }
         ("wasi:cli/terminal-stdin@0.2.0", "get-terminal-stdin") | ("wasi:cli/terminal-stdout@0.2.0", "get-terminal-stdout") | ("wasi:cli/terminal-stderr@0.2.0", "get-terminal-stderr") => {
-            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, 8)?;
+            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 0)?, 8)?;
             Vec::new()
         }
         ("wasi:io/poll@0.2.0", "poll") => {
-            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 2)?, 8)?;
+            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 2)?, 8)?;
             Vec::new()
         }
         ("wasi:io/streams@0.2.0", "[method]output-stream.check-write") => {
             let pointer = owned_argument_i32(call, 1)?;
-            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, pointer, 16)?;
-            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, pointer.wrapping_add(8), &65_536u64.to_le_bytes()).map_err(turn_fault_host)?;
+            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, pointer, 16)?;
+            write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, pointer.wrapping_add(8), &65_536u64.to_le_bytes()).map_err(turn_fault_host)?;
             Vec::new()
         }
         ("wasi:io/streams@0.2.0", "[method]output-stream.write") => {
             let pointer = owned_argument_i32(call, 1)?;
             let length = owned_argument_i32(call, 2)?;
             retain_owned_guest_diagnostics(state, pointer, length)?;
-            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 3)?, 16)?;
+            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 3)?, 16)?;
             Vec::new()
         }
         ("wasi:io/streams@0.2.0", "[method]output-stream.blocking-flush") => {
-            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?, owned_argument_i32(call, 1)?, 16)?;
+            write_owned_zeroes(state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?, owned_argument_i32(call, 1)?, 16)?;
             Vec::new()
         }
         _ => return Err(PluginHostError::Plugin(format!("owned host import {}::{} is unavailable", call.module, call.name))),
@@ -143,7 +143,7 @@ fn write_owned_zeroes(actor: &mut OwnedSemioInstance, pointer: i32, length: usiz
 fn retain_owned_guest_diagnostics(state: &mut OwnedGuestInstance, pointer: i32, length: i32) -> Result<(), PluginHostError> {
     let start = pointer as u32 as usize;
     let length = length as u32 as usize;
-    let memory = state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?.memory_mut().ok_or_else(|| PluginHostError::Plugin("owned actor memory is unavailable".to_string()))?;
+    let memory = state.actor.as_mut().ok_or_else(||PluginHostError::native_io(operation_authority::refusal(4)))?.memory_mut().ok_or_else(|| PluginHostError::Plugin("owned actor memory is unavailable".to_string()))?;
     let end = start.checked_add(length).filter(|end| *end <= memory.len()).ok_or_else(|| PluginHostError::Plugin("owned guest diagnostics are outside guest memory".to_string()))?;
     let budget = GUEST_DIAGNOSTICS_CAPACITY_BYTES.saturating_sub(state.diagnostics.len());
     let bytes = &memory[start..end.min(start.saturating_add(budget))];

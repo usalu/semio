@@ -1,6 +1,7 @@
-//! 📞️ The context menu rows of the document's functions: call one, make a cluster reusable, choose what a call calls. Opening the definition is the surface's double-click.
+//! 📞️ The context menu rows of the document's functions: call one, make a cluster reusable, choose what a call calls. A call also offers to open its definition.
 
 use super::*;
+use crate::editor::flow::calls::function_path;
 use semio_framework_artifact_flow_flow::{document_functions, neural};
 
 /// 🎯️ What the node under the pointer is to the functions: a function itself, or a call of the one named.
@@ -42,19 +43,36 @@ pub(super) fn function_rows<'a>(menu: semio_plugin::Menu<'a>, view_state: &semio
         Some(if path.is_empty() { semio_plugin::dsl_value!({ "operations": [operation] }) } else { semio_plugin::dsl_value!({ "path": path.to_vec(), "operations": [operation] }) })
     };
     let insert = |id: String, label, function: &str| ContextMenuItemSpec { id, label, icon: Some("plus".into()), action: Some("nodeGraphEdit".into()), args: edit(semio_plugin::dsl_value!({ "operation": "insert", "kind": "call", "neuronKind": function, "x": at.0, "y": at.1 })), ..Default::default() };
-    menu.group("actions", |group| match hit {
-        HitFunction::Defines(node) => group.item(insert("reuse-function".into(), words("Reuse as function".into(), "Als Funktion wiederverwenden".into()), node)),
-        HitFunction::Calls(node, current) => functions.iter().fold(group, |group, (function, name, _)| {
-            group.item(ContextMenuItemSpec {
-                id: format!("call-function-{function}"),
-                label: words(format!("Function: {name}"), format!("Funktion: {name}")),
-                checked: Some(*function == current),
-                action: Some("nodeGraphEdit".into()),
-                args: edit(semio_plugin::dsl_value!({ "operation": "setNodeParam", "nodeId": node, "key": "function", "value": *function })),
+    let definition = match &hit {
+        HitFunction::Calls(_, current) => function_path(widgets, current),
+        _ => None,
+    };
+    menu.group("actions", |group| {
+        let group = match definition {
+            Some(target) => group.item(ContextMenuItemSpec {
+                id: "open-definition".into(),
+                label: words("Go to definition".into(), "Zur Definition".into()),
+                icon: Some("box".into()),
+                action: Some("setClusterView".into()),
+                args: Some(semio_plugin::dsl_value!({ "view": { "path": target, "open": true } })),
                 ..Default::default()
-            })
-        }),
-        HitFunction::None if empty => functions.iter().fold(group, |group, (function, name, _)| group.item(insert(format!("call-{function}"), words(format!("Call {name}"), format!("{name} aufrufen")), function))),
-        HitFunction::None => group,
+            }),
+            None => group,
+        };
+        match hit {
+            HitFunction::Defines(node) => group.item(insert("reuse-function".into(), words("Reuse as function".into(), "Als Funktion wiederverwenden".into()), node)),
+            HitFunction::Calls(node, current) => functions.iter().fold(group, |group, (function, name, _)| {
+                group.item(ContextMenuItemSpec {
+                    id: format!("call-function-{function}"),
+                    label: words(format!("Function: {name}"), format!("Funktion: {name}")),
+                    checked: Some(*function == current),
+                    action: Some("nodeGraphEdit".into()),
+                    args: edit(semio_plugin::dsl_value!({ "operation": "setNodeParam", "nodeId": node, "key": "function", "value": *function })),
+                    ..Default::default()
+                })
+            }),
+            HitFunction::None if empty => functions.iter().fold(group, |group, (function, name, _)| group.item(insert(format!("call-{function}"), words(format!("Call {name}"), format!("{name} aufrufen")), function))),
+            HitFunction::None => group,
+        }
     })
 }

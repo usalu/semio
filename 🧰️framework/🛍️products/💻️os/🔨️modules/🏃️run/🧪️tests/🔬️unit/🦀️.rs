@@ -98,6 +98,7 @@ fn command_name(command: &AppCommand) -> &'static str {
         AppCommand::MediaOut { .. } => "MediaOut",
         AppCommand::MediaFingerprint { .. } => "MediaFingerprint",
         AppCommand::ReadDocument { .. } => "ReadDocument",
+        AppCommand::ReadState { .. } => "ReadState",
         AppCommand::ReadConfig { .. } => "ReadConfig",
         _ => "other",
     }
@@ -177,11 +178,19 @@ impl FakeHost {
     }
 }
 
+/// 🪓️ The piece of a fake node's document a `ReadState` command asks for.
+fn document_state(seq: u64, query: &[u8], pack: &[u8], spr: &[u8]) -> AppFrame {
+    let query: serde_json::Value = serde_json::from_slice(query).expect("document read query");
+    let mut held = protocol::ChunkedValue::new("files".into(), 0, protocol::encode_document_files(pack, spr));
+    let (state, _) = held.answer(query["offset"].as_u64().expect("offset"), query["length"].as_u64().expect("length"));
+    AppFrame::State { in_reply_to: seq, state }
+}
+
 /// 🔢️ The sequence of a command the fake guest refuses while a document load is live.
 fn other_seq(command: &AppCommand) -> u64 {
     match command {
         AppCommand::SetMergePolicy { seq, .. } | AppCommand::LoadConfig { seq, .. } | AppCommand::MediaIn { seq, .. } | AppCommand::MediaOut { seq, .. } | AppCommand::MediaFingerprint { seq, .. } => *seq,
-        AppCommand::ReadDocument { seq } | AppCommand::ReadConfig { seq } => *seq,
+        AppCommand::ReadState { seq, .. } | AppCommand::ReadConfig { seq } => *seq,
         other => panic!("the fake guest is never sent {other:?}"),
     }
 }
@@ -239,9 +248,9 @@ impl AppChannelHost for FakeHost {
                     }
                     None => frames.push(AppFrame::Error { in_reply_to: Some(seq), fault: run_fault_bytes("handler", "no output"), report: Vec::new() }),
                 },
-                AppCommand::ReadDocument { seq } => {
+                AppCommand::ReadState { seq, query } => {
                     let (pack, spr) = self.documents.get(&node).cloned().unwrap_or_default();
-                    frames.push(AppFrame::Document { in_reply_to: seq, pack, spr, ops: String::new() });
+                    frames.push(document_state(seq, &query, &pack, &spr));
                 }
                 AppCommand::ReadConfig { seq } => {
                     let (pack, spr) = self.configs.get(&node).cloned().unwrap_or_default();
@@ -756,14 +765,14 @@ struct RecorderHost(std::rc::Rc<std::cell::RefCell<RecorderState>>);
 
 /// 🧪️ Every `AppCommand` variant `RecorderHost`'s own test graphs ever send (no media ports —
 /// see `two_independent_solo_nodes`) mapped to the SPECIFIC `AppFrame` reply `compute_node`
-/// expects for it — `ReadDocument`/`ReadConfig` each demand their own typed frame
-/// (`AppFrame::Document`/`AppFrame::Config`), not a generic `Done` (see `compute_node`'s own
+/// expects for it — `ReadState`/`ReadConfig` each demand their own typed frame
+/// (`AppFrame::State`/`AppFrame::Config`), not a generic `Done` (see `compute_node`'s own
 /// `reply_to`/pattern-match).
 fn reply_for(command: &AppCommand) -> AppFrame {
     match command {
         AppCommand::SetMergePolicy { seq, .. } => AppFrame::Done { in_reply_to: *seq },
         AppCommand::LoadConfig { seq, .. } => AppFrame::Done { in_reply_to: *seq },
-        AppCommand::ReadDocument { seq } => AppFrame::Document { in_reply_to: *seq, pack: Vec::new(), spr: Vec::new(), ops: String::new() },
+        AppCommand::ReadState { seq, query } => document_state(*seq, query, &[], &[]),
         AppCommand::ReadConfig { seq } => AppFrame::Config { in_reply_to: *seq, pack: Vec::new(), spr: Vec::new(), ops: String::new() },
         other => panic!("RecorderHost's test graphs never send {other:?}"),
     }
@@ -812,8 +821,8 @@ fn recorder_host_detects_genuine_overlap_when_nothing_prevents_it() {
     let mut a = recorder.clone();
     let mut b = recorder.clone();
     let ctx = root_ctx();
-    let fut_a = a.exchange(&ctx, 7, vec![AppCommand::ReadDocument { seq: 1 }]);
-    let fut_b = b.exchange(&ctx, 7, vec![AppCommand::ReadDocument { seq: 2 }]);
+    let fut_a = a.exchange(&ctx, 7, vec![AppCommand::ReadConfig { seq: 1 }]);
+    let fut_b = b.exchange(&ctx, 7, vec![AppCommand::ReadConfig { seq: 2 }]);
     let (_a, _b) = semio_framework_async::block_on(semio_framework_async::join2(fut_a, fut_b));
     assert!(recorder.0.borrow().overlap_detected, "two callers racing the same node id with no ownership guard must overlap");
 }
@@ -904,10 +913,28 @@ async fn a_long_history_node_document_loads_through_polls_before_any_import() {
     let host = runner.into_host();
     let mut expected = vec!["SetMergePolicy", "LoadConfig", "LoadDocumentArchive"];
     expected.extend(std::iter::repeat("PollDocumentArchiveLoad").take(241usize.div_ceil(16)));
-    expected.extend(["AcknowledgeDocumentArchiveLoad", "MediaOut", "MediaFingerprint", "ReadDocument", "ReadConfig"]);
+    expected.extend(["AcknowledgeDocumentArchiveLoad", "MediaOut", "MediaFingerprint", "ReadState", "ReadConfig"]);
     assert_eq!(sent_to(&host, 1), expected, "node-a's script: admit beside its config, poll, acknowledge, then export and read back");
-    assert_eq!(sent_to(&host, 2), vec!["SetMergePolicy", "LoadConfig", "MediaIn", "ReadDocument", "ReadConfig"], "a node with no stored document loads nothing");
+    assert_eq!(sent_to(&host, 2), vec!["SetMergePolicy", "LoadConfig", "MediaIn", "ReadState", "ReadConfig"], "a node with no stored document loads nothing");
     assert!(host.loads.is_empty(), "every load was acknowledged");
+}
+
+/// 🪓️ LAW: a node document larger than one channel answer is read back in pieces and lands whole.
+#[semio_framework_async_macros::async_test]
+async fn a_node_document_over_one_answer_is_read_back_in_pieces() {
+    let graph = two_node_graph().await;
+    let mut host = FakeHost { fold_per_poll: u64::MAX, ..FakeHost::default() };
+    host.set_output("app-node-a", "out", "\"hello\"");
+    let mut runner = SpaceRunner::new(host, Arc::new(InMemoryBlobStore::default()), protocol::MergePolicy::default(), semio_framework_async::CancelToken::root_now());
+    let mut cache = TestMediaCache::default();
+    let mut documents = empty_documents(&graph);
+    let document = long_history_document(2 * protocol::CHUNKED_READ_BYTES as usize + 5);
+    documents.insert("artifacts/node-a".to_string(), document.clone());
+    let configs = empty_configs(&graph);
+    let mut sink = fresh_sink().await;
+    runner.run(&graph, &documents, &configs, &[], &[], &[], &BTreeMap::new(), &mut cache, &mut sink).await.expect("the run reads node-a's large document back");
+    assert_eq!(sink.node_artifacts.get("node-a"), Some(&document));
+    assert_eq!(sent_to(&runner.into_host(), 1).iter().filter(|name| **name == "ReadState").count(), 3);
 }
 
 /// 🛑️ LAW: cancelling the run while a node's long document loads cancels the load in the guest and keeps polling until the
@@ -991,7 +1018,7 @@ async fn a_whole_document_input_loads_through_polls_before_any_export_or_read() 
     let host = runner.into_host();
     let mut expected = vec!["SetMergePolicy", "LoadConfig", "MediaIn"];
     expected.extend(std::iter::repeat("PollDocumentArchiveLoad").take((total as usize).div_ceil(16)));
-    expected.extend(["AcknowledgeDocumentArchiveLoad", "ReadDocument", "ReadConfig"]);
+    expected.extend(["AcknowledgeDocumentArchiveLoad", "ReadState", "ReadConfig"]);
     assert_eq!(sent_to(&host, 2), expected, "node-b's script: import, poll, acknowledge, then read back");
     assert!(host.imported.is_empty() && host.loads.is_empty(), "the whole document loaded instead of importing, and its load was acknowledged");
 }

@@ -8,6 +8,7 @@
   "properties": {
     "pixels": { "type": "string", "format": "base64" },
     "contradiction": { "type": "boolean" },
-    "entropy": { "type": "array", "items": { "type": "number" } }
+    "entropy": { "type": "array", "items": { "type": "number" } },
+    "decided": { "type": "string", "format": "base64", "description": "Only in a partial result: one byte per pixel, one where the pixel is decided." }
   }
 }

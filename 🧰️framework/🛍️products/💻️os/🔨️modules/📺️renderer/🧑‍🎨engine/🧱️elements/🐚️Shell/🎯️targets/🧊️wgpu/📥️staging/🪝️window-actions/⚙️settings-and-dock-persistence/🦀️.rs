@@ -54,6 +54,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// 🪪️ Retains the exact originating app for deferred guest callbacks.
     pub fn queue_owned_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>) {
         if effects.is_empty() { return; }
+        let origins = semio_renderer_wgpu_shell_surfaces::replacement_origins(&effects);
+        if let Some((plugin, instance)) = action_owner.clone().or_else(|| self.document_effect_session()).filter(|_| !origins.is_empty()) {
+            let locale = self.prefs.active_locale();
+            if semio_renderer_wgpu_shell_surfaces::holds_agent_replacement(&mut self.chrome, locale, &plugin, instance, &origins, chrome_now_ms() as u64) { return; }
+        }
         #[cfg(not(target_arch = "wasm32"))]
         let clipboard_pending = self.docs.native_clipboard.pending();
         #[cfg(target_arch = "wasm32")]
@@ -65,6 +70,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 action_owner,
                 controller_id: controller_id.into(),
                 effects: effects.into_iter(),
+                cause: self.chrome.chrome_build.agent.replacement_guard.current(),
             });
             return;
         }
@@ -89,7 +95,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             }
             let Some(batch) = self.settle.held_host_continuation.take().or_else(|| self.settle.held_host_effects.pop_front()) else { return false; };
             if batch.session == self.document_effect_session() {
-                self.apply_host_effects_until_load(&batch.controller_id, batch.effects, false, batch.action_owner);
+                self.apply_caused_host_effects(batch.cause, &batch.controller_id, batch.effects, batch.action_owner);
             }
             return true;
         };
@@ -156,9 +162,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         }
                     }
                     self.settle.owe_refresh(UiDirtyScope::Full);
-                    self.apply_host_effects_until_load(&following.controller_id, following.effects, false, following.action_owner);
+                    if let Some((plugin_id, instance_id)) = &following.session { self.chrome.chrome_build.agent.settle_agent_follow_ups(plugin_id, *instance_id, true); }
+                    self.apply_caused_host_effects(following.cause, &following.controller_id, following.effects, following.action_owner);
                 }
                 Ok(Err(error)) => {
+                    if let Some((plugin_id, instance_id)) = &following.session { self.chrome.chrome_build.agent.settle_agent_follow_ups(plugin_id, *instance_id, false); }
                     let cancelled = operation.as_ref().is_some_and(|operation| self.settle.document_load_operations.finish(operation, false));
                     if !cancelled || !(error.text.contains("document.load-cancelled") || error.text.contains("AbortError")) {
                         let _ = self.prefs.note_refused_open(error, &mut self.chrome);
@@ -170,12 +178,18 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         true
     }
 
+    fn apply_caused_host_effects(&mut self, cause: Option<u64>, controller_id: &str, effects: std::vec::IntoIter<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>) {
+        let previous = self.chrome.chrome_build.agent.replacement_guard.enter(cause);
+        self.apply_host_effects_until_load(controller_id, effects, false, action_owner);
+        self.chrome.chrome_build.agent.replacement_guard.enter(previous);
+    }
+
     fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool, action_owner: Option<(String, u32)>) {
         loop {
             #[cfg(not(target_arch = "wasm32"))]
             if !_from_dispatch && !self.docs.native_clipboard.is_bound()
                 && matches!(effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
-                self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects });
+                self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                 return;
             }
             let Some(effect) = effects.next() else { break };
@@ -207,6 +221,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             action_owner,
                             controller_id: controller_id.into(),
                             effects,
+                            cause: self.chrome.chrome_build.agent.replacement_guard.current(),
                         },
                     });
                     return;
@@ -219,15 +234,20 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             action_owner,
                             controller_id: controller_id.into(),
                             effects,
+                            cause: self.chrome.chrome_build.agent.replacement_guard.current(),
                         },
                     });
                     return;
                 }
                 semio_framework::kernel::Effect::DispatchAction { action: dispatch_action_id, args, .. } => {
                     let action = ActionDescriptor { controller_id: controller_id.to_string(), action: dispatch_action_id, args };
-                    if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
+                    let cause = self.chrome.chrome_build.agent.replacement_guard.current();
+                    self.settle.deferred_actions.push_caused(action, action_owner.clone(), cause);
                 }
                 semio_framework::kernel::Effect::RequestMediaFrames { accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args, .. } => {
+                    for action in [&frame_action, &done_action, &fallback_action] {
+                        self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, action);
+                    }
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         let controller_id = controller_id.to_string();
@@ -258,6 +278,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.open_service_port(&owner,&service_id,&action,payload);
                 }
                 semio_framework::kernel::Effect::InvokeExtension { req, extension_id, capability, request_json, .. } => {
+                    self.chrome.chrome_build.agent.replacement_guard.follow_request(req.0);
                     self.plugins.pending_extension_invocations.push(PendingExtensionInvocation { req: req.0, extension_id, capability, request_json });
                 }
                 semio_framework::kernel::Effect::DownloadMediaExport { filename, mime_type, data, encoding } => {
@@ -280,6 +301,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.opening.enqueue_video_render(filename, &owner, &capabilities, program, &mut self.chrome, self.prefs.locale_id == "de");
                 }
                 semio_framework::kernel::Effect::RequestFileOpen { accept, read_as, import_action, args, multiple, max_file_bytes, .. } => {
+                    self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, &import_action);
                     #[cfg(target_arch = "wasm32")]
                     self.opening.pending_file_opens.push(PendingFileOpen { controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes });
                     #[cfg(not(target_arch = "wasm32"))]
@@ -300,7 +322,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let bound = self.docs.native_clipboard.is_bound();
                         self.docs.native_clipboard.wrote(bound);
                         if bound && !effects.as_slice().is_empty() {
-                            self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects });
+                            self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                             return;
                         }
                     }

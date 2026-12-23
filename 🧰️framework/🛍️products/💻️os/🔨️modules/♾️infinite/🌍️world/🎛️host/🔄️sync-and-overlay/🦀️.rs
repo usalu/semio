@@ -165,6 +165,12 @@ pub fn step_world3d_scene_bridge(state: &mut World3dState, context: &mut semio_f
                     mesh.data.compute_normals();
                 }
             }
+            state.overlay.refused_instance_count = Some(cursor.instances.len()).filter(|count| *count > semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY);
+            if state.overlay.refused_instance_count.is_some() {
+                state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
+                state.bridge.scene_bridge_digest = Some(cursor.digest);
+                cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Complete;
+            }
             if !world3d_scene_instance_interactions_are_bounded(&cursor.instances) {
                 state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
                 cursor.phase=World3dSceneBridgePhase::Close;state.bridge.scene_bridge=Some(cursor);return World3dSceneBridgeStep::Fault;
@@ -679,6 +685,30 @@ pub(super) fn paint_world3d_scalar_mismatch(ctx: &mut semio_ui_wgpu_widget_kit::
     semio_ui_wgpu_widget_kit::draw_text_overlay(ctx, text, rect[0] + WORLD_OVERLAY_LEGEND_PADDING_PX, rect[1] + WORLD_OVERLAY_LEGEND_PADDING_PX + size, size, theme.error);
 }
 
+/// 🚧️ What the window says instead of drawing a scene with more instances than the interaction registry addresses; `None` within that capacity.
+pub fn world3d_instance_refusal_lines(locale: &str, instances: usize) -> Option<[String; 2]> {
+    let capacity = semio_os_infinite_world_model::WORLD_INTERACTION_OBJECT_CAPACITY;
+    (instances > capacity).then(|| {
+        if locale == "de" {
+            [format!("Zu viele Objekte zum Zeichnen: {instances} (höchstens {capacity})."), "Diese Ansicht ist nicht aktuell.".to_string()]
+        } else {
+            [format!("Too many objects to draw: {instances} (limit {capacity})."), "This view is not up to date.".to_string()]
+        }
+    })
+}
+
+pub(super) fn paint_world3d_instance_refusal(ctx: &mut semio_ui_wgpu_widget_kit::WidgetContext<'_, ActionDescriptor>, inner: Rect, lines: &[String; 2]) {
+    let theme = ctx.theme;
+    let size = theme.font_size_small;
+    let step = size + 4.0;
+    let width = lines.iter().map(|line| ctx.atlas.measure_text(line, size).0).fold(0.0, f32::max);
+    let rect = [inner.x + 8.0, inner.y + 8.0, width + 2.0 * WORLD_OVERLAY_LEGEND_PADDING_PX, 2.0 * step + 2.0 * WORLD_OVERLAY_LEGEND_PADDING_PX];
+    ctx.draw.push_rounded_overlay(rect, Rgba::new(theme.panel.r, theme.panel.g, theme.panel.b, 0.9), theme.border_radius.min(4.0));
+    for (index, line) in lines.iter().enumerate() {
+        semio_ui_wgpu_widget_kit::draw_text_overlay(ctx, line, rect[0] + WORLD_OVERLAY_LEGEND_PADDING_PX, rect[1] + WORLD_OVERLAY_LEGEND_PADDING_PX + size + index as f32 * step, size, theme.error);
+    }
+}
+
 /// ♿️ One node of the accessibility tree a world surface publishes for its modelling overlays: a stable key, an ARIA role, the text a screen reader speaks and its nesting below the surface.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct World3dAccessibilityEntry {
@@ -699,6 +729,9 @@ pub fn world3d_modelling_accessibility(session_state: &WorldSessionState, overla
     let host = scene.host_id.as_str();
     let entry = |key: String, role: &'static str, label: String, depth: u8, polite: bool| World3dAccessibilityEntry { key, role, label, depth, polite };
     let mut entries = Vec::new();
+    if let Some(lines) = overlay_state.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(locale, count)) {
+        entries.push(entry(format!("{host}::instance-refusal"), "status", lines.join(" "), 0, true));
+    }
     if let Some(layer) = world.annotations.as_ref().filter(|layer| !layer.items.is_empty()) {
         entries.push(entry(format!("{host}::annotations"), "list", layer.title.as_ref().map_or(strings.annotations, |title| title.resolve(locale)).to_string(), 0, false));
         entries.extend(layer.items.iter().map(|item| entry(format!("{host}::annotation::{}", item.id()), "listitem", item.accessible_name(locale), 1, false)));

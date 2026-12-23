@@ -1,12 +1,14 @@
 /** 🪞️ The React shell's side of the MCP `ui_state`/`ui_command` tools: the pure projection of the real chrome into the shell schema's `ShellState`, and the executor that moves that chrome for every `ShellCommand`. A command this shell cannot honour is refused with a fault string, never acknowledged. */
 import type { Anchor, ByAnchor, DockSkeleton as ShellDockSkeleton, DockTab, LayoutNode, ShellCommand, ShellState } from "@semio-tech/framework/shell";
-import { defaultShellState } from "@semio-tech/framework/shell";
+import { defaultShellState, keybindingOwner } from "@semio-tech/framework/shell";
+import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
 import type { DockSkeleton, DockTabSkeleton, PersistedAnchor } from "@semio-tech/framework";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import type { ShellState as ShellStore } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
-import { findPanelTabInDock, findPanelTabPath, type DockState, type PanelTabNode } from "@semio-tech/ui-react";
-import { spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1, type SpawnedWorkspaceStoreV1 } from "../🪟️spawned-program/🟦️.ts";
+import { findPanelTabInDock, findPanelTabPath, type PanelDock, type PanelTabNode } from "@semio-tech/ui-react";
+import { spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../🪟️spawned-program/🟦️.ts";
+import type { SpawnedWorkspaceStoreV1 } from "../🪟️spawned-program/🗂️workspace/🟦️.ts";
 import { agentPanelPathMatchesV1 } from "../🏗️dock-assembly/🪟️panel-reveal-and-tool-tabs/🧭️agent-panel-path.ts";
 
 export const AGENT_SHELL_ANCHORS: readonly PersistedAnchor[] = ["top-left", "top-middle", "top-right", "right-middle", "bottom-right", "bottom-middle", "bottom-left", "left-middle"];
@@ -24,9 +26,22 @@ export type AgentShellViewV1 = Readonly<{
   layout: WindowLayoutNode | null;
   openingPreferences: Readonly<Record<string, string>>;
   storageScope: "localStorage" | "memory";
+  /** ⏳️ The reveal delay in force; absent in a host without the preference. */
+  operationRevealDelayMs: number | undefined;
+  /** 🎹️ Every shortcut in force, overrides applied. */
+  keybindings: readonly { readonly controlId: string; readonly keys: string }[];
+  /** 👁️ Every window on screen with the live app instance that owns it. */
+  windows: readonly AgentShellWindowV1[];
 }>;
 
+export type AgentShellWindowV1 = Readonly<{ windowId: string; kind: string; instanceId: string; ownerPluginId: string }>;
+
 /** 🎛️ What the executor moves. Every member is the same call the chrome's own controls make. */
+export type AgentShellPreferenceV1 =
+  | { readonly kind: "locale" | "theme" | "appearance" | "layout" | "terminology"; readonly value: string }
+  | { readonly kind: "revealDelay"; readonly value: number | null }
+  | { readonly kind: "keybinding"; readonly controlId: string; readonly keys: string | null };
+
 export type AgentShellHostV1 = Readonly<{
   view: () => AgentShellViewV1;
   dispatch: (action: ShellAction) => void;
@@ -46,7 +61,7 @@ export type AgentShellHostV1 = Readonly<{
   resolveConflict: (conflictId: string, accept: boolean) => boolean;
   closeInferencePort: (documentId: string) => boolean;
   setOpeningPreference: (role: string, dialectId: string | null) => boolean;
-  commitPreference: (preference: { readonly kind: "locale" | "theme" | "appearance"; readonly value: string }) => boolean;
+  commitPreference: (preference: AgentShellPreferenceV1) => boolean;
   setExtraWindows: (windows: readonly { readonly id: string; readonly windowKindId: string; readonly title: string }[]) => void;
   setTutorial: (tutorialId: string | null) => boolean;
   notice: (message: string, kind: "info" | "success" | "warning" | "error") => void;
@@ -91,6 +106,13 @@ const storeDockTab = (tab: DockTab): DockTabSkeleton => ({ id: tab.id, ...(tab.c
 export const shellDockSkeletonV1 = (dock: DockSkeleton): ShellDockSkeleton => ({ anchors: byAnchor((anchor) => dock.anchors[anchor].map(shellDockTab)) });
 export const storeDockSkeletonV1 = (dock: ShellDockSkeleton): DockSkeleton => ({ version: 3, anchors: byAnchor((anchor) => dock.anchors[anchor].map(storeDockTab)) });
 
+/** 🚦️ The backbone's sync health in the shell schema's four states: a refused write first, then unacknowledged work. */
+export function agentSyncStatusV1(status: ArtifactSyncStatus): ShellState["syncStatusByDocument"][string] {
+  if (status.writeFailure) return { kind: "errored", message: status.writeFailure.message ?? status.writeFailure.code };
+  if (status.remote.kind === "connecting" || (status.remote.kind === "live" && status.pendingMutations > 0)) return { kind: "syncing" };
+  return status.persisted && status.pendingMutations === 0 ? { kind: "clean" } : { kind: "dirty" };
+}
+
 const APP_LABEL_GROUP_SUFFIX = "Labels";
 
 /** 📸️ The store's own facts in the shell schema; `revision` is the publisher's to stamp. */
@@ -133,6 +155,8 @@ export function projectShellStateV1(view: AgentShellViewV1): ShellState {
     mobilePanelPath: [...layout.mobilePanelPath],
     mobilePanelVisible: layout.mobilePanelVisible,
     extraWindows: layout.extraWindowInstances.map((instance) => ({ windowId: instance.id, kind: instance.windowKindId, params: { title: instance.title } })),
+    observedWindows: view.windows.map(({ windowId, kind }) => ({ windowId, kind })),
+    selectionRoutesByWindow: Object.fromEntries(view.windows.map(({ windowId, instanceId, ownerPluginId }) => [windowId, { instanceId, ownerPluginId }])),
     windowTitlesById: { ...layout.windowTitlesById },
     windowIconsById: { ...layout.windowIconsById },
     searchOpen: overlays.searchOpen,
@@ -147,12 +171,17 @@ export function projectShellStateV1(view: AgentShellViewV1): ShellState {
     uiLocale: uiPrefs.uiLocale,
     uiThemeId: uiPrefs.uiThemeId,
     uiAppearance: uiPrefs.uiAppearance,
+    uiLayout: uiPrefs.uiLayout,
+    ...(uiPrefs.uiTerminology ? { uiTerminology: uiPrefs.uiTerminology } : {}),
+    ...(view.operationRevealDelayMs === undefined ? {} : { operationRevealDelayMs: view.operationRevealDelayMs }),
+    ...(Object.keys(uiPrefs.uiKeybindingOverrides).length > 0 ? { keybindingOverrides: { ...uiPrefs.uiKeybindingOverrides } } : {}),
+    ...(view.keybindings.length > 0 ? { observedKeybindings: view.keybindings.map(({ controlId, keys }) => ({ controlId, keys })) } : {}),
     uiDriverDraft: uiPrefs.uiDriverDraft === null ? null : { driverId: uiPrefs.uiDriverDraft.id, label: uiPrefs.uiDriverDraft.id, config: uiPrefs.uiDriverDraft },
     uiThemeDraft: uiPrefs.uiThemeDraft === null ? null : { themeId: uiPrefs.uiThemeDraft.id, label: uiPrefs.uiThemeDraft.id, config: uiPrefs.uiThemeDraft },
     syncBackboneUri: sync.syncBackboneUri,
     syncCardKind: sync.syncCardKind,
     syncDraftPath: sync.syncDraftPath,
-    syncStatusByDocument: Object.fromEntries(Object.entries(sync.syncStatusByDocumentId).map(([id, status]) => [id, { kind: status.kind === "errored" ? "errored" : status.kind === "syncing" ? "syncing" : status.kind === "dirty" ? "dirty" : "clean", ...(status.kind === "errored" ? { message: "" } : {}) } as ShellState["syncStatusByDocument"][string]])),
+    syncStatusByDocument: Object.fromEntries(Object.entries(sync.syncStatusByDocumentId).map(([id, status]) => [id, agentSyncStatusV1(status)])),
     inferencePortByDocument: Object.fromEntries(Object.entries(inference.portByRuntimeKey).map(([id, port]) => [id, { owner: port.owner, serviceId: port.serviceId, payload: port }])),
     mergePolicy: merge.mergePolicy,
     conflicts: merge.conflicts.map((conflict) => ({ conflictId: conflict.id, documentId: "", description: conflict.messages.map((message) => message.code).join(", ") })),
@@ -357,6 +386,20 @@ export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShe
       return empty(command.themeId) ? AGENT_SHELL_VALUE_FAULT : idFault(host.commitPreference({ kind: "theme", value: command.themeId }));
     case "setUiAppearance":
       return idFault(host.commitPreference({ kind: "appearance", value: command.appearance }));
+    case "setUiLayout":
+      return idFault(host.commitPreference({ kind: "layout", value: command.layout }));
+    case "setUiTerminology":
+      return empty(command.terminology) ? AGENT_SHELL_VALUE_FAULT : idFault(host.commitPreference({ kind: "terminology", value: command.terminology }));
+    case "setOperationRevealDelay":
+      return idFault(host.commitPreference({ kind: "revealDelay", value: command.delayMs }));
+    case "setKeybinding": {
+      if (empty(command.controlId) || empty(command.keys)) return AGENT_SHELL_VALUE_FAULT;
+      const owner = keybindingOwner(host.view().keybindings, command.controlId, command.keys);
+      if (owner !== null) return `shell.keybinding-conflict: ${command.keys} → ${owner}`;
+      return idFault(host.commitPreference({ kind: "keybinding", controlId: command.controlId, keys: command.keys }));
+    }
+    case "resetKeybinding":
+      return empty(command.controlId) ? AGENT_SHELL_VALUE_FAULT : idFault(host.commitPreference({ kind: "keybinding", controlId: command.controlId, keys: null }));
     case "setUiDriverDraft":
       dispatch({ type: "SET_UI_DRIVER_DRAFT", value: command.draft === null ? null : (command.draft.config as ShellStore["uiPrefs"]["uiDriverDraft"]) });
       return null;
@@ -393,7 +436,7 @@ export type AgentChromeV1 = Readonly<{
   spawnedIds: () => readonly string[];
   spawnedApps: () => readonly Readonly<{ id: string }>[];
   spawnedWorkspaces: SpawnedWorkspaceStoreV1;
-  dock: DockState;
+  dock: PanelDock;
   mobile: boolean;
   mobilePanelTabs: readonly PanelTabNode[];
   focusBody: (windowId: string) => void;

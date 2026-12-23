@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-draw-drawing-geometry-base"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Drawing geometry base: arrangement, fitting, contours, snapping and the other self-contained geometry"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+testkit = ["semio-s-artifact-draw-drawing-model/testkit"]
+
+[dependencies]
+semio-framework-value = { workspace = true }
+semio-s-artifact-draw-drawing-model = { workspace = true }
+
+[dev-dependencies]
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+semio-s-artifact-draw-drawing-model = { workspace = true, features = ["testkit"] }
+semio-framework-pack-json = { workspace = true }

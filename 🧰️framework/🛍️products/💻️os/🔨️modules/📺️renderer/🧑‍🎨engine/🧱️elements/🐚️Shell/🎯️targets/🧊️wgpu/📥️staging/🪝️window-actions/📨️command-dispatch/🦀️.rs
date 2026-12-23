@@ -62,6 +62,14 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         self.refresh_ui(UiDirtyScope::Full).await
     }
 
+    /// 🪟️ Switches the mode of the named open instance; a spawned one keeps the primary arrangement.
+    pub async fn apply_instance_mode(&mut self, instance_id: u32, spawned: bool, mode_id: &str) -> Result<(), String> {
+        if !spawned { return self.apply_navbar_mode(mode_id).await; }
+        let session = self.docs.spawned_session.as_mut().filter(|session| session.instance_id == instance_id).ok_or("the instance is not open")?;
+        session.view_state.active_mode_id = Some(mode_id.to_string());
+        self.refresh_ui(UiDirtyScope::Full).await
+    }
+
     /// 📇️ ticket §6 — generic app switch by definition (not the host's landing/host app via
     /// `host_config()`), used for the `s.space` artifact-index route below. Kept as a close sibling of
     /// `switch_to_managed_app` (CLAUDE.md: repeated code stays close together) rather than a forced

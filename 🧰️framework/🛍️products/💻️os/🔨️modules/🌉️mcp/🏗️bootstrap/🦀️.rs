@@ -83,6 +83,16 @@ fn read_host_driver_policy(path: &str) -> Result<semio_plugin_host::GuestRelayDr
     parse_host_driver_policy(&std::fs::read_to_string(path).map_err(|error| error.to_string())?)
 }
 
+/// ⚖️ Refuses, at start, a driver policy and an operation policy under which no operation could ever be issued, naming both
+/// files, the field and the two numbers.
+pub(crate) fn require_fitting_policies(driver_path: &str, driver: semio_plugin_host::GuestRelayDriverPolicy, operation_path: &str, operation: semio_os_mcp_port::channel_port::HostOperationPolicy) -> Result<(), String> {
+    let caps = semio_os_mcp_plugin_runtime::plugin_artifact_channel::operation_caps(driver, operation);
+    let Some((field, reserved, available)) = caps.reserve_shortfall(caps.maximum_lifetime_microseconds) else { return Ok(()) };
+    Err(format!(
+        "operation policy `{operation_path}` does not fit driver policy `{driver_path}`: `{field}` is {available}, and the reserves take {reserved}; raise it above the reserves or lower them — Die Betriebsrichtlinie `{operation_path}` passt nicht zur Treiberrichtlinie `{driver_path}`: `{field}` ist {available}, die Reserven belegen {reserved}; den Wert über die Reserven anheben oder diese senken"
+    ))
+}
+
 /// 🧮️ Reads the explicit per-operation cleanup policy without accepting unknown authority fields.
 fn read_host_operation_policy(path:&str)->Result<semio_os_mcp_port::channel_port::HostOperationPolicy,String>{
     let text=std::fs::read_to_string(path).map_err(|error|format!("cannot read host operation policy: {error}"))?;
@@ -107,6 +117,7 @@ pub(crate) fn parse_host_operation_policy(text:&str)->Result<semio_os_mcp_port::
 pub(crate) fn parse_stdio_args(argv: &mut impl Iterator<Item = String>) -> Result<StdioOptions, String> {
     let mut host_driver_policy = None;
     let mut operation_policy = None;
+    let (mut host_driver_policy_path, mut operation_policy_path) = (String::new(), String::new());
     let mut options_folder = None;
     let mut options_principal = None;
     let mut options_scopes = Vec::new();
@@ -115,8 +126,14 @@ pub(crate) fn parse_stdio_args(argv: &mut impl Iterator<Item = String>) -> Resul
     let mut hub = HubArgs::default();
     while let Some(flag) = argv.next() {
         match flag.as_str() {
-            "--operation-policy" => operation_policy = Some(read_host_operation_policy(&argv.next().ok_or("--operation-policy requires a JSON path")?)?),
-            "--host-driver-policy" => host_driver_policy = Some(read_host_driver_policy(&argv.next().ok_or("--host-driver-policy requires a JSON path")?)?),
+            "--operation-policy" => {
+                operation_policy_path = argv.next().ok_or("--operation-policy requires a JSON path")?;
+                operation_policy = Some(read_host_operation_policy(&operation_policy_path)?);
+            }
+            "--host-driver-policy" => {
+                host_driver_policy_path = argv.next().ok_or("--host-driver-policy requires a JSON path")?;
+                host_driver_policy = Some(read_host_driver_policy(&host_driver_policy_path)?);
+            }
             "--folder" => options_folder = Some(argv.next().ok_or("--folder requires a value")?),
             "--hub" => hub.base_url = Some(argv.next().ok_or("--hub requires a value")?),
             "--space" => hub.space_id = Some(argv.next().ok_or("--space requires a value")?),
@@ -133,12 +150,16 @@ pub(crate) fn parse_stdio_args(argv: &mut impl Iterator<Item = String>) -> Resul
     if options_folder.is_some() && hub.is_some() {
         return Err("--folder and --hub are mutually exclusive".to_string());
     }
+    if let (Some(driver), Some(operation)) = (host_driver_policy, operation_policy) {
+        require_fitting_policies(&host_driver_policy_path, driver, &operation_policy_path, operation)?;
+    }
     Ok(StdioOptions { host_driver_policy: host_driver_policy.ok_or("--host-driver-policy is required")?, operation_policy:operation_policy.ok_or("--operation-policy is required")?, folder:options_folder, hub, principal:options_principal, scopes:options_scopes, auto_approve:options_auto_approve, no_bridge:options_no_bridge })
 }
 
 pub(crate) fn parse_http_args(argv: &mut impl Iterator<Item = String>) -> Result<HttpOptions, String> {
     let mut host_driver_policy = None;
     let mut operation_policy = None;
+    let (mut host_driver_policy_path, mut operation_policy_path) = (String::new(), String::new());
     let mut port: u16 = 6300;
     let mut bind = "127.0.0.1".to_string();
     let mut folder = None;
@@ -147,11 +168,18 @@ pub(crate) fn parse_http_args(argv: &mut impl Iterator<Item = String>) -> Result
     let mut scopes = Vec::new();
     let mut audit_dir = None;
     let mut allow_origin = Vec::new();
+    let mut allow_plaintext_remote = false;
     let mut auto_approve = AutoApprovePolicy::default();
     while let Some(flag) = argv.next() {
         match flag.as_str() {
-            "--operation-policy" => operation_policy = Some(read_host_operation_policy(&argv.next().ok_or("--operation-policy requires a JSON path")?)?),
-            "--host-driver-policy" => host_driver_policy = Some(read_host_driver_policy(&argv.next().ok_or("--host-driver-policy requires a JSON path")?)?),
+            "--operation-policy" => {
+                operation_policy_path = argv.next().ok_or("--operation-policy requires a JSON path")?;
+                operation_policy = Some(read_host_operation_policy(&operation_policy_path)?);
+            }
+            "--host-driver-policy" => {
+                host_driver_policy_path = argv.next().ok_or("--host-driver-policy requires a JSON path")?;
+                host_driver_policy = Some(read_host_driver_policy(&host_driver_policy_path)?);
+            }
             "--port" => port = argv.next().ok_or("--port requires a value")?.parse().map_err(|_| "--port must be a number".to_string())?,
             "--bind" => bind = argv.next().ok_or("--bind requires a value")?,
             "--folder" => folder = Some(argv.next().ok_or("--folder requires a value")?),
@@ -163,6 +191,7 @@ pub(crate) fn parse_http_args(argv: &mut impl Iterator<Item = String>) -> Result
             "--scopes" => scopes = parse_scopes(&argv.next().ok_or("--scopes requires a comma-separated value")?),
             "--audit-dir" => audit_dir = Some(argv.next().ok_or("--audit-dir requires a value")?),
             "--allow-origin" => allow_origin.push(argv.next().ok_or("--allow-origin requires a value")?),
+            "--allow-plaintext-remote" => allow_plaintext_remote = true,
             "--auto-approve" => auto_approve = parse_auto_approve(&argv.next().ok_or("--auto-approve requires never|readonly|all")?)?,
             other => return Err(format!("unknown flag {other}")),
         }
@@ -171,7 +200,10 @@ pub(crate) fn parse_http_args(argv: &mut impl Iterator<Item = String>) -> Result
     if folder.is_some() && hub.is_some() {
         return Err("--folder and --hub are mutually exclusive".to_string());
     }
-    Ok(HttpOptions { host_driver_policy: host_driver_policy.ok_or("--host-driver-policy is required")?, operation_policy:operation_policy.ok_or("--operation-policy is required")?, port, bind, folder, hub, principal, scopes, audit_dir, allow_origin, auto_approve })
+    if let (Some(driver), Some(operation)) = (host_driver_policy, operation_policy) {
+        require_fitting_policies(&host_driver_policy_path, driver, &operation_policy_path, operation)?;
+    }
+    Ok(HttpOptions { host_driver_policy: host_driver_policy.ok_or("--host-driver-policy is required")?, operation_policy:operation_policy.ok_or("--operation-policy is required")?, port, bind, folder, hub, principal, scopes, audit_dir, allow_origin, auto_approve, allow_plaintext_remote })
 }
 
 /// 🚨️ `audit` takes one optional `--folder <dir>` (default `.`) and nothing else — it never opens a
@@ -191,7 +223,7 @@ fn parse_args() -> Result<Mode, String> {
     let mut argv = std::env::args().skip(1);
     let Some(mode) = argv.next() else {
         return Err(
-            "usage: semio-os-mcp <stdio|http|audit|schemas> [stdio/http: --host-driver-policy <path> --operation-policy <path>] [--folder <dir> | --hub <url> --space <id> [--credential-file <path> | --credential-fd <n>]] [--principal <id>] [--scopes a,b] [--auto-approve never|readonly|all] [stdio-only: --no-bridge] [http-only: --port <p> --bind <addr> --audit-dir <dir> --allow-origin <origin>]".to_string()
+            "usage: semio-os-mcp <stdio|http|audit|schemas> [stdio/http: --host-driver-policy <path> --operation-policy <path>] [--folder <dir> | --hub <url> --space <id> [--credential-file <path> | --credential-fd <n>]] [--principal <id>] [--scopes a,b] [--auto-approve never|readonly|all] [stdio-only: --no-bridge] [http-only: --port <p> --bind <addr> --audit-dir <dir> --allow-origin <origin> --allow-plaintext-remote]".to_string()
         );
     };
     match mode.as_str() {

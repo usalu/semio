@@ -82,5 +82,11 @@ pub enum ShellCommand {
 
     SetStorageScope { scope: ShellScope },
     SetOpeningPreference { role: String, dialect_id: Option<String> },
+
+    SetUiLayout { layout: UiChromeLayout },
+    SetUiTerminology { terminology: String },
+    SetOperationRevealDelay { delay_ms: Option<u32> },
+    SetKeybinding { control_id: String, keys: String },
+    ResetKeybinding { control_id: String },
 }
 //#endregion 🎮️ShellCommand

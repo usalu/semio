@@ -215,7 +215,12 @@
         "authorForms",
         "workload",
         "graphStatus",
-        "drag"
+        "drag",
+        "tree",
+        "missing",
+        "excludedNotice",
+        "selectionLimit",
+        "backtrackLimit"
       ],
       "properties": {
         "variant": {
@@ -549,6 +554,103 @@
               }
             }
           ]
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "\\{key\\}"
+        },
+        "missing": {
+          "$ref": "#/definitions/refusal"
+        },
+        "excludedNotice": {
+          "$ref": "#/definitions/refusal"
+        },
+        "selectionLimit": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cells",
+                "code"
+              ],
+              "properties": {
+                "cells": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "backtrackLimit": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "example",
+                "forms",
+                "kept",
+                "total",
+                "words"
+              ],
+              "properties": {
+                "example": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "forms": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "#/definitions/form"
+                  }
+                },
+                "kept": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 2
+                },
+                "words": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "text"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+){2,}$"
+        },
+        "text": {
+          "$ref": "#/definitions/text"
         }
       }
     }
@@ -565,7 +667,8 @@
     "runStates",
     "variants",
     "chords",
-    "commands"
+    "commands",
+    "burst"
   ],
   "properties": {
     "schema": {
@@ -888,6 +991,10 @@
           }
         }
       }
+    },
+    "burst": {
+      "type": "integer",
+      "minimum": 1
     }
   }
 }

@@ -71,7 +71,7 @@ pub fn advance(document_id: &str, applied: &mut Applied, intents: Vec<Intent>, w
             Some(cycles::Access { node: intent.node.clone(), artifact_id })
         })
         .collect();
-    let refused = cycles::refused(wires, reads, &writes);
+    let refused = cycles::refused(document_id, wires, reads, &writes);
     let (cyclic, admitted): (Vec<Intent>, Vec<Intent>) = intents.into_iter().partition(|intent| refused.contains(&intent.node));
     let mut context = context.clone();
     context.suspended.extend(refused.iter().cloned());

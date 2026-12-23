@@ -5,4 +5,6 @@ export interface BitmapInferenceCommit {
   contradiction: boolean;
   /** 🎰️ Per-output-cell prior Shannon entropy, row-major. */
   entropy: number[];
+  /** 👁️ Only in a partial result: one byte per pixel, one where the pixel is decided. */
+  decided?: Uint8Array;
 }

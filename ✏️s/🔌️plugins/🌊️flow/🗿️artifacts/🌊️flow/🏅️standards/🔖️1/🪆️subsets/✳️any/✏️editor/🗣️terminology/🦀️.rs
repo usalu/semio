@@ -2,8 +2,6 @@
 //! reaches for. Deliberately ONE block for the whole app (never split per window/panel): the macro's
 //! value is that every locale×terminology combination is compile-checked in one place.
 
-use semio_ui_locale::Label;
-
 //#region 🔖️Labels
 semio_ui_locale::app_labels! {
     /// 🗣️ Complete UI label set for the flow app; one field per label makes every locale×terminology combination compile-checked.
@@ -14,13 +12,6 @@ semio_ui_locale::app_labels! {
         sources: native_en "Sources", native_de "Quellen", reuse_en "Sources", reuse_de "Quellen";
         components: native_en "Components", native_de "Komponenten", reuse_en "Components", reuse_de "Komponenten";
         sinks: native_en "Sinks", native_de "Senken", reuse_en "Sinks", reuse_de "Senken";
-        catalogue_slider: native_en "Slider", native_de "Schieberegler", reuse_en "Slider", reuse_de "Schieberegler";
-        catalogue_note: native_en "Note", native_de "Notiz", reuse_en "Note", reuse_de "Notiz";
-        catalogue_add: native_en "Add", native_de "Addieren", reuse_en "Add", reuse_de "Addieren";
-        catalogue_and: native_en "And", native_de "Und", reuse_en "And", reuse_de "Und";
-        catalogue_concat: native_en "Concat", native_de "Verketten", reuse_en "Concat", reuse_de "Verketten";
-        catalogue_preview: native_en "Preview", native_de "Vorschau", reuse_en "Preview", reuse_de "Vorschau";
-        catalogue_export: native_en "Export", native_de "Exportieren", reuse_en "Export", reuse_de "Exportieren";
         canvas: native_en "Canvas", native_de "Leinwand", reuse_en "Canvas", reuse_de "Leinwand";
         widget: native_en "Widget", native_de "Widget", reuse_en "Widget", reuse_de "Widget";
         delete_selection: native_en "Delete selection", native_de "Auswahl löschen", reuse_en "Delete selection", reuse_de "Auswahl löschen";

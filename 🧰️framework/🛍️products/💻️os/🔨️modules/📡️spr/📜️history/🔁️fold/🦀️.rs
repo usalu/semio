@@ -17,6 +17,7 @@ impl HistoryLog {
     pub async fn fold_controlled(&self, shape: protocol::HistoryShape, control: &protocol::HistoryFoldControl) -> Result<RetainedHistoryFold, ProtocolError> {
         let mut edits = control.vector(self.edits.len()).await?;
         let mut owners = control.track(::protocol::HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("history schema declares controlled local ownership")).await;
+        let quarantined = self.conflicts.iter().any(|conflict| conflict.kind == 0 && conflict.status != 1);
         for (position, edit) in self.edits.iter().enumerate() {
             control.pulse().await?;
             let metadata = edit.meta.as_deref().unwrap_or_default();
@@ -33,7 +34,7 @@ impl HistoryLog {
                     Some(identity) => protocol::copy_history_text(identity, control).await?,
                     None => semio_framework_replication_history::copy_history_operation_identity(&edit.id,index as u64,control).await?,
                 }).unwrap_or_else(|_| unreachable!("history schema declares controlled local ownership")).await;
-                control.insert_text(&mut owners, protocol::copy_history_text(&identity, control).await?, position).await?;
+                if quarantined { control.insert_text(&mut owners, protocol::copy_history_text(&identity, control).await?, position).await?; }
                 control.push_vec(&mut mutations,protocol::MutationId(identity.take())).await?;
             }
             control.push_vec(&mut edits,protocol::FoldEdit { id: id.take(), actor: actor.take(), timestamp, mutation_ids: mutations.take(), line: line.take() }).await?;

@@ -1,6 +1,6 @@
 //! 🃏️ Puts card drawings into the neutral page scene, and says what the drawing formats cannot carry.
 
-use crate::interchange::{diagnostic, InterchangeDiagnostic};
+use crate::interchange::{loss, InterchangeDiagnostic};
 use semio_framework_io_ports::{VectorNode, VectorPoint2, VectorRgba, VectorScene, VectorSegment, VectorStyle};
 use semio_s_artifact_layout_card_host::contract::drawing::{placement, CardDrawing};
 use semio_s_artifact_layout_card_host::contract::{CardColor, CardRule, CardSegment};
@@ -188,17 +188,14 @@ pub fn card_contours(doc: &LayoutSnapshot, frame: &Frame, drawings: &CardDrawing
     }).collect())
 }
 
-/// 🚦️ What `format` cannot carry of the document's cards.
+/// 🚦️ What `format` cannot carry of the document's cards, one entry for every card frame it concerns.
 pub fn card_diagnostics(doc: &LayoutSnapshot, format: &str) -> Vec<InterchangeDiagnostic> {
-    let (code, message) = match format {
-        "dxf" => ("layout.export.card-geometry-only", "Cards export as coloured lines with widths and dashes cut into segments; fills become solid triangles and trapezoids; colours become the nearest AutoCAD index; transparency, embedded images, caps and joins are not carried. / Karten werden als farbige Linien mit Linienstärken und in Segmente zerlegten Strichmustern exportiert; Füllungen werden zu gefüllten Dreiecken und Trapezen; Farben werden zum nächsten AutoCAD-Index; Transparenz, eingebettete Bilder, Linienenden und -ecken entfallen."),
-        "dwg" => ("layout.export.card-geometry-only", "Cards export as coloured lines with widths and dashes cut into segments; fills become 3D faces that are solid only in shaded views; colours become the nearest AutoCAD index; transparency, embedded images, caps and joins are not carried. / Karten werden als farbige Linien mit Linienstärken und in Segmente zerlegten Strichmustern exportiert; Füllungen werden zu 3D-Flächen, die nur in schattierten Ansichten gefüllt erscheinen; Farben werden zum nächsten AutoCAD-Index; Transparenz, eingebettete Bilder, Linienenden und -ecken entfallen."),
-        "pdf" | "step" | "stp" => ("layout.export.card-outlines", "Cards export as flattened outlines with plain colours: line widths, dashes of filled shapes, transparency and embedded images are not carried. / Karten werden als angenäherte Umrisse mit einfachen Farben exportiert: Linienstärken, Strichmuster gefüllter Formen, Transparenz und eingebettete Bilder entfallen."),
-        "idml" => ("layout.export.card-picture", "Cards are embedded as pictures of at most one megapixel; their vectors and text are not editable. / Karten werden als Bilder mit höchstens einem Megapixel eingebettet; Vektoren und Text sind nicht bearbeitbar."),
+    let code = match format {
+        "dxf" | "dwg" => "layout.export.card-geometry-only",
+        "pdf" | "step" | "stp" => "layout.export.card-outlines",
+        "idml" => "layout.export.card-picture",
         _ => return Vec::new(),
     };
-    if cards(doc).next().is_none() {
-        return Vec::new();
-    }
-    vec![diagnostic(code, message)]
+    let mut named = std::collections::BTreeSet::new();
+    cards(doc).filter(|(_, card)| named.insert(card.object_id.clone())).map(|(_, card)| loss(code, Some(&card.object_id))).collect()
 }

@@ -7,7 +7,6 @@
     "a follow-up dispatch",
     "a dialog",
     "a notice",
-    "a clipboard write",
     "a shell change",
     "a host request",
     "extension calls",
@@ -35,7 +34,6 @@
     "a file download",
     "a dialog",
     "a notice",
-    "a clipboard write",
     "a shell change",
     "selection changes",
     "window configuration changes",
@@ -58,6 +56,77 @@
         "carriedOps": 3,
         "documentOps": 1,
         "effects": [],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "a clipboard write rides the preview result, so a copy is carried",
+      "publication": {
+        "carriedOps": 0,
+        "documentOps": 0,
+        "effects": [
+          {
+            "clipboardWrite": {
+              "fragment": {
+                "schema": "note.blocks",
+                "mediaType": {
+                  "class": "text",
+                  "form": "document"
+                },
+                "dslText": "note",
+                "sourceApp": "s.note.note",
+                "label": "1 block"
+              }
+            }
+          },
+          {
+            "notify": {
+              "message": "copied"
+            }
+          }
+        ],
+        "windowConfigOps": 0,
+        "extensionCalls": 0,
+        "events": 0,
+        "selectionWrites": 0,
+        "tasks": 0,
+        "presence": 0,
+        "transient": 0,
+        "windowTransient": 0
+      },
+      "uncarried": [],
+      "verdict": "carried"
+    },
+    {
+      "name": "a cut carries its operations beside its clipboard write",
+      "publication": {
+        "carriedOps": 1,
+        "documentOps": 1,
+        "effects": [
+          {
+            "clipboardWrite": {
+              "fragment": {
+                "schema": "note.blocks",
+                "mediaType": {
+                  "class": "text",
+                  "form": "document"
+                },
+                "dslText": "note",
+                "sourceApp": "s.note.note",
+                "label": "1 block"
+              }
+            }
+          }
+        ],
         "windowConfigOps": 0,
         "extensionCalls": 0,
         "events": 0,
@@ -664,8 +733,7 @@
             }
           },
           {
-            "setActiveUtility": {
-              "utilityId": "select"
+            "setActiveUtility": { "windowId": "main", "utilityId": "select"
             }
           }
         ],

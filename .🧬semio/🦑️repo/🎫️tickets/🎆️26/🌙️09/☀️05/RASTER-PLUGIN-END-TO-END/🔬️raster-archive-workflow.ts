@@ -11,7 +11,7 @@ import { dismissIntroduction, seatLocale, unfoldActionsRail, windowIds } from "@
 
 const address = process.argv[2];
 assert(address, "Pass the managed Raster React address");
-import { browserArgs, composite, readDownload, waitForCanvasColor } from "./🔬️raster-check-driver.ts";
+import { browserArgs, composite, readDownload, stroke, waitForCanvasColor } from "./🔬️raster-check-driver.ts";
 
 async function boot(page: Page) {
   const timeout = 180_000;
@@ -35,7 +35,7 @@ async function action(page: Page, verb: string) {
   if (verb === "undo" || verb === "redo") { const history=page.getByText("History",{exact:true}).filter({visible:true}).first(); if(!(await page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first().isVisible()) && await history.isVisible()) await history.click(); const label=page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
   const selector = `[id="action.${verb}"]:visible`;
   const row = page.locator(selector).first();
-  const directLabel = verb === "importPng" ? "Import PNG" : verb === "exportPng" ? "Export PNG" : verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID ? "Export Document" : verb === IMPORT_ARTIFACT_DOCUMENT_ACTION_ID ? "Import Document…" : "";
+  const directLabel = verb === "importPng" ? "Import Image" : verb === "exportPng" ? "Export PNG" : verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID ? "Export Document" : verb === IMPORT_ARTIFACT_DOCUMENT_ACTION_ID ? "Import Document…" : "";
   if (!(await row.isVisible()) && !(directLabel && await page.getByText(directLabel,{exact:true}).filter({visible:true}).first().isVisible())) {
     const command = page.getByRole("button", { name: "Command", exact: true });
     if (await command.isVisible()) await command.click();
@@ -45,7 +45,7 @@ async function action(page: Page, verb: string) {
     const transfer = page.getByText("Transfer", { exact: true }).filter({ visible: true }).first();
     if (await transfer.isVisible()) await transfer.click();
   }
-  if (verb === "importPng" || verb === "exportPng") { const label=verb === "importPng" ? page.getByText("Import PNG",{exact:true}).filter({visible:true}).last() : page.getByText("Downloads the visible image as PNG with transparency. Layers remain editable.",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
+  if (verb === "importPng" || verb === "exportPng") { const label=verb === "importPng" ? page.getByText("Import Image",{exact:true}).filter({visible:true}).last() : page.getByText("Downloads the visible image as PNG with transparency. Layers remain editable.",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
   if (verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID || verb === IMPORT_ARTIFACT_DOCUMENT_ACTION_ID) { await page.getByText(directLabel,{exact:true}).filter({visible:true}).last().click(); return; }
   await row.waitFor({ state: "visible", timeout: 30_000 });
   const staged = (await row.textContent())?.trim().endsWith("…");
@@ -72,7 +72,7 @@ async function action(page: Page, verb: string) {
     });
     console.log("[DEBUG] Raster import command geometry", geometry);
     const hit = geometry.hits.find((candidate) => candidate.contained);
-    if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") assert(hit, "Visible Import PNG cannot be reached by the pointer");
+    if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") assert(hit, "Visible Import Image cannot be reached by the pointer");
     if (hit) {
       await page.mouse.click(hit.x, hit.y);
       pressed = true;
@@ -140,31 +140,6 @@ async function waitForImportedAsset(page: Page, key: string, changed = false, su
   await witness.dispose();
   assert(imageKey, "The renderer did not publish the expected image asset");
   return imageKey;
-}
-
-async function stroke(page: Page, surface: Locator, point: { x: number; y: number }, color: string) {
-  const tools = surface.getByRole("toolbar", { name: "Paint tools" });
-  if (!(await tools.isVisible())) await surface.getByRole("button", { name: /^Painting/ }).click();
-  const layers = surface.getByRole("combobox", { name: "Layer", exact: true });
-  const importedLayer = layers.getByRole("option", { name: "Imported Image", exact: true });
-  await importedLayer.waitFor({ state: "attached" });
-  const importedValue = await importedLayer.getAttribute("value");
-  assert(importedValue, "The imported layer has no editable identity");
-  await layers.selectOption(importedValue);
-  await layers.getByRole("option", { name: "Imported Image", exact: true, selected: true }).waitFor({ state: "attached", timeout: 30_000 });
-  await tools.getByRole("button", { name: "Brush", exact: true }).click();
-  await surface.locator('input[type="color"]').fill(color);
-  await surface.locator(`input[type="color"][value=${JSON.stringify(color)}]`).waitFor({ state: "attached", timeout: 30_000 });
-  const editor = surface.getByRole("application", { name: "Image editor" });
-  const box = await surface.locator("canvas").first().boundingBox();
-  assert(box, "Raster canvas is not visible");
-  const x = box.x + box.width * point.x, y = box.y + box.height * point.y;
-  assert(await editor.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), { x, y }), "The imported image is covered by another control");
-  await page.mouse.move(x - 6, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 6, y + 6, { steps: 6 });
-  await page.mouse.up();
-  await surface.getByRole("status").filter({ hasText: /^Edit applied$/ }).waitFor({ timeout: 30_000 });
 }
 
 const generated = join(import.meta.dir, "🗑️generated");
@@ -295,7 +270,13 @@ try {
   console.log("[ARCHIVE] Emblem Study applied");const originalWindows=await windowIds(fresh);console.log("[ARCHIVE] requesting real picker");const [chooser]=await Promise.all([fresh.waitForEvent("filechooser",{timeout:90000}),action(fresh,IMPORT_ARTIFACT_DOCUMENT_ACTION_ID)]);await chooser.setFiles({name:archive.name,mimeType:"application/octet-stream",buffer:archive.bytes});console.log("[ARCHIVE] picker accepted file");
   await fresh.locator("[data-notice-code=\"shell.documentTransfer.imported\"]").waitFor({timeout:90000,state:"attached"});
   console.log("[ARCHIVE] imported notice observed");await fresh.waitForFunction(selector=>{const layers=JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]");return layers.some((x:{name:string})=>x.name==="Backdrop")&&layers.some((x:{name:string})=>x.name==="Brighten")},composite,{timeout:90000});console.log("[ARCHIVE] reopened Demo layers",await fresh.locator(composite).first().getAttribute("data-layers-json"));
-  const surface=fresh.locator(composite).first(), layer=surface.getByRole("combobox",{name:"Layer",exact:true});await layer.selectOption({label:"Backdrop"});await layer.getByRole("option",{name:"Backdrop",selected:true}).waitFor({state:"attached"});const brush=surface.getByRole("toolbar",{name:"Paint tools"}).getByRole("button",{name:"Brush",exact:true});await brush.click();const point=await waitForCanvasColor(surface,[255,52,79]),canvas=surface.locator("canvas").first(),box=await canvas.boundingBox();assert(box);const x=box.x+box.width*point.x,y=box.y+box.height*point.y;assert(await surface.getByRole("application",{name:"Image editor"}).evaluate((element,point)=>element.contains(document.elementFromPoint(point.x,point.y)),{x,y}),"Artwork coordinate must hit editor");const before=JSON.parse((await surface.getAttribute("data-layers-json"))??"[]").find((row:{name:string})=>row.name==="Backdrop").imageKey;console.log("[ARCHIVE] brush before",before,"point",x,y);await fresh.mouse.move(x-6,y);await fresh.mouse.down();await fresh.mouse.move(x+6,y+6,{steps:6});await fresh.mouse.up();await fresh.waitForFunction(({selector,before})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").some((x:{name:string;imageKey:string})=>x.name==="Backdrop"&&x.imageKey!==before),{selector:composite,before},{timeout:60000});console.log("[ARCHIVE] reopened Backdrop brush edit applied",await surface.getAttribute("data-layers-json"));
+  const surface = fresh.locator(composite).first();
+  const point = await waitForCanvasColor(surface, [255, 52, 79]);
+  const before = (JSON.parse((await surface.getAttribute("data-layers-json")) ?? "[]") as { name: string; imageKey?: string }[]).find((row) => row.name === "Backdrop")?.imageKey;
+  assert(before, "The reopened Backdrop layer has no image asset");
+  await stroke(fresh, surface, point, before);
+  await fresh.waitForFunction(({ selector, before }) => JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]").some((row: { name: string; imageKey?: string }) => row.name === "Backdrop" && row.imageKey !== before), { selector: composite, before }, { timeout: 60_000 });
+  console.log("[ARCHIVE] reopened Backdrop brush edit applied", await surface.getAttribute("data-layers-json"));
 
   for (const openedPage of [page, fresh]) assert.equal(await openedPage.getByText("WebGPU did not initialize", { exact: true }).count(), 0);
   assert.deepEqual(errors, []);

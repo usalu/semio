@@ -365,7 +365,7 @@ impl<'ctx> PointerCtx<'ctx> {
             return Ok(true);
         }
         let action_def = window_action_definition(&session.app, &window_kind_id, &descriptor.action).cloned();
-        let has_args = action_def.as_ref().is_some_and(|action| !action.args.is_empty());
+        let has_args = action_def.as_ref().is_some_and(|action| semio_framework::args_require_staged_form(&action.args));
         if !has_args {
             self.as_actions().dispatch_action(descriptor).await?;
             return Ok(true);

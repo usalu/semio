@@ -3,35 +3,5 @@
   [
    "history_head_edit_id"
   ]
- ],
- "semio_framework_manifest_app_surface": [
-  [
-   "args_require_staged_form"
-  ],
-  [
-   "args_require_staged_form"
-  ]
- ],
- "semio_framework_manifest_contribution": [
-  [
-   "INFERENCE_ARTIFACT_PACK_MEMBER",
-   "INFERENCE_DOCUMENT_DEPENDENCY",
-   "INFERENCE_MEMBER_TOO_LARGE"
-  ],
-  [
-   "INFERENCE_ARTIFACT_PACK_MEMBER",
-   "INFERENCE_DOCUMENT_DEPENDENCY",
-   "INFERENCE_MEMBER_TOO_LARGE"
-  ]
- ],
- "semio_framework_manifest_plugin": [
-  [
-   "ChildSlotDeclaration",
-   "GUEST_COMMIT_WITNESS_VERSION"
-  ],
-  [
-   "ChildSlotDeclaration",
-   "GUEST_COMMIT_WITNESS_VERSION"
-  ]
  ]
 }

@@ -75,3 +75,14 @@ async fn every_row_of_the_command_resolution_fixture_resolves_identically() {
         assert_eq!(encoded(answered), case.expected, "{}", case.name);
     }
 }
+
+/// 🫥️ Only an argument a person can enter opens the staged form; the twin of the React `actionRequiresStagedForm` law.
+#[test]
+fn only_a_shown_argument_opens_the_staged_form() {
+    use semio_framework_manifest_arg_schema::ActionArgDef;
+    let shown = ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required();
+    let hidden = ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required().hidden();
+    assert!(!args_require_staged_form(&[]));
+    assert!(!args_require_staged_form(std::slice::from_ref(&hidden)));
+    assert!(args_require_staged_form(&[hidden, shown]));
+}

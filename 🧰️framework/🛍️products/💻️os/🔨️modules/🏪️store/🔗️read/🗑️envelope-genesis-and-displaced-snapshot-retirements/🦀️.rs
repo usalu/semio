@@ -189,8 +189,12 @@ pub const ARTIFACT_STORE_DISPLACED_RETIREMENT_CAPACITY: usize = 1_024;
 
 pub const ARTIFACT_STORE_DISPLACED_RESERVATION_CAPACITY: usize = 8;
 
-/// 🌡️ One-item retirement steps a change spends on the displaced queue while it is under pressure (`relieve_displaced_pressure`).
-pub const DISPLACED_RELIEF_STEPS: usize = 16;
+/// 🌡️ Owners a change retires from the displaced queue while it is under pressure (`relieve_displaced_pressure`): above the
+/// twelve owners the largest single change displaces, so the queue shrinks from every change until it is below the mark.
+pub const DISPLACED_RELIEF_OWNERS: usize = 16;
+/// 🛑️ The most one-item steps one change spends on that relief, which bounds its turn; an owner that needs more is finished by
+/// the following changes.
+pub const DISPLACED_RELIEF_STEPS: usize = 4_096;
 /// ⛽️ Computational work one displaced-pressure relief step may spend in its own authored effect.
 pub const DISPLACED_RELIEF_STEP_WORK: u64 = 64;
 

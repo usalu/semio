@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { expect, test } from "bun:test";
 import corpus from "./🧫️fixtures/🔙️refused-withdrawal/🔣️.json" with { type: "json" };
 
-type Operation = { set?: number; add?: number };
+type Operation = { set?: number; add?: number; assign?: number };
 
 const fold = (operations: readonly Operation[]): number => operations.reduce((n, operation) => operation.set ?? n + (operation.add ?? 0), 0);
 
@@ -38,4 +38,12 @@ test("undo and redo after a withdrawal step over the surviving edits", () => {
       expect(contentSha256(step.expectedN), row.id).toBe(step.contentSha256);
     }
   }
+});
+
+test("without the withdrawn creation the later edit has no value to change", () => {
+  const row = corpus.unreplayable;
+  const survivors = (row.edits as Operation[][]).flat().filter((_, index) => !row.refusedOperations.includes(index));
+  const n = survivors.reduce<number | null>((value, operation) => operation.assign ?? (value === null ? null : (operation.set ?? value + (operation.add ?? 0))), row.initialN);
+  expect(survivors.length).toBe(row.keptOperations);
+  expect(n).toBe(row.expectedN);
 });

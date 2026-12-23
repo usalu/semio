@@ -306,15 +306,13 @@ impl BridgeHandle {
         self.inner.connections.lock().expect("bridge connections lock poisoned").get(&id).and_then(|entry| entry.last_approval.clone())
     }
 
-    /// 📥️ Drains every unread human turn this connection typed at the agent, oldest first. Read-once
-    /// by design: the agent polls `semio://ui/agent-messages`, and a turn it has been handed is not
-    /// handed to it again.
-    pub fn take_agent_messages(&self, id: ShellConnectionId) -> Vec<AgentInboxMessage> {
-        let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
-        match connections.get_mut(&id) {
-            Some(entry) => entry.agent_inbox.drain(..).collect(),
-            None => Vec::new(),
-        }
+    /// 📥️ The human turns this connection holds, oldest first, after `after` when that turn is still held. Reading never
+    /// removes a turn: each reader keeps its own cursor, and the inbox is bounded by [`BRIDGE_AGENT_INBOX_MAX_ITEMS`].
+    pub fn agent_messages(&self, id: ShellConnectionId, after: Option<&str>) -> Vec<AgentInboxMessage> {
+        let connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        let Some(entry) = connections.get(&id) else { return Vec::new() };
+        let seen = after.and_then(|after| entry.agent_inbox.iter().position(|message| message.message_id == after)).map_or(0, |position| position + 1);
+        entry.agent_inbox.iter().skip(seen).cloned().collect()
     }
 
     /// 📣️ Drains what happened after a tool answered, such as a replacement held too late for the answer. Read-once.
@@ -323,8 +321,7 @@ impl BridgeHandle {
         connections.get_mut(&id).map_or_else(Vec::new, |entry| entry.agent_notices.drain(..).collect())
     }
 
-    /// 👀️ How many unread human turns this connection is holding — a non-destructive peek, for a
-    /// resource listing or a test that must not consume the queue.
+    /// 👀️ How many human turns this connection is holding.
     pub fn pending_agent_message_count(&self, id: ShellConnectionId) -> usize {
         self.inner.connections.lock().expect("bridge connections lock poisoned").get(&id).map(|entry| entry.agent_inbox.len()).unwrap_or(0)
     }

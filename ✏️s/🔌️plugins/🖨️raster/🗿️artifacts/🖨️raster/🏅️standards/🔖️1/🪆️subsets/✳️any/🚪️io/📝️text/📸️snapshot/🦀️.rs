@@ -152,10 +152,16 @@ pub fn empty_raster_snapshot() -> RasterSnapshot {
 /// `create_layer_of_kind`'s generic defaults.
 
 
+/// 🫙️ The empty example document. Its one layer has a fixed identity, so every resolution of the empty example is the same
+/// document and picking it again rewrites nothing.
 pub fn empty_raster_document() -> RasterSnapshot {
     let mut document = empty_raster_snapshot();
     document.id = "empty".into();
-    document.layers = vec![create_pixel_layer("Background", 512, 512)];
+    let mut background = create_pixel_layer("Background", 512, 512);
+    if let RasterLayerNode::Pixel { id, .. } = &mut background {
+        *id = "background".into();
+    }
+    document.layers = vec![background];
     document
 }
 

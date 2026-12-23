@@ -1,0 +1,12 @@
+{
+  "prefix": "data:image/png;base64,",
+  "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGPgEpH7r2Fk8x8ACUEC0RSI/0oAAAAASUVORK5CYII=",
+  "dimensions": [
+    2,
+    1
+  ],
+  "host": "surface",
+  "generation": 3,
+  "uploadsPerSurface": 16,
+  "refused": "first"
+}

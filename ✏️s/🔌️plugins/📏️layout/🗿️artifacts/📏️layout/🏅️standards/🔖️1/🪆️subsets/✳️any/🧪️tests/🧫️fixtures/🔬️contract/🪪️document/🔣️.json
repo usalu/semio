@@ -3,8 +3,8 @@
     "schema": "layout.layout",
     "name": "Sprachneutrales Blatt",
     "grid": {
-      "baselineGrid": 12,
-      "baselineOffset": 0,
+      "baselineGrid": 12.0,
+      "baselineOffset": 0.0,
       "snapToBaseline": true
     },
     "paragraphStyles": [],

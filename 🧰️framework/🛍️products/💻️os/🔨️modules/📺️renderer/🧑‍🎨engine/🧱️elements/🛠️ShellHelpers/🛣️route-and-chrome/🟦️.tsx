@@ -846,7 +846,6 @@ export const LOCAL_COMMAND_REJECTION_NOTICES_V1 = {
   "local.backbone-scope-mismatch": { key: "ui.conflict.local.foreignDocument", kind: "error" },
   "local.backbone-malformed": { key: "ui.conflict.local.unreadable", kind: "error" },
   "local.socket-frame-ceiling": { key: "ui.conflict.local.tooLarge", kind: "error" },
-  "local.blob-unsupported": { key: "ui.conflict.local.imagesUnsupported", kind: "error" },
 } as const satisfies Readonly<Record<Exclude<CommandRejectionCodeV1, `hub.${string}`>, { readonly key: UiTranslationKey; readonly kind: Severity }>>;
 
 /** ⚔️ The notice for one refused command batch, read from the one typed rejection contract — total, whatever the producer.

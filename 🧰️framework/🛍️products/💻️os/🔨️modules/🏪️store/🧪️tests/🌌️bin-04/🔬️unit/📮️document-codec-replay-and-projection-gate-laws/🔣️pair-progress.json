@@ -1,0 +1,13 @@
+{
+  "edits": 3,
+  "stages": [
+    "history",
+    "edits",
+    "seeding"
+  ],
+  "cancelAt": [
+    "history",
+    "edits",
+    "seeding"
+  ]
+}

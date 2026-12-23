@@ -50,6 +50,10 @@ pub struct PluginArtifactChannel {
     /// because a guest that was thrown away holds no binding.
     pub(super) backbone_bindings: std::collections::BTreeSet<u32>,
     pub(super) deferred_effects: Vec<semio_framework::kernel::Effect>,
+    /// 💼️ The jobs the guest spawned that it is running for this call.
+    pub(super) spawned_jobs: super::spawned_jobs::SpawnedJobs,
+    /// 🚧️ The guest asked this host to load a document it does not keep — see [`Self::note_deferred`].
+    pub(super) unapplied_load: bool,
     /// 📬️ App frames captured while a paged local-interaction read is open; `None` outside one.
     pub(super) local_inbox: Option<Vec<Vec<u8>>>,
     /// 🪟️ The view lanes of each prepared, uncommitted transaction, applied when it commits.
@@ -62,7 +66,7 @@ pub struct PluginArtifactChannel {
 
 /// 🧮️ Projects the exact operation caps of one host driver policy and operation policy.
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn operation_caps(host: semio_plugin_host::GuestRelayDriverPolicy, policy: semio_os_mcp_port::channel_port::HostOperationPolicy) -> semio_plugin_host::GuestRelayOperationCaps {
+pub fn operation_caps(host: semio_plugin_host::GuestRelayDriverPolicy, policy: semio_os_mcp_port::channel_port::HostOperationPolicy) -> semio_plugin_host::GuestRelayOperationCaps {
     use semio_plugin_host::{GuestRelayOperationCaps, GuestRelayOperationInfrastructure, GuestRelayOperationReserve, GuestRelayOperationTransit};
     GuestRelayOperationCaps::project(host, GuestRelayOperationReserve {
         retained: policy.cleanup.retained,

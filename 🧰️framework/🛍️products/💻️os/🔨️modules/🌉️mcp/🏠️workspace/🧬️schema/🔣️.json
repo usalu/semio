@@ -86,12 +86,13 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "packBase64",
+                "historyBasePackBase64",
                 "sprBase64"
               ],
               "properties": {
-                "packBase64": {
-                  "$ref": "#/$defs/Base64"
+                "historyBasePackBase64": {
+                  "$ref": "#/$defs/Base64",
+                  "description": "The checkpoint pack the event log in sprBase64 replays onto. It is not the current state."
                 },
                 "sprBase64": {
                   "$ref": "#/$defs/Base64"

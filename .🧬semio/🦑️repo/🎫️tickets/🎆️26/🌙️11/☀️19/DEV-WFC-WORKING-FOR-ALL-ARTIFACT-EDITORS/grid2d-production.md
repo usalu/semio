@@ -38,6 +38,44 @@ Changed tests, one line each:
 - New: `a_pin_the_restriction_excludes_is_refused`, the largest-grid test, `pinning_keeps_the_restriction_and_refuses_an_excluded_tile` (fixtures `pins` in `🎞️restrict.json`, also replayed in TypeScript).
 - Schema suite: every committed snapshot must allow its pinned tiles.
 
+## Masks are part of the packed hand state
+
+- `assign-cells` carries an optional `masked` per cell (absent leaves the mask alone). Undo of `resize-grid` is the resize plus one `assign-cells`; its declared inverse rows fell from 1025 to 2. `toggle-mask-cells` is one `assign-cells` instead of a row per cell.
+- Case `🧬️mutations/🧪️tests/🧫️fixtures/🎞️largest-shrink.json` (128×128 all masked, shrunk to 1×1, undone and redone) is replayed by Rust and by the Python oracle.
+- The oracle's cell lookups are indexed; the largest case took over two minutes before.
+
+Changed tests, one line each:
+- Hand-state builders in the unit tests gained `masked: None`: new field.
+- New: `shrinking_a_fully_masked_largest_grid_undoes_in_two_rows_and_redoes`.
+
+## Switch to the retained inference interface (23 December)
+
+- Taken from g1-m14, byte for byte: host inference and its unit tests, subset root, viewer (adds the declared-action law), result schema. The request now holds only `seed` and `checkpoint` (or a stated `snapshot`); the host sends the document pack beside it.
+- `✋️hand` and its tests: kept ours. The only differences were the packed masks, which g1-m14 does not have.
+- TypeScript 45/45 and the oracle (20 vectors and the largest shrink) pass after the switch.
+- New host tests of the service (over one 4×3 example with a hole, a pin and a restriction): pins, restriction and given seed; partial results (at most 512 KiB of coordinates and tile ids as JSON writes them, the cell counts stay true); a whole run and a cancelled run driven through `turn` and cell counts; resume from a checkpoint; unreadable pack refused.
+
+## Second full run (23 December): 358 passed, 11 failed
+
+Fixes, with one line per changed test:
+
+- `every_authored_action_id_maps_back_to_a_typed_command`: `commit-fill` is an app-level action, so the test now searches `definition.actions` too.
+- `completed_cache_callbacks_…`: the fixture has 0-, 31- and 33-byte source revisions that `pack` cannot take; the test now sets the field after packing.
+- Mounted preview test replaced by `the_live_preview_paints_only_a_run_bound_to_the_render_revision`: renders read the live run from a field only the mounted runtime fills, so the test drives the selection and the layers directly. The framework plumbing itself is no longer covered here.
+- Four artifact panel tests: they dropped trees without returning their arena pages; they now project and retire them.
+- Service tests: the partial test closes its job; the long-id test uses a 20×20 grid with ids under the 1024-byte limit.
+- Product: `begin_close` during compilation now ends the run as cancelled; `symmetry` in the create-tile schema declares its default `none`, so history editing does not offer the omitted value as a change.
+
+## Live fill at a backtrack or attempt limit
+
+- New test `a_run_out_of_backtracks_keeps_its_partial_result`: an odd ring beside a strip that only one tile may fill, `max_backtracks: 0`; one danger step, not a contradiction, decided cells kept and stored, Keep Preview is one transaction.
+- Product: the finish of a limit stop now writes a danger step, as wfc2d and wfc3d do.
+
+## Round trips of the solve service
+
+- New law `a_whole_solve_grant_settles_the_solve_in_a_bounded_number_of_crossings` (fixture `⏱️relay-crossing-grant-law.json`, 32×32, at most 48 crossings, at most 2× the headless solve).
+- Product: the job ended a turn per preview interval of units and per encoded output entry; a preview now ends a turn only when it is spent or the time interval passed, and the output is encoded until the turn is spent.
+
 ## Runs
 RUNS_PLACEHOLDER
 
@@ -216,3 +254,11 @@ Tests that were stale or wrong, and why:
 - **Stale result.** `commit-fill` for another revision is refused with `wfc-job-superseded` (EN/DE) instead of being dropped silently; the two completion tests now expect that refusal.
 - **Tile cap.** The fill run refuses more than `MAX_GRID2D_TILES` (4,096); a constant assertion keeps that below the packed `0xFFFF`.
 - **Notice codes.** Engine codes are no longer notice codes: `WFC_GRID2D_REFUSALS` (fill tool) maps each to `wfc.grid2d.refusal.<name>`, and the job, the stale result and the internal errors publish that. `validate-notices.ts` now reads the fill tool for grid2d too: 40 rows, 0 validator errors. The refusal fixture and its test gained the notice code.
+- The run of 12:30 failed the law with 2782 crossings (370 of 371 passed): the headless solve now publishes only its result (`with_terminal_publications`, no parent previews); the served and the live job keep previews and checkpoints.
+
+## Pins and restrictions (23 December, 12:35 rule)
+
+- The refusal `wfc.grid2d.cell.tile-excluded` counts the affected cells and says to change or lift the restriction first (English, German).
+- A tile that a restriction of a selected cell excludes is listed as unavailable with the count and offers no pin button; the toggle stays.
+- Tests: fixture `🎞️restrict.json` gets the count and a case with two excluded cells (Rust and TypeScript); `a_tile_a_restriction_excludes_is_listed_as_unavailable_without_a_pin`.
+- The run of 13:58 (370 passed, 2 failed): 2111 crossings remained and the new panel test looked its row up without the row key prefix (test fixed). A turn carries 64 retained items and every output entry took a chunk of its own; a chunk now holds entries up to 8 KiB, with the same output text. The law prints crossings per stage when it fails.

@@ -4,8 +4,7 @@ use semio_framework_value_ordered::ordered::SharedOwner;
 use semio_os_kernel_neural_engine_model::{boundary_label, Atom, ColdRetire, Dictionary, EvalChannels, EvalError, INPUT_KIND, Neuron, OUTPUT_KIND, SCHEMA_KEY, Tree, Value, broadcast_item, broadcast_rows};
 use semio_os_kernel_neural_engine_registry::{MAXIMUM_MAPPED_DEPTH, MAXIMUM_MAPPED_ITEMS};
 
-/// 📞️ The neuron kind that runs a function defined elsewhere in the document.
-pub const CALL_KIND: &str = "call";
+pub use semio_os_kernel_neural_engine_model::CALL_KIND;
 /// 🪆️ The most function invocations that may be open inside each other.
 pub const MAXIMUM_RECURSION_DEPTH: usize = 256;
 /// 🔁️ The rounds a `repeat` runs when the node names no maximum.
@@ -106,7 +105,7 @@ pub fn failure_of(output: &Dictionary) -> Option<&str> {
 pub const FAULT_KEY: &str = "$fault";
 
 /// 🔖️ Every code the engine gives a failure it words itself. Texts of an operator carry none.
-pub const FAULT_CODES: [&str; 22] = ["sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round"];
+pub const FAULT_CODES: [&str; 23] = ["sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
 
 /// 🏷️ The fault of one `code` with its arguments.
 pub fn fault(code: &str, arguments: &[(&str, &str)]) -> Dictionary {
@@ -114,10 +113,58 @@ pub fn fault(code: &str, arguments: &[(&str, &str)]) -> Dictionary {
     arguments.iter().fold(Dictionary::new().insert("code", text(code)), |fault, (name, argument)| fault.insert((*name).to_string(), text(argument)))
 }
 
+/// 🪜️ The levels a fault keeps at its start and at its end; the ones between are counted.
+pub const FAULT_LEVELS_KEPT: usize = 4;
+/// ✂️ The bytes a failure message keeps at its start and at its end.
+pub const MESSAGE_BYTES_KEPT: usize = 240;
+
+/// ✂️ `message` with its middle left out once it outgrows its two kept ends.
+pub fn bounded_message(message: String) -> String {
+    if message.len() <= 2 * MESSAGE_BYTES_KEPT {
+        return message;
+    }
+    let (mut head, mut tail) = (MESSAGE_BYTES_KEPT, message.len() - MESSAGE_BYTES_KEPT);
+    while !message.is_char_boundary(head) {
+        head -= 1;
+    }
+    while !message.is_char_boundary(tail) {
+        tail += 1;
+    }
+    format!("{} … {}", &message[..head], &message[tail..])
+}
+
+fn under(level: &Dictionary, cause: Option<Dictionary>) -> Dictionary {
+    let own = level.iter().filter(|(key, _)| key.as_str() != "cause").fold(Dictionary::new(), |own, (key, value)| own.insert(key.clone(), value.clone()));
+    match cause {
+        Some(cause) => own.insert("cause", Value::Dictionary(cause)),
+        None => own,
+    }
+}
+
+/// 🪜️ A fault whose chain of causes keeps its first and last levels around one `omitted` level that counts the rest, so no recursion nests it deeper.
+pub fn bounded_fault(whole: Dictionary) -> Dictionary {
+    let chain = |fault| std::iter::successors(Some(fault), |level: &&Dictionary| level.get("cause").and_then(Value::as_dictionary));
+    if chain(&whole).nth(2 * FAULT_LEVELS_KEPT + 1).is_none() {
+        return whole;
+    }
+    let levels: Vec<&Dictionary> = chain(&whole).collect();
+    let (head, rest) = levels.split_at(FAULT_LEVELS_KEPT);
+    let (middle, tail) = rest.split_at(rest.len() - FAULT_LEVELS_KEPT);
+    let omitted: usize = middle.iter().map(|level| match level.get("code").and_then(Value::as_atom).and_then(Atom::as_str) {
+        Some("omitted") => level.get("count").and_then(Value::as_atom).and_then(Atom::as_str).and_then(|count| count.parse().ok()).unwrap_or(1),
+        _ => 1,
+    }).sum();
+    let kept = tail.iter().rev().fold(None, |cause, level| Some(under(level, cause)));
+    let marker = fault("omitted", &[("count", &omitted.to_string())]).insert("cause", Value::Dictionary(kept.expect("the kept end has levels")));
+    let bounded = head.iter().rev().fold(marker, |cause, level| under(level, Some(cause)));
+    whole.retire_cold();
+    bounded
+}
+
 /// 🪆️ A fault that happened while `cause` did: its own fault, or its plain message when it has none.
 fn caused(outer: Dictionary, message: &str, cause: Option<Value>) -> Dictionary {
     let cause = cause.unwrap_or_else(|| Value::Dictionary(Dictionary::new().insert("text", Value::Atom(Atom::String(message.to_string())))));
-    outer.insert("cause", cause)
+    bounded_fault(outer.insert("cause", cause))
 }
 
 /// 🔎️ The fault of an evaluation error; an operator's own words and a broken grant have none.
@@ -359,6 +406,16 @@ impl Invocation {
         self
     }
 
+    /// 🔢️ The body run this invocation is at, counted from zero.
+    pub fn instance(&self) -> usize {
+        self.runs.saturating_sub(1)
+    }
+
+    /// 🔁️ Whether its instances are rounds that feed each other rather than items.
+    pub fn rounds(&self) -> bool {
+        matches!(self.mode, Mode::Fold | Mode::Repeat)
+    }
+
     pub fn tree(&self) -> TreeRef {
         self.tree.expect("only a function invocation runs a body")
     }
@@ -445,12 +502,16 @@ impl Invocation {
     }
 
     fn fail(&mut self, message: String, fault: Option<Dictionary>) {
-        self.queue.clear();
+        for write in self.queue.drain(..) {
+            if let Item::Owned(Value::Dictionary(dictionary)) = write.item {
+                self.trash.push(dictionary);
+            }
+        }
         let result = std::mem::replace(&mut self.result, Dictionary::new());
         if !result.is_empty() {
             self.trash.push(result);
         }
-        self.put(Slot::Result, "error", atom(message));
+        self.put(Slot::Result, "error", atom(bounded_message(message)));
         if let Some(fault) = fault {
             self.put(Slot::Result, FAULT_KEY, Item::Owned(Value::Dictionary(fault)));
         }

@@ -654,7 +654,7 @@ fn scene_bridge_cursor_close_preserves_original_mesh_attribute_custody_and_physi
     let(cursor,birth)=observe(||{
         let mut mesh=WorldMeshBuffers::default();
         mesh.attributes.insert("original-color".into(),semio_framework::MeshAttribute{domain:semio_framework::MeshAttributeDomain::Vertex,semantic:semio_framework::MeshAttributeSemantic::Color,interpolation:semio_framework::MeshAttributeInterpolation::Linear,values:vec![semio_framework_value::DslValue::String("original native payload".into())],indices:Some(vec![0])});
-        World3dSceneBridgeCursor{digest:1,camera_digest:1,meshes_json:"original wire".into(),instances_json:"[]".into(),camera_json:"{}".into(),camera_changed:false,phase:World3dSceneBridgePhase::ScalarAttributes,meshes:vec![World3dSceneMeshEntry{id:"mesh".into(),data:mesh,url:None,kind:None}],instances:Vec::new(),camera:None,mesh_cursor:0,scalar_mesh_cursor:0,scalar_slot_cursor:0,retiring_mesh:false,mesh_digest:None,scalar_field:None}
+        World3dSceneBridgeCursor{digest:1,camera_digest:1,meshes_json:"original wire".into(),instances_json:"[]".into(),camera_json:"{}".into(),camera_changed:false,phase:World3dSceneBridgePhase::ScalarAttributes,meshes:vec![World3dSceneMeshEntry{id:"mesh".into(),data:mesh,url:None,kind:None, layers_token: None }],instances:Vec::new(),camera:None,mesh_cursor:0,scalar_mesh_cursor:0,scalar_slot_cursor:0,retiring_mesh:false,mesh_digest:None,scalar_field:None}
     });
     assert_eq!(birth.released_bytes,0);
     assert!(birth.requested_bytes<=world_original_fixture_grant().maximum_capacity_bytes);
@@ -687,3 +687,51 @@ fn placeholder_pump_grant_admits_the_source_retirement_quote_of_every_cursor() {
     let cursor = WorldPlaceholderMeshCursor::inline("quote-inline", WorldMeshBuffers { positions: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], normals: vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], indices: vec![0, 1, 2], ..WorldMeshBuffers::default() }, 1, 1).expect("inline authority");
     assert!(world_placeholder_pump_admits(&cursor), "the pump grant admits an inline source quote");
 }
+
+//#region 🚧️InstanceRefusal
+fn cubes(count: usize) -> String {
+    let rows: Vec<String> = (0..count).map(|index| format!(r#"{{"id":"obj-{index}","meshId":"cube","position":[0,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]}}"#)).collect();
+    format!("[{}]", rows.join(","))
+}
+
+#[test]
+fn the_instance_refusal_lines_match_the_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🚧️instance-refusal.json")).expect("instance refusal fixture");
+    for row in fixture["cases"].as_array().unwrap() {
+        for locale in ["en", "de"] {
+            let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(locale, row["instances"].as_u64().unwrap() as usize);
+            assert_eq!(serde_json::to_value(lines).unwrap(), row[locale], "{} {locale}", row["instances"]);
+        }
+    }
+}
+
+#[test]
+fn a_scene_above_the_instance_capacity_is_announced_instead_of_faulting_and_recovers() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let theme = semio_ui_theme::Theme::default();
+    let bounds = Rect::new(0.0, 0.0, 640.0, 480.0);
+    let mut scene = modelling_cube_scene(None);
+    scene.world_3d.as_mut().unwrap().instances_json = cubes(1025);
+    for german in [false, true] {
+        let mut state = World3dState::new("surface-1".into(), "controller-1".into());
+        state.set_modelling_locale(german);
+        let mut gpu = semio_os_infinite_world_host::prepared_world_build_context();
+        drive_scene_bridge(&mut state, &scene, bounds);
+        assert_eq!(state.overlay.refused_instance_count, Some(1025));
+        let (draw, _) = paint_world(&scene, &mut state, &mut gpu, &theme, bounds);
+        assert!(state.bridge.scene_bridge.is_none(), "the refused payload is not staged again");
+        let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(if german { "de" } else { "en" }, 1025).expect("above the capacity");
+        assert_eq!(overlay_glyphs(&draw), lines.iter().map(|line| line.chars().count()).sum::<usize>());
+        let entries = world3d_modelling_accessibility(&state.session, &state.overlay, &scene);
+        assert_eq!((entries[0].role, entries[0].label.clone(), entries[0].polite), ("status", lines.join(" "), true));
+        let mut smaller = scene.clone();
+        smaller.world_3d.as_mut().unwrap().instances_json = cubes(1);
+        drive_scene_bridge(&mut state, &smaller, bounds);
+        assert_eq!(state.overlay.refused_instance_count, None);
+        let (draw, _) = paint_world(&smaller, &mut state, &mut gpu, &theme, bounds);
+        assert_eq!(overlay_glyphs(&draw), 0);
+        semio_os_infinite_world_host::retire_world_build_context(gpu);
+        retire_bridged_surface(&mut state);
+    }
+}
+//#endregion 🚧️InstanceRefusal

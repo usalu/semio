@@ -22,9 +22,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["semio-framework-job/testkit", "semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-engine-registry/testkit", "semio-renderer-wgpu-thread-isolation/isolated", "semio-renderer-wgpu-raster-decode/testkit"]
+testkit = ["semio-renderer-wgpu-pending-raster/testkit", "semio-framework-job/testkit", "semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-engine-registry/testkit", "semio-renderer-wgpu-thread-isolation/isolated", "semio-renderer-wgpu-raster-decode/testkit"]
 
 [dependencies]
+semio-renderer-wgpu-pending-raster = { path = "../../../🪣️pending-raster/📦️packages/🦀️rust" }
 semio-renderer-wgpu-canvas2d-paint = { path = "../../../🖌️canvas2d-paint/📦️packages/🦀️rust" }
 semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust" }
 semio-renderer-wgpu-engine-board = { path = "../../../🎲️engine-board/📦️packages/🦀️rust" }
@@ -78,6 +79,7 @@ serde_json = "1.0.140"
 ui_contract = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
 
 [dev-dependencies]
+semio-renderer-wgpu-pending-raster = { path = "../../../🪣️pending-raster/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-raster-decode = { path = "../../../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-ui-prepared = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📦️packages/🦀️rust", features = ["testkit"] }

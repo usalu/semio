@@ -12,9 +12,9 @@ use semio_os_mcp_foundation::agent_credential::AgentCredentialSource;
 use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, FileAuditSink, default_audit_dir};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
-use semio_os_mcp_foundation::rendezvous::{BridgeOffer, BridgeOfferScope, PublishedBridgeOffer, RENDEZVOUS_SCHEMA_VERSION, live_os_sessions, mint_admission_proof, publish_offer};
+use semio_os_mcp_foundation::rendezvous::{BridgeOffer, BridgeOfferScope, PublishedBridgeOffer, RENDEZVOUS_SCHEMA_VERSION, live_os_sessions, publish_offer};
 use semio_os_mcp_foundation::reports::RevisionStamp;
-use semio_os_mcp_http_transport::transport::{HttpTransport, HttpTransportOptions, HttpTransportRun};
+use semio_os_mcp_http_transport::transport::{BRIDGE_PROOF_LIFETIME, HttpTransport, HttpTransportOptions, HttpTransportRun};
 use semio_os_mcp_plugin_runtime::plugin_binding_and_activation::WorkspaceOrigin;
 use semio_os_mcp_port::channel_port::{InvokeRequest, UnboundArtifactChannel};
 use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy};
@@ -62,7 +62,7 @@ fn context_resolve_handler(catalog: &Catalog, counter: &std::sync::atomic::Atomi
 }
 
 /// 🎯️ The complete public gateway tool census in tools/list order.
-pub const GATEWAY_TOOL_NAMES: [&str; 35] = [
+pub const GATEWAY_TOOL_NAMES: [&str; 37] = [
     "capabilities_search",
     "capabilities_describe",
     "context_resolve",
@@ -135,8 +135,8 @@ fn action_instance_slot(_catalog: &Catalog, _capability_id: Option<&str>) -> u32
     FIRST_ROUTE_SLOT
 }
 
-fn action_caller_context(arguments: &serde_json::Value) -> Result<Option<semio_framework::ViewModel>, GatewayError> {
-    let context: Option<semio_framework::ViewModel> = arguments.get("context").cloned().map(serde_json::from_value).transpose().map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, format!("invalid caller context: {error}")))?;
+fn action_caller_context(arguments: &serde_json::Value) -> Result<Option<semio_os_mcp_port::channel_port::OwnedViewModel>, GatewayError> {
+    let context: Option<semio_os_mcp_port::channel_port::OwnedViewModel> = arguments.get("context").cloned().map(serde_json::from_value).transpose().map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, format!("invalid caller context: {error}")))?;
     if let Some(target) = arguments.get("target") {
         let target_window = target.get("windowId").and_then(serde_json::Value::as_str);
         let context_window = context.as_ref().and_then(|context| context.window_id.as_deref());
@@ -395,8 +395,9 @@ pub fn build_server_from_catalog(catalog: std::sync::Arc<Catalog>, principal: Ag
     let actions = std::sync::Arc::new(ActionAdapter::new(channel, handles.clone(), idempotency, audit, runtime.auto_approve, client));
     actions.bind_approval_coordinator(runtime.approval_coordinator());
     let label = principal.label.clone();
+    let resource_principal = principal.clone();
     let tools = build_tool_registry(catalog.clone(), actions, principal, None, runtime.bridge.clone());
-    let resources = WorkspaceResourceRegistry::new(catalog).with_bridge(runtime.bridge.clone()).with_jobs(JobAccess::new(handles.clone(), default_session()));
+    let resources = WorkspaceResourceRegistry::new(catalog).with_bridge(runtime.bridge.clone()).with_jobs(JobAccess::new(handles.clone(), default_session())).with_principal(resource_principal);
     let server = McpServer::new(Box::new(tools), Box::new(resources), Box::new(build_prompt_registry()), Box::new(GatewayBackends::Null(NullBackend)));
     publishing_agent_conversation(server, runtime.bridge, &label, handles)
 }
@@ -425,8 +426,9 @@ pub fn build_server_with_workspace(principal: AgentPrincipal, audit: std::sync::
     });
     actions.bind_approval_coordinator(runtime.approval_coordinator());
     let label = principal.label.clone();
+    let resource_principal = principal.clone();
     let tools = WorkspaceToolRegistry { workspace: workspace.clone(), actions, principal, bridge: runtime.bridge.clone(), channel_binding: runtime.channel_binding() };
-    let resources = WorkspaceResourceRegistry::with_workspace(catalog, workspace.clone()).with_bridge(runtime.bridge.clone()).with_jobs(JobAccess::new(handles.clone(), default_session()));
+    let resources = WorkspaceResourceRegistry::with_workspace(catalog, workspace.clone()).with_bridge(runtime.bridge.clone()).with_jobs(JobAccess::new(handles.clone(), default_session())).with_principal(resource_principal);
     let server = McpServer::new(Box::new(tools), Box::new(resources), Box::new(build_prompt_registry()), Box::new(GatewayBackends::WorkspaceArc(SharedWorkspace(workspace))));
     publishing_agent_conversation(server, runtime.bridge, &label, handles)
 }
@@ -445,7 +447,7 @@ impl WorkspaceToolRegistry {
         let catalog = self.workspace.discovery_catalog().unwrap_or_else(|_| gateway_only_catalog());
         let mut tools = build_tool_registry(catalog.clone(), self.actions.clone(), self.principal.clone(), Some(self.workspace.clone()), self.bridge.clone());
         let context_tool = tool_from_capability(catalog.get("context.resolve").expect("context.resolve compiled"), "context_resolve");
-        registry_override_context_resolve(&mut tools, context_tool, self.workspace.clone(), self.principal.id.clone(), std::sync::Arc::clone(&self.channel_binding));
+        registry_override_context_resolve(&mut tools, context_tool, self.workspace.clone(), self.principal.clone(), std::sync::Arc::clone(&self.channel_binding));
         tools
     }
 }
@@ -499,12 +501,15 @@ fn workspace_tool_catalog_meta(workspace: &HeadlessWorkspace) -> Option<serde_js
 }
 
 /// 🔁️ Replaces context resolution with this workspace's sticky channel and authorized live catalog.
-fn registry_override_context_resolve(tools: &mut InMemoryToolRegistry, context_tool: Tool, workspace: std::sync::Arc<HeadlessWorkspace>, principal_id: String, channel_binding: std::sync::Arc<SessionChannelBinding>) {
+fn registry_override_context_resolve(tools: &mut InMemoryToolRegistry, context_tool: Tool, workspace: std::sync::Arc<HeadlessWorkspace>, principal: AgentPrincipal, channel_binding: std::sync::Arc<SessionChannelBinding>) {
     tools
         .register(context_tool, move |arguments| {
             let locale = match caller_locale(&arguments) { Ok(locale) => locale, Err(error) => return CallToolResult::tool_error(&error) };
-            match workspace.resolve_context(&principal_id, locale) {
+            match workspace.resolve_context(&principal.id, locale) {
             Ok(mut summary) => {
+                if !principal.grants(&semio_framework::manifest::kernel::CapabilityId("artifacts.read".to_string())) {
+                    summary.active_artifact_id = None;
+                }
                 summary.channel = channel_binding.resolve().label().to_string();
                 CallToolResult::ok(vec![ContentBlock::Text { text: format!("session {} resolved on the {} channel", summary.session_id, summary.channel) }], Some(serde_json::to_value(&summary).unwrap_or(serde_json::Value::Null)))
             }
@@ -631,14 +636,13 @@ pub struct StdioOptions {
 }
 
 /// 🌉️ Starts the loopback bridge immediately; publishes its authenticated offer after the workspace opens.
-fn start_stdio_bridge(options: &StdioOptions, bridge_slot: &BridgeSlot) -> Option<StdioBridgeListener> {
+fn start_stdio_bridge(options: &StdioOptions, bridge_slot: &BridgeSlot) -> Option<PendingBridgeRun<HttpTransportRun>> {
     if options.no_bridge {
         return None;
     }
-    let proof = mint_admission_proof();
-    let mut transport = HttpTransport::new(HttpTransportOptions::with_local_proof(&proof)).publishing_bridge_into(bridge_slot.clone());
+    let mut transport = HttpTransport::new(HttpTransportOptions::bridge_only()).publishing_bridge_into(bridge_slot.clone());
     match transport.start_bridge_only() {
-        Ok(run) => Some(StdioBridgeListener { run: PendingBridgeRun::new(run, HttpTransportRun::cancel), proof }),
+        Ok(run) => Some(PendingBridgeRun::new(run, HttpTransportRun::cancel)),
         Err(error) => {
             eprintln!("[semio-os-mcp] the loopback bridge listener could not bind ({}) — continuing over stdio with no live-shell surface", error.message);
             None
@@ -675,41 +679,53 @@ fn pending_stdio_bridge_owns_cancel_until_exact_transfer() {
     }
 }
 
-/// 🌉️ A started, not yet offered bridge listener.
-struct StdioBridgeListener {
-    run: PendingBridgeRun<HttpTransportRun>,
-    proof: String,
-}
+/// ⏲️ How often the offer publisher looks whether the proof it published was used or has aged out.
+const BRIDGE_OFFER_RENEWAL_TICK: std::time::Duration = std::time::Duration::from_millis(250);
 
-/// 📤️ Publishes the listener's principal-scoped authenticated bridge offer.
-fn publish_stdio_bridge_offer(mut listener: StdioBridgeListener, principal_id: String, scope: BridgeOfferScope) -> Option<StdioBridgeAttachment> {
-    let address = listener.run.get().local_addr();
-    let proof = std::mem::take(&mut listener.proof);
+/// 📤️ One published offer, shared with the thread that renews its proof and withdraws it when the run completes.
+type AttendedOffer = std::sync::Arc<std::sync::Mutex<Option<PublishedBridgeOffer>>>;
+
+/// 📤️ Publishes the principal-scoped offer of `run`'s bridge, reachable on `port` of loopback, and attends it: a used or
+/// aged proof is replaced in the file, and the offer is removed once the run completes.
+fn offer_bridge(run: &HttpTransportRun, port: u16, principal_id: String, scope: BridgeOfferScope) -> Result<AttendedOffer, GatewayError> {
+    let admission = run.bridge_admission();
     let offered_to = match &scope {
         BridgeOfferScope::Hub { hub_origin, space_id } => format!("the shell of the human who delegated {principal_id} on {hub_origin} space {space_id}"),
         BridgeOfferScope::Local => format!("this user's local os sessions ({} live)", live_os_sessions().len()),
     };
-    let offer = BridgeOffer {
+    let url = format!("ws://127.0.0.1:{port}/bridge");
+    let published = publish_offer(BridgeOffer {
         schema_version: RENDEZVOUS_SCHEMA_VERSION,
-        url: format!("ws://{address}/bridge"),
-        admission_proof: proof,
+        url: url.clone(),
+        admission_proof: admission.proof(),
         principal: principal_id,
         pid: std::process::id(),
         published_at_ms: now_ms(),
         scope,
-    };
-    match publish_offer(offer) {
-        Ok(published) => {
-            eprintln!("[semio-os-mcp] bridge listening on ws://{address}/bridge — offered to {offered_to} via {}", published.path().display());
-            let offer = std::sync::Arc::new(std::sync::Mutex::new(Some(published)));
-            let withdrawn = std::sync::Arc::clone(&offer);
-            let completion = listener.run.get().completion();
-            std::thread::spawn(move || {
-                completion.wait();
-                withdrawn.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
-            });
-            Some(StdioBridgeAttachment { run: listener.run.take().expect("pending bridge run required"), offer })
+    })?;
+    eprintln!("[semio-os-mcp] bridge listening on {url} — offered to {offered_to} via {}", published.path().display());
+    let offer: AttendedOffer = std::sync::Arc::new(std::sync::Mutex::new(Some(published)));
+    let (attended, completion) = (std::sync::Arc::clone(&offer), run.completion());
+    std::thread::spawn(move || {
+        while !completion.wait_for(BRIDGE_OFFER_RENEWAL_TICK) {
+            let mut attended = attended.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let Some(published) = attended.as_mut() else { break };
+            let Some(proof) = admission.renew_if_due(BRIDGE_PROOF_LIFETIME) else { continue };
+            if let Err(error) = published.renew(proof) {
+                eprintln!("[semio-os-mcp] the bridge offer could not be renewed ({}) — withdrawing it", error.message);
+                attended.take();
+            }
         }
+        attended.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    });
+    Ok(offer)
+}
+
+/// 📤️ Offers the stdio gateway's bridge-only listener.
+fn publish_stdio_bridge_offer(mut listener: PendingBridgeRun<HttpTransportRun>, principal_id: String, scope: BridgeOfferScope) -> Option<StdioBridgeAttachment> {
+    let port = listener.get().local_addr().port();
+    match offer_bridge(listener.get(), port, principal_id, scope) {
+        Ok(offer) => Some(StdioBridgeAttachment { run: listener.take().expect("pending bridge run required"), offer }),
         Err(error) => {
             eprintln!("[semio-os-mcp] the bridge offer could not be published ({}) — cancelling the listener rather than leaving an unreachable socket open", error.message);
             None
@@ -720,7 +736,7 @@ fn publish_stdio_bridge_offer(mut listener: StdioBridgeListener, principal_id: S
 /// 🧷️ Retains the bridge listener and removes its offer when stdio serving ends.
 struct StdioBridgeAttachment {
     run: HttpTransportRun,
-    offer: std::sync::Arc<std::sync::Mutex<Option<PublishedBridgeOffer>>>,
+    offer: AttendedOffer,
 }
 
 impl Drop for StdioBridgeAttachment {
@@ -776,6 +792,8 @@ pub struct HttpOptions {
     pub audit_dir: Option<String>,
     pub allow_origin: Vec<String>,
     pub auto_approve: AutoApprovePolicy,
+    /// 🔓️ `--allow-plaintext-remote`: serve on a non-loopback `--bind` although the transport has no TLS.
+    pub allow_plaintext_remote: bool,
 }
 
 /// 🌐️ Serves MCP and its bridge on the same retained HTTP transport until cancellation.
@@ -786,16 +804,27 @@ fn run_http_serving(options: HttpOptions) -> Result<(), GatewayError> {
     let principal = AgentPrincipal::from_scope_names(options.principal.clone().unwrap_or_else(|| "agent:local".to_string()), "http agent", &options.scopes, None);
     let bridge_slot: BridgeSlot = std::sync::Arc::new(std::sync::OnceLock::new());
     let runtime = GatewayRuntime { bridge: Some(bridge_slot.clone()), elicitation: None, auto_approve: options.auto_approve, channel_binding: None };
-    let (server, _principal_id) = server_for_workspace_options(principal, audit, options.folder.as_deref(), options.hub.as_ref(), runtime, options.host_driver_policy, options.operation_policy)?;
+    let (server, principal_id) = server_for_workspace_options(principal, audit, options.folder.as_deref(), options.hub.as_ref(), runtime, options.host_driver_policy, options.operation_policy)?;
     let bind_ip: std::net::IpAddr = options.bind.parse().map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, format!("invalid --bind address `{}`: {error}", options.bind)))?;
     let credential = semio_os_kernel::os_directory::identity::claimed_local_hub_credential("mcp")
         .ok_or_else(|| GatewayError::new(GatewayErrorCode::PermissionDenied, "HTTP mode requires a protected process-entry MCP credential"))?;
-    eprintln!("[semio-os-mcp] bridge listening on ws://{bind_ip}:{}/bridge", options.port);
-    let transport_options = HttpTransportOptions::new(credential).bind_addr(std::net::SocketAddr::new(bind_ip, options.port)).allowed_origins(options.allow_origin);
+    let transport_options = HttpTransportOptions::new(credential).bind_addr(std::net::SocketAddr::new(bind_ip, options.port)).allowed_origins(options.allow_origin).allow_plaintext_remote(options.allow_plaintext_remote);
     let notifications = notification_slot();
     let server = server.publishing_notifications_into(notifications.clone());
     let mut transport = HttpTransport::new(transport_options).publishing_bridge_into(bridge_slot).publishing_notifications_into(notifications);
-    transport.start(server)?.wait()
+    let run = transport.start(server)?;
+    let scope = options.hub.as_ref().map_or(BridgeOfferScope::Local, |hub| BridgeOfferScope::Hub { hub_origin: hub.base_url.clone(), space_id: hub.space_id.clone() });
+    let offer = if bind_ip == std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST) || bind_ip == std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED) {
+        offer_bridge(&run, run.local_addr().port(), principal_id, scope).map_err(|error| eprintln!("[semio-os-mcp] the bridge offer could not be published ({}) — no shell can attach", error.message)).ok()
+    } else {
+        eprintln!("[semio-os-mcp] no bridge offer on --bind {bind_ip}: shells dial 127.0.0.1 only");
+        None
+    };
+    let served = run.wait();
+    if let Some(offer) = offer {
+        offer.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    }
+    served
 }
 
 

@@ -62,12 +62,19 @@ mod document_spr_pack_and_history_composition;
 pub use document_spr_pack_and_history_composition::{
     append_history_events_to_spr, apply_history_composition, empty_document_spr,
     genesis_member_envelope_pack, history_composition_from_envelope, parse_decoded_document_spr,
-    parse_document_spr, print_document_pack, print_document_spr, stamp_document_spr_identity,
+    parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_spr, stamp_document_spr_identity,
+};
+
+#[path = "📥️kept-document/🦀️.rs"]
+mod kept_document;
+pub use kept_document::{
+    keep_replaced_document, kept_load_header, restore_kept_document, KeptDocumentError, RestoredDocument,
+    KEPT_DOCUMENT_DROPPED_MESSAGE, KEPT_DOCUMENT_SUSPENDED_CODE, kept_document_suspended_message, KEPT_DOCUMENT_TOO_LARGE_CODE, KEPT_DOCUMENT_TOO_LARGE_MESSAGE,
 };
 
 #[path = "🔁️replay-ops-and-document-parsing/🦀️.rs"]
 mod replay_ops_and_document_parsing;
 pub use replay_ops_and_document_parsing::{
     discard_parsed_envelope, parse_document_pack, parse_document_text, replay_ops,
-    settle_parsed_envelope,
+    settle_parsed_envelope, settle_parsed_envelope_observed, PairProgress, PairStage, PAIR_REPLAY_SLICE,
 };

@@ -197,7 +197,7 @@ pub mod io_registry {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources)?;
             let result = crate::interchange::export_document(format, &snapshot, &mut |_| true).map_err(|message| ComposeError { message, diagnostics: Vec::new() })?;
-            let diagnostics = result.diagnostics.into_iter().map(|diagnostic| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new(diagnostic.code), severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: diagnostic.message, expected: None, scope: semio_framework_diagnostic::FaultScope::default() }).collect();
+            let diagnostics = result.diagnostics.into_iter().map(|diagnostic| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new(diagnostic.code), severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: diagnostic.subject.unwrap_or(diagnostic.message), expected: None, scope: semio_framework_diagnostic::FaultScope::default() }).collect();
             Ok(ComposedArtifact { dialect, payload: IoPayload::Binary(result.value), diagnostics, confidence: semio_plugin::io::Confidence::Medium })
         })
     }

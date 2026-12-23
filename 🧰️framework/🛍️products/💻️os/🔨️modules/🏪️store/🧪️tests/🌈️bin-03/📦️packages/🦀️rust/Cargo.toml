@@ -26,14 +26,20 @@ path = "../../🦀️.rs"
 name = "batch-receipt"
 path = "../../🧪️tests/🪙️batch-receipt/🦀️.rs"
 
+[[test]]
+name = "kept-document"
+path = "../../🧪️tests/📥️kept-document/🦀️.rs"
+
 
 [dependencies]
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-async-macros = { path = "../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+semio-os-store-text-io = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
 semio-os-store-engine = { path = "../../../../⚙️engine/📦️packages/🦀️rust" }
 semio-os-store-initialization-runtime = { path = "../../../../🏗️initialization/🏃️runtime/📦️packages/🦀️rust" }
 semio-os-store-ephemeral = { path = "../../../../🫧️ephemeral/📦️packages/🦀️rust", features = ["testkit"] }
@@ -54,6 +60,7 @@ semio-framework-trace-memory-testing = { path = "../../../../../../../../🔨️
 serde_json = "1.0.140"
 
 [dev-dependencies]
+flate2 = "1.1"
 semio-framework-value-native-owned = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust", features = ["protocol-laws"] }

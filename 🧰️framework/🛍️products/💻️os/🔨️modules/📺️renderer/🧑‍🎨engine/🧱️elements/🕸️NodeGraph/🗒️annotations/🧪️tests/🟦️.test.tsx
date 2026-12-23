@@ -15,7 +15,7 @@ import schema from "../../../../../../../../../../✏️s/🔌️plugins/🌊️
 import fixture from "../🧫️fixtures/🔣️.json";
 import labels from "../🗣️labels/🔣️.json";
 import { AnnotationLayer } from "../🖱️layer/🟦️.tsx";
-import { ANNOTATION_COLORS, ANNOTATION_HUES, ANNOTATION_TINT, annotationBox, annotationCreateKey, annotationFragment, annotationKeyIntent, annotationLook, annotationMembers, boxIndex, newAnnotation, nodeBoxes, overlaps, parseAnnotations, screenRect, withoutAnnotations, type Annotation } from "../🟦️.ts";
+import { ANNOTATION_COLORS, ANNOTATION_HUES, ANNOTATION_TINT, annotationBox, annotationCreateKey, annotationFragment, annotationKeyIntent, annotationLook, annotationMembers, annotationScope, boxIndex, newAnnotation, nodeBoxes, overlaps, parseAnnotations, screenRect, withoutAnnotations, type Annotation } from "../🟦️.ts";
 
 extend([a11yPlugin, mixPlugin]);
 afterEach(cleanup);
@@ -90,6 +90,13 @@ describe("annotation layout", () => {
 });
 
 describe("annotation gestures", () => {
+  it("takes a frame's members along unless some are picked or Alt is held", () => {
+    for (const row of fixture.scopes) expect(annotationScope("frame-a", fixture.members["frame-a"], row.selected, row.alt)).toEqual(row.expected);
+    const frame = byId("frame-a");
+    expect(annotationKeyIntent({ key: "x", ctrlKey: true }, frame, fixture.members["frame-a"], "g", ["in"])).toEqual({ type: "cut", ids: ["frame-a", "in"] });
+    expect(annotationKeyIntent({ key: "ç", code: "KeyC", metaKey: true, altKey: true }, frame, fixture.members["frame-a"], "g")).toEqual({ type: "copy", ids: ["frame-a"] });
+  });
+
   it("turns keys into rows", () => {
     for (const row of fixture.keys) {
       const intent = annotationKeyIntent(row, byId("frame-b"), annotationMembers(byId("frame-b"), boxes, annotations), "g");
@@ -116,7 +123,7 @@ describe("annotation layer", () => {
     const entries = [...container.querySelectorAll<HTMLButtonElement>("[data-annotation-entry]")];
     expect(entries.map((entry) => computeAccessibleName(entry))).toEqual(annotations.map((annotation) => `${annotation.kind === "canvasFrame" ? "Rahmen" : "Kommentar"}: ${annotation.text.replace("\n", " ")}`));
     fireEvent.keyDown(entries[0]!, { key: "ArrowDown" });
-    expect(onEdit.mock.calls[0]![0][0]).toMatchObject({ operation: "move", nodeIds: fixture.members["frame-a"], dx: 0, dy: 10 });
+    expect(onEdit.mock.calls[0]![0][0]).toMatchObject({ operation: "moveFrame", nodeId: "frame-a", dx: 0, dy: 10 });
     fireEvent.keyDown(entries[0]!, { key: "Enter" });
     fireEvent.change(container.querySelector("textarea")!, { target: { value: "Eingaben" } });
     fireEvent.click(container.querySelector("input[aria-label='Grün']")!);
@@ -135,9 +142,12 @@ describe("annotation layer", () => {
     pointer("pointermove", { clientX: 40, clientY: 30 });
     expect([...container.querySelectorAll("[data-annotation-carried]")].map((element) => element.getAttribute("data-annotation-carried"))).toEqual(["in", "edge"]);
     pointer("pointerup", {});
-    expect(onEdit.mock.calls).toEqual([[[expect.objectContaining({ operation: "move", nodeIds: fixture.members["frame-a"], dx: 30, dy: 20 })]]]);
+    expect(onEdit.mock.calls).toEqual([[[expect.objectContaining({ operation: "moveFrame", nodeId: "frame-a", dx: 30, dy: 20 })]]]);
     rerender(<AnnotationLayer {...props} editable={false} onEdit={onEdit} />);
     expect(container.querySelector("[data-annotation-handle]")).toBeNull();
+    fireEvent.keyDown(container.querySelector("[data-annotation-entry='frame-a']")!, { key: "Delete" });
+    expect(container.querySelectorAll("[data-annotation-entry]")).toHaveLength(annotations.length);
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
   it("creates from the canvas key and opens the editor on what arrived", () => {

@@ -12,7 +12,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_wire::protocol::{ClientFeatures, method_has_scoped_cancellation};
-use semio_os_mcp_wire::notify::{RequestActivitySnapshot, RequestAdmission, RequestAdmissions};
+use semio_os_mcp_wire::notify::{RequestActivitySnapshot, RequestAdmission, RequestAdmissions, active_request_cancel_requested};
 
 //#region 🔖️StdioTransport
 
@@ -167,6 +167,7 @@ pub enum ElicitationUnavailable {
     ClientDoesNotSupportIt,
     ClientClosed,
     TimedOut,
+    Cancelled,
     Malformed(String),
 }
 
@@ -267,6 +268,11 @@ impl ElicitationChannel {
         self.lines.write_line(&line).map_err(|error| ElicitationUnavailable::Malformed(error.message))?;
         let deadline_ms = self.clock.now_ms().saturating_add(self.timeout_ms).saturating_add(ELICITATION_CLOCK_TICK_MS);
         loop {
+            if active_request_cancel_requested() {
+                let withdrawal = serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": id } });
+                let _ = self.lines.write_line(&withdrawal.to_string());
+                return Err(ElicitationUnavailable::Cancelled);
+            }
             let now_ms = self.clock.now_ms();
             if now_ms >= deadline_ms {
                 return Err(ElicitationUnavailable::TimedOut);

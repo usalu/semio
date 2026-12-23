@@ -8,6 +8,10 @@ pub mod gateway_backend;
 #[path = "../🏠️workspace/🕰️artifact-history/🦀️.rs"]
 pub mod artifact_history;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../🏠️workspace/🗳️merge-policy/🦀️.rs"]
+pub mod merge_policy;
+
 #[path = "../🏠️workspace/🪪️headless-workspace-state/🦀️.rs"]
 pub mod headless_workspace_state;
 

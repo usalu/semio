@@ -64,7 +64,8 @@ request.
 3. **`infrastructure` in the last 24 h of receipts:** content store answered 507 on memo (233) and on storage (96),
    deadline (166), offer preparation (121, by design). The 507s did not occur in the last hour measured.
 4. **`local-slot.fleet-idle` (9680)** is historical: last written 2026-12-18 11:11 and fixed then.
-5. **Headroom refusals: grants without a measurement are booked in full.** See the next section for the cause.
+5. **Headroom refusals.** This was first put down to unmeasured grants being booked in full, which holds only for a
+   grant's first 300 s. See "What holds the memory on the workers" below.
 6. **The "32 queued" at 22:51** were worker-local gate waiters, not remote actions. The scheduler was not the
    bottleneck.
 
@@ -95,7 +96,8 @@ comparison and gives the event loop a turn every 128 entries; the publication pa
 **Limits of this result.**
 
 - It frees less than the booked figure: measuring removes from the booking only what the holder already holds. The
-  rest of the reservation stays booked. The "about 14 GB fleet-wide" read earlier is booked memory, not memory this
+  rest of the reservation stays booked until the grant is 300 s old; after that an unmeasured grant is charged
+  `max(1024 MB, 25 %)` of its reservation. The "about 14 GB fleet-wide" read earlier is booked memory, not memory this
   would free.
 - **On workers, none of the unmeasured grants can be tied to a publication.** Their published rows carry no label, and
   my samples hold no worker command grants over time. In one snapshot after the load (2026-12-23 about 02:00) 14 worker
@@ -148,6 +150,155 @@ No native build compile error came out of tonight's runs: no `cargo check` ran o
 - The client pins a worker that is absent (g1-m03) and the request is declined with others free.
 - A remote test file can spend minutes waiting for "tooling publication" memory (300 s, then deferred) before it runs.
 
+## What holds the memory on the workers
+
+Read only, 2026-12-23 03:33–04:37: 193 samples per worker, every 20 s, of the records each worker publishes in the
+fleet store (g1-m10, m11, m14, m16, m18; 16 GB each). No job was started. MB throughout.
+
+**Short answer.** No booking correction makes a 3600 MB job fit reliably. The limit is memory that is really held,
+much of it by processes that hold no grant, so **nothing is staged**.
+
+### The floor that applies
+
+A lent job fits by memory when `available - floor - lane - pressure charge - (booked - held) >= 3600`.
+
+- Floor: **3276** (20 % of 16384).
+- Light lane: **1024**, lent to fleet jobs only while no small request waits and no small grant uses it.
+- Pressure charge (compressed and swapped memory): **1228**, its cap, in the median on all five.
+- So a 3600 job needs **8104 available with the lane lent, 9128 without**, even with nothing else booked.
+
+| | m10 | m11 | m14 | m16 | m18 |
+|---|---|---|---|---|---|
+| available, median | 8906 | 6873 | 7107 | 7244 | 6976 |
+| samples with 8104 or more | 118 | 7 | 13 | 37 | 0 |
+| compressed / swap used, median | 2996 / 1299 | 4365 / 578 | 3532 / 1474 | 2731 / 1853 | 2546 / 1875 |
+
+### 1. Booked memory that is not used
+
+| median | m10 | m11 | m14 | m16 | m18 |
+|---|---|---|---|---|---|
+| booked | 4449 | 4235 | 3341 | 5275 | 5314 |
+| measured unused (booked minus observed) | 953 | 1510 | 725 | 1278 | 1225 |
+| booked without any measurement | 0 | 0 | 1536 | 0 | 2048 |
+
+### 2. Who holds it
+
+Booked by grants, median (columns do not add up, each is its own median):
+
+| | m10 | m11 | m14 | m16 | m18 |
+|---|---|---|---|---|---|
+| fleet jobs | 0 | 0 | 0 | 0 | 0 |
+| standing roles with a label | 0 | 0 | 0 | 0 | 0 |
+| interactive services and unadmitted runs | 2721 | 3669 | 977 | 2775 | 2884 |
+| of that, observed | 1672 | 2932 | 626 | 2653 | 1662 |
+| `command` / `cargo`, owner not published | 1446 | 538 | 2043 | 2308 | 2429 |
+
+Fleet jobs peaked at 1780 booked; they are almost never running. I count interactive services and unadmitted runs as
+the machine's own agents. That is an inference: the records name no starter, and at least one of these grants is a
+standing `graph-service` (age 20 h on m11).
+
+Held **outside any grant**, median process footprint:
+
+| | m10 | m11 | m14 | m16 | m18 |
+|---|---|---|---|---|---|
+| fleet daemon tree (standing roles) | 4090 | 4170 | 3655 | 4508 | 3897 |
+| of that, `repo replica run` | 2902 | 2895 | 2467 | 3217 | 2827 |
+| Claude | 1900 | 1636 | 1963 | 1871 | 1845 |
+| git fsmonitor | 517 | 1021 | 107 | 720 | 898 |
+
+The replica daemon is the largest single holder (up to 4226). Footprints include compressed pages, so freeing 1 GB of
+it would raise `available` by less than 1 GB; how much less is not measured.
+
+### 3. Would 3600 MB fit with every grant booked at its peak plus a margin?
+
+**No.** Peak = highest `observedMegabytes` of the grant in the hour, margin `max(256, 10 %)`; grants never measured
+stay as they are. Samples (of 193) in which 3600 fits, and the median spare:
+
+| lane lent | m10 | m11 | m14 | m16 | m18 |
+|---|---|---|---|---|---|
+| bookings as they are | 2 (2002) | 0 (792) | 1 (561) | 3 (1068) | 0 (-703) |
+| peak plus margin | 2 (2294) | 2 (1425) | 1 (904) | 3 (1268) | 0 (-676) |
+| nothing booked beyond observed (unsafe bound) | 118 (4402) | 7 (2369) | 13 (2603) | 42 (2912) | 0 (2578) |
+
+With the lane kept (not lent), peak plus margin fits in 0 of 193 on all five. The figures are rebuilt from
+`📏️decision/🟦️.ts`; queue order, ramp slots and load are not modelled, so "fits" means by memory only. A correction
+would gain a median of about 30–630 MB, which does not reach 3600, so none is staged.
+
+### Running grants, one sample each (the median by booked total)
+
+`operation (label), priority: booked / observed, age`. A dash is no measurement.
+
+- **m10** 04:20: command interactive 1688/1688 2623 s; interactive-service 806/537 876 s, 789/526 650 s, 779/519
+  864 s; unadmitted-run lent 387/131 361 s; cargo-growth (unit-growth) batch 0/0 710 s.
+- **m11** 04:34: unadmitted-run lent 2417/2417 2050 s, 662/17 89 s, 162/81 3675 s; interactive-service 512/301
+  5563 s, (graph-service) 482/241 72287 s.
+- **m14** 04:26: command batch 1536/- 35 s; unadmitted-run lent 1024/858 164 s, 585/585 70 s, 196/98 139563 s.
+- **m16** 03:37: command interactive 2518/2518 3951 s; interactive-service 4 × 512/274–286 14435–26224 s; command
+  batch 505/249 201 s; unadmitted-run unknown 204/102 34976 s; cargo-growth batch 0/0 3603 s.
+- **m18** 04:16: command batch 1024/- 1316 s, 1024/- 2113 s, 380/380 175972 s; interactive-service 1024/732 16637 s,
+  4 × about 465/232 about 16300 s.
+
+### Waiting requests ahead of fleet jobs
+
+**Not obtainable.** The store publishes running grants, not waiters, so their owner and class cannot be read without
+starting something on the worker. That waiters exist shows in the `build-agent` log tails, which refuse for
+`queue-order` as well as `memory`:
+
+| distinct refusal lines read in the hour | m10 | m11 | m14 | m16 | m18 |
+|---|---|---|---|---|---|
+| memory | 6 | 10 | 22 | 14 | 13 |
+| queue-order | 0 | 4 | 20 | 0 | 2 |
+
+### Which commands have `observedMegabytes: null`
+
+They are `command` and `cargo` grants of priority `batch`. Published rows carry no pid and no program, so **the exact
+command cannot be named from the store**, and none can be tied to a publication.
+
+- m10, m16: `cargo` grants reserving 1472, up to 394 s old, whose start coincides with the remote-execution sidecar.
+- m14: `cargo` and `command` grants up to 1551 s old, starting with `cargo` builds and checks of `.cache/native-mcp`
+  (a local agent's work).
+- m18: `command` grants reserving 1024, up to 2251 s old; only `git` reads or nothing listed started with them.
+- m11: one `cargo` grant reserving 1360, up to 1179 s old; no listed process.
+
+"Coincides" is a start time within -15 to +30 s, not proof of ownership. Under 300 s such a grant is charged in full,
+later `max(1024, 25 %)`, which for reservations up to 4096 is 1024.
+
+### What would help next (not done)
+
+1. Find what the replica daemon retains: done, see the next section.
+2. Publish pid and program name in grant rows: staged, see below.
+3. Lowering the floor or the pressure charge would admit more jobs on machines that already swap; I do not
+   recommend it without a swap measurement under load.
+
+## What `repo replica run` keeps in memory
+
+Read only, 2026-12-23 04:40. Filed as blocker `g1-server-1338`, noted on `g1-m22-123`; no code change prepared (the
+engine belongs to agent 938be06a).
+
+- Hub daemon after 12 h: footprint 2.5 GB (peak 3.8), 1.8 GB in 11.6 million live allocations.
+- Its `state.ckp` (268 MB; m15 and m20 report 267 MB) has 1,293,563 paths: 397,267 put, 108,041 link and **788,254
+  delete rows**. Of the delete rows 706,358 are old `.git/objects`, 43,776 ticket files, 11,282 `.cache/f/index`.
+- The rows are held twice, in `Replica.files` and `Replica.manifest`, both keyed by the path string, and each persist
+  copies them again (`snapshot()`). `BookCompaction` cannot drop a path that still has a row.
+- It does not grow with uptime: 1.8–2.9 GB at 0.5 h (m10, m15, m20), 2.0–3.6 GB at 8–37 h. Within the sampled hour
+  it moves by about 1.5 GB on one machine.
+- Smallest change proposed: drop delete rows of `.git/objects/` once every origin's cursor is past the delete. The
+  live-row proof digest already leaves deletes out. Saving estimated at up to about 1 GB, **not measured**; the owner
+  has to check that no verdict needs such a tombstone.
+
+## Stage: pid and program in the published grant rows
+
+`~/.local/share/semio/grant-program-stage`, not landed. Rows gain `pid` and, when the process table names it,
+`program`: the executable's base name from `ps -o ucomm=` / `comm=` / `tasklist`, never arguments or environment,
+dropped unless it matches `programPattern`. Only the `published-grants` module changes; the readiness sidecar is
+untouched.
+
+- The module's tests pass (8) with the staged files copied to a scratch folder and imports pointed at the live tree,
+  including a real child process started with a secret argument and environment variable, neither of which appears.
+- The sidecar's `grants-mirror` test passes (2) against the staged module.
+- **Not run:** the type check and `repo land check`. macOS only; the Linux and Windows listings are covered by
+  parser fixtures, not executed.
+
 ## A mistake on the hub
 
 While testing the stage, a test command matched no files and `bun test` started the whole suite inside the land scratch
@@ -163,5 +314,7 @@ after; it was 12.1 of 13.3 GB earlier, and I cannot say how much of that growth 
 - `offload-saturation-sample.py`: the one-minute hosts and counters sampler.
 - `offload-saturation-guard.py`: stops the baseline on memory `danger`, a stale daemon or low disk on m14 and m20.
 - `offload-saturation-unmeasured.py`: watches this machine's ledger for unmeasured grants.
+- `offload-saturation-replica-state.py <state.ckp>`: rows of a replica checkpoint by operation and folder.
+- `offload-saturation-memory-sample.py`, `offload-saturation-memory-analyse.py`: the worker memory samples and figures.
 
-Raw samples are in `🗑️generated/offload-22/`; the ticket stays open.
+Raw samples are in `🗑️generated/offload-22/` and `🗑️generated/memory/`; the ticket stays open.

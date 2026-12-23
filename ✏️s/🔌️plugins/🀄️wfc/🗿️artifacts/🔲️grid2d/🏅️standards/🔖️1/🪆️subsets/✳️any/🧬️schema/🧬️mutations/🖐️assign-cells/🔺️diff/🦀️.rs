@@ -1,8 +1,8 @@
 //! 🔺️ Sparse diff builder for `AssignCells` — one linear merge per lane over the row-major `pinned` and `restricted` lists,
 //! refusing an out-of-bounds or repeated cell, an unknown tile, a pin on a masked cell or a pin its own restriction excludes.
 
-use crate::diff::{cell_id, Grid2dDiff, Grid2dPinnedDelta, Grid2dPinnedInsertion, Grid2dPinnedModification, Grid2dPinnedPatch, Grid2dPinnedRemoval, Grid2dRestrictedDelta, Grid2dRestrictedInsertion, Grid2dRestrictedModification, Grid2dRestrictedPatch, Grid2dRestrictedRemoval};
-use crate::schema::snapshot::{in_bounds, Grid2dSnapshot, WfcPinnedCell2d, WfcRestrictedCell2d};
+use crate::diff::{cell_id, Grid2dDiff, Grid2dMaskedDelta, Grid2dMaskedInsertion, Grid2dMaskedRemoval, Grid2dPinnedDelta, Grid2dPinnedInsertion, Grid2dPinnedModification, Grid2dPinnedPatch, Grid2dPinnedRemoval, Grid2dRestrictedDelta, Grid2dRestrictedInsertion, Grid2dRestrictedModification, Grid2dRestrictedPatch, Grid2dRestrictedRemoval};
+use crate::schema::snapshot::{in_bounds, Grid2dSnapshot, WfcCell2d, WfcPinnedCell2d, WfcRestrictedCell2d};
 use std::collections::{HashMap, HashSet};
 
 /// 🪜️ The after-list index of every row in `new` (sorted row-major) once it is merged with the rows of `base` that stay.
@@ -26,7 +26,7 @@ pub fn diff(payload: &super::AssignCells, base: &Grid2dSnapshot) -> protocol::Mu
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "No cell was named.".to_string());
     }
     let tiles: HashSet<&str> = base.tiles.iter().map(|tile| tile.id.as_str()).collect();
-    let masked: HashSet<(u32, u32)> = base.masked.iter().map(|cell| (cell.x, cell.y)).collect();
+    let masked: HashMap<(u32, u32), usize> = base.masked.iter().enumerate().map(|(index, cell)| ((cell.x, cell.y), index)).collect();
     let pins: HashMap<(u32, u32), usize> = base.pinned.iter().enumerate().map(|(index, cell)| ((cell.x, cell.y), index)).collect();
     let restrictions: HashMap<(u32, u32), usize> = base.restricted.iter().enumerate().map(|(index, cell)| ((cell.x, cell.y), index)).collect();
     let mut named = HashSet::with_capacity(payload.cells.len());
@@ -34,6 +34,8 @@ pub fn diff(payload: &super::AssignCells, base: &Grid2dSnapshot) -> protocol::Mu
     let mut restricted = Grid2dRestrictedDelta::default();
     let mut new_pins = Vec::new();
     let mut new_restrictions = Vec::new();
+    let mut holes = Grid2dMaskedDelta::default();
+    let mut new_holes = Vec::new();
     for cell in &payload.cells {
         let at = (cell.x, cell.y);
         let target = cell_id(cell.x, cell.y);
@@ -46,11 +48,16 @@ pub fn diff(payload: &super::AssignCells, base: &Grid2dSnapshot) -> protocol::Mu
         if let Some(unknown) = cell.pinned.iter().chain(&cell.allowed).find(|id| !tiles.contains(id.as_str())) {
             return protocol::MutationOutcome::fatal("mutation.invariant", format!("Cell ({}, {}) names unknown tile \"{unknown}\".", cell.x, cell.y), [unknown.clone()]);
         }
-        if cell.pinned.is_some() && masked.contains(&at) {
+        if cell.pinned.is_some() && cell.masked.unwrap_or_else(|| masked.contains_key(&at)) {
             return protocol::MutationOutcome::fatal("mutation.invariant", format!("Cell ({}, {}) is masked and cannot be pinned.", cell.x, cell.y), [target]);
         }
         if cell.pinned.as_ref().is_some_and(|pin| !cell.allowed.is_empty() && !cell.allowed.contains(pin)) {
             return protocol::MutationOutcome::fatal("mutation.invariant", format!("Cell ({}, {}) is pinned to a tile its restriction excludes.", cell.x, cell.y), [target]);
+        }
+        match (masked.get(&at), cell.masked) {
+            (Some(&index), Some(false)) => holes.removed.push(Grid2dMaskedRemoval { id: target.clone(), index }),
+            (None, Some(true)) => new_holes.push(WfcCell2d { x: cell.x, y: cell.y }),
+            _ => {}
         }
         let next = super::normalized(cell);
         match (pins.get(&at), next.pinned) {
@@ -80,8 +87,14 @@ pub fn diff(payload: &super::AssignCells, base: &Grid2dSnapshot) -> protocol::Mu
     let keys: Vec<(u32, u32)> = new_restrictions.iter().map(|cell| (cell.x, cell.y)).collect();
     let indices = after_indices(base.restricted.iter().enumerate().filter(|(index, _)| !lifted.contains(index)).map(|(_, cell)| (cell.x, cell.y)), &keys);
     restricted.inserted = indices.into_iter().zip(new_restrictions).map(|(index, row)| Grid2dRestrictedInsertion { index, row }).collect();
-    if pinned.is_empty() && restricted.is_empty() {
+    holes.removed.sort_by_key(|entry| entry.index);
+    new_holes.sort_by_key(|cell| (cell.y, cell.x));
+    let opened: HashSet<usize> = holes.removed.iter().map(|entry| entry.index).collect();
+    let keys: Vec<(u32, u32)> = new_holes.iter().map(|cell| (cell.x, cell.y)).collect();
+    let indices = after_indices(base.masked.iter().enumerate().filter(|(index, _)| !opened.contains(index)).map(|(_, cell)| (cell.x, cell.y)), &keys);
+    holes.inserted = indices.into_iter().zip(new_holes).map(|(index, row)| Grid2dMaskedInsertion { index, row }).collect();
+    if pinned.is_empty() && restricted.is_empty() && holes.is_empty() {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every named cell already holds that assignment.".to_string());
     }
-    protocol::MutationOutcome::new(Grid2dDiff { pinned, restricted, ..Default::default() })
+    protocol::MutationOutcome::new(Grid2dDiff { pinned, restricted, masked: holes, ..Default::default() })
 }

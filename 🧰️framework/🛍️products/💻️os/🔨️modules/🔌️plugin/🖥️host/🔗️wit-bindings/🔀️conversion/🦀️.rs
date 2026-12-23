@@ -433,6 +433,7 @@ pub async fn kernel_event_to_wit(event: &mut Event, instance_id: u32) -> Result<
         Event::HttpChunk { req, bytes, done } => wit_events::Event::HttpChunk(wit_events::HttpChunkEvent { req: req.0, params: wit_events::HttpChunkParams { bytes: bytes.clone(), done: *done } }),
         Event::JobProgress { job, progress } => wit_events::Event::JobProgress(wit_events::JobProgressEvent { job: *job, progress: progress.clone().unwrap_or_default() }),
         Event::JobCompleted { job, result } => wit_events::Event::JobCompleted(wit_events::JobCompletedEvent { job: *job, outcome: kernel_request_outcome_to_wit(result).await }),
+        Event::RunJob { job, kind, input } => wit_events::Event::RunJob(wit_events::RunJobEvent { job: *job, kind: kind.clone(), input: input.clone() }),
         Event::Message { source, payload } => wit_events::Event::Message(wit_events::MessageEvent { source: kernel_message_endpoint_to_wit(source).await, payload: payload.clone() }),
         Event::Timer { id } => wit_events::Event::Timer(wit_events::TimerEvent { id: *id }),
         Event::OriginalMediaControl(event) => wit_events::Event::OriginalMediaControl(wit_events::OriginalMediaControlEvent {

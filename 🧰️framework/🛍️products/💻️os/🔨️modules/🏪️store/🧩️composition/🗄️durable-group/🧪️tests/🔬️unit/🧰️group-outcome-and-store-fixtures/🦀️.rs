@@ -229,7 +229,17 @@ fn bound_three(
     drawing: &ArtifactStore<DemoSnapshot, DemoMutation>,
     value: &ArtifactStore<DemoSnapshot, DemoMutation>,
 ) -> DurableOwnedThreeStoreBoundV1<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation> {
-    let mut prepared = DurableOwnedThreeStorePreparedV1::from_store_prepared(store_prepared(parent, 1, 7), store_prepared(drawing, 2, 11), store_prepared(value, 3, 13))
+    bound_three_from(parent, drawing, value, 1)
+}
+
+/// 🔢️ [`bound_three`] whose three edits are numbered from `first`, so two decisions over one history name different edits.
+fn bound_three_from(
+    parent: &ArtifactStore<DemoSnapshot, DemoMutation>,
+    drawing: &ArtifactStore<DemoSnapshot, DemoMutation>,
+    value: &ArtifactStore<DemoSnapshot, DemoMutation>,
+    first: u64,
+) -> DurableOwnedThreeStoreBoundV1<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation> {
+    let mut prepared = DurableOwnedThreeStorePreparedV1::from_store_prepared(store_prepared(parent, first, 7), store_prepared(drawing, first + 1, 11), store_prepared(value, first + 2, 13))
         .expect("Store owns exactly three unbound candidates");
     let store_grant = semio_os_store_one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: usize::MAX / 2, maximum_capacity_bytes: usize::MAX / 2, maximum_release_bytes: usize::MAX / 2, maximum_depth: 64 };
     let mut last = String::new();

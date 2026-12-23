@@ -367,6 +367,60 @@
         }
       }
     },
+    "ObservedKeybinding": {
+      "title": "ObservedKeybinding",
+      "description": "🎹️ One shortcut a shell has in force: the control that owns it and its chords, comma separated.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlId",
+        "keys"
+      ],
+      "properties": {
+        "controlId": {
+          "type": "string"
+        },
+        "keys": {
+          "type": "string"
+        }
+      }
+    },
+    "ObservedWindow": {
+      "title": "ObservedWindow",
+      "description": "👁️ One window a shell currently paints.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "windowId",
+        "kind"
+      ],
+      "properties": {
+        "windowId": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      }
+    },
+    "SelectionRoute": {
+      "title": "SelectionRoute",
+      "description": "🧭️ The app instance that answers for one window's selection.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "ownerPluginId"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string"
+        },
+        "ownerPluginId": {
+          "type": "string"
+        }
+      }
+    },
     "IconName": {
       "title": "IconName",
       "description": "🖼️ Stable icon identifier. Transparent newtype over a plain string.",
@@ -1824,6 +1878,99 @@
               ]
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "layout"
+          ],
+          "properties": {
+            "type": {
+              "const": "setUiLayout"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "desktop",
+                "tablet"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "terminology"
+          ],
+          "properties": {
+            "type": {
+              "const": "setUiTerminology"
+            },
+            "terminology": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "delayMs"
+          ],
+          "properties": {
+            "type": {
+              "const": "setOperationRevealDelay"
+            },
+            "delayMs": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "controlId",
+            "keys"
+          ],
+          "properties": {
+            "type": {
+              "const": "setKeybinding"
+            },
+            "controlId": {
+              "type": "string"
+            },
+            "keys": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "controlId"
+          ],
+          "properties": {
+            "type": {
+              "const": "resetKeybinding"
+            },
+            "controlId": {
+              "type": "string"
+            }
+          }
         }
       ]
     },
@@ -1912,6 +2059,26 @@
             },
             "size": {
               "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "keys",
+            "controlId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "keybindingConflict"
+            },
+            "keys": {
+              "type": "string"
+            },
+            "controlId": {
+              "type": "string"
             }
           }
         }
@@ -2439,6 +2606,52 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/ExtraWindowInstance"
+          }
+        },
+        "uiLayout": {
+          "description": "The person's interface layout; absent until a shell published it.",
+          "type": "string",
+          "enum": [
+            "desktop",
+            "tablet"
+          ]
+        },
+        "uiTerminology": {
+          "description": "The terminology id of the interface labels.",
+          "type": "string"
+        },
+        "operationRevealDelayMs": {
+          "description": "How long an operation runs before its progress shows.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "keybindingOverrides": {
+          "description": "The person's own shortcuts by control id.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "observedKeybindings": {
+          "description": "Every shortcut in force, published by the shell that handles keys.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObservedKeybinding"
+          }
+        },
+        "observedWindows": {
+          "description": "Every window on screen, published by the shell that paints them; absent in a shell that paints none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObservedWindow"
+          }
+        },
+        "selectionRoutesByWindow": {
+          "description": "The live app instance that owns each window's local selection.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/SelectionRoute"
           }
         },
         "windowTitlesById": {

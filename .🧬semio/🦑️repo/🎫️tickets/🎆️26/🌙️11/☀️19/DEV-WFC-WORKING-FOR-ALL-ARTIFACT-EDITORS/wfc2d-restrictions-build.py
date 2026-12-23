@@ -30,7 +30,7 @@ assert not leaf.exists()
 write(leaf / "🦀️.rs", to2d(read(D3 + "/🦀️.rs")))
 diff_source = to2d(read(D3 + "/🔺️diff/🦀️.rs")).replace("restricted_tile_ids", "allowed_tile_ids")
 write(leaf / "🔺️diff/🦀️.rs", diff_source)
-write(leaf / "↩️inverse/🦀️.rs", to2d(read(D3 + "/↩️inverse/🦀️.rs")).replace("restricted_tile_ids", "allowed_tile_ids"))
+write(leaf / "↩️inverse/🦀️.rs", to2d(read(D3 + "/↩️inverse/🦀️.rs")).replace("restricted_tile_ids", "allowed_tile_ids").replace("pub(crate) fn restoring", "pub fn restoring"))
 write(leaf / "🧬️schema/🔣️.json", read(D3 + "/🧬️schema/🔣️.json").replace("wfc3d", "wfc2d"))
 write(leaf / "🔣️.json", read(M / "🧲️set-slot-pins/🔣️.json").replace("set-slot-pins", "set-slot-restrictions").replace("🧲️", "🧱️").replace("Set Slot Pins", "Set Slot Restrictions").replace("SetSlotPins", "SetSlotRestrictions"))
 

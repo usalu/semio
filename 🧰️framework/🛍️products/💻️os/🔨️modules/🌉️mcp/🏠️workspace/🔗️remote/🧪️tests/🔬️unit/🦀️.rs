@@ -189,6 +189,7 @@ async fn authenticated_hub_catalog_hydrates_exact_selected_descriptor_and_revoca
     manifest.package.plugin_id = descriptor.manifest.plugin_id.clone();
     manifest.package.package_id = descriptor.package_id.clone();
     manifest.package.version = descriptor.manifest.version.clone();
+    manifest.package.execution_protocol.app_channel_version = semio_os_kernel::os_spr::CHANNEL_VERSION;
     manifest.package.component_sha256 = manifest.component.sha256.clone();
     manifest.package.descriptor_byte_sha256 = descriptor_sha256.clone();
     manifest.descriptor.sha256 = descriptor_sha256;
@@ -502,6 +503,7 @@ fn catalog_selection(seed: &AuthorizedDocumentView, document_id: &str) -> (Docum
     manifest.package.plugin_id = descriptor.manifest.plugin_id.clone();
     manifest.package.package_id = descriptor.package_id.clone();
     manifest.package.version = descriptor.manifest.version.clone();
+    manifest.package.execution_protocol.app_channel_version = semio_os_kernel::os_spr::CHANNEL_VERSION;
     manifest.package.component_sha256 = manifest.component.sha256.clone();
     manifest.package.descriptor_byte_sha256 = descriptor_sha256.clone();
     manifest.descriptor.sha256 = descriptor_sha256;

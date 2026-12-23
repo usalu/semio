@@ -71,6 +71,17 @@ export function acquirePartitionGroupV1(root:string,doorEntry:string,kernelEntri
   if(next){const count=db.query<{count:number},[]>("SELECT COUNT(*) AS count FROM groups").get()?.count??0;if(!row&&count>=schema.$defs.limits.const.groups)throw refuseBuildV1("invalid","sealed.sealed-partition-group-capacity-exceeded");const previous=old&&JSON.stringify(old)!==JSON.stringify(next)?[old,...(row?JSON.parse(row.previous):[])].slice(0,policy.keepPrevious):row?JSON.parse(row.previous):[];db.run("INSERT OR REPLACE INTO groups(id,current,previous) VALUES(?,?,?)",id,JSON.stringify(next),JSON.stringify(previous));}
   if(livePins(db).length>=schema.$defs.limits.const.readers)throw refuseBuildV1("invalid","sealed.sealed-partition-reader-capacity-exceeded");const token=randomUUID();db.run("INSERT INTO pins(token,pid,value) VALUES(?,?,?)",token,process.pid,JSON.stringify(group));return Object.freeze({token,group,committed:next!==undefined,missing:Object.freeze(expected.filter(entry=>!group.kernels.some(value=>value.entry===entry)))});});
 }
+/** 🪪️ Whether `group` is what the next front door of its entries runs without publishing anything: the current published group of exactly these entries, not quarantined and usable here. Reads only the store.
+ * @see ../../🪞️live-exact/🟦️.ts */
+export function partitionPublishedV1(root:string,group:PartitionGroupV1,policy:SealedPolicyV1=sealedPolicyV1):boolean{
+ const file=join(resolve(root),...policy.cacheDirectory.split("/"),"partition.sqlite");
+ if(!existsSync(file))return false;
+ const db=openSqliteSharedV1(file,{readonly:true});
+ try{
+  const row=db.query<{current:string},[string]>("SELECT current FROM groups WHERE id=?").get(groupKey(group.door.entry,group.kernels.map(value=>value.entry))),current=row?parse(row.current):undefined;
+  return current!==undefined&&partitionGroupDigestV1(current)===partitionGroupDigestV1(group)&&!quarantinedV1(db,group)&&partitionUsableV1(root,group,policy);
+ }finally{db.close();}
+}
 /** 🛟️ Whether a start can run a coherent group that covers its door and kernels without capturing anything: the current or an earlier group of exactly these entries, else a stored group of the same door that covers every requested kernel, that is usable here. A subset group does not serve (the kernels it lacks could not run).
  * @see ../../🧪️tests/🔀️partition/🟦️.ts */
 export function partitionServesV1(root:string,doorEntry:string,kernelEntries:readonly string[],policy:SealedPolicyV1=sealedPolicyV1,source?:string):boolean{

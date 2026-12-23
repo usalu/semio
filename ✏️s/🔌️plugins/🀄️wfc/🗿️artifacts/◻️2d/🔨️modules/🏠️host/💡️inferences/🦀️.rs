@@ -42,17 +42,9 @@ pub const WFC_2D_INFERENCE_REQUEST_SCHEMA: &str = r#"{
   "title": "Wfc2dInferenceRequest",
   "type": "object",
   "additionalProperties": false,
-  "oneOf": [{ "required": ["document"] }, { "required": ["snapshot"] }],
   "properties": {
-    "document": {
-      "type": "object",
-      "description": "The artifact this solve runs on, bound by the gateway from `inference_run`'s `artifactId` — a caller names the artifact, never these bytes.",
-      "additionalProperties": false,
-      "required": ["pack", "spr"],
-      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
-    },
-    "snapshot": { "type": "object", "description": "The problem stated in full instead of read from an artifact: the wfc2d solve's own document shape." },
-    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+    "seed": { "type": "integer", "minimum": 0, "description": "Replaces the artifact's own seed; the same seed over the same artifact gives the same result." },
+    "checkpoint": { "type": "array", "description": "A previous run's checkpoint bytes, to resume instead of restart. The host does not persist a checkpoint: take it from a partial result and pass it back with the same artifact and seed.", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
   }
 }"#;
 
@@ -63,7 +55,7 @@ pub const WFC_2D_INFERENCE_CONTRACT: semio_plugin::ArtifactInferencePayloadContr
     input_schema: WFC_2D_INFERENCE_REQUEST_SCHEMA,
     output_schema: include_str!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json"),
     progress_unit: "slots",
-    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "document", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64, required: true }),
+    artifact_binding: Some(semio_plugin::ArtifactInferenceDocumentBinding { field: "", encoding: semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, required: true }),
     commit: None,
 };
 
@@ -130,28 +122,16 @@ pub fn slot_initial_domains(snapshot: &Wfc2dSnapshot) -> Option<Vec<semio_s_plug
 #[derive(Clone, Debug, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Wfc2dInferenceRequest {
-    /// 📸️ The problem, stated in full by the caller. Mutually exclusive with `document`: exactly one
-    /// of the two says which snapshot this solve runs over.
+    /// 📸️ The problem, stated in full by the caller.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<Wfc2dSnapshot>,
-    /// 🔗️ The ARTIFACT this solve runs on, as its own canonical `pack`/`spr` pair. This is the
-    /// field `WFC_2D_INFERENCE_CONTRACT`'s artifact binding names, so an agent that calls
-    /// `inference_run` with `artifactId` never has to state a snapshot it could not type: the
-    /// gateway binds the document here and the guest decodes it into its own snapshot below.
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<semio_plugin::ArtifactDocumentPayload>,
     pub checkpoint: Option<Vec<u8>>,
 }
 
 impl Wfc2dInferenceRequest {
-    /// 📸️ The snapshot this request states, from whichever of its two carriers is present — the
-    /// ONE resolution path every caller of this inference takes.
+    /// 📸️ The stated snapshot, refused by name when the request carries none.
     pub fn resolve_snapshot(&self) -> Result<Wfc2dSnapshot, String> {
-        match (&self.snapshot, &self.document) {
-            (Some(snapshot), _) => Ok(snapshot.clone()),
-            (None, Some(document)) => document.settled_snapshot::<Wfc2dSnapshot, crate::Wfc2dMutation>(),
-            (None, None) => Err("s.wfc.wfc2d-inference-no-snapshot:state `snapshot`, or name the artifact with `artifactId` so `document` is bound".into()),
-        }
+        self.snapshot.clone().ok_or_else(|| "s.wfc.wfc2d-inference-no-snapshot:state `snapshot`".into())
     }
 }
 
@@ -207,7 +187,7 @@ pub struct Wfc2dInferenceJob {
     pub(crate) restore_done: bool,
     pub(crate) child_end: Option<InferenceChildEnd>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
-    pub(crate) closing: bool,
+    pub(crate) terminal_publications: bool,
 }
 
 impl Wfc2dInferenceJob {
@@ -257,8 +237,19 @@ impl Wfc2dInferenceJob {
             restore_done: false,
             child_end: None,
             output_payload: None,
-            closing: false,
+            terminal_publications: false,
         })
+    }
+
+    /// 🏁️ Publishes no preview or checkpoint of the collapse before its verdict, for a caller that reads only the result and never resumes.
+    pub fn with_terminal_publications(mut self) -> Self {
+        self.terminal_publications = true;
+        self
+    }
+
+    /// 🔎️ Whether a collapse or its restore is running, so a test law can see that a closed run never starts one.
+    pub fn is_searching(&self) -> bool {
+        self.child.is_some() || self.restore.is_some()
     }
 
     /// 🧪️ Narrows the compiled child to `scope` and reports whether there was one; a test-law hook, not part of the job surface.
@@ -319,8 +310,10 @@ impl Wfc2dInferenceJob {
         Wfc2dInferenceJobRun::Staged
     }
 
-    pub(crate) fn preview_due(&self, now_ms: u64) -> bool {
-        self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
+    /// 👁️ A preview is due after enough units or time, and ends the turn only once the turn is spent or the time interval has passed, so a large turn keeps working.
+    pub(crate) fn preview_now(&self, now_ms: u64, spent: bool) -> bool {
+        let elapsed = self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS);
+        elapsed || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
     }
 
     /// 🏗️ One relation per distinct edge `relation` string. Each is SELF-INVERSE and every arc is
@@ -474,7 +467,8 @@ impl Wfc2dInferenceJob {
                         self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, config, domains, fixed, checkpoint)?.with_scope(None));
                         self.stage = Wfc2dInferenceStage::Restore;
                     } else {
-                        self.child = Some(semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, config, domains, fixed));
+                        let child = semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, config, domains, fixed);
+                        self.child = Some(if self.terminal_publications { child.with_terminal_publications() } else { child });
                         self.stage = Wfc2dInferenceStage::Solve;
                     }
                     self.cursor = 0;
@@ -600,7 +594,8 @@ impl Wfc2dInferenceJob {
                 }
                 Wfc2dInferenceStage::Restore => {
                     if self.restore_done {
-                        self.child = self.restore.as_mut().expect("restore job").take_job();
+                        let restored = self.restore.as_mut().expect("restore job").take_job();
+                        self.child = if self.terminal_publications { restored.map(|child| child.with_terminal_publications()) } else { restored };
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
                         self.restore_done = false;
                         self.stage = Wfc2dInferenceStage::Solve;
@@ -627,7 +622,9 @@ impl Wfc2dInferenceJob {
             if context.is_cancelled() {
                 return Wfc2dInferenceJobRun::Cancelled;
             }
-            if context.now_us().is_some_and(|now_us| self.preview_due(now_us / 1_000)) {
+            let now_us = context.now_us();
+            let spent = context.fuel_exhausted() || now_us.is_none_or(|now_us| now_us >= context.deadline_us());
+            if now_us.is_some_and(|now_us| self.preview_now(now_us / 1_000, spent)) {
                 return self.stage_preview(context);
             }
             if context.should_yield() {
@@ -929,7 +926,7 @@ pub fn solve_with_job(snapshot: &Wfc2dSnapshot) -> Result<Wfc2dInferenceCommit, 
 pub fn solve_with_clock(snapshot: &Wfc2dSnapshot, now_us: fn() -> Option<u64>) -> Result<Wfc2dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Wfc2dInferenceJob, Wfc2dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
     let budget = Wfc2dHeadlessBudget::of(snapshot.slots.len(), snapshot.tiles.len());
-    let job = Wfc2dInferenceJob::new(operation, Wfc2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+    let job = Wfc2dInferenceJob::new(operation, Wfc2dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?.with_terminal_publications();
     semio_s_plugin_wfc_engine::job::run_headless_supervised(
         job,
         operation,
@@ -989,5 +986,76 @@ impl store::InferredField<Wfc2dSnapshot> for Wfc2dEntropy {
     }
     fn compute(snapshot: &Wfc2dSnapshot, key: &Self::Key, _parents: &[Self::Value]) -> Self::Value {
         snapshot.slots.iter().find(|slot| &slot.id == key).map_or(0.0, |slot| slot_entropy(snapshot, slot))
+    }
+}
+
+/// 🛣️ The production service of `s.wfc.wfc2d.solve`.
+pub fn wfc2d_inference_service() -> semio_plugin::ArtifactInferenceService {
+    semio_plugin::retained_job_inference_service::<Wfc2dInferenceJob>(wfc2d_inference_metadata())
+}
+
+impl Wfc2dInferenceJob {
+    /// 🧩️ Every node the solver has decided, with its tile.
+    fn decided(&self) -> Vec<(usize, &String)> {
+        let mut patterns = Vec::new();
+        if let Some(child) = self.child.as_ref() {
+            child.write_singleton_patterns(&mut patterns);
+        }
+        patterns.iter().enumerate().filter_map(|(node, pattern)| self.tile_ids.get(*pattern as usize).map(|tile| (node, tile))).collect()
+    }
+}
+
+impl semio_plugin::RetainedInferenceJob for Wfc2dInferenceJob {
+    fn admit(operation: semio_framework_job::Operation, document_pack: &[u8], request: semio_plugin::SeededInferenceRequest) -> Result<Self, String> {
+        let mut snapshot = <Wfc2dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(document_pack).map_err(|error| format!("wfc2d-document:{error:?}"))?;
+        if let Some(seed) = request.seed {
+            snapshot.seed = seed;
+        }
+        Self::new(operation, Wfc2dInferenceRequest { snapshot: Some(snapshot), checkpoint: request.checkpoint })
+    }
+
+    fn turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::InferenceJobTurn, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::JobOutcomeBorrow;
+        let refused = match self.step_value(cx)? {
+            Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => {
+                let mut bytes = Vec::new();
+                let mut index = 0;
+                while let Some(page) = state.page(index) {
+                    bytes.extend_from_slice(page);
+                    index += 1;
+                }
+                return Ok(semio_plugin::InferenceJobTurn::Checkpoint(bytes));
+            }
+            Some(JobOutcomeBorrow::Complete { .. }) => false,
+            Some(JobOutcomeBorrow::Cancelled { .. } | JobOutcomeBorrow::Fault { .. }) => true,
+            _ => return Ok(semio_plugin::InferenceJobTurn::Working),
+        };
+        if refused {
+            return Ok(semio_plugin::InferenceJobTurn::Refused);
+        }
+        let mut bytes = Vec::new();
+        if let Some(payload) = self.output_payload.as_ref() {
+            let mut index = 0;
+            while let Some(page) = payload.page(index) {
+                bytes.extend_from_slice(page);
+                index += 1;
+            }
+        }
+        Ok(semio_plugin::InferenceJobTurn::Complete(bytes))
+    }
+
+    fn cells(&self) -> (usize, usize) {
+        let solved = self.decided().into_iter().filter(|(node, _)| self.snapshot.slots.get(*node).is_some()).count();
+        (solved, self.snapshot.slots.len())
+    }
+
+    fn partial(&self) -> Option<Vec<u8>> {
+        let mut commit = Wfc2dInferenceCommit::default();
+        for (node, tile) in self.decided() {
+            if let Some(slot) = self.snapshot.slots.get(node) {
+                commit.assignments.insert(slot.id.clone(), tile.clone());
+            }
+        }
+        Some(semio_framework_pack_json::to_json_string(&commit).into_bytes())
     }
 }

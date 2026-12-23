@@ -73,7 +73,7 @@ async fn shared_picker_switches_load_distinct_snapshots_without_history_edits() 
         let history = app.0.history_snapshot().await.expect("selected history");
         assert_eq!(u64::from(history.edit_count), vector["historyEdits"].as_u64().expect("expected history edits"));
         assert_eq!(history.edit_count, source_history.edit_count, "picker creates no edit");
-        assert!(!history.can_undo && !history.can_redo, "loaded example has no edit steps");
+        assert!(history.can_undo && !history.can_redo, "a loaded example has no edit steps; its load is the one undo step");
         let loaded = app.snapshot().expect("selected snapshot");
         assert_ne!(loaded, before, "picker must load {to}");
         let expected = fixture["examples"].as_array().expect("examples").iter().find(|example| example["id"].as_str() == Some(to)).expect("selected contract");

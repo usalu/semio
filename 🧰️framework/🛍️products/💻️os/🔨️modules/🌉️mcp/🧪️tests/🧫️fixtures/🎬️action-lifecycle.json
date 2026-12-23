@@ -1,0 +1,8 @@
+{
+  "action": { "capabilityId": "cad.editor.cmd.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } },
+  "cases": [
+    { "name": "cancel drops the prepared handle", "prepare": 1, "steps": [{ "tool": "action_cancel", "use": "prepared", "ok": true }, { "tool": "action_cancel", "use": "prepared", "ok": false }] },
+    { "name": "rollback abandons the saga", "prepare": 2, "steps": [{ "tool": "transaction_begin", "use": "preparedList", "ok": true }, { "tool": "transaction_rollback", "use": "transaction", "ok": true }, { "tool": "transaction_commit", "use": "transaction", "ok": false }] },
+    { "name": "commit runs every member once", "prepare": 2, "steps": [{ "tool": "transaction_begin", "use": "preparedList", "ok": true }, { "tool": "transaction_commit", "use": "transaction", "ok": true }, { "tool": "transaction_commit", "use": "transaction", "ok": false }] }
+  ]
+}

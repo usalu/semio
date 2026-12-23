@@ -57,6 +57,38 @@ pub struct DeferredHostEffects {
     pub action_owner: Option<(String, u32)>,
     pub controller_id: String,
     pub effects: std::vec::IntoIter<semio_framework::kernel::Effect>,
+    pub cause: Option<u64>,
+}
+
+/// 📥️ Per replacement these effects ask for, the typed operation that carries it.
+pub fn replacement_origins(effects: &[semio_framework::kernel::Effect]) -> Vec<Option<u64>> {
+    use semio_framework::kernel::Effect;
+    effects.iter().filter_map(|effect| match effect {
+        Effect::LoadDocument { .. } => Some(None),
+        Effect::LoadOperationDocument { origin, .. } => Some(origin.operation.parse().ok()),
+        _ => None,
+    }).collect()
+}
+
+/// 🚪️ Whether a shell verb loads a document itself, outside the guest's effects.
+pub fn loads_outside_effects(controller_id: &str, action: &str) -> bool {
+    let action = action.strip_prefix("command:").unwrap_or(action);
+    matches!(action, "openArtifactFile" | "importArtifactDocument") || (controller_id == "framework.sync" && matches!(action, "attach" | "reconnectFolder" | "openKeptFile"))
+}
+
+/// 🛂️ Holds a replacement an agent's run would cause and tells the person.
+pub fn holds_agent_replacement(chrome: &mut ChromeState, locale: semio_ui_locale::Locale, plugin_id: &str, instance_id: u32, origins: &[Option<u64>], now_ms: u64) -> bool {
+    let held = chrome.chrome_build.agent.hold_agent_replacement(plugin_id, instance_id, origins, now_ms);
+    if held {
+        let text = chrome.chrome_build.agent.replacement_guard.held_text(locale);
+        chrome.show_transient_notice(text, semio_framework::Severity::Warning, Some("agent.replacement.held"));
+    }
+    held
+}
+
+/// 🏗️ The typed operation a dispatch's answer says it started.
+pub fn started_operation(output: &DslValue) -> Option<u64> {
+    output.get("operationId").and_then(DslValue::as_str).and_then(|operation| operation.parse().ok())
 }
 
 /// 🪪️ A host document load's original operation and owning app instance.
@@ -133,14 +165,15 @@ pub enum DeferredDocumentLoad {
 
 /// 📮️ One queued action and the exact instance that emitted it, when it has a guest owner.
 #[derive(Clone, Debug)]
-pub struct DeferredAction { pub action: ActionDescriptor, pub owner: Option<(String, u32)> }
+pub struct DeferredAction { pub action: ActionDescriptor, pub owner: Option<(String, u32)>, pub cause: Option<u64> }
 
 /// 📬️ Ordered shell actions, retaining guest ownership until dispatch.
 #[derive(Default)]
 pub struct DeferredActions(Vec<DeferredAction>);
 impl DeferredActions {
-    pub fn push(&mut self, action: ActionDescriptor) { self.0.push(DeferredAction { action, owner: None }); }
-    pub fn push_owned(&mut self, action: ActionDescriptor, owner: (String, u32)) { self.0.push(DeferredAction { action, owner: Some(owner) }); }
+    pub fn push(&mut self, action: ActionDescriptor) { self.push_caused(action, None, None); }
+    pub fn push_owned(&mut self, action: ActionDescriptor, owner: (String, u32)) { self.push_caused(action, Some(owner), None); }
+    pub fn push_caused(&mut self, action: ActionDescriptor, owner: Option<(String, u32)>, cause: Option<u64>) { self.0.push(DeferredAction { action, owner, cause }); }
     pub fn extend(&mut self, actions: impl IntoIterator<Item = ActionDescriptor>) { for action in actions { self.push(action); } }
     pub fn is_empty(&self) -> bool { self.0.is_empty() }
     pub fn len(&self) -> usize { self.0.len() }
@@ -189,5 +222,6 @@ pub struct SettleState {
     /// 🫀️ The runtime-owned settle lane's shell half — see [`ShellSettlePump`]. Producers only ARM it
     /// ([`Self::owe_settle`]); the frame loop is the one caller of [`Self::settle_pump_step`].
     pub settle_pump: ShellSettlePump,
+    #[cfg(not(target_arch = "wasm32"))]
     pub shell_io_pending: std::collections::VecDeque<PendingShellIo>,
 }

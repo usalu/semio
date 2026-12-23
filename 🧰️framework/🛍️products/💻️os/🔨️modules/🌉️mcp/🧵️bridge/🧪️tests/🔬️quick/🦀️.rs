@@ -94,7 +94,7 @@ fn sample_shell_frames() -> Vec<ShellToGateway> {
 fn sample_gateway_frames() -> Vec<GatewayToShell> {
     vec![
         GatewayToShell::Welcome { bridge_version: BRIDGE_VERSION, connection: "conn_1".into(), principal: "agent:local".into() },
-        GatewayToShell::ShellCommand { seq: 1, command: vec![1, 2] },
+        GatewayToShell::ShellCommand { seq: 1, command: vec![1, 2], approved: false },
         GatewayToShell::AppCommand { seq: 2, instance_id: "inst-1".into(), command: vec![3] },
         GatewayToShell::ApprovalRequested { approval_id: "appr_1".into(), summary: "translate selection by (1,0,0)".into() },
         GatewayToShell::ApprovalResolved { approval_id: "appr_1".into(), decision: ApprovalDecision::Session },
@@ -215,14 +215,14 @@ fn bridge_outbox_item_cap_plus_one_returns_the_exact_frame_and_rearms_after_one_
 #[test]
 fn bridge_outbox_byte_cap_plus_one_returns_the_exact_frame_before_queue_mutation() {
     let outbox = BridgeOutbox::new(7);
-    let accepted = GatewayToShell::ShellCommand { seq: 7, command: vec![9; BRIDGE_OUTBOX_MAX_BYTES - 13] };
+    let accepted = GatewayToShell::ShellCommand { seq: 7, command: vec![9; BRIDGE_OUTBOX_MAX_BYTES - 14], approved: false };
     assert_eq!(accepted.encoded_len(), Some(BRIDGE_OUTBOX_MAX_BYTES));
     assert_eq!(outbox.try_send(accepted), Ok(()));
     let encoded = outbox.try_recv().unwrap().lease.encoded;
     assert_eq!(encoded.len(), BRIDGE_OUTBOX_MAX_BYTES);
     assert_eq!(encoded.page_count(), BRIDGE_OUTBOX_MAX_PAGES);
 
-    let rejected = GatewayToShell::ShellCommand { seq: 8, command: vec![7; BRIDGE_OUTBOX_MAX_BYTES - 12] };
+    let rejected = GatewayToShell::ShellCommand { seq: 8, command: vec![7; BRIDGE_OUTBOX_MAX_BYTES - 13], approved: false };
     let rejected_copy = rejected.clone();
     let encodes_before = outbox.state.lock().unwrap().encode_count;
     assert_eq!(outbox.try_send(rejected), Err(rejected_copy));
@@ -283,7 +283,7 @@ fn broadcast_many_recipient_and_oversize_preflight_reject_before_encode() {
 
     let other = BridgeHandle::new();
     other.register();
-    let oversized = GatewayToShell::ShellCommand { seq: 1, command: vec![0; BRIDGE_OUTBOX_MAX_BYTES] };
+    let oversized = GatewayToShell::ShellCommand { seq: 1, command: vec![0; BRIDGE_OUTBOX_MAX_BYTES], approved: false };
     assert_eq!(other.broadcast(oversized.clone()), Err(oversized));
     assert_eq!(other.inner.asynchronous.state.lock().unwrap().broadcast_len, 0);
 }
@@ -499,7 +499,7 @@ fn every_fixture_round_trips_through_the_rust_codec() {
         }
     }
     assert_eq!(shell_to_gateway_count, 13, "fixtures must cover every ShellToGateway variant instance");
-    assert_eq!(gateway_to_shell_count, 18, "fixtures must cover every GatewayToShell variant instance");
+    assert_eq!(gateway_to_shell_count, 19, "fixtures must cover every GatewayToShell variant instance");
 }
 
 fn encode_hex(bytes: &[u8]) -> String {

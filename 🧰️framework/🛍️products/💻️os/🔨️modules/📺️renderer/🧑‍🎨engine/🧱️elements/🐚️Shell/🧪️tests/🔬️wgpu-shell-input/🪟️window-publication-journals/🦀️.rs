@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
 /// 🪟️ Window publication journals: published tree and canvas documents, scripted window body fixtures, transfer journal refusals and the standalone multi-app variants.
 
 fn published_tree_pointer_document(shell: &mut ShellState, surface: &str) -> (UiDocumentLease, String) {

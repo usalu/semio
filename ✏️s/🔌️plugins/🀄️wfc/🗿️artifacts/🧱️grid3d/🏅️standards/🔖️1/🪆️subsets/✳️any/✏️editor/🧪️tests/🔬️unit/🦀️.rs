@@ -600,6 +600,23 @@ fn the_keyboard_reaches_selection_pinning_and_release() {
     assert_eq!(applied(&document, &pinned.artifact_mutations).pinned.len(), 2);
 }
 
+/// 🚷️ Every way to pin an excluded tile is refused as a whole with the notice that names the cells.
+#[test]
+fn pinning_a_tile_the_restriction_excludes_is_refused_as_a_whole() {
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.restricted.clear();
+    let (first, second) = (document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    let restricted = selected_emit(&document, &Grid3dEditorCommand::RestrictCells { cells: Vec::new(), tile_ids: vec![first] }, &["0:0:0"], None);
+    let document = applied(&document, &restricted.artifact_mutations);
+    let history = semio_plugin::HistoryView::empty();
+    let no_config = NoConfig::default();
+    let admitted = ArtifactView::with_operation(&document, &history, semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "doc".into(), operation_id: 1, generation: 1, canonical_base_revision: [7; 32], retained: semio_plugin::artifact_app_laws::fixture_retained_turn().grant, authoring_seed: "seed".into() });
+    let selected = vec!["0:0:0".to_string(), "1:0:0".to_string()];
+    let refused = grid3d_command_emit(&Grid3dEditorCommand::PinCells { cells: Vec::new(), tile_id: Some(second) }, &admitted, &ConfigView { snapshot: &no_config, window: None }, None, &selected, None);
+    assert!(format!("{:?}", refused.err().expect("refused")).contains("wfc.grid3d.pin.excluded"));
+}
+
 /// 🤝️ A pin and a restriction share a cell exactly when the restriction allows the pinned tile, and deleting that tile undoes.
 #[test]
 fn a_pin_and_a_restriction_that_allows_it_share_a_cell() {
@@ -612,12 +629,57 @@ fn a_pin_and_a_restriction_that_allows_it_share_a_cell() {
     allowed.sort();
     let row = Grid3dRestrictedCell { x: 1, y: 0, z: 0, tile_ids: allowed };
     let restricted = applied(&document, &[crate::mutations::restrict_cell(row.clone())]);
-    let outside = crate::mutations::pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: document.tiles[2].id.clone() });
-    assert!(vcs::apply_mutation(&restricted, &outside).is_err(), "a pin outside the restriction is refused");
+    let outside: crate::Grid3dMutation = crate::mutations::pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: document.tiles[2].id.clone() });
+    let (unchanged, refusals) = vcs::apply_mutation(&restricted, &outside).expect("a refusal applies nothing");
+    assert!(unchanged == restricted && !refusals.is_empty(), "a pin outside the restriction is refused");
     let both = applied(&restricted, &[crate::mutations::pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: first.clone() })]);
     assert_eq!((both.pinned.len(), both.restricted.len()), (1, 1));
     let delete = crate::mutations::delete_tile(first);
     let mut undo = crate::mutations::inverse_grid3d_mutation(&both, &delete).expect("inverse");
     undo.reverse();
     assert_eq!(applied(&applied(&both, std::slice::from_ref(&delete)), &undo), both);
+}
+
+/// 🛑️ A live fill out of backtracks ends on a named danger step, its preview keeps every decided cell and Keep commits them in one transaction.
+#[test]
+fn a_run_out_of_backtracks_keeps_its_partial_result() {
+    use crate::editor::grid3d::modes::edit::tools::fill::{Grid3dFillPayload, Grid3dFillRunJob};
+    use crate::schema::snapshot::{Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dSolver, Grid3dTile};
+    let mut document = crate::examples::blocks::snapshot();
+    (document.width, document.height, document.depth) = (3, 2, 1);
+    (document.cell_sizes_x, document.cell_sizes_y, document.cell_sizes_z) = (vec![1.0; 3], vec![1.0; 2], vec![1.0]);
+    (document.periodic_x, document.periodic_y, document.periodic_z) = (true, false, false);
+    document.tiles = ["a", "b"].map(|id| Grid3dTile { id: id.into(), label: None, weight: 1.0, media: Default::default() }).to_vec();
+    let rule = |direction: Grid3dDirection, at: usize, a: &str, b: &str| Grid3dRule { id: format!("{at}-{a}-{b}"), tile_a_id: a.into(), tile_b_id: b.into(), direction, allowed: true };
+    document.rules = [("a", "b"), ("b", "a")].map(|(a, b)| rule(Grid3dDirection::Right, 0, a, b)).into_iter().chain([("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")].map(|(a, b)| rule(Grid3dDirection::Top, 1, a, b))).collect();
+    document.pinned = vec![Grid3dPinnedCell { x: 0, y: 1, z: 0, tile_id: "a".into() }];
+    document.masked = vec![Grid3dCell { x: 2, y: 1, z: 0 }];
+    document.restricted.clear();
+    document.solver = Grid3dSolver { max_backtracks: Some(0), ..document.solver };
+
+    let identity = semio_framework_tool_run::ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 90_007, run: 1 }, [7; 32]);
+    let port = semio_plugin::ToolRunJobPort::default();
+    let mut job = Grid3dFillRunJob::new(identity, std::sync::Arc::new(document.clone()), port.clone());
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1));
+    let mut danger = false;
+    let last = (0..500_000)
+        .find_map(|_| {
+            let bytes = driver.step(&mut job, 64, |outcome| match outcome {
+                Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { payload, .. }) => Some((0..payload.page_count()).flat_map(|index| payload.page(index).expect("page").to_vec()).collect::<Vec<u8>>()),
+                _ => None,
+            })?;
+            let tick = semio_framework_tool_run::ToolRunTick::decode(&bytes).expect("tick decodes");
+            danger |= tick.steps.iter().any(|step| step.kind == semio_framework_tool_run::ToolRunStepKind::Danger);
+            tick.payload.as_ref().and_then(|bytes| Grid3dFillPayload::decode(bytes)).filter(|payload| payload.done)
+        })
+        .expect("the run ends");
+    driver.close(&mut job);
+    assert!(danger && !last.contradiction, "the run stops on a limit, not on a contradiction");
+    assert!(port.has_effects(), "the partial collapse is stored");
+    let decided: Vec<_> = last.decided_assignments(&document).into_iter().map(|row| (row.x, row.y, row.tile_id)).collect();
+    assert!(decided.contains(&(0, 1, "a".to_string())) && decided.contains(&(1, 1, "b".to_string())), "the propagated row is kept: {decided:?}");
+    assert_eq!(decided.len(), last.decided as usize, "every decided cell is named");
+    let kept = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &[], Some(&last));
+    assert!(kept.transaction.is_some(), "one undo step");
+    assert_eq!(applied(&document, &kept.artifact_mutations).pinned.len(), decided.len());
 }

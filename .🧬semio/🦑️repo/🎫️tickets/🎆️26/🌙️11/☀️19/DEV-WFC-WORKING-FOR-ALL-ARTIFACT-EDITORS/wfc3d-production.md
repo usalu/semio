@@ -364,3 +364,73 @@ Reading is not compiling: the run decides.
 - **Artifact panel.** The four windowed sections are all non-empty in the example the test uses, and every UI test admits the arena. The solver section is plain `.section` with five fixed rows; no test asks it for a window.
 - **Payload law.** `replace-content` and `set-slot-restrictions`: descriptor keys, labels, one declared inverse row, and inverses that return instead of failing on the refusal vectors. No fault found by reading.
 - **Counts.** Batch cases and the example picker test agree with the 16-slot switch and `replace-content`.
+
+## Switch to the new inference interface (23 December, not compiled)
+
+Steps of `inference-switch.md`, origin `g1-m14`. Twelve files were older here; every removed line of their diffs was part of the switch or, in one editor test, a stale expectation, so the fetched versions were taken whole. `Cargo.lock` stayed ours.
+
+- The job now implements `RetainedInferenceJob` and the subset root publishes `wfc3d_inference_service()`. The request holds `seed` and `checkpoint` plus the headless `snapshot`.
+- **Changed test, reason.** Editor picking test: a selection holds targets (`slot:room-a`), not bare slot ids, which is what `selectable_ids` reads.
+- **Added with the switch.** The declared-action law for editor and viewer, the config view-change test, and the description of `change-solver` in the graph window.
+- No use of `PACK_BASE64`, `ArtifactDocumentPayload` or `settled_snapshot` is left.
+- TypeScript: 17 test files, 67 pass, 0 fail. Manifests and lock agree. No Rust was built.
+
+Files:
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🏭️factory-and-solve/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/📜️contract-and-request/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🔁️job-lifecycle/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🧪️tests/🔬️unit/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs`
+
+## Test of the solve service (applied, not compiled)
+
+`partial` now stops at `WFC_3D_PARTIAL_MAXIMUM_TEXT_BYTES` (512 KiB of slot and tile text as JSON writes it, so escapes count); `cells` keeps the true counts.
+
+Four tests in the host inference unit tests (compiled by the editor crate): pack with pin and restriction and a replacing seed; partial names decided slots only and grows to all; a 600-slot document with quoted ids whose raw text is below the limit and whose written text is above it; checkpoint resume and refusal of an unreadable pack. The checkpoint is the final state of a direct run, not one taken mid-run. The tests drive the job through the job protocol, as grid3d and wfc2d do, so the mapping inside `turn` is not exercised.
+
+Added after it (not compiled): two tests through `RetainedInferenceJob::turn`. A whole run sees a checkpoint with cells still open, completes with the direct run's result, and a second job resumed from that mid-run checkpoint completes with the same result. A run whose turns observe cancellation gets `Refused`. This closes the two gaps named above (`turn` mapping, mid-run checkpoint).
+
+## First full test run (2026-12-23): 12 failures fixed (the packed binary round trip is not mine)
+
+Not compiled or run after the fixes.
+
+| Test | Cause | Kind and fix |
+| --- | --- | --- |
+| graph `window_identity_is_the_shared_contract` | `change-solver` is the tenth graph command | wrong expectation: 9 to 10 |
+| graph `the_scene_changes_between_the_steps_of_a_run` | the `Debug` form of a built node does not show its paged children | wrong test: compares the projected trees |
+| inspection (2 tests) | same, and the tree was dropped without retiring its arena pages | wrong test: projects and retires |
+| viewer `mounted_viewer_uses_current_cache_and_authored_pins` | the shared fixture still said "Angelegte Fixierungen"; the glossary says "angeheftet" | wrong expectation: fixture `🧪️tests/🧫️viewer-preview` |
+| `a_batch_command_without_a_slot_is_a_named_fault` | "collapse selected" asked for a window before it looked for a slot | real fault, fixed in `🧺️batch-commands`: the selection is checked first |
+| `selecting_neighbours_and_changing_the_view_leave_the_document_alone` | a fill run needs a window since the window fix | wrong test: the scope names a window |
+| `every_document_command_dispatches_to_exactly_one_mutation` | `set-slot-restrictions` and `replace-content` have no command of their own | wrong expectation: named in the list |
+| `every_declared_action_has_a_handler` | the new framework law did not skip `setActiveTool` and `setActiveUtility`, which the framework handles with its own reserved jobs | real fault in the law (`👯️paired-apps-history-and-convergence-laws`), fixed there |
+| `the_example_picker_is_one_undoable_edit_and_never_a_silent_reload` | the authored document cut the slots and kept their edges, which `replace-content` refuses, so its undo did nothing | wrong test: the edges are cleared too |
+| preview scene `a_view_on_the_selection_ghosts_or_drops_what_is_farther_away` | slots are in id order now, so the first slot is the middle one and reaches all others | wrong test: selects `room-a` |
+| `completed_live_preview_...` | the preview draws the assignments of the tick, which list every decided slot; the trace is history and no longer overrides them | wrong expectation: renamed to `a_live_preview_shows_the_assignments_of_its_tick_and_never_its_trace` |
+
+Open: `wfc2d` still lays the trace of an unfinished run over its assignments (`👀️collapse-view`); its test expects that. The trace in the wfc3d tick payload now draws nothing.
+
+## Cancel during compilation (2026-12-23)
+
+`begin_close` closed only `restore` and `child`, so a cancel while the model was compiled was lost and the solve ran on. As in grid2d, it now sets `closing`, and the next step without a running engine job ends as cancelled. Files in `🔨️modules/🏠️host/💡️inferences/`: `📜️contract-and-request`, `🧮️job-core`, `🔁️job-lifecycle`, `🧪️tests/🔬️unit`. New test `a_run_cancelled_while_the_model_is_compiled_ends_as_cancelled`. Not compiled or run.
+
+## Round trips of the solve (2026-12-23)
+
+The law `a_whole_solve_grant_settles_the_inference_in_a_bounded_state_walk` (fixture `🧪️tests/🧫️fixtures/💡️inferences/⏱️relay-crossing-grant-law.json`, 16x16 slots, 16 tiles) drives the headless job: at most 48 returns, at most twice the headless native time. Changes: the headless adapter turns `publish_intermediate` off (child and restored engine job get terminal publications); the served job keeps its checkpoints; `preview_due` counts units only on a spent turn; the output is written by `encode_turn`. The stale note on `encode_one`, which said a looped second page admission faults the job, follows bitmap now. Not compiled or run.
+
+## Pins and restrictions (2026-12-23, production-contract.md)
+
+A pin no longer lifts a restriction. Pin one slot, pin several and keep preview refuse the whole edit with `wfc3d.slot.tile-excluded` (parameter `count`, English and German); replace-content refuses a slot pinned outside its restriction (Rust and Python oracle); the inspector lists an excluded candidate as unavailable without a pin button. Restricting a pinned slot so that its tile is excluded still releases the pin (a visible edit of the restriction, as grid2d does).
+
+Changed tests, one reason each:
+- batch vector (`🧺️batch.json`, Rust and TypeScript models): the case that expected the lifted restriction now expects a refusal; added a two-slot refusal, an allowed pin and a refused keep.
+- `restricting_every_pinned_slot_of_the_largest_document...` (was pinning): a pin changes one field now, so the two-field packed path is exercised by a restriction.
+- slot-edit law test: its two-changes-per-slot cases restrict pinned slots instead of pinning restricted ones, for the same reason.
+- new: `a_pin_past_a_restriction_is_refused_whole`, `an_excluded_candidate_is_unavailable_instead_of_pinnable`.

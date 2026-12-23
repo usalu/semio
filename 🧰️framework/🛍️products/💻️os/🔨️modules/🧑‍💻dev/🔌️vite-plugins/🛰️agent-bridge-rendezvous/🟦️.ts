@@ -1,7 +1,8 @@
 /** 🛰️ The agent bridge rendezvous of the dev server: the rendezvous directory, the live offer lookup and the Vite plugin that answers offers. */
 import { randomUUID } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import {processPidExistsV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
+import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { assertOwnerOnly } from "../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🔐️owner-only/🟦️.ts";
+import { readProcessStartV1 } from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { join } from "node:path";
 import { AGENT_BRIDGE_OFFER_ENDPOINT, AGENT_BRIDGE_RENDEZVOUS_SCHEMA_VERSION, agentBridgeOfferAnswerV1, parseAgentBridgeOfferRecordV2, parseAgentBridgeOfferScopeV1, selectAgentBridgeOfferV1, type AgentBridgeOfferRecordV2, type AgentBridgeOfferScopeV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/AgentBridge/offer";
 
@@ -32,9 +33,29 @@ export function liveAgentBridgeOfferFor(scope: AgentBridgeOfferScopeV1, root: st
     .filter((name) => name.endsWith(".json"))
     .flatMap((name) => {
       try {
-        const offer = parseAgentBridgeOfferRecordV2(JSON.parse(readFileSync(join(directory, name), "utf8")));
+        const path = join(directory, name);
+        const before = lstatSync(path, { bigint: true });
+        if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1n || before.size > 16384n) return [];
+        assertOwnerOnly(path);
+        const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+        let body: string;
+        try {
+          const opened = fstatSync(fd, { bigint: true });
+          const after = lstatSync(path, { bigint: true });
+          if (!opened.isFile() || opened.nlink !== 1n || opened.dev !== before.dev || opened.ino !== before.ino || after.dev !== opened.dev || after.ino !== opened.ino || opened.size > 16384n || (process.platform !== "win32" && (opened.mode & 0o077n) !== 0n) || (typeof process.getuid === "function" && opened.uid !== BigInt(process.getuid()))) return [];
+          const bytes = Buffer.alloc(16385);
+          let length = 0;
+          for (;;) { const count = readSync(fd, bytes, length, bytes.length - length, null); if (!count) break; length += count; if (length === bytes.length) return []; }
+          const final = fstatSync(fd, { bigint: true });
+          const current = lstatSync(path, { bigint: true });
+          if (final.nlink !== 1n || final.size !== opened.size || final.mtimeNs !== opened.mtimeNs || final.ctimeNs !== opened.ctimeNs || current.dev !== opened.dev || current.ino !== opened.ino) return [];
+          body = bytes.toString("utf8", 0, length);
+        } finally { closeSync(fd); }
+        const offer = parseAgentBridgeOfferRecordV2(JSON.parse(body));
         if (offer === null) return [];
-        return processPidExistsV1(offer.pid) ? [offer] : [];
+        if (name !== `${offer.pid}.json`) return [];
+        const startedAtMs = readProcessStartV1(offer.pid);
+        return typeof startedAtMs === "number" && startedAtMs <= offer.publishedAtMs ? [offer] : [];
       } catch {
         return [];
       }

@@ -361,6 +361,9 @@ pub struct WorldOverlayState {
 
     pub scalar_field_status: World3dScalarFieldStatus,
 
+    /// 🚧️ The instance count of a scene this renderer refused to draw, until a scene within its capacity arrives.
+    pub refused_instance_count: Option<usize>,
+
     pub sub_element_paint: WorldSubElementPaint,
 
     pub face_overlay_applied_revision: u64,
@@ -583,6 +586,7 @@ impl WorldOverlayState {
             face_overlay_retired_generation: None,
             face_overlay_colors: [None; 3],
             scalar_field_status: World3dScalarFieldStatus::None,
+            refused_instance_count: None,
             sub_element_paint: WorldSubElementPaint::default(),
             face_overlay_applied_revision: u64::MAX,
             face_overlay_applied_draw_generation: u64::MAX,

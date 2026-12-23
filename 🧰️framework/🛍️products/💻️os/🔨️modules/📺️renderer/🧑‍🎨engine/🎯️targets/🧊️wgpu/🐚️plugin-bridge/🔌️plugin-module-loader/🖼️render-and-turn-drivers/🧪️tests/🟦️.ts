@@ -160,7 +160,7 @@ test("the Wgpu bridge cancels a held effect through the actual cancel door", asy
   const { pluginHandleForBridge } = await import("../../../🟦️.ts");
   const { wgpuDocumentEffectHandoffs } = await import("../../../📥️operation-document-load/🟦️.ts");
   const { pendingTurnEffects } = await import("../../../🎛️contributions-and-effects/🟦️.ts");
-  const bridge = pluginHandleForBridge({ destroyApp: async () => {} } as never);
+  const bridge = pluginHandleForBridge({ pluginId: "fixture", destroyApp: async () => {} } as never);
   const effect = { loadDocument: {}, operationOrigin: { receiver: 7001, operation: 9n, generation: 3n, sequence: 1, attempt: 1 } };
   const held = wgpuDocumentEffectHandoffs.hold(7001, [effect]);
   pendingTurnEffects.set(7001, [{ tag: "load-document", val: {}, operationOrigin: effect.operationOrigin }]);

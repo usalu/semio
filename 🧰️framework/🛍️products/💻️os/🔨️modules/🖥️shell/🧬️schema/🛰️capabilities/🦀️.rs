@@ -117,6 +117,11 @@ pub(crate) fn capability_id_for(command: &ShellCommand) -> String {
         ShellCommand::ResolveConflict { .. } => 57,
         ShellCommand::SetStorageScope { .. } => 58,
         ShellCommand::SetOpeningPreference { .. } => 59,
+        ShellCommand::SetUiLayout { .. } => 60,
+        ShellCommand::SetUiTerminology { .. } => 61,
+        ShellCommand::SetOperationRevealDelay { .. } => 62,
+        ShellCommand::SetKeybinding { .. } => 63,
+        ShellCommand::ResetKeybinding { .. } => 64,
     };
     SHELL_COMMAND_CATALOG[index].id.to_string()
 }
@@ -124,10 +129,10 @@ pub(crate) fn capability_id_for(command: &ShellCommand) -> String {
 /// 🗂️ One entry per [`ShellCommand`] variant, in declaration order. `id`s reuse the wgpu shell's
 /// existing `shell.*` verb strings where one already exists for this exact mutation (see
 /// `📓️terra-P9-report.md`), and are coined fresh in the same dotted-noun style otherwise.
-const SHELL_COMMAND_CATALOG: [CommandMeta; 60] = [
-    CommandMeta { id: "plugin.register", title: ("Register Loaded Plugin", "Geladenes Plugin registrieren"), description: ("Add or replace a plugin's registry entry.", "Fügt den Registereintrag eines Plugins hinzu oder ersetzt ihn."), observable_only: false, destructive: false },
+const SHELL_COMMAND_CATALOG: [CommandMeta; 65] = [
+    CommandMeta { id: "plugin.register", title: ("Register Loaded Plugin", "Geladenes Plugin registrieren"), description: ("Add or replace a plugin's registry entry.", "Fügt den Registereintrag eines Plugins hinzu oder ersetzt ihn."), observable_only: false, destructive: true },
     CommandMeta { id: "plugin.unregister", title: ("Unregister Loaded Plugin", "Geladenes Plugin entfernen"), description: ("Remove a plugin's registry entry.", "Entfernt den Registereintrag eines Plugins."), observable_only: false, destructive: true },
-    CommandMeta { id: "plugin.setStatus", title: ("Set Plugin Status", "Plugin-Status setzen"), description: ("Set a plugin panel's open/collapsed/error status.", "Setzt den Status eines Plugin-Panels: offen, eingeklappt oder Fehler."), observable_only: false, destructive: false },
+    CommandMeta { id: "plugin.setStatus", title: ("Set Plugin Status", "Plugin-Status setzen"), description: ("Set a plugin panel's open/collapsed/error status.", "Setzt den Status eines Plugin-Panels: offen, eingeklappt oder Fehler."), observable_only: false, destructive: true },
     CommandMeta { id: "plugin.setSupervisorState", title: ("Set Plugin Supervisor State", "Plugin-Überwachungsstatus setzen"), description: ("Update a plugin's resource/failure monitoring summary.", "Aktualisiert die Überwachungsangaben eines Plugins zu Ressourcen und Fehlern."), observable_only: false, destructive: true },
     CommandMeta { id: "plugin.setActiveSession", title: ("Set Active Session", "Aktive Sitzung setzen"), description: ("Switch the active app instance binding.", "Wechselt die Bindung an die aktive App-Instanz."), observable_only: false, destructive: false },
     CommandMeta { id: "plugin.setSessionError", title: ("Set Session Error", "Sitzungsfehler setzen"), description: ("Set or clear the top-level shell error message.", "Setzt oder löscht die Fehlermeldung der Oberfläche."), observable_only: false, destructive: false },
@@ -173,7 +178,7 @@ const SHELL_COMMAND_CATALOG: [CommandMeta; 60] = [
     CommandMeta { id: "ui.appearance.set", title: ("Set Appearance", "Erscheinungsbild setzen"), description: ("Switch between system, light and dark appearance.", "Wechselt zwischen System, hell und dunkel."), observable_only: false, destructive: false },
     CommandMeta { id: "ui.driver.setDraft", title: ("Set UI Driver Draft", "Entwurf des UI-Treibers setzen"), description: ("Set or clear the in-progress driver editor draft.", "Setzt oder löscht den Entwurf im Treiber-Editor."), observable_only: false, destructive: false },
     CommandMeta { id: "ui.theme.setDraft", title: ("Set UI Theme Draft", "Themenentwurf setzen"), description: ("Set or clear the in-progress theme editor draft.", "Setzt oder löscht den Entwurf im Themen-Editor."), observable_only: false, destructive: false },
-    CommandMeta { id: "sync.setBackboneUri", title: ("Set Sync Backbone URI", "Sync-Adresse setzen"), description: ("Set or clear the hub document sync backbone URI.", "Setzt oder löscht die Adresse der Dokumentsynchronisation."), observable_only: false, destructive: false },
+    CommandMeta { id: "sync.setBackboneUri", title: ("Set Sync Backbone URI", "Sync-Adresse setzen"), description: ("Set or clear the hub document sync backbone URI.", "Setzt oder löscht die Adresse der Dokumentsynchronisation."), observable_only: false, destructive: true },
     CommandMeta { id: "sync.setCardKind", title: ("Set Sync Card Kind", "Art des Check-in-Ziels setzen"), description: ("Set or clear the check-in target type.", "Setzt oder löscht die Art des Check-in-Ziels."), observable_only: false, destructive: false },
     CommandMeta { id: "sync.setDraftPath", title: ("Set Sync Draft Path", "Entwurfspfad setzen"), description: ("Set the work-in-progress check-in path.", "Setzt den Pfad des laufenden Check-ins."), observable_only: false, destructive: false },
     CommandMeta { id: "sync.setDocumentStatus", title: ("Set Document Sync Status", "Sync-Status eines Dokuments setzen"), description: ("Set one document's sync health.", "Setzt den Synchronisationszustand eines Dokuments."), observable_only: false, destructive: false },
@@ -185,6 +190,11 @@ const SHELL_COMMAND_CATALOG: [CommandMeta; 60] = [
     CommandMeta { id: "merge.resolveConflict", title: ("Resolve Conflict", "Konflikt entscheiden"), description: ("Accept or discard the change of one open conflict.", "Übernimmt oder verwirft die Änderung eines offenen Konflikts."), observable_only: false, destructive: true },
     CommandMeta { id: "host.setStorageScope", title: ("Set Storage Scope", "Speicherort setzen"), description: ("Select the shell state storage backend.", "Wählt, wo der Zustand der Oberfläche gespeichert wird."), observable_only: false, destructive: false },
     CommandMeta { id: "host.setOpeningPreference", title: ("Set Opening Preference", "Standard-App setzen"), description: ("Set or clear the default app/dialect for a role.", "Setzt oder löscht die Standard-App für eine Rolle."), observable_only: false, destructive: false },
+    CommandMeta { id: "ui.layout.set", title: ("Set Interface Layout", "Layout der Oberfläche setzen"), description: ("Switch between the desktop and tablet layout.", "Wechselt zwischen Desktop- und Tablet-Layout."), observable_only: false, destructive: false },
+    CommandMeta { id: "ui.terminology.set", title: ("Set Terminology", "Terminologie setzen"), description: ("Switch the terminology of the interface labels.", "Wechselt die Terminologie der Beschriftungen."), observable_only: false, destructive: false },
+    CommandMeta { id: "ui.revealDelay.set", title: ("Set Progress Reveal Delay", "Verzögerung der Fortschrittsanzeige setzen"), description: ("Set how long an operation runs before its progress shows; null restores the default.", "Legt fest, wie lange ein Vorgang läuft, bevor sein Fortschritt erscheint; null stellt den Standard wieder her."), observable_only: false, destructive: false },
+    CommandMeta { id: "ui.keybinding.set", title: ("Set Keyboard Shortcut", "Tastenkürzel setzen"), description: ("Bind chords to one control; refused when another control already owns a chord.", "Weist einer Steuerung Tasten zu; abgelehnt, wenn eine andere Steuerung sie bereits belegt."), observable_only: false, destructive: false },
+    CommandMeta { id: "ui.keybinding.reset", title: ("Reset Keyboard Shortcut", "Tastenkürzel zurücksetzen"), description: ("Restore the default shortcut of one control.", "Stellt das Standard-Tastenkürzel einer Steuerung wieder her."), observable_only: false, destructive: false },
 ];
 
 /// 🛰️ Every [`ShellCommand`] variant's machine-readable descriptor, in declaration order.

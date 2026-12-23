@@ -8,6 +8,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/layers.json": "🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/tiles.json": "🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/pixels/editing.json": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pixels/layer-style.json": "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/pixels/materialize/component.json": "🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/pixels/resample/component.json": "🧰️framework/🔨️modules/🔲️pixels/🔁️resample/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/pixels/selection/component.json": "🧰️framework/🔨️modules/🔲️pixels/🎯️selection/🧬️schema/🔣️.json",

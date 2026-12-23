@@ -114,18 +114,57 @@ impl LiveSession {
         Ok(report)
     }
 
-    /// 🎬️ The live `view_apply`: window, tool and utility through the shell's own commands, mode and framework view verbs through the live session, declared verbs through the action gate.
+    /// 🎬️ The live `view_apply`: window, tool and utility through the shell's own commands, mode and framework view verbs
+    /// through the live session, declared verbs through the action gate. A call that fails puts the view back and says
+    /// what it had changed.
     pub fn view_apply(&self, workspace: &HeadlessWorkspace, actions: &ActionAdapter, principal: &AgentPrincipal, session: &SessionHandle, arguments: &Value) -> Result<Value, GatewayError> {
         let artifact_ref = arguments["artifactRef"].as_str().unwrap_or_default();
         let described = describe(workspace, &self.plugin_id, &self.app_id, arguments)?;
-        let (change, verb_id) = host_change(arguments);
+        let (change, verb_id) = host_change(arguments)?;
         let verb = verb_id.map(|id| find_verb(&described.verbs, &self.app_id, id)).transpose()?;
-        let mut changed = Vec::new();
         if let Some(window) = change["window"].as_str() {
             if !self.window_ids.iter().any(|id| id == window) {
                 return Err(invalid(format!("the shell shows no window `{window}`; it has: {}", self.window_ids.join(", "))));
             }
         }
+        if let Some(verb) = verb.filter(|verb| verb["framework"] != false) {
+            require_view_verb(actions, principal, &described.catalog, verb, verb["verbId"].as_str().unwrap_or_default())?;
+        }
+        require_expected_revision(arguments, || self.request(json!({ "kind": "readHistory" })))?;
+        let before = self.view()?;
+        let mut changed = Vec::new();
+        self.apply(&change, &before, &mut changed)
+            .and_then(|()| {
+                let mut report = self.header(artifact_ref);
+                report["changed"] = json!(changed);
+                report["audience"] = Value::Null;
+                report["invocation"] = Value::Null;
+                if let Some(verb) = verb {
+                    report["audience"] = verb["audience"].clone();
+                    let capability_id = verb["verbId"].as_str().unwrap_or_default().to_string();
+                    let input = arguments.get("input").cloned().unwrap_or_else(|| json!({}));
+                    report["invocation"] = if verb["framework"] == false {
+                        let target = ActionTarget { instance_id: Some(self.instance_id.clone()), plugin_id: Some(self.plugin_id.clone()), app_id: Some(self.app_id.clone()), artifact_ref: Some(artifact_ref.to_string()), window_id: None, mode_id: None };
+                        let instance = actions.view_target_instance(&described.catalog, &capability_id, &target)?;
+                        invoke_verb(actions, &described.catalog, principal, session, instance, capability_id, input, None, arguments)?
+                    } else {
+                        let ran = self.state(json!({ "kind": "viewRun", "capabilityId": capability_id, "input": input }))?;
+                        json!({ "capabilityId": capability_id, "status": "SUCCEEDED", "untrusted": untrusted_capability_output(ran, None, Some(&described.artifact_kind)) })
+                    };
+                }
+                report["view"] = self.view()?;
+                Ok(report)
+            })
+            .map_err(|error| {
+                if changed.is_empty() {
+                    return error;
+                }
+                let restored = self.restore(&before, &changed);
+                error.with_context(json!({ "viewChanged": changed, "viewRestored": restored }))
+            })
+    }
+
+    fn apply(&self, change: &Value, before: &Value, changed: &mut Vec<&'static str>) -> Result<(), GatewayError> {
         if let Some(mode) = change["mode"].as_str() {
             self.state(json!({ "kind": "viewRun", "modeId": mode }))?;
             changed.push("mode");
@@ -141,33 +180,34 @@ impl LiveSession {
         if let Some(utility) = change.get("utility") {
             let window_id = match change["window"].as_str() {
                 Some(window) => window.to_string(),
-                None => {
-                    let view = self.view()?;
-                    view["focusedWindowId"].as_str().or_else(|| view["windowId"].as_str()).or_else(|| self.window_ids.first().map(String::as_str)).ok_or_else(|| invalid("the shell has no window to carry a utility"))?.to_string()
-                }
+                None => self.focused_window(before)?,
             };
             self.command(&ShellCommand::SetActiveUtility { window_id, utility_id: utility.as_str().map(str::to_string) })?;
             changed.push("utility");
         }
-        let mut report = self.header(artifact_ref);
-        report["changed"] = json!(changed);
-        report["audience"] = Value::Null;
-        report["invocation"] = Value::Null;
-        if let Some(verb) = verb {
-            report["audience"] = verb["audience"].clone();
-            let capability_id = verb["verbId"].as_str().unwrap_or_default().to_string();
-            let input = arguments.get("input").cloned().unwrap_or_else(|| json!({}));
-            report["invocation"] = if verb["framework"] == false {
-                let target = ActionTarget { instance_id: Some(self.instance_id.clone()), plugin_id: Some(self.plugin_id.clone()), app_id: Some(self.app_id.clone()), artifact_ref: Some(artifact_ref.to_string()), window_id: None, mode_id: None };
-                let instance = actions.target_instance(&described.catalog, principal, &capability_id, &target)?;
-                invoke_verb(actions, &described.catalog, principal, session, instance, capability_id, input, None, arguments)?
-            } else {
-                require_view_verb(actions, principal, &described.catalog, verb, &capability_id)?;
-                let ran = self.state(json!({ "kind": "viewRun", "capabilityId": capability_id, "input": input }))?;
-                json!({ "capabilityId": capability_id, "status": "SUCCEEDED", "untrusted": untrusted_capability_output(ran, None, Some(&described.artifact_kind)) })
-            };
+        Ok(())
+    }
+
+    fn focused_window(&self, view: &Value) -> Result<String, GatewayError> {
+        view["focusedWindowId"].as_str().or_else(|| view["windowId"].as_str()).or_else(|| self.window_ids.first().map(String::as_str)).map(str::to_string).ok_or_else(|| invalid("the shell has no window to carry a utility"))
+    }
+
+    /// ⏪️ Puts back what `changed` names as `before` had it; `false` when any part could not be put back.
+    fn restore(&self, before: &Value, changed: &[&str]) -> bool {
+        let text = |field: &str| before[field].as_str().map(str::to_string);
+        let mut restored = true;
+        if changed.contains(&"mode") {
+            restored &= text("activeModeId").is_some_and(|mode| self.state(json!({ "kind": "viewRun", "modeId": mode })).is_ok());
         }
-        report["view"] = self.view()?;
-        Ok(report)
+        if changed.contains(&"window") {
+            restored &= self.focused_window(before).is_ok_and(|window| self.command(&ShellCommand::FocusWindow { window_id: Some(window) }).is_ok());
+        }
+        if changed.contains(&"tool") || changed.contains(&"mode") {
+            restored &= self.command(&ShellCommand::SetActiveTool { tool_id: text("activeToolId") }).is_ok();
+        }
+        if changed.contains(&"utility") {
+            restored &= self.focused_window(before).is_ok_and(|window_id| self.command(&ShellCommand::SetActiveUtility { window_id, utility_id: text("activeUtilityId") }).is_ok());
+        }
+        restored
     }
 }

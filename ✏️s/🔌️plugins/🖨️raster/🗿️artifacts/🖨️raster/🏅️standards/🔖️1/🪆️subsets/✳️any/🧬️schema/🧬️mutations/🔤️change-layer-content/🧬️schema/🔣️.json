@@ -77,7 +77,7 @@
         }
       ],
       "x-semio-ui": {
-        "widget": "group",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Text or shape",

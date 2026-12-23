@@ -7,7 +7,19 @@ V = B + "🗃️document/🧾️store-replacement-vocabulary/🦀️.rs"
 I = B + "🗃️document/🧰️store-replacement-initializer-and-retirement/🦀️.rs"
 S = B + "🖥️host/🚪️io/🪶️snapshot/🦀️.rs"
 M = B + "🖥️host/🚪️io/🪶️snapshot/📨️metadata/🦀️.rs"
+O = "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🏗️birth/🎟️original/🦀️.rs"
+U = B + "📜️declaration/⏯️tool-run/🤝️actor-subscription/🦀️.rs"
+C = B + "📜️declaration/🪆️child/🛬️lifted/👁️read/🦀️.rs"
+R = B + "⚛️reactor/🔄️turn/"
 MOVES = [
+    ("🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs", "pair_source_tests", "👯️archive-pair-source", "👯️ An archive pair is read from its two source folders."),
+    (R + "⌨️command-ingress-turn/🦀️.rs", "maintenance_wait_tests", "🧰️maintenance-wait", "🧰️ Commands that wait for maintenance."),
+    (R + "⌨️command-ingress-turn/🦀️.rs", "liveness_tests", "💓️liveness", "💓️ A command turn always moves or says what it waits for."),
+    (R + "🎯️dirty-poll-surfaces/🦀️.rs", "arena_starved_tests", "🏟️arena-starved", "🏟️ Dirty surfaces while the arena has no room."),
+    (R + "📨️event-dispatch/🦀️.rs", "mounted_intent_origin_tests", "📌️mounted-intent-origin", "📌️ The origin of an intent on a mounted window."),
+    (U, "tests", "🤝️actor-subscription", "🤝️ The subscription of a tool run to its actor."),
+    (C, "shared_root_laws", "🌳️shared-root", "🌳️ Reads of a child share one root and release it once."),
+    (O, "rejection_laws", "🚫️rejection", "🚫️ A rejected original fold birth returns every owner within its grants."),
     (A, "original_archive_admission_laws", "🎟️original-archive-admission", "🎟️ Admission of an original document archive: grants, refusals and complete retirement."),
     (A, "progress_laws", "📈️progress", "📈️ Completed work of an archive load never runs backwards."),
     (A, "stall_wait_laws", "⏳️stall-wait", "⏳️ A stalled archive load waits a bounded time."),

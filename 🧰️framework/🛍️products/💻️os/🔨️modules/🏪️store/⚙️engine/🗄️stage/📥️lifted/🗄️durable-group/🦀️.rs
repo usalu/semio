@@ -681,6 +681,18 @@ where
     Ok(DurableMemberRecoveryFrontier::Post)
 }
 
+/// 📜️ Whether the Store's applied history already lists the edit `member` publishes. A Store reopened over a published
+/// checkpoint holds that edit at its own session generation, so neither recorded frontier can name it.
+pub fn history_holds_member_edit<P:Send+Sync+'static,Mutation>(store: &StorePartsRef<'_, P, Mutation>, member: &DurableOwnedGroupMemberV1) -> Result<bool, DurableOwnedGroupDecisionError>
+where
+    P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + ValueToValue + Clone + ValueFromValue,
+    Mutation: StoreMutation<P> + ValueToValue + ValueFromValue + Clone + semio_os_spr::ColdMutation<P> + semio_os_spr::OpBinary + semio_os_spr::OpText,
+{
+    let outcome = DurableBoundOneItemOutcomeV1::decode_canonical_pack(&member.recovery_pack)?;
+    let edit: Edit<Mutation> = parse_canonical_json_value(&outcome.edit_canonical_json)?;
+    Ok(store.log.applied_edit_ids.iter().any(|id| edit.id == *id))
+}
+
 pub fn store_member_identity<P:Send+Sync+'static,Mutation>(store: &StorePartsRef<'_, P, Mutation>) -> Result<(semio_framework_artifact_reference::ArtifactRef, Option<OwnerRef>), DurableOwnedGroupDecisionError>
 where
     P:Send+Sync+'static+Clone + ValueToValue + ValueFromValue,

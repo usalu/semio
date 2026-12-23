@@ -14,6 +14,17 @@ pub struct Canvas {
     pub placement: RasterTransform,
 }
 
+/// 🧱️ Whether a repaint of `layer_id`'s `target` on `base` is exactly invertible as pixel regions: the image it shows is filed
+/// under its content. Any other repaint files and restores the whole image, so an authored asset identity survives undo.
+pub fn restorable_by_region(base: &RasterSnapshot, layer_id: &str, target: &str) -> bool {
+    let key = match find_layer(&base.layers, layer_id) {
+        Some(RasterLayerNode::Pixel { mask, .. } | RasterLayerNode::Group { mask, .. }) if target == "mask" => mask.as_ref().and_then(|mask| mask.image_key.as_deref()),
+        Some(RasterLayerNode::Pixel { image_key, .. }) => image_key.as_deref(),
+        _ => None,
+    };
+    key.is_some_and(|key| base.assets.get(key).is_some_and(|child| semio_s_artifact_raster_raster_model::content_keyed(key, child)))
+}
+
 /// 📐️ A repaint that also moves the layer's pixel grid (a rotation, a resize, a crop): the image's new display extent and
 /// the layer's new placement.
 pub struct Reshape {

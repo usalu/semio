@@ -49,7 +49,7 @@ impl PluginArtifactChannel {
 
     pub(super) fn with_native_turn_scoped_disposition<T>(&mut self, instance: u32, events: &[Event], scope: &ActivationScope, receive: impl FnOnce(&mut Self, &TurnResult) -> Result<T, Fault>) -> Result<(T, bool), Fault> {
         if self.closing_instances.contains(&instance) { return Err(Self::not_wired("guest poll", "instance still holds a closing Source")); }
-        let mut poll = self.instances.remove(&instance).ok_or_else(|| Self::not_wired("guest poll", format!("no open instance {instance}")))?;
+        let mut poll = self.instances.remove(&instance).ok_or_else(|| Fault { code: semio_os_mcp_port::channel_port::INSTANCE_LOST_FAULT_CODE.to_string(), message: format!("guest instance {instance} is no longer open") })?;
         let deadline = scope.command_deadline(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET);
         let result = poll_turn(&mut poll, PollPurpose::Command, events, scope, deadline, |output| receive(self, output));
         self.instances.insert(instance, poll);

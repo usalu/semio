@@ -25,7 +25,7 @@ where
 
 impl<Op> MutationKind<Grid2dSnapshot, Op> for ResizeGrid
 where
-    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<ResizeGrid> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells> + From<crate::standards::v1::subsets::any::schema::mutations::mask_cell::MaskCell>,
+    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<ResizeGrid> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "resize", entity: "grid", kind: "resize-grid", record: "ResizedGrid" };
 
@@ -36,7 +36,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<Grid2dSnapshot, Op> for ResizeGrid
 where
-    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<ResizeGrid> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells> + From<crate::standards::v1::subsets::any::schema::mutations::mask_cell::MaskCell>,
+    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<ResizeGrid> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
 {
     fn diff(&self, base: &Grid2dSnapshot) -> protocol::MutationOutcome<Grid2dDiff> {
         super::diff::diff(self, base)

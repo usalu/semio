@@ -26,7 +26,7 @@ mod eval_session_state;
 pub use eval_session_state::*;
 #[path = "../⏱️eval-session/🦀️.rs"]
 mod eval_session;
-pub use eval_session::{FlowEvalWindowKey,FlowEvalWindowKeyWork,FlowEvalWindowKeyAdvance,FLOW_LEVEL_PAGE_LIMIT,FLOW_LEVEL_SLICE};
+pub use eval_session::{FlowEvalWindowKey,FlowEvalWindowKeyWork,FlowEvalWindowKeyAdvance,FLOW_LEVEL_PAGE_LIMIT};
 
 use semio_os_flow_host_preview_status::*;
 

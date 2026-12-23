@@ -1,0 +1,7 @@
+{
+  "id": "semio-infer-pump-spends-the-crossing-grant",
+  "title": "A solve under a grant that covers it returns to the host a bounded number of times",
+  "rootCause": "The parent job staged a preview every sixteen work units and returned for each, so the crossing count grew with the grid although the service turn drops previews.",
+  "workload": { "width": 8, "height": 8, "depth": 8, "tiles": ["a", "b"] },
+  "wholeSolveGrant": { "fuel": 6000000000000, "maxCrossings": 48, "maxWallRatioToHeadlessNative": 2.0 }
+}

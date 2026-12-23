@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.history.load.v1",
+  "title": "History Load",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "due"
+  ],
+  "definitions": {
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "redo",
+        "head",
+        "edits"
+      ],
+      "properties": {
+        "redo": {
+          "type": "boolean"
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edits": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "load": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "redo",
+        "head",
+        "edits",
+        "archiveBytes",
+        "archiveHex"
+      ],
+      "properties": {
+        "redo": {
+          "type": "boolean"
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "archiveBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "archiveHex": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{2})*$"
+        }
+      }
+    }
+  },
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "payloadHex"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "payloadHex": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})*$"
+          },
+          "load": {
+            "$ref": "#/definitions/load"
+          }
+        }
+      }
+    },
+    "due": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "header",
+          "head",
+          "edits",
+          "due"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "header": {
+            "$ref": "#/definitions/header"
+          },
+          "head": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "edits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

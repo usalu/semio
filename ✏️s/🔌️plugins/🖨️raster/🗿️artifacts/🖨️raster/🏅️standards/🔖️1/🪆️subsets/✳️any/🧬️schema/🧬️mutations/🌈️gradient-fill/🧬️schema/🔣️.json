@@ -61,7 +61,18 @@
           "de": "Ziel"
         },
         "group": "target",
-        "order": 10
+        "order": 10,
+        "widget": "segmented",
+        "options": {
+          "pixels": {
+            "en": "Layer pixels",
+            "de": "Ebenenpixel"
+          },
+          "mask": {
+            "en": "Mask",
+            "de": "Maske"
+          }
+        }
       }
     },
     "gradient": {
@@ -80,7 +91,26 @@
           "enum": [
             "linear",
             "radial"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "segmented",
+            "role": "value",
+            "label": {
+              "en": "Shape",
+              "de": "Form"
+            },
+            "options": {
+              "linear": {
+                "en": "Linear",
+                "de": "Linear"
+              },
+              "radial": {
+                "en": "Radial",
+                "de": "Radial"
+              }
+            },
+            "order": 10
+          }
         },
         "start": {
           "type": "array",
@@ -90,6 +120,16 @@
             "type": "integer",
             "minimum": -16384,
             "maximum": 32768
+          },
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "Start",
+              "de": "Anfang"
+            },
+            "unit": "px",
+            "order": 20
           }
         },
         "end": {
@@ -100,6 +140,16 @@
             "type": "integer",
             "minimum": -16384,
             "maximum": 32768
+          },
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "End",
+              "de": "Ende"
+            },
+            "unit": "px",
+            "order": 30
           }
         },
         "stops": {
@@ -117,7 +167,18 @@
               "at": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 65536
+                "maximum": 65536,
+                "x-semio-ui": {
+                  "widget": "stepper",
+                  "role": "value",
+                  "label": {
+                    "en": "Position",
+                    "de": "Position"
+                  },
+                  "step": 1,
+                  "precision": 0,
+                  "order": 10
+                }
               },
               "color": {
                 "type": "array",
@@ -127,18 +188,55 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 255
+                },
+                "x-semio-ui": {
+                  "widget": "vector",
+                  "role": "value",
+                  "label": {
+                    "en": "Colour (RGBA)",
+                    "de": "Farbe (RGBA)"
+                  },
+                  "order": 20
                 }
               }
             }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Colour stops",
+              "de": "Farbstufen"
+            },
+            "order": 40
           }
         },
         "dither": {
-          "type": "boolean"
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Dithering",
+              "de": "Dithering"
+            },
+            "order": 50
+          }
         },
         "opacity": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 255
+          "maximum": 255,
+          "x-semio-ui": {
+            "widget": "slider",
+            "role": "value",
+            "label": {
+              "en": "Opacity",
+              "de": "Deckkraft"
+            },
+            "step": 1,
+            "precision": 0,
+            "order": 60
+          }
         }
       },
       "x-semio-ui": {

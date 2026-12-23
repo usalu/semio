@@ -373,3 +373,10 @@ Not verified:
 - Applied `colour-wave2-notices-apply.py`; added `gradient-fill`, `retouch-stroke` to KINDS and to the oracle catalog (no catalog vectors yet, as for `write-pixel-region`).
 - `raster_fault_notices` in `🚫️paint-refusal` has no caller; both apps publish `raster_refusal_fault_notices`.
 - Second-wave scripts re-checked against the current files while round 2 was due: curves (keyboard-surface anchor) and pressure-presets (`shapeSides` config member, second `PaintEditCommand` literal in `locked_edit`) repaired; curves, pressure-presets and lock-eraser now also apply one after another (simulated in memory, nothing written). Curves router crate is 200527 of 262144 bytes; the 264318 figure it prints includes its sub-crates.
+
+## Scripts and fault notices before round 4 ended (2026-12-23)
+- `colour-wave2-notices-apply.py` is applied and now writes nothing. `colour-wave2-lock-eraser-apply.py`: `PixelKeyTool` moved to `🎹️pixel-keys`, anchors repaired. All pending scripts pass `--check` and apply one after another in memory.
+- Of the 15 unclassified identifiers only `raster.paint.alpha-locked` is colour; `colour-notice-alpha-locked-apply.py` adds its EN/DE text (edit phase only). The other 14 are stroke/outline, layer style, merge clipping, image tiles, shape sides and inspector style.
+- The pressure-presets and lock-eraser scripts now also list their three UI ids under `notFault` in the fault-notice fixture.
+- `step-d-asset-accessor-2.patch`: leave lines 34 and 35 of `🔒️alpha-lock/🦀️.rs` as they are.
+- Applied `colour-notice-alpha-locked-apply.py` after the source freeze was lifted (2026-12-23).

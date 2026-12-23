@@ -54,8 +54,14 @@ let authority=publication.authority.as_ref().ok_or_else(||VcsError::ValidationFa
         if stage.edit.is_none(){let capacity=size_of::<Edit<Mutation>>();if grant.maximum_capacity_bytes<capacity{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.edit=Some(Box::new(Self::empty_batch_edit(authority)));return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:control,retained_capacity_bytes:capacity,..Default::default()}));}
         macro_rules! reserve_original {($owner:expr,$count:expr,$ty:ty)=>{{let owner=$owner;if owner.capacity()<$count{let capacity=$count.checked_mul(std::mem::size_of::<$ty>()).ok_or_else(||VcsError::ValidationFailed("batch original capacity overflow".into()))?;if grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<owner.capacity()*std::mem::size_of::<$ty>(){return Ok(ArtifactStoreOneItemAdvance::Blocked);}let released=owner.capacity()*std::mem::size_of::<$ty>();owner.try_reserve_exact($count-owner.len()).map_err(|_|VcsError::ValidationFailed("batch original reservation failed".into()))?;let actual=owner.capacity()*std::mem::size_of::<$ty>();return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:control,retained_capacity_bytes:actual,released_bytes:released,..Default::default()}));}}};}
                 if stage.diagnostics.batch.is_none() { let copy=size_of::<semio_os_spr::command::MutationMessagePublicationBatch>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.diagnostics.batch=Some(Default::default());return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})); }
-        let receipt=stage.diagnostics.batch.as_mut().unwrap().reserve(publication.admitted_items + usize::from(diagnostic_source.is_some()),grant.retained_grant()).map_err(|error|VcsError::ValidationFailed(error.into_message()))?;
-        if receipt!=RetainedCloneProgress::default(){return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),receipt));}
+        let diagnosed=diagnostic_source.is_some()||stage.folding.as_ref().is_some_and(|cursor|cursor.outcome_messages.is_some())||publication.preparation.as_ref().and_then(|owner|owner.prepared()).is_some_and(|candidate|!candidate.outcome_messages().is_empty());
+        if diagnosed {
+            let rows=publication.admitted_items+usize::from(diagnostic_source.is_some());
+            let returnable=grant.maximum_release_bytes/size_of::<semio_os_spr::command::MutationMessagePublication>();
+            if rows>returnable{return Err(VcsError::TooLarge{rows,capacity:returnable});}
+            let receipt=stage.diagnostics.batch.as_mut().unwrap().reserve(rows,grant.retained_grant()).map_err(|error|VcsError::ValidationFailed(error.into_message()))?;
+            if receipt!=RetainedCloneProgress::default(){return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),receipt));}
+        }
         let mut wallet=semio_framework_value::AuthoringWallet::new(grant.retained_grant(),64);
         let Some(settled)=wallet.run(grant.retained_grant(),64,|effect|stage.diagnostics.prepare_prefix(diagnostic_source,effect)).map_err(|error|VcsError::ValidationFailed(error.into_message()))? else{return Ok(ArtifactStoreOneItemAdvance::Blocked)};
         let prefix=settled.output.map_err(|error|VcsError::ValidationFailed(error.into_message()))?;
@@ -515,18 +521,20 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         }
     }
 
-    /// 🌡️ Retires displaced owners within this change's own bounded grant while the queue is under pressure
-    /// ([`ARTIFACT_STORE_DISPLACED_PRESSURE_OCCUPANCY`]): every bump retires at most [`DISPLACED_RELIEF_STEPS`] one-item steps
-    /// of [`ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES`] — more than any single change displaces — so a burst of changes without
-    /// maintenance turns (a long ingest, a test or tool driving the store directly) keeps the queue below its fixed authority,
-    /// at O(change) cost, while the runtime's maintenance rotation still drains the rest. A blocked owner (an outstanding
-    /// read) stops the relief.
+    /// 🌡️ Retires displaced owners within this change's own bounded turn while the queue is under pressure
+    /// ([`ARTIFACT_STORE_DISPLACED_PRESSURE_OCCUPANCY`]): until it is below the mark, [`DISPLACED_RELIEF_OWNERS`] owners are
+    /// gone or [`DISPLACED_RELIEF_STEPS`] one-item steps of [`ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES`] are spent. A change
+    /// displaces fewer owners than it retires here, so a session without maintenance turns (a long ingest, a tool driving
+    /// the store directly) keeps the queue below its fixed authority, while the runtime's maintenance rotation still drains
+    /// the rest. A blocked owner (an outstanding read) stops the relief.
     pub fn relieve_displaced_pressure(&mut self) -> Result<bool, VcsError> {
         let mut progressed = false;
+        let mut retired = 0;
         for _ in 0..DISPLACED_RELIEF_STEPS {
-            if !self.displaced_retirements.under_pressure() {
+            if retired == DISPLACED_RELIEF_OWNERS || !self.displaced_retirements.under_pressure() {
                 break;
             }
+            let queued = self.displaced_retirements.owners.len();
             let refused = |error: ValueError| VcsError::ValidationFailed(error.into_message());
             let demand = self.displaced_retirements.demands(ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES).map_err(refused)?;
             let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
@@ -537,6 +545,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                 RetainedCloneStep::Progress(progress) if progress == RetainedCloneProgress::default() => break,
                 RetainedCloneStep::Progress(_) => progressed = true,
             }
+            retired += queued - self.displaced_retirements.owners.len();
         }
         Ok(progressed)
     }

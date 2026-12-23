@@ -12,11 +12,10 @@ pub fn take_pending_agent_bridge_config() -> Option<Option<semio_renderer_wgpu_a
     PENDING_AGENT_BRIDGE_CONFIG.with(|slot| slot.borrow_mut().take())
 }
 
-/// 🖥️ Native has no equivalent hook and deliberately no environment discovery either: a native
-/// embedder holds the shell directly and calls `ShellState::set_agent_bridge_config`.
+/// 🖥️ Native takes what `offer_discovery` found, once its host entry armed it.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn take_pending_agent_bridge_config() -> Option<Option<semio_renderer_wgpu_agent_elements::agent_bridge::AgentBridgeConfig>> {
-    None
+    semio_renderer_wgpu_agent_elements::agent_bridge::offer_discovery::take_discovered_config()
 }
 
 //#endregion 🌉️AgentBridgeConfigDoor

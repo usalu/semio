@@ -11,5 +11,9 @@
     { "name": "an instance of the same actor stays", "under": "hub:ada", "steps": [], "trace": [], "actorOfSuccessor": null },
     { "name": "a document closed meanwhile retires the unshown successor", "under": null, "staleAfter": "create", "steps": [], "trace": ["read 1", "create model hub:ada", "destroy 2"], "refusal": "surface-document.predecessor-stale", "actorOfSuccessor": "hub:ada" },
     { "name": "a failed load retires the unshown successor", "under": null, "failAt": "load", "steps": [], "trace": ["read 1", "create model hub:ada", "load 2", "destroy 2"], "refusal": "load failed", "actorOfSuccessor": "hub:ada" }
+  ],
+  "spawned": [
+    {"case": "the window that shows the document takes the new instance", "entries": [{"id": "one", "pluginId": "note", "appId": "editor", "instanceId": 4}, {"id": "two", "pluginId": "note", "appId": "viewer", "instanceId": 4}, {"id": "three", "pluginId": "draw", "appId": "editor", "instanceId": 4}], "shown": {"pluginId": "note", "appId": "editor", "instanceId": 4}, "instanceId": 9, "instanceIds": [9, 4, 4]},
+    {"case": "a closed window changes nothing", "entries": [{"id": "one", "pluginId": "note", "appId": "editor", "instanceId": 4}, {"id": "two", "pluginId": "note", "appId": "viewer", "instanceId": 4}, {"id": "three", "pluginId": "draw", "appId": "editor", "instanceId": 4}], "shown": {"pluginId": "note", "appId": "editor", "instanceId": 5}, "instanceId": 9, "instanceIds": [4, 4, 4]}
   ]
 }

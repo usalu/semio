@@ -3,7 +3,7 @@
 use semio_framework_test_fixtures::fixture_text;
 use std::time::Duration;
 use std::time::Instant;
-use crate::shell_channel::{ChannelKind, SHELL_CHANNEL_PAYLOAD_VERSION, SessionChannelBinding, ShellArtifactChannel, decode_app_frame, decode_base64, encode_app_command, encode_addressed_app_command};
+use crate::shell_channel::{ChannelKind, SHELL_CHANNEL_PAYLOAD_VERSION, SessionChannelBinding, ShellArtifactChannel, OwnerRefusal, OwnerWindows, resolve_owner_window, shell_window_owner, decode_app_frame, decode_base64, encode_app_command, encode_addressed_app_command};
 use semio_os_mcp_bridge::session::BridgeHandle;
 use semio_os_mcp_bridge::shell_command_dispatch::BridgeSlot;
 use semio_os_mcp_bridge_codec::bridge::{BridgeFlags, BridgeInstanceRef, ShellToGateway};
@@ -92,7 +92,7 @@ fn every_shell_to_gateway_frame_decodes_from_its_shared_fixture() {
     assert_eq!(decode_app_frame(&fixture("state")), Ok(AppFrame::State(serde_json::json!({ "activeModeId": "edit" }))));
     assert_eq!(decode_app_frame(&fixture("emit")), Ok(AppFrame::Emit { ops: PreparedOps { document: vec![vec![1, 2, 3]], config: Vec::new(), draft: Vec::new(), children: Vec::new() }, warnings: Vec::new(), output: None }));
     assert_eq!(decode_app_frame(&fixture("transactionPrepared")), Ok(AppFrame::TransactionPrepared { txn_id: "txn_1".to_string() }));
-    assert_eq!(decode_app_frame(&fixture("transactionCommitted")), Ok(AppFrame::TransactionCommitted { txn_id: "txn_1".to_string(), edit_id: "edit_8".to_string(), relay: None, output: None }));
+    assert_eq!(decode_app_frame(&fixture("transactionCommitted")), Ok(AppFrame::TransactionCommitted { txn_id: "txn_1".to_string(), edit_id: "edit_8".to_string(), relay: None, output: None, follow_up: false }));
     assert_eq!(decode_app_frame(&fixture("transactionRolledBack")), Ok(AppFrame::TransactionRolledBack { txn_id: "txn_1".to_string() }));
     assert_eq!(decode_app_frame(&fixture("transactionUndone")), Ok(AppFrame::TransactionUndone { group_id: "edit_8".to_string() }));
     assert_eq!(decode_app_frame(&fixture("transactionRedone")), Ok(AppFrame::TransactionRedone { group_id: "edit_8".to_string() }));
@@ -251,7 +251,7 @@ fn a_command_waits_a_bounded_time_for_the_shell_to_publish_its_plugins_instance(
             ShellToGateway::Instances {
                 entries: vec![
                     BridgeInstanceRef { plugin_id: "space".to_string(), app_id: "s.space.home".to_string(), instance_id: "1".to_string(), artifact_ref: "space:s.space.home:1".to_string(), window_ids: vec![] },
-                    BridgeInstanceRef { plugin_id: "note".to_string(), app_id: "s.note.note".to_string(), instance_id: "2".to_string(), artifact_ref: "note:s.note.note:2".to_string(), window_ids: vec![] },
+                    BridgeInstanceRef { plugin_id: "note".to_string(), app_id: "s.note.note".to_string(), instance_id: "2".to_string(), artifact_ref: "note:s.note.note:2".to_string(), window_ids: vec!["note-main".to_string()] },
                 ],
             },
         );
@@ -385,7 +385,8 @@ fn explicit_targets_follow_the_neutral_owned_instance_corpus() {
                 assert_eq!(channel.bound.lock().unwrap().get(&instance).map(String::as_str), Some(expected));
                 let preview = AppCommand::PureCommand { capability_id: capability_id.clone(), input: serde_json::json!({}), view_state: None };
                 for command in [preview, AppCommand::ReadHistory, AppCommand::ReadArtifact] {
-                    let payload = encode_addressed_app_command(&command, Some(&resolved));
+                    let owner = channel.owner_of(&handle, connection, instance, expected, &command).expect("owned window");
+                    let payload = encode_addressed_app_command(&command, owner.as_ref());
                     for field in ["ownerPluginId", "ownerWindowId", "ownerArtifactRef"] {
                         assert_eq!(payload.get(field), row["requestOwner"].get(field));
                     }
@@ -394,4 +395,47 @@ fn explicit_targets_follow_the_neutral_owned_instance_corpus() {
             None => assert!(result.is_err(), "ambiguous or foreign target must fail"),
         }
     }
+}
+
+/// 🪪️ The shared owner corpus: one rule picks the window, and both refusals speak English and German.
+#[test]
+fn the_shared_owner_corpus_picks_one_window_or_refuses_by_name() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🪪️owner/🔣️.json")).expect("owner corpus");
+    for row in fixture["resolve"].as_array().expect("rows") {
+        let windows = OwnerWindows {
+            listed: row["listed"].as_array().unwrap().iter().filter_map(serde_json::Value::as_str).collect(),
+            observed: row["observed"].as_array().unwrap().iter().filter_map(|pair| Some((pair[0].as_str()?, pair[1].as_str()?))).collect(),
+            active: row["active"].as_str(),
+            kind: row["kind"].as_str(),
+            named: row["named"].as_str(),
+        };
+        let resolved = resolve_owner_window(&windows);
+        match row["refusal"].as_str() {
+            Some(refusal) => assert_eq!(resolved, Err(if refusal == "no-window" { OwnerRefusal::NoWindow } else { OwnerRefusal::ForeignWindow }), "{}", row["name"]),
+            None => assert_eq!(resolved.ok(), row["window"].as_str(), "{}", row["name"]),
+        }
+    }
+    for (refusal, words) in [(OwnerRefusal::NoWindow, ["no open window", "kein offenes Fenster"]), (OwnerRefusal::ForeignWindow, ["does not belong", "gehört nicht"])] {
+        assert!(words.iter().all(|word| refusal.message("2").contains(word)));
+    }
+    let live = &fixture["live"];
+    let handle = BridgeHandle::new();
+    let (connection, _receiver) = handle.register();
+    let text = |key: &str| live[key].as_str().unwrap().to_string();
+    let window_ids = live["windowIds"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().into()).collect();
+    handle.record(connection, ShellToGateway::Instances { entries: vec![BridgeInstanceRef { plugin_id: text("pluginId"), app_id: text("appId"), instance_id: text("instanceId"), artifact_ref: text("artifactRef"), window_ids }] });
+    let owner = shell_window_owner(&handle, connection, live["instanceId"].as_str().unwrap(), None, None).expect("the only window");
+    let expected = &fixture["owned"][0]["owner"];
+    assert_eq!([owner.plugin_id.as_str(), owner.window_id.as_str(), owner.artifact_ref.as_str()], ["ownerPluginId", "ownerWindowId", "ownerArtifactRef"].map(|key| expected[key].as_str().unwrap()));
+    assert!(shell_window_owner(&handle, connection, "9", None, None).is_err());
+}
+
+/// 🪆️ The shared member fixture: the command the gateway sends and the reply a shell answers decode to every owned member under its
+/// `child:<slot>/<childId>` key.
+#[test]
+fn a_shells_owned_members_decode_to_inference_dependencies() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🐚️channel/🧪️tests/🧫️fixtures/🪆️child-heads/🔣️.json")).expect("fixture");
+    assert_eq!(encode_app_command(&semio_os_mcp_port::channel_port::AppCommand::ReadChildHeads), fixture["command"]);
+    let expected: Vec<(String, Vec<u8>)> = fixture["reply"]["members"].as_array().expect("members").iter().zip(fixture["bytes"].as_array().expect("bytes")).map(|(member, bytes)| (member["key"].as_str().expect("key").to_string(), bytes.as_array().expect("row").iter().map(|byte| byte.as_u64().expect("byte") as u8).collect())).collect();
+    assert_eq!(decode_app_frame(&fixture["reply"]).expect("decodes"), semio_os_mcp_port::channel_port::AppFrame::ChildHeads(expected));
 }

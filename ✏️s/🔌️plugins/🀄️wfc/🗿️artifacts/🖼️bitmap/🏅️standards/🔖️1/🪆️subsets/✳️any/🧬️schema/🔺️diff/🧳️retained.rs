@@ -9,12 +9,9 @@ impl RetainedDiff<BitmapSnapshot> for BitmapDiff { type Apply = BitmapApply; }
 pub struct BitmapApply {
     snapshot: RetainedFieldPreparation<BitmapSnapshot>,
     schema: RetainedFieldPreparation<String>,
-    solver: RetainedFieldPreparation<BitmapSolver>,
     candidate: ManuallyDrop<Option<BitmapSnapshot>>,
     new_schema: ManuallyDrop<Option<String>>,
     old_schema: ManuallyDrop<Option<String>>,
-    new_solver: ManuallyDrop<Option<BitmapSolver>>,
-    old_solver: ManuallyDrop<Option<BitmapSolver>>,
     restricted: RetainedFieldPreparation<Vec<BitmapRestrictedPixel>>,
     new_restricted: ManuallyDrop<Option<Vec<BitmapRestrictedPixel>>>,
     old_restricted: ManuallyDrop<Option<Vec<BitmapRestrictedPixel>>>,
@@ -47,7 +44,7 @@ pub struct BitmapApply {
 }
 
 /// 🏁️ The phase at which every field is prepared and the central writes may begin.
-const PREPARED: u8 = 28;
+const PREPARED: u8 = 27;
 
 fn allocate<T>(count:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Vec<T>,ValueError>{let bytes=semio_framework_value::retained_clone::allocation::backing::exact_vector_bytes::<T>(count)?;if bytes>0{if effect.actual().is_some(){return Err(invalid());}*effect.actual()=Some(0);}let rows=semio_framework_value::retained_clone::allocation::backing::allocate_exact_vector::<T>(count)?;if bytes>0{*effect.actual()=Some(bytes);}Ok(rows)}
 
@@ -80,7 +77,7 @@ impl BitmapApply {
 }
 
 impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
-    fn new() -> Self { Self { snapshot: Default::default(), schema: Default::default(), solver: Default::default(), candidate: ManuallyDrop::new(None), new_schema: ManuallyDrop::new(None), old_schema: ManuallyDrop::new(None), new_solver: ManuallyDrop::new(None), old_solver: ManuallyDrop::new(None), restricted: Default::default(), new_restricted: ManuallyDrop::new(None), old_restricted: ManuallyDrop::new(None), pixels: ManuallyDrop::new(None), palette: ManuallyDrop::new(None), slots: ManuallyDrop::new(None), taken: ManuallyDrop::new(None), positions: ManuallyDrop::new(None), pins: ManuallyDrop::new(None), removed_colors: [false;256], recolored: [None;256], inserted_colors: [None;256], retirement: Default::default(), flight: Default::default(), phase:0,index:0,survivor:0,write:0,width:0,height:0,output:BitmapOutputSpec::default(),palette_len:0,pin_len:0,pixels_dirty:false,palette_dirty:false,pins_dirty:false,valid:true,committed:false,closing:false } }
+    fn new() -> Self { Self { snapshot: Default::default(), schema: Default::default(), candidate: ManuallyDrop::new(None), new_schema: ManuallyDrop::new(None), old_schema: ManuallyDrop::new(None), restricted: Default::default(), new_restricted: ManuallyDrop::new(None), old_restricted: ManuallyDrop::new(None), pixels: ManuallyDrop::new(None), palette: ManuallyDrop::new(None), slots: ManuallyDrop::new(None), taken: ManuallyDrop::new(None), positions: ManuallyDrop::new(None), pins: ManuallyDrop::new(None), removed_colors: [false;256], recolored: [None;256], inserted_colors: [None;256], retirement: Default::default(), flight: Default::default(), phase:0,index:0,survivor:0,write:0,width:0,height:0,output:BitmapOutputSpec::default(),palette_len:0,pin_len:0,pixels_dirty:false,palette_dirty:false,pins_dirty:false,valid:true,committed:false,closing:false } }
     fn preflight_demand(&self, d: RetainedCloneRef<'_,BitmapDiff>, _: RetainedCloneRef<'_,BitmapSnapshot>, post: RetainedCloneRef<'_,BitmapSnapshot>, body: usize, maximum_work_units: u64) -> Result<RetirementDemand,ValueError> {
         if self.closing || self.committed || self.phase>PREPARED { return Err(invalid()); }
         if maximum_work_units==0 || self.phase==PREPARED { return Ok(Default::default()); }
@@ -90,15 +87,11 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
             0=>if self.snapshot.value().is_some() { exchange(&self.snapshot)? } else { self.snapshot.demand(post,inner,maximum_work_units)? },
             1 if d.get().schema.is_some()=>if self.schema.value().is_some() { exchange(&self.schema)? } else { self.schema.demand(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units)? },
             3..=8=>quote(0,self.allocation()?),
-            25 if d.get().solver.is_some() => {
-                if self.solver.value().is_some() { exchange(&self.solver)? }
-                else { self.solver.demand(d.project(2, |diff| diff.solver.as_ref().unwrap()), inner, maximum_work_units)? }
-            }
-            26 if d.get().restricted.is_some() => {
+            25 if d.get().restricted.is_some() => {
                 if self.restricted.value().is_some() { exchange(&self.restricted)? }
                 else { self.restricted.demand(d.project(3, |diff| diff.restricted.as_ref().unwrap()), inner, maximum_work_units)? }
             }
-            27=>quote(2*size_of::<BitmapSnapshot>(),0),
+            26=>quote(2*size_of::<BitmapSnapshot>(),0),
             _=>quote(0,0),
         };
         q.copy_bytes=q.copy_bytes.checked_add(Self::fixed()).ok_or_else(invalid)?;
@@ -112,10 +105,7 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
             0 if self.candidate.is_some()=>if self.snapshot.close_started(){Ok(self.snapshot.close_consumed_source_quote(post,inner)?.1)}else{Ok(self.snapshot.begin_close_work_demand())},
             0 if self.snapshot.value().is_none()=>self.snapshot.advance_work_demand(post,inner,maximum_work_units),
             1 if d.get().schema.is_some()&&self.schema.value().is_none()=>self.schema.advance_work_demand(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units),
-            25 if d.get().solver.is_some() && self.solver.value().is_none() => {
-                self.solver.advance_work_demand(d.project(2, |diff| diff.solver.as_ref().unwrap()), inner, maximum_work_units)
-            }
-            26 if d.get().restricted.is_some() && self.restricted.value().is_none() => {
+            25 if d.get().restricted.is_some() && self.restricted.value().is_none() => {
                 self.restricted.advance_work_demand(d.project(3, |diff| diff.restricted.as_ref().unwrap()), inner, maximum_work_units)
             }
             _=>Ok(1),
@@ -131,7 +121,7 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
             if self.phase==PREPARED{return Ok(RetainedDiffPreflightAdvance::Ready(Default::default(),self.valid));}
             let q=self.preflight_demand(d,original,post,body,maximum_work_units)?;
             if self.preflight_work_demand(d,original,post,body,maximum_work_units)?==0 || !protocol::retained_mutation_demand_fits(q,grant) { return Ok(RetainedDiffPreflightAdvance::Progress(Default::default())); }
-            match self.phase { 0 if self.candidate.is_some()=>if self.snapshot.close_started(){3}else{0}, 0 if self.snapshot.value().is_none()=>1, 1 if diff.schema.is_some()&&self.schema.value().is_none()=>2, 25 if diff.solver.is_some()&&self.solver.value().is_none()=>4, 26 if diff.restricted.is_some()&&self.restricted.value().is_none()=>5, _=>0 }
+            match self.phase { 0 if self.candidate.is_some()=>if self.snapshot.close_started(){3}else{0}, 0 if self.snapshot.value().is_none()=>1, 1 if diff.schema.is_some()&&self.schema.value().is_none()=>2, 25 if diff.restricted.is_some()&&self.restricted.value().is_none()=>4, _=>0 }
         };
         let mut p=RetainedCloneProgress::default();
         if route!=0 {
@@ -141,13 +131,8 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
             } else if route==2 {
                 retained_routed!(self.flight,effect,recover,2,body,maximum_work_units,None,work,|r| self.schema.advance_into(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r),self.schema.recover_advance_into(d.project(0,|d|d.schema.as_ref().unwrap()),inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r))
             } else if route == 4 {
-                let source = d.project(2, |diff| diff.solver.as_ref().unwrap());
-                retained_routed!(self.flight,effect,recover,4,body,maximum_work_units,None,work,
-                    |r| self.solver.advance_into(source,inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r),
-                    self.solver.recover_advance_into(source,inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r))
-            } else if route == 5 {
                 let source = d.project(3, |diff| diff.restricted.as_ref().unwrap());
-                retained_routed!(self.flight,effect,recover,5,body,maximum_work_units,None,work,
+                retained_routed!(self.flight,effect,recover,4,body,maximum_work_units,None,work,
                     |r| self.restricted.advance_into(source,inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r),
                     self.restricted.recover_advance_into(source,inner,maximum_work_units,&mut effect.nested(Self::child(grant)),r))
             } else {
@@ -208,26 +193,6 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
                 }}else{self.next();}
             },
             25 => {
-                if diff.solver.is_none() {
-                    self.next();
-                } else {
-                    let bytes = size_of::<Option<BitmapSolver>>();
-                    let slot = RetainedCloneGrant {
-                        maximum_copy_bytes: Self::child(grant).maximum_copy_bytes.saturating_sub(bytes),
-                        ..grant
-                    };
-                    work = 0;
-                    let step = native_child(effect, &mut work, |e, r| self.solver.take_into(&mut self.new_solver, &mut e.nested(slot), r))??;
-                    p = Self::add(step.progress());
-                    p.copied_bytes += bytes;
-                    if let Some(value) = self.new_solver.take() {
-                        let candidate = self.candidate.as_mut().ok_or_else(invalid)?;
-                        *self.old_solver = Some(std::mem::replace(&mut candidate.solver, value));
-                        self.next();
-                    }
-                }
-            }
-            26 => {
                 if diff.restricted.is_none() {
                     self.next();
                 } else {
@@ -247,9 +212,9 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
                     }
                 }
             }
-            27=>{
+            26=>{
                 let candidate=self.candidate.as_mut().ok_or_else(invalid)?;
-                candidate.seed=diff.seed.unwrap_or(candidate.seed);candidate.output=self.output;candidate.model=diff.model.unwrap_or(candidate.model);candidate.input.width=self.width;candidate.input.height=self.height;
+                candidate.seed=diff.seed.unwrap_or(candidate.seed);candidate.solver=diff.solver.unwrap_or(candidate.solver);candidate.output=self.output;candidate.model=diff.model.unwrap_or(candidate.model);candidate.input.width=self.width;candidate.input.height=self.height;
                 if self.pixels_dirty{std::mem::swap(&mut candidate.input.pixels,self.pixels.as_mut().ok_or_else(invalid)?);}if self.palette_dirty{std::mem::swap(&mut candidate.input.palette,self.palette.as_mut().ok_or_else(invalid)?);}if self.pins_dirty{std::mem::swap(&mut candidate.pinned,self.pins.as_mut().ok_or_else(invalid)?);}self.next();
             },
             _=>return Err(invalid().into()),
@@ -272,27 +237,24 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
     fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
         if !self.snapshot.terminal_is_empty(){return if self.snapshot.close_started(){self.snapshot.close_demand(body)}else{Ok(self.snapshot.begin_close_demand())};}
         if !self.schema.terminal_is_empty(){return if self.schema.close_started(){self.schema.close_demand(body)}else{Ok(self.schema.begin_close_demand())};}
-        if !self.solver.terminal_is_empty(){return if self.solver.close_started(){self.solver.close_demand(body)}else{Ok(self.solver.begin_close_demand())};}
         if !self.restricted.terminal_is_empty(){return if self.restricted.close_started(){self.restricted.close_demand(body)}else{Ok(self.restricted.begin_close_demand())};}
         if !self.retirement.is_empty(){return self.retirement.next_owner_demands::<BitmapSnapshot>(false,&None,body);}
         macro_rules! owner{($field:ident,$t:ty)=>{if self.$field.is_some(){return self.retirement.next_owner_demands::<$t>(true,&None,body);}};}
-        owner!(candidate,BitmapSnapshot);owner!(new_schema,String);owner!(old_schema,String);owner!(new_solver,BitmapSolver);owner!(old_solver,BitmapSolver);owner!(new_restricted,Vec<BitmapRestrictedPixel>);owner!(old_restricted,Vec<BitmapRestrictedPixel>);owner!(pixels,Vec<u8>);owner!(palette,Vec<BitmapColor>);owner!(slots,Vec<Option<BitmapPinnedPixel>>);owner!(taken,Vec<bool>);owner!(positions,Vec<Option<usize>>);owner!(pins,Vec<BitmapPinnedPixel>);Ok(Default::default())
+        owner!(candidate,BitmapSnapshot);owner!(new_schema,String);owner!(old_schema,String);owner!(new_restricted,Vec<BitmapRestrictedPixel>);owner!(old_restricted,Vec<BitmapRestrictedPixel>);owner!(pixels,Vec<u8>);owner!(palette,Vec<BitmapColor>);owner!(slots,Vec<Option<BitmapPinnedPixel>>);owner!(taken,Vec<bool>);owner!(positions,Vec<Option<usize>>);owner!(pins,Vec<BitmapPinnedPixel>);Ok(Default::default())
     }
     fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{
         self.close_demand(body)?;
         if !self.snapshot.terminal_is_empty(){return if self.snapshot.close_started(){self.snapshot.close_work_demand(body)}else{Ok(self.snapshot.begin_close_work_demand())};}
         if !self.schema.terminal_is_empty(){return if self.schema.close_started(){self.schema.close_work_demand(body)}else{Ok(self.schema.begin_close_work_demand())};}
-        if !self.solver.terminal_is_empty(){return if self.solver.close_started(){self.solver.close_work_demand(body)}else{Ok(self.solver.begin_close_work_demand())};}
         if !self.restricted.terminal_is_empty(){return if self.restricted.close_started(){self.restricted.close_work_demand(body)}else{Ok(self.restricted.begin_close_work_demand())};}
         if !self.retirement.is_empty(){return self.retirement.next_owner_work::<BitmapSnapshot>(false,&None,body);}
         macro_rules! owner{($field:ident,$t:ty)=>{if self.$field.is_some(){return self.retirement.next_owner_work::<$t>(true,&None,body);}};}
-        owner!(candidate,BitmapSnapshot);owner!(new_schema,String);owner!(old_schema,String);owner!(new_solver,BitmapSolver);owner!(old_solver,BitmapSolver);owner!(new_restricted,Vec<BitmapRestrictedPixel>);owner!(old_restricted,Vec<BitmapRestrictedPixel>);owner!(pixels,Vec<u8>);owner!(palette,Vec<BitmapColor>);owner!(slots,Vec<Option<BitmapPinnedPixel>>);owner!(taken,Vec<bool>);owner!(positions,Vec<Option<usize>>);owner!(pins,Vec<BitmapPinnedPixel>);Ok(0)
+        owner!(candidate,BitmapSnapshot);owner!(new_schema,String);owner!(old_schema,String);owner!(new_restricted,Vec<BitmapRestrictedPixel>);owner!(old_restricted,Vec<BitmapRestrictedPixel>);owner!(pixels,Vec<u8>);owner!(palette,Vec<BitmapColor>);owner!(slots,Vec<Option<BitmapPinnedPixel>>);owner!(taken,Vec<bool>);owner!(positions,Vec<Option<usize>>);owner!(pins,Vec<BitmapPinnedPixel>);Ok(0)
     }
     fn requires_original_birth(&self)->bool{
         if !self.flight.idle(){return false;}
         if !self.snapshot.terminal_is_empty(){return self.snapshot.close_started()&&self.snapshot.requires_original_birth();}
         if !self.schema.terminal_is_empty(){return self.schema.close_started()&&self.schema.requires_original_birth();}
-        if !self.solver.terminal_is_empty(){return self.solver.close_started()&&self.solver.requires_original_birth();}
         if !self.restricted.terminal_is_empty(){return self.restricted.close_started()&&self.restricted.requires_original_birth();}
         !self.retirement.is_empty()&&self.retirement.requires_original_birth()
     }
@@ -300,14 +262,12 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
         if let Some(loaned)=self.flight.loaned(){return loaned;}
         if !self.snapshot.terminal_is_empty(){return self.snapshot.close_started()&&self.snapshot.requires_original_control();}
         if !self.schema.terminal_is_empty(){return self.schema.close_started()&&self.schema.requires_original_control();}
-        if !self.solver.terminal_is_empty(){return self.solver.close_started()&&self.solver.requires_original_control();}
         if !self.restricted.terminal_is_empty(){return self.restricted.close_started()&&self.restricted.requires_original_control();}
         !self.retirement.is_empty()&&self.retirement.requires_original_control()
     }
     fn close_original_birth_step(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{
         if !self.snapshot.terminal_is_empty(){return self.snapshot.close_original_birth_step(original,grant);}
         if !self.schema.terminal_is_empty(){return self.schema.close_original_birth_step(original,grant);}
-        if !self.solver.terminal_is_empty(){return self.solver.close_original_birth_step(original,grant);}
         if !self.restricted.terminal_is_empty(){return self.restricted.close_original_birth_step(original,grant);}
         self.retirement.step_original_birth(original,grant)
     }
@@ -327,15 +287,12 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
                 }else if !self.schema.terminal_is_empty(){
                     if !self.schema.close_started(){let turn=self.schema.begin_close_paid(effect);work+=turn.work;return Ok(RetainedCloneStep::Progress(turn.result?));}
                     route=2;
-                }else if !self.solver.terminal_is_empty(){
-                    if !self.solver.close_started(){let turn=self.solver.begin_close_paid(effect);work+=turn.work;return Ok(RetainedCloneStep::Progress(turn.result?));}
-                    route=4;
                 }else if !self.restricted.terminal_is_empty(){
                     if !self.restricted.close_started(){let turn=self.restricted.begin_close_paid(effect);work+=turn.work;return Ok(RetainedCloneStep::Progress(turn.result?));}
-                    route=5;
+                    route=4;
                 }else if !self.retirement.is_empty(){route=3;}else{
                     macro_rules! close{($field:ident)=>{if self.$field.is_some(){let turn=self.retirement.begin_granted(&mut self.$field,effect);work+=turn.work;return Ok(RetainedCloneStep::Progress(turn.result?.map(|step|step.progress()).unwrap_or_default()));}};}
-                    close!(candidate);close!(new_schema);close!(old_schema);close!(new_solver);close!(old_solver);close!(new_restricted);close!(old_restricted);close!(pixels);close!(palette);close!(slots);close!(taken);close!(positions);close!(pins);
+                    close!(candidate);close!(new_schema);close!(old_schema);close!(new_restricted);close!(old_restricted);close!(pixels);close!(palette);close!(slots);close!(taken);close!(positions);close!(pins);
                     return Ok(RetainedCloneStep::Complete(Default::default()));
                 }
             }
@@ -345,16 +302,14 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
                 |r| match(route,loaned){
                     (1,false)=>self.snapshot.close_into(body,effect,r),(1,true)=>self.snapshot.close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
                     (2,false)=>self.schema.close_into(body,effect,r),(2,true)=>self.schema.close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
-                    (4,false)=>self.solver.close_into(body,effect,r),(4,true)=>self.solver.close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
-                    (5,false)=>self.restricted.close_into(body,effect,r),(5,true)=>self.restricted.close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
+                    (4,false)=>self.restricted.close_into(body,effect,r),(4,true)=>self.restricted.close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
                     (3,false)=>self.retirement.step_into(body,effect,r),(3,true)=>self.retirement.step_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
                     _=>Err(invalid()),
                 },
                 match(route,loaned){
                     (1,false)=>self.snapshot.recover_close_into(body,effect,r),(1,true)=>self.snapshot.recover_close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
                     (2,false)=>self.schema.recover_close_into(body,effect,r),(2,true)=>self.schema.recover_close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
-                    (4,false)=>self.solver.recover_close_into(body,effect,r),(4,true)=>self.solver.recover_close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
-                    (5,false)=>self.restricted.recover_close_into(body,effect,r),(5,true)=>self.restricted.recover_close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
+                    (4,false)=>self.restricted.recover_close_into(body,effect,r),(4,true)=>self.restricted.recover_close_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
                     (3,false)=>self.retirement.recover_step_into(body,effect,r),(3,true)=>self.retirement.recover_step_original_into(original.as_deref_mut().ok_or_else(missing)?,body,effect,r),
                     _=>Err(invalid()),
                 });
@@ -362,11 +317,11 @@ impl RetainedDiffApply<BitmapSnapshot, BitmapDiff> for BitmapApply {
         })();
         conclude(effect,base,result,work,|step|step.progress(),reply)
     }
-    fn terminal_is_empty(&self)->bool{self.snapshot.terminal_is_empty()&&self.schema.terminal_is_empty()&&self.solver.terminal_is_empty()&&self.restricted.terminal_is_empty()&&self.new_restricted.is_none()&&self.old_restricted.is_none()&&self.candidate.is_none()&&self.new_schema.is_none()&&self.old_schema.is_none()&&self.new_solver.is_none()&&self.old_solver.is_none()&&self.pixels.is_none()&&self.palette.is_none()&&self.slots.is_none()&&self.taken.is_none()&&self.positions.is_none()&&self.pins.is_none()&&self.retirement.is_empty()&&self.flight.idle()}
+    fn terminal_is_empty(&self)->bool{self.snapshot.terminal_is_empty()&&self.schema.terminal_is_empty()&&self.restricted.terminal_is_empty()&&self.new_restricted.is_none()&&self.old_restricted.is_none()&&self.candidate.is_none()&&self.new_schema.is_none()&&self.old_schema.is_none()&&self.pixels.is_none()&&self.palette.is_none()&&self.slots.is_none()&&self.taken.is_none()&&self.positions.is_none()&&self.pins.is_none()&&self.retirement.is_empty()&&self.flight.idle()}
 }
 
 impl Drop for BitmapApply {
-    fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"bitmap retained apply requires paid cancellation closure");if empty{unsafe{ManuallyDrop::drop(&mut self.candidate);ManuallyDrop::drop(&mut self.new_schema);ManuallyDrop::drop(&mut self.old_schema);ManuallyDrop::drop(&mut self.new_solver);ManuallyDrop::drop(&mut self.old_solver);ManuallyDrop::drop(&mut self.new_restricted);ManuallyDrop::drop(&mut self.old_restricted);ManuallyDrop::drop(&mut self.pixels);ManuallyDrop::drop(&mut self.palette);ManuallyDrop::drop(&mut self.slots);ManuallyDrop::drop(&mut self.taken);ManuallyDrop::drop(&mut self.positions);ManuallyDrop::drop(&mut self.pins);}}}
+    fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"bitmap retained apply requires paid cancellation closure");if empty{unsafe{ManuallyDrop::drop(&mut self.candidate);ManuallyDrop::drop(&mut self.new_schema);ManuallyDrop::drop(&mut self.old_schema);ManuallyDrop::drop(&mut self.new_restricted);ManuallyDrop::drop(&mut self.old_restricted);ManuallyDrop::drop(&mut self.pixels);ManuallyDrop::drop(&mut self.palette);ManuallyDrop::drop(&mut self.slots);ManuallyDrop::drop(&mut self.taken);ManuallyDrop::drop(&mut self.positions);ManuallyDrop::drop(&mut self.pins);}}}
 }
 
 #[cfg(test)]

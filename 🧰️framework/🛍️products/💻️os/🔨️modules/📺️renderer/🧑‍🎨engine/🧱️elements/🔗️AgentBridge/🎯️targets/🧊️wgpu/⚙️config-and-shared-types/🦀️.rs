@@ -88,7 +88,7 @@ pub fn bridge_protocols(config: &AgentBridgeConfig) -> [String; 2] {
 /// local supervisor, never a Vite/env credential carrier. It answers `None` on both targets, so a
 /// shell with no supervisor stays `Disabled` forever instead of dialling something it guessed — the
 /// same live behaviour React has today. The config arrives through the boot door instead
-/// (`semioWgpuSetAgentBridgeConfig` in the browser, `--agent-bridge-url` natively).
+/// (`semioWgpuSetAgentBridgeConfig` in the browser, `offer_discovery` natively).
 pub fn discover_agent_bridge_config() -> Option<AgentBridgeConfig> {
     None
 }

@@ -1,5 +1,6 @@
 //! 🔗️ 🔗️ Flow play app commands command — `connect-media-ports`.
 
+use flow::FlowHostPorts as _;
 use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
 use crate::editor::flow::edit_rules::ContentEdit;

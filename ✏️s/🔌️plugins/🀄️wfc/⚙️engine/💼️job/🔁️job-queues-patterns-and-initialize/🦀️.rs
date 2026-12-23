@@ -29,7 +29,10 @@ impl<T: Topology + Clone> WfcJob<T> {
 
     pub(super) fn push_entropy(&mut self, node: NodeId) {
         if self.state.domain_counts[node.index()] > 1 && self.state.observes(node) {
-            self.state.entropy_heap.push(EntropyEntry { entropy_bits: self.observe_key(node).to_bits(), node, revision: self.state.revisions[node.index()] });
+            let key = self.observe_key(node).to_bits();
+            self.state.entropy_heap.set(node, key);
+        } else {
+            self.state.entropy_heap.remove(node);
         }
     }
 
@@ -119,98 +122,80 @@ impl<T: Topology + Clone> WfcJob<T> {
             return;
         }
         let node = NodeId::from_index(self.state.init_node);
-        match self.state.init_cursor.phase {
-            InitPhase::Acquire => {
-                if let Some(initial) = self.initial_domains.as_mut() {
-                    let domain = std::mem::replace(&mut initial[self.state.init_node], PatternSet::new_empty(0));
-                    assert_eq!(domain.len(), self.model.pattern_count());
-                    self.state.restrictions_digest = (0..domain.word_count()).fold(self.state.restrictions_digest, |digest, word| fold_input_digest(digest, domain.word(word)));
-                    self.state.init_cursor.domain = Some(domain);
-                    self.state.init_cursor.phase = InitPhase::Fixed;
-                } else {
-                    self.state.init_cursor.domain = Some(PatternSet::with_word_capacity(self.model.pattern_count()));
-                    self.state.init_cursor.phase = InitPhase::BuildFull;
+        if self.state.init_cursor.domain.is_none() {
+            let domain = match self.initial_domains.as_mut() {
+                Some(initial) => std::mem::replace(&mut initial[self.state.init_node], PatternSet::new_empty(0)),
+                None => PatternSet::new_full(self.model.pattern_count()),
+            };
+            assert_eq!(domain.len(), self.model.pattern_count());
+            self.state.restrictions_digest = (0..domain.word_count()).fold(self.state.restrictions_digest, |digest, word| fold_input_digest(digest, domain.word(word)));
+            let first = self.fixed.partition_point(|&(fixed, _)| fixed < node);
+            for &(fixed, pattern) in &self.fixed[first..] {
+                if fixed != node {
+                    break;
                 }
+                if self.state.init_cursor.required.is_some_and(|required| required != pattern) {
+                    self.state.contradiction = Some(node);
+                }
+                self.state.init_cursor.required = Some(pattern);
             }
-            InitPhase::BuildFull => {
-                let cursor = &mut self.state.init_cursor;
-                let word_count = self.model.pattern_count().div_ceil(64);
-                if cursor.word < word_count {
-                    let word = full_domain_word(self.model.pattern_count(), cursor.word);
-                    self.state.restrictions_digest = fold_input_digest(self.state.restrictions_digest, word);
-                    cursor.domain.as_mut().expect("initial domain").push_word(word);
-                    cursor.word += 1;
-                } else {
-                    cursor.phase = InitPhase::Fixed;
-                }
-            }
-            InitPhase::Fixed => {
-                let cursor = &mut self.state.init_cursor;
-                if cursor.fixed < self.fixed.len() {
-                    let (fixed_node, pattern) = self.fixed[cursor.fixed];
-                    cursor.fixed += 1;
-                    if fixed_node == node {
-                        if cursor.required.is_some_and(|required| required != pattern) {
-                            self.state.contradiction = Some(node);
-                        }
-                        cursor.required = Some(pattern);
-                    }
-                } else {
-                    cursor.phase = InitPhase::Measure;
-                }
-            }
-            InitPhase::Measure => {
-                let cursor = &mut self.state.init_cursor;
-                if cursor.pattern < self.model.pattern_count() {
-                    let pattern = PatternId::from_index(cursor.pattern);
-                    cursor.pattern += 1;
-                    let domain = cursor.domain.as_mut().expect("initial domain");
-                    if domain.get(pattern) && cursor.required.is_some_and(|required| required != pattern) {
-                        domain.set(pattern, false);
-                    }
-                    if domain.get(pattern) {
-                        let weight = self.model.weights().w(pattern);
-                        cursor.count += 1;
-                        cursor.weight_sum += weight;
-                        cursor.weighted_log_sum += self.model.weights().w_ln_w(pattern);
-                    }
-                } else {
-                    let cursor = std::mem::take(&mut self.state.init_cursor);
-                    self.state.domains.push(cursor.domain.expect("measured domain"));
-                    if cursor.count == 1 {
-                        if let Some(pattern) = self.state.domains.last().and_then(|domain| domain.first_set()) {
-                            self.note_visible(node, pattern, false);
-                        }
-                    }
-                    self.state.domain_counts.push(cursor.count);
-                    self.mark_changed(node);
-                    self.state.domain_weight_sums.push(cursor.weight_sum);
-                    self.state.domain_weighted_log_sums.push(cursor.weighted_log_sum);
-                    self.state.singleton_count += usize::from(cursor.count == 1);
-                    self.state.empty_count += usize::from(cursor.count == 0);
-                    if self.state.scoped && cursor.count == 1 && self.state.scope_marks[node.index()] {
-                        self.state.scope_open -= 1;
-                    }
-                    self.state.revisions.push(0);
-                    self.state.queued_marks.push(0);
-                    if cursor.count == 0 {
-                        self.state.contradiction = Some(node);
-                    }
-                    self.push_queue(node);
-                    self.push_entropy(node);
-                    self.state.init_node += 1;
-                }
+            self.state.init_cursor.domain = Some(domain);
+        }
+        let cursor = &mut self.state.init_cursor;
+        let domain = cursor.domain.as_mut().expect("initial domain");
+        let weights = self.model.weights();
+        for _ in 0..UNIT_PATTERNS {
+            let Some(pattern) = domain.next_set(cursor.pattern) else {
+                cursor.pattern = self.model.pattern_count();
+                break;
+            };
+            cursor.pattern = pattern.index() + 1;
+            if cursor.required.is_some_and(|required| required != pattern) {
+                domain.set(pattern, false);
+            } else {
+                cursor.count += 1;
+                cursor.weight_sum += weights.w(pattern);
+                cursor.weighted_log_sum += weights.w_ln_w(pattern);
             }
         }
+        if domain.next_set(cursor.pattern.min(self.model.pattern_count())).is_some() {
+            return;
+        }
+        if !fold_arcs(&self.topology, node, &mut cursor.arc, &mut self.state.topology_digest) {
+            return;
+        }
+        let cursor = std::mem::take(&mut self.state.init_cursor);
+        self.state.domains.push(cursor.domain.expect("measured domain"));
+        if cursor.count == 1 {
+            if let Some(pattern) = self.state.domains.last().and_then(|domain| domain.first_set()) {
+                self.note_visible(node, pattern, false);
+            }
+        }
+        self.state.domain_counts.push(cursor.count);
+        self.mark_changed(node);
+        self.state.domain_weight_sums.push(cursor.weight_sum);
+        self.state.domain_weighted_log_sums.push(cursor.weighted_log_sum);
+        self.state.singleton_count += usize::from(cursor.count == 1);
+        self.state.empty_count += usize::from(cursor.count == 0);
+        if self.state.scoped && cursor.count == 1 && self.state.scope_marks[node.index()] {
+            self.state.scope_open -= 1;
+        }
+        self.state.queued_marks.push(0);
+        if cursor.count == 0 {
+            self.state.contradiction = Some(node);
+        }
+        self.push_queue(node);
+        self.push_entropy(node);
+        self.state.init_node += 1;
     }
 
     pub(super) fn find_slot(&mut self) {
-        if let Some(entry) = self.state.entropy_heap.pop() {
-            if self.state.revisions[entry.node.index()] == entry.revision && self.state.domain_counts[entry.node.index()] > 1 {
-                self.state.active_slot = Some(entry.node);
+        while let Some(node) = self.state.entropy_heap.pop() {
+            if self.state.domain_counts[node.index()] > 1 {
+                self.state.active_slot = Some(node);
                 self.state.stage = WfcStage::ChooseCandidate;
+                return;
             }
-            return;
         }
         self.state.stage = if self.state.goal_reached() { WfcStage::Complete } else { WfcStage::DetectContradiction };
     }
@@ -226,80 +211,82 @@ impl<T: Topology + Clone> WfcJob<T> {
             return;
         }
         let cursor = self.state.choice_cursor.as_mut().expect("choice cursor");
+        let domain = &self.state.domains[node.index()];
         match cursor.phase {
             ChoicePhase::Weigh => {
-                if cursor.pattern < self.model.pattern_count() {
-                    let pattern = PatternId::from_index(cursor.pattern);
-                    cursor.pattern += 1;
-                    if self.state.domains[node.index()].get(pattern) {
-                        cursor.total += self.model.weights().w(pattern);
-                    }
-                } else {
-                    if cursor.total > 0.0 {
-                        cursor.target = self.state.rng.next_f64() * cursor.total;
-                    } else {
-                        cursor.uniform = true;
-                        cursor.ordinal = self.state.rng.range(u64::from(self.state.domain_counts[node.index()]));
-                    }
-                    cursor.pattern = 0;
-                    cursor.phase = ChoicePhase::Select;
+                for _ in 0..UNIT_PATTERNS {
+                    let Some(pattern) = domain.next_set(cursor.pattern) else {
+                        if cursor.total > 0.0 {
+                            cursor.target = self.state.rng.next_f64() * cursor.total;
+                        } else {
+                            cursor.uniform = true;
+                            cursor.ordinal = self.state.rng.range(u64::from(self.state.domain_counts[node.index()]));
+                        }
+                        cursor.pattern = 0;
+                        cursor.phase = ChoicePhase::Select;
+                        return;
+                    };
+                    cursor.pattern = pattern.index() + 1;
+                    cursor.total += self.model.weights().w(pattern);
                 }
             }
             ChoicePhase::Select => {
-                if cursor.pattern < self.model.pattern_count() {
-                    let pattern = PatternId::from_index(cursor.pattern);
-                    cursor.pattern += 1;
-                    if self.state.domains[node.index()].get(pattern) {
-                        let selected = if cursor.uniform {
-                            let selected = cursor.ordinal == 0;
-                            cursor.ordinal = cursor.ordinal.saturating_sub(1);
-                            selected
-                        } else {
-                            let weight = self.model.weights().w(pattern);
-                            if weight > 0.0 {
-                                cursor.last_positive = Some(pattern);
-                                cursor.running += weight;
-                            }
-                            weight > 0.0 && cursor.running >= cursor.target
+                let mut selected = None;
+                for _ in 0..UNIT_PATTERNS {
+                    let Some(pattern) = domain.next_set(cursor.pattern) else {
+                        let Some(fallback) = cursor.last_positive.or_else(|| domain.first_set()) else {
+                            self.state.choice_cursor = None;
+                            self.state.contradiction = Some(node);
+                            self.state.stage = WfcStage::DetectContradiction;
+                            return;
                         };
-                        if selected {
-                            cursor.candidate = Some(pattern);
-                            cursor.pattern = 0;
-                            cursor.phase = ChoicePhase::Remove;
-                            self.state.propagation_wave.clear();
-                            self.state.decisions.push(Decision { node, candidate: pattern, trail_mark: self.state.trail.len(), rng_state: self.state.rng.state });
-                            self.state.tested_tile = Some(pattern);
-                            self.state.observations += 1;
-                            self.state.observed.push((node, pattern));
-                        }
-                    }
-                } else {
-                    let Some(fallback) = cursor.last_positive.or_else(|| self.state.domains[node.index()].first_set()) else {
-                        self.state.choice_cursor = None;
-                        self.state.contradiction = Some(node);
-                        self.state.stage = WfcStage::DetectContradiction;
-                        return;
+                        selected = Some(fallback);
+                        break;
                     };
-                    cursor.candidate = Some(fallback);
-                    cursor.pattern = 0;
-                    cursor.phase = ChoicePhase::Remove;
-                    self.state.propagation_wave.clear();
-                    self.state.decisions.push(Decision { node, candidate: fallback, trail_mark: self.state.trail.len(), rng_state: self.state.rng.state });
-                    self.state.tested_tile = Some(fallback);
-                    self.state.observations += 1;
-                    self.state.observed.push((node, fallback));
+                    cursor.pattern = pattern.index() + 1;
+                    let hit = if cursor.uniform {
+                        let hit = cursor.ordinal == 0;
+                        cursor.ordinal = cursor.ordinal.saturating_sub(1);
+                        hit
+                    } else {
+                        let weight = self.model.weights().w(pattern);
+                        if weight > 0.0 {
+                            cursor.last_positive = Some(pattern);
+                            cursor.running += weight;
+                        }
+                        weight > 0.0 && cursor.running >= cursor.target
+                    };
+                    if hit {
+                        selected = Some(pattern);
+                        break;
+                    }
                 }
+                let Some(candidate) = selected else { return };
+                cursor.candidate = Some(candidate);
+                cursor.pattern = 0;
+                cursor.phase = ChoicePhase::Remove;
+                self.state.propagation_wave.clear();
+                self.state.decisions.push(Decision { node, candidate, trail_mark: self.state.trail.len(), rng_state: self.state.rng.state });
+                self.state.tested_tile = Some(candidate);
+                self.state.observations += 1;
+                self.state.observed.push((node, candidate));
             }
             ChoicePhase::Remove => {
                 let candidate = cursor.candidate.expect("selected candidate");
-                if cursor.pattern < self.model.pattern_count() {
-                    let pattern = PatternId::from_index(cursor.pattern);
-                    cursor.pattern += 1;
+                let mut from = cursor.pattern;
+                let mut removed = 0;
+                while removed < UNIT_PATTERNS {
+                    let Some(pattern) = self.state.domains[node.index()].next_set(from) else { break };
+                    from = pattern.index() + 1;
                     if pattern != candidate {
                         self.remove_pattern(node, pattern, true);
+                        removed += 1;
                     }
+                }
+                if self.state.domain_counts[node.index()] > 1 {
+                    self.state.choice_cursor.as_mut().expect("choice cursor").pattern = from;
                 } else {
-                    self.state.revisions[node.index()] += 1;
+                    self.push_entropy(node);
                     self.reset_queue();
                     self.push_queue(node);
                     self.state.choice_cursor = None;
@@ -311,3 +298,16 @@ impl<T: Topology + Clone> WfcJob<T> {
 
 }
 //#endregion 🧩️Job
+
+/// 🕸️ Folds at most one unit of a node's outgoing arcs into the topology digest; true once all of them are in.
+pub(super) fn fold_arcs<T: Topology>(topology: &T, node: NodeId, next: &mut usize, digest: &mut u64) -> bool {
+    let bound = topology.out_arc_bound(node);
+    let end = bound.min(*next + UNIT_PATTERNS);
+    for slot in *next..end {
+        if let Some((target, relation)) = topology.out_arc_at(node, slot) {
+            *digest = fold_input_digest(fold_input_digest(*digest, u64::from(node.get()) << 32 | u64::from(target.get())), u64::from(relation.get()));
+        }
+    }
+    *next = end;
+    end == bound
+}

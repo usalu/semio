@@ -18,7 +18,7 @@ pub struct TransformLayer {
 /// 🎯️ The placement change `payload` means on `snapshot`; `None` when nothing moves.
 pub fn change(payload: &TransformLayer, snapshot: &RasterSnapshot) -> Result<Option<ChangeLayerTransform>, &'static str> {
     let layer = find_layer(&snapshot.layers, &payload.layer_id).filter(|layer| matches!(layer, RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })).ok_or("raster.transform.invalid")?;
-    require_layer_edit(&snapshot.layers, &payload.layer_id, false)?;
+    require_layer_edit(&snapshot.layers, &payload.layer_id, true)?;
     let matrix = payload.controls.matrix()?;
     let expected = layer_transform(layer).clone();
     let transform = placed(matrix, &expected);

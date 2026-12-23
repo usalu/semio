@@ -171,6 +171,7 @@ fn wit_events_payload_bytes(events: &[semio_plugin_abi::wasip2::exports::semio::
             wit::Event::HttpChunk(chunk) => chunk.params.bytes.len(),
             wit::Event::JobProgress(progress) => progress.progress.len(),
             wit::Event::JobCompleted(completed) => completion_bytes(&completed.outcome),
+            wit::Event::RunJob(run) => run.kind.len() + run.input.len(),
             wit::Event::Message(message) => message.payload.len(),
             wit::Event::Request(request) => request.params.capability.len() + request.params.payload.len(),
             wit::Event::InstanceClose(_) | wit::Event::InstanceLifecycleAck(_) | wit::Event::Activate(_) | wit::Event::SuspendRequest(_) | wit::Event::CapabilityChanged(_) => 0,
@@ -416,6 +417,7 @@ fn wit_event_to_kernel(event: semio_plugin_abi::wasip2::exports::semio::framewor
         W::HttpChunk(payload) => Event::HttpChunk { req: semio_framework::kernel::RequestId(payload.req), bytes: payload.params.bytes, done: payload.params.done },
         W::JobProgress(payload) => Event::JobProgress { job: payload.job, progress: Some(payload.progress) },
         W::JobCompleted(payload) => Event::JobCompleted { job: payload.job, result: wit_completion_to_kernel(payload.outcome) },
+        W::RunJob(payload) => Event::RunJob { job: payload.job, kind: payload.kind, input: payload.input },
         W::Message(payload) => Event::Message { source: wit_endpoint_to_kernel(payload.source), payload: payload.payload },
         W::Timer(payload) => Event::Timer { id: payload.id },
         W::OriginalMediaControl(event) => Event::OriginalMediaControl(semio_framework::kernel::OriginalMediaControlEvent {

@@ -287,7 +287,7 @@ fn producer_refusal_paid_receiving_keeps_the_original_kind_and_compound_receipts
     let error = refusal_error(Ok(()), projection);
     assert_eq!(error.value_refusal_kind(), Some(ValueRefusalKind::WorkLimit));
     assert_eq!(error.to_string(), "producer work refused");
-    let pair = compound_failure(error, PluginHostError::NativeIo(ValueError::literal(ValueRefusalKind::Canceled, "cleanup cancelled")));
+    let pair = compound_failure(error, PluginHostError::native_io(ValueError::literal(ValueRefusalKind::Canceled, "cleanup cancelled")));
     assert_eq!(pair.value_refusal_kind(), None);
     match pair {
         PluginHostError::WithCleanupFailure { primary, cleanup } => {

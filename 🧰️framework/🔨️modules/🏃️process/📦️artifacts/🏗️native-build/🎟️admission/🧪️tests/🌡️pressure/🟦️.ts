@@ -61,7 +61,7 @@ test("a unit whose forecast is inflated beyond its grant is admitted at its trus
 });
 
 test("the broker records a unit that ran while the host swapped as pressured and keeps its resident and charged peaks apart",async()=>{
- const pass={id:"wasm-release-00",profile:"release",target:"wasm32-wasip2"},request:AdmitRequestV1={...base,crate:"semio_a",package:"semio-a",crateTypes:["lib"],target:"host",externs:[],pid:1};
+ const pass={id:"wasm-release-00",profile:"release",target:"wasm32-wasip2"},request:AdmitRequestV1={...base,crate:"semio_a",package:"semio-a",crateTypes:["lib"],target:"host",externs:[],pid:1,emitsLink:true};
  let recorded:{peakRssBytes:number;peakChargedBytes?:number;pressured?:boolean}|undefined,completed=()=>{};const ended=new Promise<void>(accept=>{completed=accept;});
  const broker=await startAdmissionBrokerV1({physicalBytes:15*GiB,totalBytes:16*GiB,history:new Map(),available:()=>16*GiB,warden:()=>"calm",cancels:()=>[],onCompleted:done=>{recorded=done;completed();}});
  broker.registerPass(pass);

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use crate::ui::{read_ui_resource, ui_resource_templates, ui_resources, JobAccess};
 use semio_os_mcp_bridge::shell_command_dispatch::BridgeSlot;
 use semio_os_mcp_catalog::catalog::Catalog;
+use semio_os_mcp_port::policy::AgentPrincipal;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_shell_channel::context_resolve::{DEFAULT_MAX_TOKENS, truncate_to_budget};
 use semio_os_mcp_tools_inference::inference::{inference_resources, read_inference_resource};
@@ -47,18 +48,34 @@ pub struct WorkspaceResourceRegistry {
     pub workspace: Option<Arc<HeadlessWorkspace>>,
     pub bridge: Option<BridgeSlot>,
     pub jobs: Option<JobAccess>,
+    /// 🪪️ Whose scopes decide what is listed and read; with none, only the scope-free resources answer.
+    pub principal: Option<AgentPrincipal>,
+}
+
+/// 🔐️ The scope one resource needs — the one the tool answering the same question needs. The capability catalog, and a
+/// job or result page addressed by a handle this session was given, need none.
+pub fn resource_scope(uri: &str) -> Option<&'static str> {
+    if uri == "semio://workspace" || uri.starts_with("semio://workspace/") || uri.starts_with("semio://artifact/") {
+        Some("artifacts.read")
+    } else if uri == "semio://ui/agent-messages" || uri.starts_with("semio://ui/agent-messages/") {
+        Some("shell.converse")
+    } else if uri == "semio://window" || uri.starts_with("semio://window/") || uri.starts_with("semio://ui/") {
+        Some("shell.observe")
+    } else {
+        None
+    }
 }
 
 impl WorkspaceResourceRegistry {
     /// 🕳️ Bare tier — no workspace bound.
     pub fn new(catalog: Arc<Catalog>) -> Self {
-        Self { catalog, workspace: None, bridge: None, jobs: None }
+        Self { catalog, workspace: None, bridge: None, jobs: None, principal: None }
     }
 
     /// 🏠️ Headless/attached tier — `workspace` MUST be the exact `Arc<HeadlessWorkspace>`
     /// `McpServer::backend` (`GatewayBackends::WorkspaceArc`) also holds.
     pub fn with_workspace(catalog: Arc<Catalog>, workspace: Arc<HeadlessWorkspace>) -> Self {
-        Self { catalog, workspace: Some(workspace), bridge: None, jobs: None }
+        Self { catalog, workspace: Some(workspace), bridge: None, jobs: None, principal: None }
     }
 
     /// 🔌️ Binds the late-filled `/bridge` slot so `semio://window…`, `semio://ui/…` and
@@ -71,9 +88,40 @@ impl WorkspaceResourceRegistry {
         self
     }
 
+    /// 🪪️ Binds the principal the resources answer to.
+    #[must_use]
+    pub fn with_principal(mut self, principal: AgentPrincipal) -> Self {
+        self.principal = Some(principal);
+        self
+    }
+
+    /// 🚦️ Refuses `uri` unless the principal holds its [`resource_scope`].
+    fn authorize(&self, uri: &str) -> Result<(), GatewayError> {
+        let Some(scope) = resource_scope(uri) else { return Ok(()) };
+        let required = semio_framework::manifest::kernel::CapabilityId(scope.to_string());
+        if self.principal.as_ref().is_some_and(|principal| principal.grants(&required)) {
+            return Ok(());
+        }
+        Err(GatewayError::new(GatewayErrorCode::PermissionDenied, format!("reading `{uri}` needs the scope {scope}")).with_details(serde_json::json!({ "uri": uri, "scope": scope })))
+    }
+
     /// 🎫️ Binds job resources to the same owner as the registered tools.
     #[must_use]
     pub fn with_jobs(mut self, jobs: JobAccess) -> Self { self.jobs = Some(jobs); self }
+
+    /// 📑️ Pages the oversized packs of an artifact body for this session; every other resource passes through.
+    fn paged_artifact_contents(&self, uri: &str, mut contents: Vec<ResourceContent>) -> Vec<ResourceContent> {
+        let is_body = uri.strip_prefix("semio://artifact/").is_some_and(|rest| !rest.contains('/') || rest.split('/').nth(1) == Some("history"));
+        if let (true, Some(session)) = (is_body, self.jobs.as_ref().map(JobAccess::session)) {
+            for content in &mut contents {
+                if let Some(mut body) = content.text.as_deref().and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok()) {
+                    crate::artifact::page_artifact_body(session, &mut body);
+                    content.text = Some(body.to_string());
+                }
+            }
+        }
+        contents
+    }
 
     fn is_workspace_uri(uri: &str) -> bool {
         uri == "semio://workspace" || uri == "semio://workspace/artifacts" || uri.starts_with("semio://workspace/scopes/") || uri.starts_with("semio://artifact/")
@@ -123,6 +171,7 @@ impl ResourceRegistry for WorkspaceResourceRegistry {
         }
         resources.extend(ui_resources(self.bridge.as_ref()));
         resources.extend(inference_resources(self.workspace.as_ref()));
+        resources.retain(|resource| resource.uri == "semio://workspace" || resource.uri == "semio://workspace/artifacts" || resource.uri.starts_with("semio://ui/") || resource.uri == "semio://window" || self.authorize(&resource.uri).is_ok());
         resources
     }
 
@@ -156,13 +205,14 @@ impl ResourceRegistry for WorkspaceResourceRegistry {
     }
 
     fn read(&self, uri: &str) -> Result<Vec<ResourceContent>, GatewayError> {
+        self.authorize(uri)?;
         if uri == "semio://capability" {
             return capability_resource_contents(&self.catalog, None);
         }
         if let Some(id) = uri.strip_prefix("semio://capability/") {
             return capability_resource_contents(&self.catalog, Some(id));
         }
-        if let Some(outcome) = read_inference_resource(uri, self.workspace.as_ref(), self.jobs.as_ref().map(JobAccess::session)) {
+        if let Some(outcome) = read_inference_resource(uri, self.workspace.as_ref(), self.jobs.as_ref().map(JobAccess::session), self.principal.as_ref()) {
             return outcome;
         }
         if let Some(outcome) = read_ui_resource(uri, self.bridge.as_ref(), self.workspace.as_ref(), self.jobs.as_ref()) {
@@ -170,7 +220,7 @@ impl ResourceRegistry for WorkspaceResourceRegistry {
         }
         if Self::is_workspace_uri(uri) {
             return match &self.workspace {
-                Some(workspace) => workspace.read_resource(uri),
+                Some(workspace) => workspace.read_resource(uri).map(|contents| self.paged_artifact_contents(uri, contents)),
                 None => Err(Self::workspace_binding_required(uri)),
             };
         }
@@ -179,6 +229,7 @@ impl ResourceRegistry for WorkspaceResourceRegistry {
 
     /// 🔔️ Validates that `uri` is one THIS registry can serve — the subscription set itself lives on [Design notes](README.md#source-notes-199).
     fn subscribe(&self, uri: &str) -> Result<(), GatewayError> {
+        self.authorize(uri)?;
         if Self::is_subscribable(self, uri) {
             return Ok(());
         }
@@ -209,7 +260,7 @@ impl WorkspaceResourceRegistry {
             Some((artifact_id, sub)) => (artifact_id, sub),
             None => (rest, ""),
         };
-        !artifact_id.is_empty() && matches!(sub, "" | "history" | "validation" | "inference")
+        !artifact_id.is_empty() && (matches!(sub, "" | "history" | "validation" | "inference") || sub.starts_with("history/"))
     }
 }
 

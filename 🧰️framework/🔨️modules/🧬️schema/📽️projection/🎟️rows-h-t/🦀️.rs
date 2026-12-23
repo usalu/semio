@@ -11,9 +11,9 @@ export type PureInvocation = { action: ActionInvocation } | { command: CommandIn
         },
         SchemaMetadata {
             name: "PureCommandRequest",
-            version: 1,
+            version: 2,
             typescript: r####"/** 🧑‍💻️ Explicit caller context or an authoritative retained surface. */
-export type PureCommandRequest = { invocation: PureInvocation, viewState?: ViewModel };"####,
+export type PureCommandRequest = { invocation: PureInvocation, viewState?: ViewModel, expectedDocumentWitness?: ExpectedDocumentWitness, };"####,
         },
         SchemaMetadata {
             name: "HoverSpec",
@@ -49,8 +49,8 @@ export type HostedArtifactKind = { id: string, schema: string, owner: string, };
         },
         SchemaMetadata {
             name: "IconName",
-            version: 2,
-            typescript: r####"export type IconName = "alert-circle" | "align-left" | "animate" | "app-window" | "architect" | "architect-graph" | "arrow-down" | "arrow-left" | "arrow-right" | "arrow-right-left" | "arrow-up" | "award" | "bar-chart-3" | "beam" | "bell" | "book-open" | "box" | "building" | "cad-shape" | "calendar" | "calendar-days" | "camera" | "check" | "check-circle-2" | "chevron-down" | "chevron-left" | "chevron-right" | "chevron-up" | "chevrons-up-down" | "circle" | "circle-dot" | "clipboard" | "clipboard-list" | "clock" | "cloud" | "cloud-download" | "code" | "columns" | "combine" | "component" | "copy" | "cpu" | "crosshair" | "cylinder" | "dag" | "display-windows" | "document-jack" | "document-report" | "download" | "draw" | "edit" | "edit-3" | "eraser" | "export" | "external-link" | "eye" | "eye-off" | "fem-app" | "fem-model" | "file" | "file-archive" | "file-code" | "file-image" | "file-json" | "file-spreadsheet" | "file-text" | "file-type" | "file-video" | "filter" | "flip-horizontal" | "flip-vertical" | "flow" | "flow-graph" | "focus" | "folder" | "folder-open" | "folder-plus" | "forms" | "gis2d" | "gis3d" | "git-branch" | "git-commit" | "git-merge" | "globe" | "graduation-cap" | "graph-dag" | "graph-media" | "grid-3x3" | "grip-vertical" | "hammer" | "hand" | "hard-drive" | "hash" | "help-circle" | "hexagon" | "home" | "hud-overlay" | "image" | "image-plus" | "image-up" | "imperative" | "import" | "info" | "landmark" | "lasso" | "layers" | "layout" | "layout-grid" | "library" | "lightbulb" | "link" | "link-2-off" | "list" | "list-checks" | "list-ordered" | "list-tree" | "loader-2" | "lock" | "lock-open" | "lod-depth" | "lowpoly-model" | "magnet" | "map" | "math-app" | "math-graph" | "maximize-2" | "message-circle" | "message-square" | "minimize-2" | "minus" | "monitor" | "moon" | "more-horizontal" | "mouse-pointer" | "mouse-pointer-2" | "move" | "move-3d" | "network" | "note" | "note-math" | "paint-bucket" | "paintbrush" | "palette" | "panel-catalogue" | "panel-inspection" | "panel-left" | "panel-parameters" | "panel-right" | "panel-top" | "pause" | "pen-tool" | "pencil" | "pipette" | "play" | "play-circle" | "plug" | "plus" | "preview" | "procedural2d" | "process-workpiece" | "projection-axonometric" | "projection-curvilinear" | "projection-dimetric" | "projection-isometric" | "projection-oblique" | "projection-oblique-cabinet" | "projection-oblique-cavalier" | "projection-oblique-military" | "projection-one-point" | "projection-orthographic" | "projection-parallel" | "projection-perspective" | "projection-three-point" | "projection-trimetric" | "projection-two-point" | "puzzle" | "puzzle5d-3d" | "raster" | "reasoning-wires" | "rectangle-tool" | "redo" | "redo-2" | "relocate-3d" | "remodel-app" | "remodel-model" | "rotate-ccw" | "rotate-cw" | "s" | "save" | "scaling" | "scan" | "scan-line" | "scene-3d" | "scissors" | "search" | "select-all" | "sequence" | "settings" | "settings-2" | "shapes" | "shooting-scene" | "sigma" | "skip-back" | "skip-forward" | "slab" | "sliders-horizontal" | "smartphone" | "smile" | "sparkles" | "square" | "square-arrow-down-left" | "square-arrow-down-right" | "square-arrow-up-left" | "square-arrow-up-right" | "square-dashed" | "sticky-note" | "sun" | "table-2" | "tablet" | "tags" | "terrain-3d" | "text-cursor" | "text-search" | "toggle-left" | "transform-3d" | "trash" | "trash-2" | "triangle" | "triangle-alert" | "trinity" | "trinity-lhs" | "trinity-rewriting" | "trinity-rhs" | "type" | "typography" | "undo" | "undo-2" | "unlink" | "unlock" | "user" | "users" | "volume-brush" | "window" | "workbench" | "workflow" | "wrench" | "writer" | "x" | "zoom-in" | "zoom-out";"####,
+            version: 3,
+            typescript: r####"export type IconName = "activity" | "alert-circle" | "align-left" | "anchor" | "animate" | "app-window" | "architect" | "architect-graph" | "archive" | "arrow-down" | "arrow-left" | "arrow-right" | "arrow-right-left" | "arrow-up" | "award" | "bar-chart-3" | "battery" | "beam" | "bell" | "bim-plan" | "bim-world" | "binary" | "book-open" | "box" | "box-select" | "building" | "cable" | "cad-shape" | "calendar" | "calendar-days" | "camera" | "check" | "check-circle" | "check-circle-2" | "chevron-down" | "chevron-left" | "chevron-right" | "chevron-up" | "chevrons-up-down" | "circle" | "circle-dashed" | "circle-dot" | "clipboard" | "clipboard-check" | "clipboard-list" | "clock" | "cloud" | "cloud-download" | "cloud-sun" | "code" | "columns" | "combine" | "component" | "copy" | "cpu" | "crosshair" | "cube" | "cylinder" | "dag" | "display-windows" | "document-jack" | "document-report" | "download" | "draw" | "drawing" | "edit" | "edit-3" | "eraser" | "export" | "external-link" | "eye" | "eye-off" | "fem-app" | "fem-model" | "file" | "file-archive" | "file-code" | "file-diff" | "file-image" | "file-json" | "file-spreadsheet" | "file-text" | "file-type" | "file-video" | "filter" | "flag" | "flip-horizontal" | "flip-vertical" | "flow" | "flow-graph" | "focus" | "folder" | "folder-open" | "folder-plus" | "forms" | "frame" | "generation2d" | "gis2d" | "gis3d" | "git-branch" | "git-commit" | "git-commit-horizontal" | "git-merge" | "globe" | "graduation-cap" | "graph-dag" | "graph-media" | "grid-2x2" | "grid-3x3" | "grip-lines" | "grip-vertical" | "hammer" | "hand" | "hard-drive" | "hash" | "help-circle" | "hexagon" | "home" | "hud-overlay" | "image" | "image-plus" | "image-up" | "imperative" | "import" | "info" | "landmark" | "lasso" | "layers" | "layout" | "layout-grid" | "layout-panel-top" | "library" | "lightbulb" | "link" | "link-2-off" | "list" | "list-checks" | "list-ordered" | "list-tree" | "loader-2" | "lock" | "lock-open" | "lod-depth" | "lowpoly-model" | "magnet" | "map" | "map-pin" | "math-app" | "math-graph" | "maximize-2" | "message-circle" | "message-square" | "minimize-2" | "minus" | "monitor" | "moon" | "more-horizontal" | "mouse-pointer" | "mouse-pointer-2" | "move" | "move-3d" | "network" | "note" | "note-math" | "package" | "paint-bucket" | "paintbrush" | "palette" | "panel-catalogue" | "panel-inspection" | "panel-left" | "panel-parameters" | "panel-right" | "panel-top" | "panels-top-left" | "pause" | "pen-tool" | "pencil" | "pin" | "pipette" | "play" | "play-circle" | "playground" | "plug" | "plus" | "presentation" | "preview" | "procedural2d" | "process-workpiece" | "projection-axonometric" | "projection-curvilinear" | "projection-dimetric" | "projection-isometric" | "projection-oblique" | "projection-oblique-cabinet" | "projection-oblique-cavalier" | "projection-oblique-military" | "projection-one-point" | "projection-orthographic" | "projection-parallel" | "projection-perspective" | "projection-three-point" | "projection-trimetric" | "projection-two-point" | "puzzle" | "puzzle5d-3d" | "raster" | "reasoning-wires" | "rectangle-tool" | "redo" | "redo-2" | "refresh" | "relocate-3d" | "remodel-app" | "remodel-model" | "remodeling-app" | "remodeling-model" | "rotate-ccw" | "rotate-cw" | "s" | "save" | "scale" | "scaling" | "scan" | "scan-line" | "scan-search" | "scene-3d" | "scissors" | "search" | "select-all" | "sequence" | "settings" | "settings-2" | "shapes" | "shooting-scene" | "sigma" | "skip-back" | "skip-forward" | "slab" | "sliders-horizontal" | "smartphone" | "smile" | "sofa" | "sparkles" | "spline" | "square" | "square-arrow-down-left" | "square-arrow-down-right" | "square-arrow-up-left" | "square-arrow-up-right" | "square-dashed" | "sticky-note" | "sun" | "table" | "table-2" | "tablet" | "tags" | "target" | "terrain-3d" | "text" | "text-cursor" | "text-search" | "thermometer" | "toggle-left" | "transform-3d" | "trash" | "trash-2" | "triangle" | "triangle-alert" | "trinity" | "trinity-lhs" | "trinity-rewriting" | "trinity-rhs" | "type" | "typography" | "undo" | "undo-2" | "unlink" | "unlock" | "user" | "users" | "volume-brush" | "wand-sparkles" | "window" | "workbench" | "workflow" | "wrench" | "writer" | "x" | "zoom-in" | "zoom-out";"####,
         },
         SchemaMetadata {
             name: "IdempotencyMode",
@@ -267,11 +267,11 @@ export type MediaClass = "twoD" | "threeD" | "text" | "data" | "graph" | "kit" |
         },
         SchemaMetadata {
             name: "MediaForm",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 🧬️ The shape/representation a `MediaClass` payload takes, orthogonal to `class` — e.g. `ThreeD` × `Brep` vs `ThreeD` × `Mesh`. `Any` only ever appears on the accepting side of a port (see `media_types_compatible`).
  */
-export type MediaForm = "any" | "vector" | "raster" | "brep" | "mesh" | "document" | "value" | "dag" | "trinity" | "type" | "design" | "kit" | "flow" | "sequence" | "imperative" | "deck";"####,
+export type MediaForm = "any" | "vector" | "raster" | "brep" | "mesh" | "document" | "value" | "dag" | "trinity" | "type" | "design" | "kit" | "flow" | "sequence" | "procedure" | "deck";"####,
         },
         SchemaMetadata {
             name: "MediaPortDirection",
@@ -303,14 +303,14 @@ export type MediaType = { class: MediaClass, form: MediaForm, };"####,
         },
         SchemaMetadata {
             name: "MediaWireFormat",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 🔌️ How a `MediaType` is actually encoded once it crosses a process boundary — binary payloads
  * carry a format kind id string (the legacy format enum was retired — ticket 26/08/11/
  * SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT W6), structured payloads carry
  * a schema id instead (see `ArtifactKindSpec::schema`).
  */
-export type MediaWireFormat = { "kind": "binary", format_kind: string, } | { "kind": "document", schema: string, };"####,
+export type MediaWireFormat = { "kind": "binary", format_kind: string, } | { "kind": "document", schema: string, } | { "kind": "intrinsic", schema: string, };"####,
         },
         SchemaMetadata {
             name: "MergeMode",
@@ -359,14 +359,14 @@ export type OsMediaCapability = "meshOnly" | "brep";"####,
         },
         SchemaMetadata {
             name: "PackageDescriptor",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 📦️ The static, build-time-emitted description of a plugin or extension package —
  * `📓️design-abi.md` §3's `describe()` output (`🛂️.descriptor.semio`/`🔣️.json`).
  * Nothing constructs or reads one yet in this packet: additive contract only (packet
  * A2-abi-sdk's builder wiring and E1-describe's emitter/registry `check` gate consume it next).
  */
-export type PackageDescriptor = { descriptorVersion: number, role: PackageRole, manifest: PluginManifest, activationEvents: Array<ActivationEvent>, capabilityRequests: Array<CapabilityRequest>, extensionPoints: Array<ExtensionPointDeclaration>, execution: ExecutionMode, quotas: QuotaSchema, contributions: ContributionSet, assets: Array<AssetDeclaration>, };"####,
+export type PackageDescriptor = { descriptorVersion: number, packageId: string, role: PackageRole, manifest: PluginManifest, activationEvents: Array<ActivationEvent>, capabilityRequests: Array<CapabilityRequest>, extensionPoints: Array<ExtensionPointDeclaration>, execution: ExecutionMode, executionProtocol: ExecutionProtocol, windowSelectionReceipts?: Array<MountedActionReceiptCapability>, pickerCustodyReceipts?: Array<MountedActionReceiptCapability>, commitWitnessVersion?: number, components?: Array<ComponentDeclaration>, quotas: QuotaSchema, contributions: ContributionSet, assets: Array<AssetDeclaration>, };"####,
         },
         SchemaMetadata {
             name: "PackageRole",
@@ -427,7 +427,7 @@ export type PluginDependency = { pluginId: string, version: string, };"####,
         },
         SchemaMetadata {
             name: "PluginManifest",
-            version: 3,
+            version: 4,
             typescript: r####"export type PluginManifest = { pluginId: string,
 /**
  * 🏷️ The plugin name in every terminology and locale — no default language.
@@ -465,7 +465,12 @@ contributions: Array<ArtifactContributionDescriptor>,
 /**
  * 🧺️ Action tables shared by several apps of this plugin, each declared once — see `ActionSet`.
  */
-actionSets?: Array<ActionSet>, };"####,
+actionSets?: Array<ActionSet>,
+/**
+ * 🪆️ The owned child slots this plugin's apps declare on their documents — what a trusted catalog lets a space create under
+ * a parent. Omitted when the plugin declares none.
+ */
+childSlots?: Array<ChildSlotDeclaration>, };"####,
         },
         SchemaMetadata {
             name: "PortMultiplicity",
@@ -554,6 +559,16 @@ transitive: boolean,
 broadcast: boolean, };"####,
         },
         SchemaMetadata {
+            name: "StagedActionDefinition",
+            version: 1,
+            typescript: r####"export type StagedActionDefinition = { bodyKey: string, limits?: StagedFormLimits, };"####,
+        },
+        SchemaMetadata {
+            name: "StagedFormLimits",
+            version: 1,
+            typescript: r####"export type StagedFormLimits = { utf8Bytes: number, nodes: number, depth: number, };"####,
+        },
+        SchemaMetadata {
             name: "SurfaceKind",
             version: 1,
             typescript: r####"export type SurfaceKind = "canvas-2d" | "world-3d" | "node-graph" | "text-editor" | "table" | "paint-2d" | "virtual-file-system" | "tiled-map" | "board-2d" | "icon-render" | "ink-canvas" | "graph-timeline" | "block-list" | "diff-view" | "event-feed";"####,
@@ -599,11 +614,16 @@ export type ToolRunCounterDefinition = { id: string, label: unknown, };"####,
         },
         SchemaMetadata {
             name: "ToolRunDefinition",
-            version: 2,
+            version: 3,
             typescript: r####"/**
  * 📜️ Static run declaration attached to tool and utility definitions (§2.4).
  */
-export type ToolRunDefinition = { mutating: boolean, rebase: ToolRunRebasePolicy, reconfigure: ToolRunReconfigurePolicy, unit: unknown, stages: Array<ToolRunStageDefinition>, counters: Array<ToolRunCounterDefinition>, reasons: Array<ToolRunReasonDefinition>, trace: ToolRunTraceKind, runJob: JobKindId, revalidateJob?: JobKindId, settings?: ToolRunSettingsReads, windows?: Array<string>, member?: string, };"####,
+export type ToolRunDefinition = { receiving: ToolRunReceivingLimits, mutating: boolean, rebase: ToolRunRebasePolicy, reconfigure: ToolRunReconfigurePolicy, unit: unknown, stages: Array<ToolRunStageDefinition>, counters: Array<ToolRunCounterDefinition>, reasons: Array<ToolRunReasonDefinition>, trace: ToolRunTraceKind, runJob: JobKindId, revalidateJob?: JobKindId, settings?: ToolRunSettingsReads, windows?: Array<string>, member?: string, };"####,
+        },
+        SchemaMetadata {
+            name: "ToolRunHistoryReadLimits",
+            version: 1,
+            typescript: r####"export type ToolRunHistoryReadLimits = { fileBytes: number, frameBodyBytes: number, records: number, maximumFields: number, maximumTextBytes: number, maximumBinaryBytes: number, maximumJsonBytes: number, maximumJsonAllocationBytes: number, maximumJsonItems: number, maximumJsonDepth: number, };"####,
         },
         SchemaMetadata {
             name: "ToolRunReasonDefinition",
@@ -622,12 +642,22 @@ export type ToolRunReasonDefinition = { code: number, id: string, verdict: ToolR
 export type ToolRunRebasePolicy = "revalidate" | "restart" | "freeze";"####,
         },
         SchemaMetadata {
+            name: "ToolRunReceivingLimits",
+            version: 1,
+            typescript: r####"export type ToolRunReceivingLimits = { tick: ToolRunRecordReadLimits, recordBody: ToolRunRecordReadLimits, history: ToolRunHistoryReadLimits, };"####,
+        },
+        SchemaMetadata {
             name: "ToolRunReconfigurePolicy",
             version: 1,
             typescript: r####"/**
  * 🎚️ How a run reacts to settings changes (§3.3).
  */
 export type ToolRunReconfigurePolicy = "resume" | "restart";"####,
+        },
+        SchemaMetadata {
+            name: "ToolRunRecordReadLimits",
+            version: 1,
+            typescript: r####"export type ToolRunRecordReadLimits = { maximumFileBytes: number, maximumSegmentBytes: number, maximumSymbols: number, maximumDepth: number, maximumItems: number, maximumTotalAllocationBytes: number, maximumSymbolUtf8Bytes: number, maximumSymbolScalars: number, maximumCursorAllocationBytes: number, };"####,
         },
         SchemaMetadata {
             name: "ToolRunSettingsReads",
@@ -647,6 +677,14 @@ export type ToolRunSettingsReads = { config?: Array<string>, windowConfig?: { [k
  * 🪜️ One algorithm stage.
  */
 export type ToolRunStageDefinition = { id: string, label: unknown, };"####,
+        },
+        SchemaMetadata {
+            name: "ToolRunTraceCursor",
+            version: 1,
+            typescript: r####"/**
+ * 🧭️ Echoed by a renderer in its window instance view state; `page` is the next page it expects.
+ */
+export type ToolRunTraceCursor = { generation: number, page: number, run: number, };"####,
         },
         SchemaMetadata {
             name: "ToolRunTraceKind",

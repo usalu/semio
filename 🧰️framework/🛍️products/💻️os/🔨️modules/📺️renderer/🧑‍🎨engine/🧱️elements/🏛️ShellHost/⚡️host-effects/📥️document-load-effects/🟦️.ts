@@ -24,9 +24,47 @@ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
-import type { DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+
+/** 🧵️ Dispatches one import action and keeps the operation it starts as a cancellable task until that operation ends. An aborted `signal` cancels the operation too, also when it is admitted only afterwards. */
+async function dispatchOwnedImportV1({ core, handle, session, effectOwner, current, title, action, signal, apply, dispatch }: {
+  readonly core: ShellCoreAfterSpawnedSession;
+  readonly handle: OpenDocumentSession["plugin"];
+  readonly session: ActiveSession;
+  readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
+  readonly current: () => boolean;
+  readonly title: string;
+  readonly action: string;
+  readonly signal: AbortSignal;
+  readonly apply: EffectInvocationSink;
+  readonly dispatch: (sink: EffectInvocationSink) => Promise<void>;
+}): Promise<void> {
+  const task = beginDispatchedOperationTaskV1({
+    title, actionId: action, owner: session.pluginId, instanceId: session.instanceId, current, revealMs: core.operationRevealDelay,
+    subscribe: (listener) => handle.subscribeOperationCompletions(session.instanceId, listener),
+    subscribeTerminal: (listener) => handle.subscribeOperationTerminals(session.instanceId, listener),
+  });
+  let admitted = false;
+  signal.addEventListener("abort", task.cancel, { once: true });
+  try {
+    await dispatch(async (response, target) => {
+      const started = startedTypedOperationV1(response.output);
+      if (started !== undefined && !admitted) {
+        admitted = true;
+        const cancellation = typedOperationCancellationActionV1({ controllerId: session.app.controllerId, action }, started);
+        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue);
+        if (signal.aborted) task.cancel();
+      }
+      await apply(response, target);
+    });
+  } finally {
+    signal.removeEventListener("abort", task.cancel);
+    if (!admitted) task.end();
+  }
+}
 
 /**
  * 📦️ Loads a pack and spr pair through the program's stepped archive loader with progress and cancellation.
@@ -184,14 +222,19 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
   if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return;
 
   const transfers = core.documentTransferRef.current;
-  const task = transfers.trackDocumentTransfer(picked.map((file) => file.name).join(", "), baseSession.pluginId);
+  const current = () => isCurrentEffectOwner(effectOwner);
+  const title = picked.map((file) => file.name).join(", ");
+  const task = transfers.trackDocumentTransfer(title, baseSession.pluginId);
   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
   try {
     const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
       await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
     const dispatchOne: EffectDispatchOne = actor === null
-      ? selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, () => isCurrentEffectOwner(effectOwner), [pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])
+      ? (action, args) => dispatchOwnedImportV1({
+        core, handle: pluginEntry.handle, session: baseSession, effectOwner, current, title, action, signal: task.signal, apply: applyDeferredResponse,
+        dispatch: (sink) => selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, current, [pluginEntry, baseSession, sink, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])(action, args),
+      })
       : async (action, args) => {
         if (!isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: selected file owner retired");
         const viewState = resolvedTargetViewState(baseSession);

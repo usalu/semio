@@ -13,6 +13,7 @@ role = "test"
 workspace = true
 
 [dev-dependencies]
+semio-os-flow-host-edits = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/✒️host-edits/📦️packages/🦀️rust" }
 semio-s-spatial-kernel-semio-session.workspace = true
 semio-os-flow.workspace = true
 semio-framework-artifact-flow-flow.workspace = true

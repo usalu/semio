@@ -11,6 +11,7 @@ use flow::FlowEvalSession;
 use semio_framework_artifact_flow_flow::neural;
 use semio_framework_artifact_flow_flow::Widget;
 use semio_framework_value::{DslValue, ToValue as _};
+use semio_s_artifact_flow_flow_schema::{FLOW_ANNOTATION_COLORS, FLOW_FRAME_KIND};
 use semio_plugin::Locale;
 use semio_framework_artifact_flow_flow::{widget_id_for, FlowSnapshotSource};
 use semio_plugin::{Buildable, HasBase, HasChildren, Trigger};
@@ -50,24 +51,32 @@ pub fn definition() -> PanelTabDefinition {
 
 //#region 🔖️Render
 /// 🔍️ Inspects selected widgets from the live graph source.
-pub fn render(source: &dyn FlowSnapshotSource, session: &FlowEvalSession, selection: &[String], labels: &FlowPlayLabels, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+#[path = "📞️functions/🦀️.rs"]
+mod functions;
+
+pub fn render(source: &dyn FlowSnapshotSource, annotations: &str, session: &FlowEvalSession, selection: &[String], labels: &FlowPlayLabels, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let instance = session.instance_identity();
     let widgets: Vec<_> = selection.iter().filter_map(|id| source.widgets().iter().find(|widget| widget_id_for(widget) == id.as_str())).collect();
-    let rows: Vec<controls::Row> = widgets.iter().flat_map(|widget| node_rows(widget, instance)).collect();
+    let notes = selected_annotations(annotations, selection);
+    let rows: Vec<controls::Row> = widgets.iter().flat_map(|widget| node_rows(widget, instance)).chain(notes.iter().flat_map(annotation_rows)).collect();
     let names = node_names(source, locale);
+    let listed: Vec<(String, String)> = widgets
+        .iter()
+        .map(|widget| {
+            let id = widget_id_for(widget);
+            let at = source.widgets().iter().position(|found| widget_id_for(found) == id);
+            (id.to_string(), at.map_or_else(|| id.to_string(), |at| names[at].clone()))
+        })
+        .chain(notes.iter().map(|note| (note.id.clone(), note.title(locale))))
+        .collect();
     let mut builder = PanelTreeBuilder::new("flow-play-inspector")?
         .window_section_or_placeholder(
             windows,
             "flow-play-inspector",
             Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?),
             true,
-            &widgets,
-            |widget| {
-                let id = widget_id_for(widget);
-                let at = source.widgets().iter().position(|found| widget_id_for(found) == id);
-                let label = at.map_or_else(|| id.to_string(), |at| names[at].clone());
-                semio_plugin::tree_item(&format!("flow-play-inspector.node.{id}"), label)
-            },
+            &listed,
+            |(id, label)| semio_plugin::tree_item(&format!("flow-play-inspector.node.{id}"), label.clone()),
             ui_label(labels.no_selection.as_str())?,
         )?;
     let runs: Vec<controls::Row> = widgets.iter().flat_map(|widget| function_rows(source, widget)).collect();
@@ -75,6 +84,7 @@ pub fn render(source: &dyn FlowSnapshotSource, session: &FlowEvalSession, select
         let title = semio_plugin::surface_name(locale, "Run", "Ausführung");
         builder = builder.window_section(windows, "flow-play-inspector.run", Some(ui_label(title)?), true, &runs, |row| control_item(row, locale))?;
     }
+    builder = functions::append_call_section(builder, source.widgets(), &widgets, locale, windows)?;
     let ports: Vec<controls::Row> = widgets.iter().flat_map(|widget| cluster_port_rows(widget)).collect();
     if !ports.is_empty() {
         let title = semio_plugin::surface_name(locale, "Ports", "Anschlüsse");
@@ -90,6 +100,52 @@ pub fn render(source: &dyn FlowSnapshotSource, session: &FlowEvalSession, select
         builder = builder.window_section(windows, "flow-play-inspector.evaluation", Some(ui_label(title)?), true, &[evaluation_row(done, total, session.evaluation_halted())], |row| control_item(row, locale))?;
     }
     builder.build()
+}
+
+struct SelectedAnnotation {
+    id: String,
+    frame: bool,
+    text: String,
+    color: String,
+}
+
+impl SelectedAnnotation {
+    fn title(&self, locale: Locale) -> String {
+        let first: String = self.text.lines().next().unwrap_or_default().chars().take(40).collect();
+        if !first.is_empty() {
+            return first;
+        }
+        let (en, de) = if self.frame { ("Frame", "Rahmen") } else { ("Comment", "Kommentar") };
+        semio_plugin::surface_name(locale, en, de).to_string()
+    }
+}
+
+/// 🗒️ The selected comments and frames among the canvas annotations `json` lists.
+fn selected_annotations(json: &str, selection: &[String]) -> Vec<SelectedAnnotation> {
+    let Ok(rows) = semio_framework_pack_json::from_json_str::<DslValue>(json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Vec::new() };
+    let text = |row: &DslValue, key: &str| row.get(key).and_then(DslValue::as_str).unwrap_or_default().to_string();
+    rows.as_array()
+        .into_iter()
+        .flatten()
+        .map(|row| SelectedAnnotation { id: text(row, "id"), frame: text(row, "kind") == FLOW_FRAME_KIND, text: text(row, "text"), color: text(row, "color") })
+        .filter(|note| selection.contains(&note.id))
+        .collect()
+}
+
+const COLOR_NAMES: [(&str, &str); 7] = [("Grey", "Grau"), ("Red", "Rot"), ("Orange", "Orange"), ("Yellow", "Gelb"), ("Green", "Grün"), ("Blue", "Blau"), ("Purple", "Violett")];
+
+/// 🖍️ The text field of a comment or frame and one row per colour, the held one checked.
+fn annotation_rows(note: &SelectedAnnotation) -> Vec<controls::Row> {
+    let id = note.id.as_str();
+    let row = |key: String, en: &str, de: &str, field: &str, value: &str, active: bool, input: Option<String>| {
+        let args = [("widgetIds", DslValue::Array(vec![DslValue::String(id.to_string())])), ("field", DslValue::String(field.to_string())), ("value", DslValue::String(value.to_string()))];
+        controls::Row { key, label: ports::Label { en: en.to_string(), de: de.to_string() }, action: "patchFlowWidgets".to_string(), args: DslValue::object(args.into_iter().map(|(name, value)| (name.to_string(), value))), active, input }
+    };
+    let editable = semio_plugin::UiText::try_from_str(&note.text).map(|_| note.text.clone());
+    let text = editable.map(|text| row(format!("{id}.text"), if note.frame { "Title" } else { "Text" }, if note.frame { "Titel" } else { "Text" }, "text", &text, false, Some(text.clone())));
+    text.into_iter()
+        .chain(FLOW_ANNOTATION_COLORS.iter().zip(COLOR_NAMES).map(|(color, (en, de))| row(format!("{id}.color.{color}"), en, de, "color", color, *color == note.color, None)))
+        .collect()
 }
 
 fn fields<const COUNT: usize>(entries: [(&str, DslValue); COUNT]) -> DslValue {

@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "name": "a command the shell refuses because it replaces the document runs after a human approval",
+      "id": "ui.window.focus",
+      "arguments": {
+        "windowId": "w1"
+      },
+      "otherArguments": {
+        "windowId": "w2"
+      },
+      "shellFault": "approval.required: this command replaces the whole document; nothing was applied",
+      "refusal": {
+        "code": "APPROVAL_REQUIRED"
+      },
+      "frames": [
+        {
+          "approved": false
+        },
+        {
+          "approved": false
+        },
+        {
+          "approved": true
+        }
+      ]
+    }
+  ]
+}

@@ -169,6 +169,8 @@ impl<'ctx> ActionsCtx<'ctx> {
         debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", command_id, result.requested_effects.len(), result.mutations.len()));
         self.observe_invocation_history(result.history_patch.as_ref()).await;
         self.input.observe_interaction_output(&result.output);
+        self.chrome.chrome_build.agent.observe_agent_run(&session.plugin_id, session.instance_id, &result.output, crate::loads_document(&result.requested_effects));
+        if let Some(operation) = semio_renderer_wgpu_shell_surfaces::started_operation(&result.output) { self.chrome.chrome_build.agent.replacement_guard.note_operation(&session.plugin_id, session.instance_id, operation); }
         let mut queued = Vec::with_capacity(result.requested_effects.len());
         for effect in core::mem::take(&mut result.requested_effects) {
             match effect {
@@ -612,6 +614,8 @@ impl<'ctx> ActionsCtx<'ctx> {
             } else {
                 for effect in &result.requested_effects {
                     if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
+                        let locale = self.prefs.active_locale();
+                        if semio_renderer_wgpu_shell_surfaces::holds_agent_replacement(&mut self.chrome, locale, &session.plugin_id, session.instance_id, &[None], chrome_now_ms() as u64) { continue; }
                         program.load_app_document_pack(session.instance_id, pack, spr).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
                     }
                 }

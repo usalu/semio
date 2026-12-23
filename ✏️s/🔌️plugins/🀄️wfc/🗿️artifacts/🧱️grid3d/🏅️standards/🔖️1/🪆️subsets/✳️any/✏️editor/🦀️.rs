@@ -198,6 +198,11 @@ fn coded_fault(code: &'static str, message: String) -> Fault {
     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
 }
 
+/// 🚷️ The refusal of a pin that restrictions rule out, naming how many cells do.
+fn excluded_fault(cells: usize) -> Fault {
+    coded_fault("wfc.grid3d.pin.excluded", format!("{cells} cells do not allow this tile.")).with_param("cells", &cells.to_string())
+}
+
 /// 🎛️ The solver settings one `change-solver` form states: tokens are parsed, parameters the chosen restart kind does not take are dropped, and a missing base or factor falls back to `1` and `2.0`. Admissibility (`maxAttempts >= 1`, …) stays the mutation's own refusal.
 pub fn solver_from_command(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> Result<Grid3dSolver, Fault> {
     let heuristic = Grid3dHeuristic::parse(heuristic).ok_or_else(|| coded_fault("wfc.grid3d.solver.unknown-heuristic", format!("Unknown solver heuristic \"{heuristic}\".")))?;
@@ -491,7 +496,7 @@ pub fn grid3d_command_emit(
             }
             known_tiles(document, [&tile])?;
             let targets = target_cells(document, &window_config, cells, selected)?;
-            return transaction("pin-cells", doc, cell_selection::pin_batch(document, &targets, &tile));
+            return transaction("pin-cells", doc, cell_selection::pin_batch(document, &targets, &tile).map_err(excluded_fault)?);
         }
         Grid3dEditorCommand::RestrictCells { cells, tile_ids } => {
             known_tiles(document, tile_ids)?;
@@ -535,7 +540,7 @@ pub fn grid3d_command_emit(
                     if window_config.active_tile_id.is_empty() {
                         return Err(coded_fault("wfc.grid3d.tile.none-armed", "Arm a tile before pinning cells.".to_string()));
                     }
-                    cell_selection::pin_batch(document, &[cell], &window_config.active_tile_id)
+                    cell_selection::pin_batch(document, &[cell], &window_config.active_tile_id).map_err(excluded_fault)?
                 }
                 grid::UTILITY_MASK => cell_selection::mask_batch(document, &[cell]),
                 _ => return Ok(Emit::default()),
@@ -881,11 +886,12 @@ impl ArtifactEditor for Grid3dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 20]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 21]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.grid3d.selection.empty", LocalizedLabel::native("Select at least one visible cell first.", "Zuerst mindestens eine sichtbare Zelle auswählen.")),
             ("wfc.grid3d.selection.too-large", LocalizedLabel::native("Too many cells at once; narrow the selection or show one layer.", "Zu viele Zellen auf einmal; die Auswahl verkleinern oder eine Ebene anzeigen.")),
             ("wfc.grid3d.tile.unknown", LocalizedLabel::native("This tile does not exist.", "Diese Kachel existiert nicht.")),
+            ("wfc.grid3d.pin.excluded", LocalizedLabel::native("Cells that do not allow this tile: {cells}. Change or lift the restriction first.", "Zellen, die diese Kachel nicht erlauben: {cells}. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc.grid3d.cell.unknown", LocalizedLabel::native("This cell does not lie in the grid.", "Diese Zelle liegt nicht im Raster.")),
             ("wfc.grid3d.keep.nothing-shown", LocalizedLabel::native("Collapse some cells before keeping the result.", "Vor dem Übernehmen zuerst Zellen kollabieren.")),
             ("wfc.grid3d.fill.invalid", LocalizedLabel::native("The fill result is invalid.", "Das Füllergebnis ist ungültig.")),
@@ -1148,7 +1154,7 @@ impl Grid3dEditor {
 //#region 🔖️Manifest
 /// 🏁️ The hidden `commit-fill` action that stores a completed fill in the editor's transient state.
 fn commit_fill_action() -> semio_plugin::ActionDefinition {
-    let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("commit-fill", semio_ui_locale::LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), semio_plugin::ActionKind::Mutation) };
+    let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("commit-fill", semio_ui_locale::LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), semio_plugin::ActionKind::Mutation).describe(semio_ui_locale::LocalizedLabel::native("A fill run delivers its result through this verb itself; do not call it. Run Fill, then keep the shown result with keep-preview. The document is not changed.", "Ein Füll-Lauf liefert sein Ergebnis selbst über dieses Verb; nicht aufrufen. Füllen ausführen und das angezeigte Ergebnis mit keep-preview übernehmen. Das Dokument ändert sich nicht.")) };
     action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
     action
 }

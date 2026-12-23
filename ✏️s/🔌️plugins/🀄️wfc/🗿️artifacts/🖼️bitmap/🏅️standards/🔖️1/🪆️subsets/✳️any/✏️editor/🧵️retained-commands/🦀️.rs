@@ -214,7 +214,7 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
             let pixels = pin_solution::preview_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?;
             let shown = pin_solution::solved_colors(input.snapshot, pixels, context.transient.output_decided.as_deref())?;
             let addressed = interaction::addressed_cells(input.snapshot, cells, selection);
-            return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(hand::keep(input.snapshot, (!addressed.is_empty()).then_some(addressed.as_slice()), &shown))));
+            return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(hand::keep(input.snapshot, (!addressed.is_empty()).then_some(addressed.as_slice()), &shown).map_err(pin_solution::excluded_fault)?)));
         }
         let pointer = input.command.brush_pointer();
         if pointer.is_some() || matches!(input.command, BitmapEditorCommand::PaintStroke { .. }) {

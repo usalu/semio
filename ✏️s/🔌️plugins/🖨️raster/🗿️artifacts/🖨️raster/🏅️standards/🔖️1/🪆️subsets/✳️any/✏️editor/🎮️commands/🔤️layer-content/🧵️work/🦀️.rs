@@ -113,7 +113,7 @@ fn referenced(layers: &[RasterLayerNode], key: &str, layer_id: &str) -> bool {
     layers.iter().any(|layer| match layer {
         RasterLayerNode::Pixel { image_key, mask, .. } => (layer_node_id(layer) != layer_id && image_key.as_deref() == Some(key)) || mask.as_ref().is_some_and(|mask| mask.image_key.as_deref() == Some(key)),
         RasterLayerNode::Group { children, mask, .. } => mask.as_ref().is_some_and(|mask| mask.image_key.as_deref() == Some(key)) || referenced(children, key, layer_id),
-        RasterLayerNode::Adjustment { mask, .. } => mask.as_ref().is_some_and(|mask| mask.image_key.as_deref() == Some(key)),
+        RasterLayerNode::Adjustment { .. } => false,
     })
 }
 

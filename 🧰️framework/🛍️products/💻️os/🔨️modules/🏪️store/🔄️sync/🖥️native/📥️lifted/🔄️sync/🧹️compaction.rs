@@ -60,6 +60,23 @@ fn live_records(file: &mut File, total: u64) -> io::Result<Vec<(u64, u64)>> {
     Ok(live)
 }
 
+/// 🧷️ The first document whose newest record no longer holds every edit and transition of an earlier one. A history verb or a load keeps them all, so compacting such a log would delete the only copy.
+fn shortened_document(file: &mut File) -> io::Result<Option<String>> {
+    let history = |event: &_| -> io::Result<Option<std::collections::HashSet<String>>> {
+        let (_, spr) = FolderEventLogStorage::event_pair(event).map_err(|error| io::Error::new(ErrorKind::InvalidData, error.to_string()))?;
+        Ok(semio_framework_async::block_on(semio_os_store_sync::spr_op_ids(&spr)).ok())
+    };
+    let mut newest = HashMap::<String, std::collections::HashSet<String>>::new();
+    for event in FolderEventLogStorage::events_from(file).map_err(|error| io::Error::new(ErrorKind::InvalidData, error.to_string()))?.iter().rev() {
+        if !matches!(event.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) { continue }
+        match newest.get(&event.key) {
+            None => { newest.insert(event.key.clone(), history(event)?.unwrap_or_default()); }
+            Some(kept) => if history(event)?.is_some_and(|held| !held.is_subset(kept)) { return Ok(Some(event.key.clone())) },
+        }
+    }
+    Ok(None)
+}
+
 /// 🧹️ Rewrites the locked log at `path` to its live records when the superseded ones outweigh both them and the floor; the rewrite is staged
 /// beside the log, synced and renamed over it, so a crash leaves the old or the new log. Answers whether it rewrote.
 pub(super) fn compact(mut file: File, path: &Path) -> io::Result<bool> {
@@ -67,6 +84,10 @@ pub(super) fn compact(mut file: File, path: &Path) -> io::Result<bool> {
     let live = live_records(&mut file, total)?;
     let kept: u64 = live.iter().map(|(_, length)| *length).sum();
     if total.saturating_sub(kept) <= kept.max(FOLDER_EVENT_COMPACTION_FLOOR_BYTES) {
+        return Ok(false);
+    }
+    if let Some(document) = shortened_document(&mut file)? {
+        eprintln!("[semio-store] compaction refused: the newest record of {document} lacks history an earlier record holds, so {} keeps both / Verdichtung verweigert: der neueste Eintrag von {document} enthält Verlauf eines früheren nicht, beide bleiben erhalten", path.display());
         return Ok(false);
     }
     let staged = path.with_file_name(format!(".events.{}.stage", std::process::id()));

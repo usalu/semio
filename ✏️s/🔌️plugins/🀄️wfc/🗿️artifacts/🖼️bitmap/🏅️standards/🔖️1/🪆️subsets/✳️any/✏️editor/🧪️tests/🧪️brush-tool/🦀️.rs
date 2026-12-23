@@ -309,7 +309,8 @@ fn a_mounted_keep_preview_authors_one_complete_pin_edit() {
     let completed = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "commit-fill-solve", Some(completion), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
     let completed = settle(&mut app, completed);
     assert!(edit_rows(&completed).is_empty(), "preview completion must not edit the document");
-    let pin = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "keep-preview", None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let keep = semio_framework::manifest::CommandAddress { command_id: "keep-preview".into(), ..address };
+    let pin = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.app, &keep, None, None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
     let result = settle(&mut app, pin);
     let rows = edit_rows(&result);
     assert_eq!(rows.len(), 1, "one complete pinned solution is one history row: {rows:?}");
@@ -318,6 +319,52 @@ fn a_mounted_keep_preview_authors_one_complete_pin_edit() {
     for (index, pin) in snapshot.pinned.iter().enumerate() {
         assert_eq!((pin.x, pin.y, pin.color), ((index % width as usize) as u32, (index / width as usize) as u32, u32::from(pixels[index])));
     }
+    close(&mut app);
+}
+
+/// 🧯️ Keep Result of a partly solved output pins exactly the decided pixels as one edit.
+#[test]
+fn keeping_a_partial_result_pins_the_decided_pixels_in_one_edit() {
+    let mut app = app();
+    let before = app.snapshot().expect("projection");
+    let (width, height) = (before.output.width, before.output.height);
+    let cells = width as usize * height as usize;
+    let decided: Vec<u8> = (0..cells).map(|index| u8::from(index % 3 == 0)).collect();
+    let kind = crate::editor::bitmap::modes::edit::windows::output::WFC_BITMAP_WINDOW_OUTPUT;
+    let view = ViewModel { window_instances: vec![ViewWindowInstance { id: kind.into(), window_kind_id: kind.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance(kind).unwrap();
+    let meta = ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..semio_plugin::artifact_app_laws::meta("local") };
+    let encode = crate::standards::v1::subsets::any::io::text::snapshot::encode_base64;
+    let revision = app.app.stores.store.content_revision();
+    let completion = semio_framework_value::DslValue::from(&serde_json::json!({"pixels": encode(&vec![0; cells]), "decided": encode(&decided), "width": width, "height": height, "contradiction": false, "sourceRevision": encode(&revision)}));
+    let completed = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "commit-fill-solve", Some(completion), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    settle(&mut app, completed);
+    let keep = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: block_on(app.app.app.instance_id()).to_string() }, command_id: "keep-preview".into() };
+    let pin = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.app, &keep, None, None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let result = settle(&mut app, pin);
+    assert_eq!(edit_rows(&result).len(), 1, "keeping a partial result is one history row");
+    let pinned: Vec<usize> = app.snapshot().unwrap().pinned.iter().map(|pin| (pin.y * width + pin.x) as usize).collect();
+    assert_eq!(pinned, (0..cells).step_by(3).collect::<Vec<_>>());
+    close(&mut app);
+}
+
+/// 🚧️ A pin the restriction excludes is refused as a whole and leaves the document as it is.
+#[test]
+fn a_pin_the_restriction_excludes_changes_nothing() {
+    let mut app = app();
+    dispatch_input_action(&mut app, "restrict-cells", serde_json::json!({ "cells": ["0:0"], "colors": [0] }));
+    let restricted = app.snapshot().expect("projection");
+    assert_eq!(restricted.restricted.len(), 1);
+    let meta = input_meta();
+    let args = semio_framework_value::DslValue::from(&serde_json::json!({ "cells": ["0:0", "1:0"], "color": 1 }));
+    let admitted = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "pin-cells", Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    if admitted.is_ok() {
+        let settled = block_on(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.app, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx()));
+        assert!(settled.map_or(true, |receipt| receipt.history_patches.iter().all(|patch| patch.upserts.is_empty())), "a refused pin is no history");
+    }
+    assert_eq!(app.snapshot().expect("projection"), restricted);
+    dispatch_input_action(&mut app, "pin-cells", serde_json::json!({ "cells": ["0:0"], "color": 0 }));
+    let pinned = app.snapshot().expect("projection");
+    assert_eq!((pinned.pinned.len(), pinned.restricted), (1, restricted.restricted));
     close(&mut app);
 }
 

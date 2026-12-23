@@ -54,10 +54,13 @@ async fn composite_applies_persisted_mask_assets_and_linked_transforms() {
             if let RasterLayerNode::Group {children:target,mask:target_mask,transform,opacity,..}=&mut group {*target=children;*target_mask=Some(mask);transform.x=case["layerX"].as_f64().unwrap();*opacity=case["opacity"].as_f64().unwrap() as f32;}
             document.layers.push(group);
         }else if let RasterLayerNode::Pixel {mask:target,transform,opacity,..}=&mut document.layers[0] {*target=Some(mask);transform.x=case["layerX"].as_f64().unwrap();*opacity=case["opacity"].as_f64().unwrap() as f32;}
-        let mut job=raster_composite_job(&document).unwrap();let preparation=advance_stack(&mut job,1).unwrap();job.cancel();
+        let mut job=raster_composite_job(&document).unwrap();let mut preparation=advance_stack(&mut job,1).unwrap();
+        assert!(preparation.completed<=1&&!preparation.done,"one unit of budget never finishes preparation");
+        for _ in 0..10_000 {if preparation.done{break;}let next=advance_stack(&mut job,1).unwrap();assert!(next.completed>=preparation.completed&&next.completed-preparation.completed<=1&&next.completed<=next.total);preparation=next;}
+        job.cancel();
         let result=raster_composite_image(&document);retire(document);
-        assert_eq!(preparation.completed,1);
-        assert_eq!(preparation.total,if case["group"].as_bool().unwrap(){15}else{6}+if case["enabled"].as_bool().unwrap(){3}else{0},"mask preparation belongs to the bounded export job");
+        assert!(preparation.done);assert_eq!(preparation.completed,preparation.total);
+        assert_eq!(preparation.total,if case["group"].as_bool().unwrap(){3+15}else{1+6}+usize::from(case["enabled"].as_bool().unwrap()),"planned nodes, one mask chunk and every composited pixel belong to the bounded export job");
         let alpha:Vec<u8>=result.unwrap().frames[0].rgba8.chunks_exact(4).map(|p|p[3]).collect();
         let expected:Vec<u8>=case["alpha"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as u8).collect();
         assert_eq!(alpha,expected,"{}",case["name"]);

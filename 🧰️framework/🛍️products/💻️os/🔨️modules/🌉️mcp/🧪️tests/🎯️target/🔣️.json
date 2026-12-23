@@ -99,19 +99,34 @@
       "target": {
         "instanceId": "editor-b"
       },
-      "selected": "editor-b"
+      "selected": "editor-b",
+      "requestOwner": {
+        "ownerPluginId": "test",
+        "ownerWindowId": "pane-b",
+        "ownerArtifactRef": "document-b"
+      }
     },
     {
       "target": {
         "artifactRef": "document-b"
       },
-      "selected": "editor-b"
+      "selected": "editor-b",
+      "requestOwner": {
+        "ownerPluginId": "test",
+        "ownerWindowId": "pane-b",
+        "ownerArtifactRef": "document-b"
+      }
     },
     {
       "target": {
         "windowId": "pane-a"
       },
-      "selected": "editor-a"
+      "selected": "editor-a",
+      "requestOwner": {
+        "ownerPluginId": "test",
+        "ownerWindowId": "pane-a",
+        "ownerArtifactRef": "document-a"
+      }
     },
     {
       "target": {

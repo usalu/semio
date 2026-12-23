@@ -30,7 +30,7 @@ const ABC_ASSET_PNG: &[u8] = &[
 fn round_trip(snapshot: &RasterSnapshot, mutation: &RasterMutation) -> RasterSnapshot {
     let (forward, _messages) = vcs::apply_mutation(snapshot, mutation).expect("valid mutation");
     let mut restored = forward.clone();
-    for back in mutation.inverse(snapshot).expect("valid retained mutation inverse fixture") {
+    for back in mutation.inverse(snapshot).expect("valid retained mutation inverse fixture").into_iter().rev() {
         let (next, _messages) = vcs::apply_mutation(&restored, &back).expect("valid inverse mutation");
         semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(std::mem::replace(&mut restored, next));
         protocol::Mutation::retire_cold(back);
@@ -483,7 +483,7 @@ fn json_export_serializes_a_populated_document() {
     document.id = "json-export-populated".into();
     document.layers.push(adjustment_layer_with_params("brighten"));
     document.assets.insert("seed".into(), semio_s_artifact_raster_raster_io::mint_raster_asset_child("seed", &RasterImageAsset { mime: "image/png".into(), data: SEED_ASSET_PNG.to_vec() })).expect("one export asset fits the owned map");
-    let bytes = semio_s_artifact_raster_raster_io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&document).expect("a populated raster document exports as json");
+    let bytes = semio_s_artifact_raster_raster_io_formats::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&document).expect("a populated raster document exports as json");
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
     let text = String::from_utf8(bytes).expect("json export is utf-8");
     assert!(text.contains("\"brightness\""), "the export carries the adjustment params: {text}");

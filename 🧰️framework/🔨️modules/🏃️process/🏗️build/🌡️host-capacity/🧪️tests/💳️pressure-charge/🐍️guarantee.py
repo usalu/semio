@@ -14,7 +14,7 @@ def decide(case):
     taken = 0
     if rules is not None:
         compressed = host["compressedMegabytes"]
-        credited = compressed * memory["compressedReclaimBasisPoints"] // 10000 if host["pressure"] == "normal" else 0
+        credited = compressed * memory["compressedReclaimBasisPoints"] // 10000 if host["pressure"] == "normal" and host.get("platform") != "darwin" else 0
         allowed = compressed * (10000 - rules["compressedBasisPoints"]) // 10000
         swapped = int(max(0, host["swapUsedMegabytes"] - total * rules["swapToleratedBasisPoints"] // 10000) * rules["swapBasisPoints"] / 10000)
         ceiling = total * rules["maximumBasisPoints"] // 10000 if "maximumBasisPoints" in rules else float("inf")

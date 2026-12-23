@@ -6,7 +6,7 @@
 use semio_framework_test_fixtures::fixture_text;
 use std::path::Path;
 use std::path::PathBuf;
-use crate::rendezvous::{BridgeOffer, BridgeOfferScope, OsSessionRecord, RENDEZVOUS_SCHEMA_VERSION, live_os_sessions_in, mint_admission_proof, now_ms, offers_dir_in, publish_offer_in, sessions_dir_in};
+use crate::rendezvous::{BridgeOffer, BridgeOfferScope, OFFER_MAX_BYTES, OfferRefusal, OsSessionRecord, RENDEZVOUS_SCHEMA_VERSION, ShellOfferScope, dialable_offer_in, is_admission_proof, is_loopback_bridge_url, live_os_sessions_in, publish_os_session_in, select_offer, mint_admission_proof, now_ms, offers_dir_in, publish_offer_in, sessions_dir_in};
 
 /// 🧪️ Reads a committed fixture from the package directory at run time instead of embedding it in the test binary.
 
@@ -162,4 +162,128 @@ fn admission_proofs_are_fresh_per_mint() {
     assert_eq!(first.len(), 32);
     assert!(first.chars().all(|character| character.is_ascii_hexdigit()));
     assert_ne!(first, second, "an admission proof is minted per process, never a derived constant");
+}
+
+fn admission() -> serde_json::Value {
+    serde_json::from_str(fixture_text!("../../../🛰️rendezvous/🧫️fixtures/🔐️offer-admission/🔣️.json")).expect("offer admission fixture parses")
+}
+
+fn admissible(published_at_ms: u64) -> BridgeOffer {
+    BridgeOffer { url: "ws://127.0.0.1:6300/bridge".to_owned(), published_at_ms, ..offer_for(std::process::id()) }
+}
+
+fn refusal_of(root: &Path) -> (bool, Vec<String>) {
+    let (offer, refused) = dialable_offer_in(root, None);
+    (offer.is_some(), refused.into_iter().map(|(_, refusal)| refusal.code().to_owned()).collect())
+}
+
+#[test]
+fn a_native_shell_admits_exactly_the_fixture_offer_files() {
+    for row in admission()["files"].as_array().expect("file rows") {
+        if row["posix"].as_bool() == Some(true) && !cfg!(unix) {
+            continue;
+        }
+        let kind = row["kind"].as_str().expect("kind");
+        let root = TemporaryRoot::new(&format!("admission-{kind}"));
+        let published = publish_offer_in(root.path(), admissible(now_ms())).expect("offer published");
+        let path = published.path().to_path_buf();
+        let mut record = serde_json::to_value(published.offer()).expect("offer encodes");
+        match kind {
+            "regular" => {}
+            "wrong-name" => std::fs::rename(&path, path.with_file_name("1.json")).expect("renamed"),
+            "oversized" => std::fs::write(&path, vec![b' '; OFFER_MAX_BYTES as usize + 1]).expect("oversized"),
+            "other-version" => {
+                record["schemaVersion"] = serde_json::json!(1);
+                std::fs::write(&path, record.to_string()).expect("other version");
+            }
+            "extra-field" => {
+                record["extra"] = serde_json::json!(true);
+                std::fs::write(&path, record.to_string()).expect("extra field");
+            }
+            #[cfg(unix)]
+            "symlink" => {
+                let target = root.path().join("target");
+                std::fs::rename(&path, &target).expect("moved");
+                std::os::unix::fs::symlink(&target, &path).expect("symlink");
+            }
+            #[cfg(unix)]
+            "hardlink" => std::fs::hard_link(&path, root.path().join("second")).expect("hard link"),
+            #[cfg(unix)]
+            "public" => {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).expect("mode 640");
+            }
+            other => panic!("unknown kind `{other}`"),
+        }
+        let (offered, refused) = refusal_of(root.path());
+        let expected: Vec<String> = row["refusal"].as_str().map(str::to_owned).into_iter().collect();
+        assert_eq!((offered, refused), (expected.is_empty(), expected), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn an_offer_older_than_its_publisher_process_names_a_reused_pid() {
+    let started_at_ms = semio_framework_process_identity::process_start(u64::from(std::process::id())).expect("own process start");
+    for row in admission()["publication"].as_array().expect("publication rows") {
+        let offset = row["publicationOffsetMs"].as_i64().expect("offset");
+        let root = TemporaryRoot::new(&format!("publication{offset}"));
+        let _published = publish_offer_in(root.path(), admissible(started_at_ms.saturating_add_signed(offset))).expect("offer published");
+        assert_eq!(refusal_of(root.path()).0, row["offered"].as_bool().expect("offered"), "{offset}");
+    }
+}
+
+#[test]
+fn endpoints_proofs_and_sentences_are_the_fixture_ones() {
+    let fixture = admission();
+    for row in fixture["endpoints"].as_array().expect("endpoint rows") {
+        assert_eq!(is_loopback_bridge_url(row["url"].as_str().expect("url")), row["accept"].as_bool().expect("accept"), "{}", row["url"]);
+    }
+    for row in fixture["proofs"].as_array().expect("proof rows") {
+        assert_eq!(is_admission_proof(row["proof"].as_str().expect("proof")), row["accept"].as_bool().expect("accept"), "{}", row["proof"]);
+    }
+    let sentences: Vec<(&str, &str, &str)> = fixture["refusals"].as_array().expect("refusal rows").iter().map(|row| (row["code"].as_str().expect("code"), row["en"].as_str().expect("en"), row["de"].as_str().expect("de"))).collect();
+    assert_eq!(OfferRefusal::ALL.map(|refusal| (refusal.code(), refusal.sentences().0, refusal.sentences().1)).to_vec(), sentences);
+}
+
+#[test]
+fn a_shell_selects_exactly_the_fixture_offer_of_its_scope() {
+    let answers: serde_json::Value = serde_json::from_str(fixture_text!("../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🧪️tests/🧫️fixtures/🛰️offer-answers/🔣️.json")).expect("offer answers parse");
+    let records: Vec<BridgeOffer> = serde_json::from_value(answers["select"]["records"].clone()).expect("records decode");
+    for case in answers["select"]["cases"].as_array().expect("cases") {
+        let request = case["request"].as_str().expect("request");
+        let decoded = request.replace("%3A", ":").replace("%2F", "/").replace("%2C", ",");
+        let query = decoded.split_once('?').map_or("", |(_, query)| query);
+        let value = |name: &str| query.split('&').find_map(|pair| pair.strip_prefix(&format!("{name}="))).map(str::to_owned);
+        let scope = value("hub").zip(value("space")).map(|(hub_origin, space_id)| ShellOfferScope { hub_origin, space_id, agent_principal_ids: value("agents").unwrap_or_default().split(',').filter(|agent| !agent.is_empty()).map(str::to_owned).collect() });
+        let live: Vec<u64> = case["live"].as_array().expect("live").iter().filter_map(serde_json::Value::as_u64).collect();
+        let selected = select_offer(records.iter().filter(|record| live.contains(&u64::from(record.pid))), scope.as_ref());
+        assert_eq!(selected.map(|offer| u64::from(offer.pid)), case["expectedPid"].as_u64(), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn a_registered_os_session_is_live_until_it_is_dropped() {
+    let root = TemporaryRoot::new("native-session");
+    let session = publish_os_session_in(root.path(), "wgpu-native-test", "wgpu-native").expect("session registered");
+    assert_eq!(live_os_sessions_in(root.path()).iter().map(|record| record.shell_kind.as_str()).collect::<Vec<_>>(), ["wgpu-native"]);
+    drop(session);
+    assert!(live_os_sessions_in(root.path()).is_empty());
+}
+
+#[test]
+fn a_renewed_offer_replaces_only_the_proof_and_no_debug_output_carries_it() {
+    let root = TemporaryRoot::new("renew");
+    let mut published = publish_offer_in(root.path(), offer_for(4245)).expect("offer publishes");
+    let before = published.offer().clone();
+    let proof = mint_admission_proof();
+    published.renew(proof.clone()).expect("renews");
+    let written: BridgeOffer = serde_json::from_slice(&std::fs::read(published.path()).expect("offer file")).expect("offer decodes");
+    assert_eq!(written, BridgeOffer { admission_proof: proof.clone(), ..before.clone() });
+    assert!(!format!("{written:?}").contains(&proof), "a Debug line must never carry the admission proof");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(published.path()).expect("offer metadata").permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::metadata(offers_dir_in(root.path())).expect("offers metadata").permissions().mode() & 0o777, 0o700);
+    }
 }

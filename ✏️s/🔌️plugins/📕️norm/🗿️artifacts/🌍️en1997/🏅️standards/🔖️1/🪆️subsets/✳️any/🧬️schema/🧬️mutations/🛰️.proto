@@ -55,6 +55,7 @@ message En1997Mutation {
     ChangeFootingLength change_footing_length = 51;
     ChangeFootingBaseInclDeg change_footing_base_incl_deg = 52;
     ChangeFootingSettlementLimit change_footing_settlement_limit = 53;
+    ChangeFootingInterface change_footing_interface = 209;
     ChangeLoadCaseDesignSituation change_load_case_design_situation = 54;
     ChangeLoadCaseVerticalPerm change_load_case_vertical_perm = 55;
     ChangeLoadCaseVerticalVar change_load_case_vertical_var = 56;
@@ -62,6 +63,7 @@ message En1997Mutation {
     ChangeLoadCaseHorizVariable change_load_case_horiz_variable = 58;
     ChangeLoadCaseMomentPermanent change_load_case_moment_permanent = 59;
     ChangeLoadCaseMomentVariable change_load_case_moment_variable = 60;
+    ChangeLoadCasePrecautions change_load_case_precautions = 208;
     ChangePilePileType change_pile_pile_type = 61;
     ChangePileDiameter change_pile_diameter = 62;
     ChangePileAlphaS change_pile_alpha_s = 63;
@@ -209,7 +211,6 @@ message En1997Mutation {
     ChangeCharacteristicBasisParameter change_characteristic_basis_parameter = 205;
     ChangeCharacteristicBasisBasis change_characteristic_basis_basis = 206;
     ChangeLayerCptNkt change_layer_cpt_nkt = 207;
-    ChangeFootingInterface change_footing_interface = 209;
   }
 }
 message ChangeAnnex {
@@ -405,6 +406,11 @@ message ChangeFootingSettlementLimit {
   string id = 1;
   double new_settlement_limit = 2;
 }
+message ChangeFootingInterface {
+  string id = 1;
+  optional double friction_deg = 2;
+  optional string reference = 3;
+}
 message ChangeLoadCaseDesignSituation {
   string footing_id = 1;
   string id = 2;
@@ -439,6 +445,13 @@ message ChangeLoadCaseMomentVariable {
   string footing_id = 1;
   string id = 2;
   double new_moment_variable = 3;
+}
+message ChangeLoadCasePrecautions {
+  string footing_id = 1;
+  string id = 2;
+  optional string reference = 3;
+  optional string assessment = 4;
+  optional string conclusion = 5;
 }
 message ChangePilePileType {
   string id = 1;
@@ -1038,10 +1051,4 @@ message ChangeCharacteristicBasisBasis {
 message ChangeLayerCptNkt {
   string id = 1;
   double new_cpt_nkt = 2;
-}
-
-message ChangeFootingInterface {
-  string id = 1;
-  optional double friction_deg = 2;
-  optional string reference = 3;
 }

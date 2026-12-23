@@ -1,4 +1,5 @@
 {
+  "members": { "frame-a": ["frame-a", "slider", "comment-a"], "comment-a": [], "slider": [] },
   "content": {
     "schema": "s.stdio.semio.flow",
     "nodes": [

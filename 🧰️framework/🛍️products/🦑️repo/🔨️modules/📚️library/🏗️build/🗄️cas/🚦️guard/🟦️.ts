@@ -1,3 +1,4 @@
+import {casStoredV1} from "../🗜️packed/🟦️.ts";
 import {createHash} from "node:crypto";
 import {recordCasGuardDiagnosticV1} from "./📋️diagnostics/🟦️.ts";
 import {lstat,stat} from "node:fs/promises";
@@ -324,7 +325,7 @@ export async function casEnforceTickV1(options:Readonly<{root:string;policy?:Cas
   const full=requireCasPolicyV1(options.policy??CAS_POLICY_V1),at=(options.now??Date.now)(),last=compactedAt.get(options.root);
   if(last===undefined||at<last||at-last>=full.sweepEveryMs){
    compactedAt.set(options.root,at);
-   await compactCasTransientsV1(options.root,full,at,digest=>lstat(join(options.root,"v1","o",digest.slice(0,full.fanOutHexLength),digest.slice(full.fanOutHexLength))).then(()=>true,()=>false),{maxReads:LEASE_COMPACTION_READS_V1,...options.signal===undefined?{}:{signal:options.signal}}).catch(()=>0);
+   await compactCasTransientsV1(options.root,full,at,async digest=>await casStoredV1(join(options.root,"v1","o",digest.slice(0,full.fanOutHexLength),digest.slice(full.fanOutHexLength)))!==undefined,{maxReads:LEASE_COMPACTION_READS_V1,...options.signal===undefined?{}:{signal:options.signal}}).catch(()=>0);
   }
  }
  if(options.collect===undefined)await guard.watermark.tick();

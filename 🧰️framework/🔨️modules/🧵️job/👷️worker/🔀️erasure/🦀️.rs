@@ -16,6 +16,7 @@ pub trait OriginalPreviewSession:preview_session_sealed::Sealed+JobThreadTransfe
  fn checkout_outcome(&mut self)->bool;
  fn take_checked_out_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>;
  fn checked_out_outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>;
+ fn checked_out_refusal(&self)->Option<&OriginalTurnFailure>;
  fn acknowledge_outcome(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>;
  fn resume(&mut self)->Result<(),WorkerJobContention>;
  fn begin_close(&mut self);
@@ -32,6 +33,7 @@ impl<J:InteractiveJob+'static> OriginalPreviewSession for BatchJobSession<J>{
  fn checkout_outcome(&mut self)->bool{BatchJobSession::checkout_outcome(self)}
  fn take_checked_out_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.take_checked_out_retained_step_receipt()}
  fn checked_out_outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>{self.checked_out_outcome()}
+ fn checked_out_refusal(&self)->Option<&OriginalTurnFailure>{BatchJobSession::checked_out_refusal(self)}
  fn acknowledge_outcome(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.acknowledge_outcome(cx)}
  fn resume(&mut self)->Result<(),WorkerJobContention>{BatchJobSession::resume(self)}
  fn begin_close(&mut self){BatchJobSession::begin_close(self)}
@@ -98,6 +100,7 @@ impl ErasedBatchJobSession{
  pub fn checkout_outcome(&mut self)->bool{self.session.as_mut().is_some_and(|session|session.checkout_outcome())}
  pub fn take_checked_out_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.session.as_mut().and_then(|session|session.take_checked_out_retained_step_receipt())}
  pub fn checked_out_outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>{self.session.as_ref().map_or(Ok(None),|session|session.checked_out_outcome())}
+ pub fn checked_out_refusal(&self)->Option<&OriginalTurnFailure>{self.session.as_ref().and_then(|session|session.checked_out_refusal())}
  pub fn acknowledge_outcome(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{match self.session.as_mut(){Some(session)=>session.acknowledge_outcome(cx),None=>Ok(true)}}
  pub fn resume(&mut self)->Result<(),WorkerJobContention>{self.session.as_mut().expect("original erased session remains owned").resume()}
  pub fn begin_close(&mut self){if let Some(session)=self.session.as_mut(){session.begin_close()}}
@@ -123,6 +126,7 @@ impl OriginalPreviewSession for ErasedBatchJobSession{
  fn checkout_outcome(&mut self)->bool{ErasedBatchJobSession::checkout_outcome(self)}
  fn take_checked_out_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{ErasedBatchJobSession::take_checked_out_retained_step_receipt(self)}
  fn checked_out_outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>{ErasedBatchJobSession::checked_out_outcome(self)}
+ fn checked_out_refusal(&self)->Option<&OriginalTurnFailure>{ErasedBatchJobSession::checked_out_refusal(self)}
  fn acknowledge_outcome(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{ErasedBatchJobSession::acknowledge_outcome(self,cx)}
  fn resume(&mut self)->Result<(),WorkerJobContention>{ErasedBatchJobSession::resume(self)}
  fn begin_close(&mut self){ErasedBatchJobSession::begin_close(self)}

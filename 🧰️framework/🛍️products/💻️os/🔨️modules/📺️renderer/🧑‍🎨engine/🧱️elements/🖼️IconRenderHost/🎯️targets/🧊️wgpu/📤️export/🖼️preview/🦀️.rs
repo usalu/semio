@@ -144,7 +144,7 @@ fn rasterize(contents: &[u8], cancel: &CancelToken, byte_budget: usize, pane: (u
     let mut pixels = pixmap.take();
     for rows in pixels.chunks_mut(16384) {
         check()?;
-        super::png::unpremultiply_rgba(rows);
+        super::unpremultiply_rgba(rows);
     }
     Ok(RasterImage { width, height, pixels })
 }

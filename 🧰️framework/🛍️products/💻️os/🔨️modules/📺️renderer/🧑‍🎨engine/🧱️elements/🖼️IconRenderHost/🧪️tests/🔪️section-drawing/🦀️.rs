@@ -53,7 +53,7 @@ fn area(path: &DrawnPath) -> f64 {
 
 #[test]
 fn sections_of_the_room_match_the_shared_fixture() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     for case in fixture["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
@@ -81,7 +81,7 @@ fn sections_of_the_room_match_the_shared_fixture() {
 
 #[test]
 fn a_cut_floor_is_filled_up_to_the_walls_and_nothing_of_the_removed_half_is_drawn() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let zoom = fixture["zoom"].as_f64().unwrap();
     for name in ["plan", "plan-hatched", "plan-crossed"] {
@@ -94,7 +94,7 @@ fn a_cut_floor_is_filled_up_to_the_walls_and_nothing_of_the_removed_half_is_draw
 
 #[test]
 fn layers_inks_line_drawings_and_widths_follow_the_request() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let mut hidden = request(&fixture, &case(&fixture, "plan"));
     hidden["drawing"]["layerMappings"] = json!([{"source": "walls", "visible": false}]);
@@ -116,7 +116,7 @@ fn layers_inks_line_drawings_and_widths_follow_the_request() {
 
 #[test]
 fn a_retained_model_is_cut_anew_only_for_another_plane_and_cancels_at_every_step() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let plan = request(&fixture, &case(&fixture, "plan"));
     let vertical = request(&fixture, &case(&fixture, "vertical"));

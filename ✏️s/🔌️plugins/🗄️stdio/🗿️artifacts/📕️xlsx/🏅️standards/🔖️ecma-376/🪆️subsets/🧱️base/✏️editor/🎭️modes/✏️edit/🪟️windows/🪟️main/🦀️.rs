@@ -44,9 +44,9 @@ pub fn with_cell_commands(builder: EditorBuilder) -> EditorBuilder {
         ActionArgDef::text("value", LocalizedLabel::native("Formula", "Formel")).required(),
     ];
     [
-        command(SET_CELL, "Set cell", "Zelle setzen", stable_addressed_cell_args()),
-        command(SET_ARRAY_FORMULA, "Edit array formula", "Matrixformel bearbeiten", array_cell),
-        command(CREATE_ARRAY_FORMULA, "Create array formula", "Matrixformel erstellen", create.into()),
+        command(SET_CELL, "Set cell", "Zelle setzen", stable_addressed_cell_args()).describe(LocalizedLabel::native("Writes a value or formula into one cell that is addressed by its worksheet and stable cell position.", "Schreibt einen Wert oder eine Formel in eine Zelle, die über ihr Arbeitsblatt und ihre feste Zellposition angesprochen wird.")),
+        command(SET_ARRAY_FORMULA, "Edit array formula", "Matrixformel bearbeiten", array_cell).describe(LocalizedLabel::native("Replaces the formula of an existing array formula range that starts at the addressed cell.", "Ersetzt die Formel eines vorhandenen Matrixformelbereichs, der an der angesprochenen Zelle beginnt.")),
+        command(CREATE_ARRAY_FORMULA, "Create array formula", "Matrixformel erstellen", create.into()).describe(LocalizedLabel::native("Creates a new array formula over a rectangular cell range, so that one formula fills every cell of the range.", "Legt eine neue Matrixformel über einen rechteckigen Zellbereich an, sodass eine Formel alle Zellen des Bereichs füllt.")),
     ].into_iter().fold(builder, |builder, command| {
         let id = command.id.clone();
         builder.command(command).action_interactive_job(id, InteractiveJobClassification::Migrated)

@@ -1,0 +1,28 @@
+{
+  "why": "A replacement held after its run was already reported committed reaches the agent as a frame nobody asked for (reply id 0); the gateway hands it out once beside the person's messages. A frame of any other kind with reply id 0 is dropped.",
+  "instanceId": "2",
+  "txnId": "txn-late",
+  "frame": {
+    "version": 1,
+    "kind": "state",
+    "state": {
+      "lateReplacement": {
+        "txnId": "txn-late"
+      }
+    }
+  },
+  "verbFrame": { "version": 1, "kind": "state", "state": { "lateReplacement": { "verb": "undo" } } },
+  "verbNotice": { "kind": "replacement-not-loaded", "instanceId": "2", "verb": "undo" },
+  "ignored": {
+    "version": 1,
+    "kind": "state",
+    "state": {}
+  },
+  "notices": [
+    {
+      "kind": "replacement-not-loaded",
+      "instanceId": "2",
+      "txnId": "txn-late"
+    }
+  ]
+}

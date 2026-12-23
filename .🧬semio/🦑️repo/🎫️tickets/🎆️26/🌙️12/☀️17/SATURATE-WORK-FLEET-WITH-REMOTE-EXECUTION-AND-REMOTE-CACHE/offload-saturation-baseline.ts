@@ -1,6 +1,9 @@
 /** 📒️ Runs the live baseline of `repo land baseline` with the same ledger and ports, one file per request on fleet workers only: the local test port refuses, so nothing runs on the hub. A file with a current verdict is answered from the ledger (resumable).
- * Usage: bun offload-saturation-baseline.ts <root> <out.jsonl> <width-file> [files-list]
- * With a files list (one path per line) only those of the baseline files run, and the run ends when each has a verdict or used its attempts. */
+ * Usage: bun offload-saturation-baseline.ts <root> <out.jsonl> <width-file> [first-list] [forever]
+ * A red file is asked once more on another worker of `<width-file>.serving` before it may enter the ledger: red twice is stored, passed on the second machine is stored as passed and logged as `confirm`, no second answer is not stored.
+ * With `forever` the queue is filled again when it runs empty (files with a current verdict are answered from the ledger).
+ * A verdict that only says a tool is not provisioned on the worker is an infrastructure failure: it is logged with the worker and never written to the ledger.
+ * The baseline files named in the first list (one path per line) run before all others. While `<width-file>.allow` holds worker origins (one per line), every request is pinned to the one of them with the fewest of this run's requests, and to the next when that one declines, which keeps the others (low disk, memory danger) out; while it is empty or missing the scheduler places. */
 import {appendFileSync,readFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 
@@ -10,22 +13,53 @@ const {landBaselineFilesV1}=await import(join(land,"📒️baseline/⌨️comman
 const {landBaselineV1,landBaselineScopeV1}=await import(join(land,"📒️baseline/🟦️.ts"));
 const {landRemoteFleetV1}=await import(join(land,"🛰️remote/🟦️.ts"));
 const {readLandPolicyV1}=await import(join(land,"🟦️.ts"));
+const {offloadCheckoutTestV1}=await import(join(land,"../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts"));
 
-const policy=readLandPolicyV1(),remote=landRemoteFleetV1(root,process.env,{},policy);
+const allowed=():string[]=>{try{return readFileSync(widthFile+".allow","utf8").split("\n").filter(Boolean);}catch{return [];}};
+const held=new Map<string,number>();
+const serving=():string[]=>{try{return readFileSync(widthFile+".serving","utf8").split("\n").filter(Boolean);}catch{return [];}};
+const avoid=new Map<string,string>();
+const elsewhere:ReadonlySet<string>=new Set(["no-idle-machine","no-compatible-worker","queue-timeout"]),pins=4;
+const offload=async(input:Parameters<typeof offloadCheckoutTestV1>[0])=>{
+ const avoided=avoid.get(input.file),usable=avoided===undefined?allowed():serving().filter(origin=>origin!==avoided);
+ if(usable.length===0)return offloadCheckoutTestV1(input);
+ const order=usable.map(origin=>({origin,draw:Math.random()})).sort((left,right)=>(held.get(left.origin)??0)-(held.get(right.origin)??0)||left.draw-right.draw).slice(0,pins);
+ let last:Awaited<ReturnType<typeof offloadCheckoutTestV1>>|undefined;
+ for(const {origin} of order){
+  held.set(origin,(held.get(origin)??0)+1);
+  try{last=await offloadCheckoutTestV1({...input,claim:undefined,target:{worker:origin}});}finally{held.set(origin,held.get(origin)!-1);}
+  if(last.kind!=="local"||!elsewhere.has(last.reason))break;
+ }
+ return last!;
+};
+const policy=readLandPolicyV1(),remote=landRemoteFleetV1(root,process.env,{offload},policy);
 const note=(row:object):void=>appendFileSync(out,JSON.stringify({at:new Date().toISOString(),...row})+"\n");
-const port=landBaselineV1({root,remote:async(request:Parameters<typeof remote>[0])=>{
- const begun=Date.now(),answer=await remote(request);
+const measureOnce=async(request:Parameters<typeof remote>[0])=>{
+ const begun=Date.now(),given=await remote(request),unprovisioned=given.kind==="verdict"&&!given.passed&&given.lines.join(" ").includes("is not provisioned on this host"),answer=unprovisioned?{kind:"unavailable" as const,reason:"infrastructure",detail:`${given.worker}: ${given.lines.join(" ")}`.slice(0,600)}:given;
  note({kind:"remote",file:request.gate.paths[0],answer:answer.kind,...answer.kind==="verdict"?{worker:answer.worker,seconds:answer.seconds,passed:answer.passed,lines:answer.passed?[]:answer.lines}:{reason:answer.reason,detail:answer.detail},wallSeconds:Math.round((Date.now()-begun)/1000)});
  return answer;
+};
+const port=landBaselineV1({root,remote:async(request:Parameters<typeof remote>[0])=>{
+ const first=await measureOnce(request);
+ if(first.kind!=="verdict"||first.passed)return first;
+ const file=request.gate.paths[0]!;
+ if(serving().every(origin=>origin===first.worker))return {kind:"unavailable" as const,reason:"unconfirmed",detail:"no second worker serves"};
+ avoid.set(file,first.worker);
+ const second=await measureOnce(request).finally(()=>avoid.delete(file));
+ note({kind:"confirm",file,first:{worker:first.worker,lines:first.lines},second:second.kind==="verdict"?{worker:second.worker,passed:second.passed,lines:second.passed?[]:second.lines}:{reason:second.reason,detail:second.detail}});
+ if(second.kind!=="verdict")return {kind:"unavailable" as const,reason:"unconfirmed",detail:second.detail};
+ return second.passed?second:first;
 },tests:async()=>{throw Error("local test run is disabled on the hub");},scope:()=>landBaselineScopeV1(root,policy.gates.suiteLaw)});
 
 const listed=process.argv[5]===undefined?undefined:new Set(readFileSync(process.argv[5],"utf8").split("\n").filter(Boolean));
-const files:readonly string[]=(landBaselineFilesV1(root) as readonly string[]).filter(file=>listed===undefined||listed.has(file));
+const all=landBaselineFilesV1(root) as readonly string[],files=[...all.filter(file=>listed?.has(file)),...all.filter(file=>!listed?.has(file))];
 const queue=[...files],width=():number=>{try{const value=Number(readFileSync(widthFile,"utf8"));return Number.isInteger(value)&&value>=0?value:4;}catch{return 4;}};
-note({kind:"start",total:files.length,queued:queue.length,width:width()});
+note({kind:"start",total:files.length,first:files.filter(file=>listed?.has(file)).length,queued:queue.length,width:width()});
 const running=new Set<Promise<void>>();let done=0,unverified=0;
 const refused=new Map<string,number>(),attempts=5,backoffMilliseconds=30_000;
-while(queue.length>0||running.size>0){
+const forever=process.argv[6]==="forever";
+while(forever||queue.length>0||running.size>0){
+ if(forever&&queue.length===0&&running.size===0){note({kind:"round",done,unverified});refused.clear();queue.push(...files);}
  while(queue.length>0&&running.size<width()){
   const file=queue.shift()!;
   const one:Promise<void>=port({files:[file],language:"en"}).then(async([row]:readonly {status:string;names:readonly string[];reason?:string}[])=>{

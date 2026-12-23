@@ -122,6 +122,9 @@ pub fn rows(node: &str, kind: &str, params: &DslValue, facts: Facts<'_>) -> Vec<
     rows.push(choose(node, "list".into(), "Load artifacts".into(), "Artefakte laden".into(), "list", text(""), false));
     if kind == "artifact.create" {
         let chosen = string(params.get("@kind"));
+        if kinds.is_empty() {
+            rows.push(choose(node, "kinds:none".into(), "No artifact kind can be created yet — load again".into(), "Noch keine Artefaktart erstellbar — erneut laden".into(), "list", text(""), false));
+        }
         rows.extend(kinds.iter().map(|kind| choose(node, format!("kind:{kind}"), format!("New artifact of kind {kind}"), format!("Neues Artefakt der Art {kind}"), "kind", text(kind), kind == chosen)));
         let mut name = choose(node, "name".into(), "Name".into(), "Name".into(), "name", text(""), false);
         name.args = DslValue::object([("widgetId".to_string(), text(node)), ("field".to_string(), text("name"))]);

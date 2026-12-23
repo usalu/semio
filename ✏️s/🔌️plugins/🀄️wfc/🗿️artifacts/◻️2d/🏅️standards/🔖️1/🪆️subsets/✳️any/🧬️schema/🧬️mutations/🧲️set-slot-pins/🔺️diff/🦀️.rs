@@ -22,6 +22,9 @@ pub fn diff(payload: &super::SetSlotPins, base: &Wfc2dSnapshot) -> protocol::Mut
                 None => return protocol::MutationOutcome::error("mutation.invariant", "The pins name a tile the document does not have.".to_string(), Vec::<String>::new()),
             },
         };
+        if pin.as_deref().is_some_and(|tile| slot.excludes(tile)) {
+            return protocol::MutationOutcome::error("mutation.invariant", "A slot does not allow the tile pinned to it; change or lift the restriction first.".to_string(), [slot.id.clone()]);
+        }
         if slot.pinned_tile_id != pin {
             modified.push(Wfc2dSlotsModification { id: slot.id.clone(), patch: Wfc2dSlotPatch { pinned_tile_id: Some(Wfc2dOptionalText { value: pin }), ..Default::default() } });
         }

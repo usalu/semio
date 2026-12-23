@@ -27,6 +27,9 @@ fn before() -> RasterSnapshot {
 fn expected_after() -> RasterSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
+fn retire(document: RasterSnapshot) {
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+}
 fn mutation() -> RasterMutation {
     semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
@@ -35,10 +38,13 @@ fn mutation() -> RasterMutation {
 #[semio_framework_async_macros::async_test]
 async fn applies_to_committed_after() {
     let produced = apply_raster_mutation(&before(), &mutation()).expect("change-layer-adjustment-kind applies to its committed before-snapshot");
-    assert_eq!(produced, expected_after(), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: applied state differs from committed after-snapshot");
+    let expected = expected_after();
+    assert_eq!(produced, expected, "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: applied state differs from committed after-snapshot");
     let Some(RasterLayerNode::Adjustment { adjustment_kind, params, .. }) = find_layer(&produced.layers, "tone") else { panic!("change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: tone must still be an adjustment layer") };
     assert_eq!(adjustment_kind, "curves", "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: the adjustment kind must be the payload's");
     assert_eq!(params.len(), 2, "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: the new kind holds its own defaults and none of the old parameters");
+    retire(produced);
+    retire(expected);
 }
 
 /// ↩️ `change-layer-adjustment-kind` is its own inverse partner: the undo step carries the base's
@@ -55,9 +61,12 @@ async fn inverse_restores_before() {
     assert_eq!(restore.new_adjustment_kind, "levels", "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: the inverse must carry the base's own prior kind");
     let mut snapshot = apply_raster_mutation(&base, &forward).expect("forward applies");
     for step in &inverse {
-        snapshot = apply_raster_mutation(&snapshot, step).expect("inverse step applies");
+        let restored = apply_raster_mutation(&snapshot, step).expect("inverse step applies");
+        retire(std::mem::replace(&mut snapshot, restored));
     }
     assert_eq!(snapshot, base, "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: inverse did not restore the before-snapshot");
+    retire(snapshot);
+    retire(base);
 }
 
 /// 🔣️ Both committed snapshots are already canonical: decode→encode is a fixed point, and so
@@ -69,6 +78,7 @@ async fn committed_json_is_canonical() {
         let reencoded = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&decoded));
         let original = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot reparses");
         assert!(semio_framework_pack_json::value_eq_ignoring_object_order(&reencoded, &original), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: committed {side} JSON is not canonical");
+        retire(decoded);
     }
     let reencoded = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&mutation()));
     let original = semio_framework_pack_json::parse((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation reparses");
@@ -84,7 +94,8 @@ async fn declared_outcome_holds() {
     assert!(matches!(find_layer(&before().layers, "tone"), Some(RasterLayerNode::Adjustment { .. })), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: the target must really be an adjustment layer");
     let produced = <RasterMutation as protocol::ColdMutation<RasterSnapshot>>::diff(&mutation(), &before());
     assert!(produced.messages().is_empty(), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: a genuinely different kind on an adjustment layer raises no diagnostic, got {:?}", produced.messages());
-    assert!(apply_raster_mutation(&before(), &mutation()).is_ok(), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: declared applied but the mutation was rejected");
+    let applied = apply_raster_mutation(&before(), &mutation()).expect("change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: declared applied but the mutation was rejected");
+    retire(applied);
 }
 
 /// 🔺️ The sparse delta this mutation produces is exactly the committed diff — it pins that
@@ -121,7 +132,10 @@ async fn committed_diff_is_canonical() {
 async fn committed_diff_applies_to_after() {
     let decoded: RasterDiff = semio_framework_pack_json::from_json_str((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes");
     let produced = protocol::apply_diff_cold(&decoded, &before()).expect("committed diff applies to the before-snapshot");
-    assert_eq!(produced, expected_after(), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: committed diff did not carry before to after");
+    let expected = expected_after();
+    assert_eq!(produced, expected, "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: committed diff did not carry before to after");
+    retire(produced);
+    retire(expected);
 }
 
 /// ⚖️ The concrete inverse's diffs sum to exactly the negative of the forward diff, restoring the committed before-snapshot.

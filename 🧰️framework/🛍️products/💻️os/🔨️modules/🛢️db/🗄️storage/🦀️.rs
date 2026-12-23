@@ -58,7 +58,7 @@ use semio_framework_value_testing_allocator as _;
 
 use db_durability::{DurabilityClass, EpochFence};
 use db_ids::{ArtifactId, DbError};
-use db_io_core::{CatalogStorage, DbIoPages, DbIoU64List, IndexStorage, LeaseInfo, LeaseStorage, PayloadStorage, SnapshotStorage, StorageCapabilities, WalSegmentState, WalStorage, WalWriterPermit};
+use db_io_core::{CatalogStorage, DbIoPages, DbIoPayloadSource, DbIoU64List, IndexStorage, LeaseInfo, LeaseStorage, PayloadStorage, SnapshotStorage, StorageCapabilities, WalSegmentState, WalStorage, WalWriterPermit};
 #[cfg(not(target_arch = "wasm32"))]
 use db_storage_fs::FsStorage;
 use db_storage_memory::MemoryStorage;

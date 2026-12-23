@@ -610,7 +610,15 @@ pub async fn plugin_complete_reserved_spawned_job<PA: PluginApp>(runtime: &Plugi
             })
             .await
         }
-        Err(fault) => Err(fault.into()),
+        Err(fault) => {
+            let mut frames = Vec::new();
+            ::semio_framework_async::poll::resolve_ready(push_app_fault(&mut frames, None, fault));
+            let mut refused = PluginExchangeOutput::default();
+            for frame in &frames {
+                refused.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(frame)));
+            }
+            Ok(refused)
+        }
     }
 }
 /// 🎯️ Dispatches ONE `UiIntent` of `instance_id` through `PluginApp::handle_intent_frame`, the only intent path: it resolves a typed `Command` and routes it through the shared `dispatch_typed_command_inner`. The retained `OriginalIntentActionSource` lets a yielding turn resume next poll; the caller revision-guards the intent. The reply is the next `UiPatch` revision bump of the caller's own `dirty_render` pass.

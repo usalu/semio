@@ -23,10 +23,11 @@ impl BridgeEncodedFrame {
                 encoded.write_field(connection.as_bytes());
                 encoded.write_field(principal.as_bytes());
             }
-            GatewayToShell::ShellCommand { seq, command } => {
+            GatewayToShell::ShellCommand { seq, command, approved } => {
                 encoded.write_u8(1);
                 encoded.write_bytes(&seq.to_le_bytes());
                 encoded.write_field(command);
+                encoded.write_u8(u8::from(*approved));
             }
             GatewayToShell::AppCommand { seq, instance_id, command } => {
                 encoded.write_u8(2);

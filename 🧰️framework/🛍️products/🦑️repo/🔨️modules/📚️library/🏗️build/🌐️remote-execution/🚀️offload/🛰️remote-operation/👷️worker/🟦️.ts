@@ -81,7 +81,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
    }
    if(request.implementationFloor!==undefined&&!remoteImplementationFloorMetV1(request.implementationFloor,input.implementation?.current())){
     tell("preparing-on-worker","implementation");
-    const promoted=input.implementation===undefined?{ready:false,detail:"no promotion port / kein Beförderungsanschluss"}:await input.implementation.promote(JSON.stringify([request.cut,request.implementationFloor]),signal).catch(error=>({ready:false,detail:String((error as Error)?.message??error).slice(0,200)}));
+    const promoted=input.implementation===undefined?{ready:false,detail:"no promotion port / kein Beförderungsanschluss"}:await input.implementation.promote(JSON.stringify(await input.replica.cut(signal))??"none",signal).catch(error=>({ready:false,detail:String((error as Error)?.message??error).slice(0,200)}));
     signal.throwIfAborted();
     const now=input.implementation?.current();
     if(!remoteImplementationFloorMetV1(request.implementationFloor,now))return refuse(remoteFaultV1("implementation-stale",{detail:`floor ${request.implementationFloor.digest.slice(0,12)} at ${request.implementationFloor.promotedAtMs}, here ${now===undefined?"none":`${now.digest.slice(0,12)} at ${now.promotedAtMs}`}${promoted.ready?"":`, promotion: ${promoted.detail||"failed"}`}`}));

@@ -65,6 +65,8 @@ pub use semio_os_channel_archive::load_status::{DocumentArchiveLoadState,Documen
 pub use archive_load::{DocumentArchiveLoadHost, DocumentArchiveLoadStep};
 //#endregion 🔖️DocumentArchive
 
+pub use semio_os_channel_archive::chunked_read::{decode_document_files, encode_document_files, ChunkedReadJoin, ChunkedReadRefusal, ChunkedValue, CHUNKED_READ_BYTES, CHUNKED_READ_IDLE_COMMANDS, CHUNKED_READ_TOTAL_MAX_BYTES};
+
 
 
 
@@ -92,7 +94,7 @@ pub use semio_os_channel_projection as projection;
 #[path = "🗜️codec/🦀️.rs"]
 mod codec;
 use codec::{document_archive_into_fields, malformed};
-pub use codec::{decode_app_command, decode_app_frame, decode_document_archive_bytes, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, presence_command_sequence};
+pub use codec::{decode_app_command, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, presence_command_sequence};
 
 
 /// 🪝️ Test hook of the companion crate `semio-os-channel-tests`: the private codec modules, public only behind the `testkit` feature.

@@ -548,12 +548,21 @@ export function readySourceRetryV1(failure:Readonly<{code?:ReadyCodeV1;atMs?:num
 export const readySourceCodeV1=(code:ReadyCodeV1):boolean=>code==="source-transient"||code==="source-in-flux";
 export const readyTreeRetriesV1=(code:ReadyCodeV1):boolean=>readySourceCodeV1(code)||(P.sourceChangeRetryCodes as readonly string[]).includes(code);
 
+/** ⏭️ The held stages a turn passes over: those declared `passable`, except one already in flight, which is adopted like any other.
+ * @see ./🧬️schema/🔣️.json `HeldStage`
+ * @see ./🧪️tests/✋️held-stages/🔣️.json */
+export const readyPassedOverV1=(held:readonly string[],inflight:string|null):readonly string[]=>held.filter(name=>name!==inflight&&P.held.some(row=>row.stage===name&&row.passable));
+
 /** 🔢️ The stage a turn works on: the first stale one, the first stage when the `repo` binary is missing (the run starts again there) or when none is stale. With `recent` (the stages of a worker that is not ready yet whose last success is younger than `refreshMaximumAgeMilliseconds`) the chain moves forward: the first stale stage that is not recent comes first, a stale recent stage only when no other is stale, so a tree that changes all the time cannot send the chain back to an early stage whose earlier success still counts. A held stage that would come first this way gives way to an earlier stale stage that is not held.
  * @see ./🧬️schema/🔣️.json */
 export const readyStaleIndexV1=(stages:readonly Readonly<{name:string;digest:string}>[],done:Readonly<Record<string,string>>,repo:boolean,recent?:readonly string[],held?:readonly string[]):number=>{const first=stages.findIndex(stage=>done[stage.name]!==stage.digest),forward=recent===undefined?-1:stages.findIndex(stage=>done[stage.name]!==stage.digest&&!recent.includes(stage.name)),next=forward>=0?forward:first,stale=held?.includes(stages[next]?.name??"")===true&&first<next&&!held.includes(stages[first]!.name)?first:next;return stale<0||!repo?0:stale;};
 
 /** 🧷️ The first predecessor whose current digest has no durable completion. */
 const readyMissingLaunchPredecessorV1=(stages:ReadyDecisionInputV1["stages"],index:number,done:Readonly<Record<string,string>>):string|undefined=>stages.slice(0,index).find(stage=>done[stage.name]!==stage.digest)?.name;
+
+/** 🧾️ The predecessors a launch proof of the stage at `index` records: every earlier stage except the held ones the loop passes over, which no later stage needs; `undefined` while one of them has no current completion.
+ * @see ./🧪️tests/✋️held-stages/🔣️.json `proofs` */
+export const readyLaunchPredecessorsV1=<Stage extends Readonly<{name:string;digest:string}>>(stages:readonly Stage[],index:number,done:Readonly<Record<string,string>>,held:readonly string[]):readonly Stage[]|undefined=>{const passed=readyPassedOverV1(held,stages[index]?.name??null),required=stages.slice(0,index).filter(stage=>!passed.includes(stage.name));return readyMissingLaunchPredecessorV1(required,required.length,done)===undefined?required:undefined;};
 
 /** 🔠️ Recognizes only owned fault detail or summary for the directory case-capability refusal. */
 export function readyCaseCapabilityRefusalV1(lines:readonly string[]):boolean{
@@ -1054,6 +1063,9 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
      state={...state,stages:rest,failure:{digest,stage:"native",attempts,exit:null,code:"stale-launcher",nextAttemptMs:at+wait,atMs:at,tail:refused.message.split(/\r?\n/u).filter(line=>line!=="").slice(-P.tailLines)},attempts};ports.state.write(state);delete done.native;
      ports.say(`a gate action was refused on the signature of a launcher older than the checkout: this worker is not ready until native rebuilt it, next attempt in ${Math.round(wait/1000)} s / eine Gate-Aktion wurde mit der Signatur eines Launchers abgelehnt, der älter als der Arbeitsbaum ist: dieser Worker ist nicht bereit, bis native ihn neu gebaut hat, nächster Versuch in ${Math.round(wait/1000)} s`);
     }}
+   holds=ports.holds?.()??[];
+   const held=holds.filter(row=>row.state==="held").map(row=>row.stage),passed=readyPassedOverV1(held,ports.inflight?.()??null),skipped=passed.filter(name=>stages.some(stage=>stage.name===name&&done[name]!==stage.digest));
+   done={...done,...Object.fromEntries(stages.filter(stage=>passed.includes(stage.name)).map(stage=>[stage.name,stage.digest]))};
    const doneMs=Object.fromEntries(Object.entries(state.stages).map(([name,row])=>[name,row.doneMs])),first=readyFirstV1({stages,done,doneMs,now,marker,repo,failure:state.failure,standing:state.standing??null});
    if(first!==null){
     ports.marker.write();ports.state.write({...state,readyMs:now});
@@ -1068,8 +1080,6 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    if(degradedNow!==null&&state.failure!==null)try{ports.blocker?.({stage:degradedNow.record.stage,state:"degraded",code:state.failure.code,attempts:degradedNow.record.attempts,exit:state.failure.exit,cause:readyStageCauseOfFailureV1(state.failure),lines:[...degradedNow.record.fault===null?[]:[degradedNow.record.fault],...state.failure.tail]});}catch{}
    const degradedHeld=degradedNow!==null&&!degradedNow.retryDue,inflight=ports.inflight?.()??null,durable=done;
    if(degradedHeld&&inflight===null)done={...durable,...Object.fromEntries(stages.filter(stage=>degradedNow!.blocked.includes(stage.name)).map(stage=>[stage.name,stage.digest]))};
-   holds=ports.holds?.()??[];
-   const held=holds.filter(row=>row.state==="held").map(row=>row.stage);
    const forward=readyStaleIndexV1(stages,done,repo,recentDone,held);
    const recent=readyMissingLaunchPredecessorV1(stages,forward,durable)===undefined?recentDone:undefined;
    const foregroundIndex=readyStaleIndexV1(stages,done,repo,recent,held),candidate=stages[foregroundIndex];
@@ -1108,7 +1118,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    const base:Partial<ReadyStatusV1>={digest,attempts:state.attempts,peakMegabytes:state.peakMegabytes,readyMs:state.readyMs,stageCount:names.length,exit:state.failure?.exit??null,tail:[...state.failure?.tail??[]],fault:state.failure?.fault??null,containment:lastContainment,consentBlocked:null};
    const full=state.failure===null?null:readyStoreFullV1(state.failure.tail),room=state.failure===null?null:readyHostRoomV1(state.failure.tail),failure=state.failure!==null&&readyFailureAppliesV1(state.failure,digest,names[readyStaleIndexV1(stages,done,repo,recent,held)]!,stages[readyStaleIndexV1(stages,done,repo,recent,held)]!.digest)?quota&&state.failure.code==="dependency-capacity"?readyRefusalV1("dependency-capacity",{path:quota.root,used:Math.ceil(quota.usedBytes/1048576),cap:Math.floor(quota.maximumPhysicalBytes/1048576)}):readyRefusalV1(state.failure.code,{stage:state.failure.stage,ending:readyEndingV1(state.failure.exit,state.failure.signal),path:full?.path??"-",errno:full?.errno??"-",available:room?.availableMegabytes??"-",floor:room?.floorMegabytes??"-",held:room?.heldMegabytes??"-",reason:room?.reason??"-",count:READY_TREE_POLICY_V1.stallRestartMaximum,seconds:Math.round(P.sourceTransientDebounceMilliseconds/1000),...state.failure.code==="provider-missing"&&state.provider!=null?{package:state.provider.package,range:state.provider.range,manifest:state.provider.manifest,repeats:state.provider.repeats,hours:Math.round(P.providerRefusalMilliseconds/3600000)}:{},...state.failure.code==="promotion-deferred"?{seconds:Math.round(READY_DEFERRED_POLICY_V1.retryMilliseconds/1000),minutes:Math.round(READY_DEFERRED_POLICY_V1.persistMilliseconds/60000)}:{},...readyPlanFieldsV1(state.failure.code,ports.plan,state.failure.tail)}):null;
    const stage=decision.stageIndex>=0?names[decision.stageIndex]!:null;
-   if(decision.action==="idle"){leave();lastContainment=null;status.update({...base,state:"ready",ready:true,stage:null,stageIndex:0,refusal:null,reason:fit?.verdict==="wait"||holds_&&Object.entries(state.stages).some(([name,row])=>name!==binaryName&&row.generation!==undefined&&row.invalidated!==true)?readyReasonV1("awaiting-release",binaryName!):null,containment:null,nextAttemptMs:null,exit:null,tail:[]});}
+   if(decision.action==="idle"){for(const name of skipped){const key=`${name}:passed:${holds.find(row=>row.stage===name)!.code}`;if(!heldSaid.has(key)){heldSaid.add(key);const line=readyRefusalV1("stage-held",{stage:name,reason:holds.find(row=>row.stage===name)!});ports.say(`${line.en} / ${line.de}`);}}leave();lastContainment=null;status.update({...base,state:"ready",ready:true,stage:null,stageIndex:0,refusal:skipped.length===0?null:readyRefusalV1("stage-held",{stage:skipped.join(", "),reason:holds.find(row=>row.stage===skipped[0])!}),reason:fit?.verdict==="wait"||holds_&&Object.entries(state.stages).some(([name,row])=>name!==binaryName&&row.generation!==undefined&&row.invalidated!==true)?readyReasonV1("awaiting-release",binaryName!):null,containment:null,nextAttemptMs:null,exit:null,tail:[]});}
    else if(decision.action==="mark"){ports.marker.write();continue;}
    else if(decision.action==="observe"||decision.action==="wait"){
     leave();
@@ -1389,7 +1399,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    else leave();
    const retryWake=decision.action==="idle"&&degradedNow?.record.nextAttemptMs!=null?Math.max(0,degradedNow.record.nextAttemptMs-ports.now()):Infinity,remaining=Math.min(decision.action==="backoff"?decision.waitMilliseconds-Math.max(0,ports.now()-now):decision.waitMilliseconds,retryWake);
    if(decision.action==="backoff"&&remaining<=0)continue;
-   if(decision.code==="stage-held"){
+   if(decision.code==="stage-held"||decision.action==="idle"&&skipped.length>0){
     const until=ports.now()+remaining,seen=JSON.stringify(holds);
     while(!signal.aborted&&ports.draining?.()!==true&&ports.now()<until&&JSON.stringify(ports.holds?.()??[])===seen){await ports.sleep(Math.min(until-ports.now(),P.statusHeartbeatMilliseconds),signal);if(!signal.aborted&&ports.now()<until)ports.status.heartbeat?.();}
     continue;
@@ -2358,8 +2368,9 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
   const index=plan.findIndex(row=>row.name===stage);
   if(index<0||index>64||scan.latest()===undefined&&plan.slice(0,index+1).some(row=>row.nativeSourceInputs===true))return undefined;
   const digests=measure(plan.slice(0,index+1)).stages,prerequisites:ReadyStageLaunchV1["prerequisites"][number][]=[];
-  if(readyMissingLaunchPredecessorV1(digests,index,readyDoneV1(current.stages))!==undefined)return undefined;
-  for(const row of digests.slice(0,-1)){
+  const required=readyLaunchPredecessorsV1(digests,index,readyDoneV1(current.stages),readyStageHoldsV1(input.root,plan.map(row=>row.name)).filter(row=>row.state==="held").map(row=>row.stage));
+  if(required===undefined)return undefined;
+  for(const row of required){
    const completed=current.stages[row.name]!,proof=current.appliedCompletions?.[row.name];
    prerequisites.push({stage:row.name,digest:completed.digest,doneMs:completed.doneMs,...proof===undefined?{}:{completion:proof}});
   }

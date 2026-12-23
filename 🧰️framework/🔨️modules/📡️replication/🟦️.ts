@@ -56,7 +56,7 @@ export function historyTransitionId(hlc: WireMutationEnvelope["timestamp"], payl
 }
 
 /** 🏷️ Twin of Rust `HistoryTransitionKind`: every transition kind, in wire-tag order. */
-export const HISTORY_TRANSITION_KINDS = Object.freeze(["revert", "reinstate", "commit", "branch", "checkout", "repin", "supersede"] as const);
+export const HISTORY_TRANSITION_KINDS = Object.freeze(["revert", "reinstate", "commit", "branch", "checkout", "repin", "supersede", "load"] as const);
 
 /** 📜️ One transition kind. */
 export type HistoryTransitionKind = (typeof HISTORY_TRANSITION_KINDS)[number];
@@ -79,67 +79,64 @@ export function trunkAlternativeId(documentId: string): string {
   return `trunk-${blake3Hex(new Uint8Array(material)).slice(0, 16)}`;
 }
 
-/** 🏷️ Twin of Rust `HISTORY_LOAD_TAG`: the transition tag a whole-document load is encoded under. No fold reads it yet. */
+/** 🏷️ Twin of Rust `HISTORY_LOAD_TAG`: the transition tag a whole-document load is encoded under. */
 export const HISTORY_LOAD_TAG = 7;
 
-/** 📦️ Twin of Rust `HistoryLoad`: the content address of the loaded pack and the alternative it was loaded on (`null` the trunk). */
-export type HistoryLoad = Readonly<{ packDigest: string; lineId: string | null }>;
+/** 📦️ Twin of Rust `HistoryLoad`: the document on the other side of a whole-document load. */
+export type HistoryLoad = Readonly<{ redo: boolean; head: string | null; edits: number; archiveBytes: number; archive: Uint8Array }>;
 
-/** 🪪️ Twin of Rust `history_load_digest`: the lowercase hex BLAKE3 of the pack. */
-export function historyLoadDigest(pack: Uint8Array): string {
-  return blake3Hex(pack);
-}
+/** 🏷️ Twin of Rust `HistoryLoadHeader`. */
+export type HistoryLoadHeader = Readonly<{ redo: boolean; head: string | null; edits: number }>;
 
-/** 🔃️ Twin of Rust `encode_history_load`: `tag varint | pack digest str | line option`. */
+/** 🔃️ Twin of the Rust load payload: `tag varint | redo u8 | head option | edits varint | archive_bytes varint | archive bytes`. */
 export function encodeHistoryLoad(load: HistoryLoad): Uint8Array {
   const out: number[] = [];
   writeVarintU64(out, HISTORY_LOAD_TAG);
-  writeStr(out, load.packDigest);
-  if (load.lineId === null) out.push(0);
+  out.push(load.redo ? 1 : 0);
+  if (load.head === null) out.push(0);
   else {
     out.push(1);
-    writeStr(out, load.lineId);
+    writeStr(out, load.head);
   }
-  return new Uint8Array(out);
+  writeVarintU64(out, load.edits);
+  writeVarintU64(out, load.archiveBytes);
+  writeVarintU64(out, load.archive.length);
+  const bytes = new Uint8Array(out.length + load.archive.length);
+  bytes.set(out);
+  bytes.set(load.archive, out.length);
+  return bytes;
 }
 
-/** 🎯️ Twin of Rust `decode_history_load`; throws on another tag, a malformed digest and trailing bytes. */
-export function decodeHistoryLoad(bytes: Uint8Array): HistoryLoad {
+/** 👁️ Twin of Rust `peek_history_load`: the header of a load payload, `null` for every other or a truncated payload. */
+export function peekHistoryLoad(payload: Uint8Array): HistoryLoadHeader | null {
   let position = 0;
-  const refuse = (detail: string): never => {
-    throw new Error(`history load: ${detail} at ${position}`);
-  };
-  const byte = (): number => (position < bytes.length ? bytes[position++]! : refuse("truncated"));
-  const varint = (): number => {
+  const varint = (): number | null => {
     let value = 0;
-    for (let scale = 1; scale < 2 ** 53; scale *= 128) {
-      const next = byte();
+    for (let scale = 1; position < payload.length && scale < 2 ** 53; scale *= 128) {
+      const next = payload[position++]!;
       value += (next & 0x7f) * scale;
       if (next < 0x80) return value;
     }
-    return refuse("varint overflow");
+    return null;
   };
-  const text = (): string => {
+  if (varint() !== HISTORY_LOAD_TAG) return null;
+  const redo = payload[position++];
+  const flag = payload[position++];
+  if (redo === undefined || redo > 1 || flag === undefined || flag > 1) return null;
+  let head: string | null = null;
+  if (flag === 1) {
     const length = varint();
-    if (position + length > bytes.length) return refuse("truncated");
+    if (length === null || position + length > payload.length) return null;
+    head = new TextDecoder("utf-8", { fatal: true }).decode(payload.subarray(position, position + length));
     position += length;
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(position - length, position));
-  };
-  if (varint() !== HISTORY_LOAD_TAG) refuse("not a load tag");
-  const packDigest = text();
-  if (!/^[0-9a-f]{64}$/.test(packDigest)) refuse("pack digest is not 64 lowercase hex digits");
-  const flag = byte();
-  if (flag > 1) refuse("invalid line flag");
-  const lineId = flag === 1 ? text() : null;
-  if (position !== bytes.length) refuse("trailing bytes");
-  return { packDigest, lineId };
+  }
+  const edits = varint();
+  return edits === null ? null : { redo: redo === 1, head, edits };
 }
 
-/** 🧱️ Twin of Rust `history_replay_base`: the last load on an applied line (`null` the genesis snapshot) and the edits
- * applied after it. */
-export function historyReplayBase(applied: readonly string[], isLoad: (id: string) => boolean): Readonly<{ base: string | null; replay: readonly string[] }> {
-  const position = applied.findLastIndex(isLoad);
-  return position < 0 ? { base: null, replay: applied } : { base: applied[position]!, replay: applied.slice(position + 1) };
+/** ⏱️ Twin of Rust `HistoryLoadHeader::is_due`. */
+export function historyLoadIsDue(header: HistoryLoadHeader, head: string | null, edits: number): boolean {
+  return header.head === head && (!header.redo || header.edits === edits);
 }
 
 /** ♻️ Twin of Rust `InputReplacement` (`ToValue` shape): an operation's replacement input (the artifact aggregate op's
@@ -167,7 +164,7 @@ export type SupersessionFoldTransition =
   | { readonly kind: "branch"; readonly alternativeId: string }
   | { readonly kind: "checkout"; readonly alternativeId: string | null }
   | ({ readonly kind: "supersede" } & TransitionSupersede)
-  | { readonly kind: "revert" | "reinstate" | "commit" | "repin" };
+  | { readonly kind: "revert" | "reinstate" | "commit" | "repin" | "load" };
 
 /** ✉️ One transition event of a document log as the supersession fold sees it. */
 export type SupersessionFoldEvent = { readonly id: string; readonly actor: string; readonly timestamp: WireMutationEnvelope["timestamp"]; readonly transition: SupersessionFoldTransition };
@@ -279,7 +276,7 @@ if (import.meta.vitest) {
   const { registerTests: registerDurableCollaborativeRedoTests } = await import("./🧪️tests/🗄️durable-collaborative-redo/🟦️.ts");
   await registerDurableCollaborativeRedoTests(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url });
   const { registerHistoryLoadTests } = await import("./🧪️tests/🧪️history-load/🟦️.ts");
-  await registerHistoryLoadTests(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url }, { historyLoadDigest, encodeHistoryLoad, decodeHistoryLoad, historyReplayBase });
+  await registerHistoryLoadTests(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url }, { encodeHistoryLoad, peekHistoryLoad, historyLoadIsDue });
   const { registerSupersedeFoldTests } = await import("./🧪️tests/🧪️supersede-fold/🟦️.ts");
   await registerSupersedeFoldTests(import.meta.vitest, { foldSupersessions }, { directory: import.meta.dirname, url: import.meta.url });
   const { registerTransactionRefTests } = await import("./🧪️tests/🧪️transaction-ref/🟦️.ts");

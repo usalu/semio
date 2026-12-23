@@ -1272,42 +1272,6 @@
         "{workspaceRoot}/🧰️framework/🔨️modules/🧵️job/♻️retirement/🎟️context/**"
       ]
     },
-    "test-original-document-receiving-source": {
-      "executor": "repo:script",
-      "outputs": [],
-      "cache": true,
-      "options": {
-        "command": "repo ./📜️script.ts test-original-document-receiving source",
-        "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust"
-      },
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads",
-        "cargoToolchain",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/💡️inference/🫴️receiving/**/*",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/🔤️base64/**/*"
-      ]
-    },
-    "test-original-document-receiving-native": {
-      "executor": "repo:script",
-      "outputs": [],
-      "cache": true,
-      "options": {
-        "command": "repo ./📜️script.ts test-original-document-receiving native",
-        "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust"
-      },
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads",
-        "cargoToolchain",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/💡️inference/🫴️receiving/**/*",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/🔤️base64/**/*"
-      ]
-    },
     "test-reserved-registry-source": {
       "executor": "repo:script",
       "inputs": [

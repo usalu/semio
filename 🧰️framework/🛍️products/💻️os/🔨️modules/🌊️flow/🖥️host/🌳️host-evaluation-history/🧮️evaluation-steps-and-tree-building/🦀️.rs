@@ -92,6 +92,17 @@ impl FlowHost {
         source_required: &dyn Fn(u64) -> bool,
         project: impl FnOnce(&mut HashMap<String, Dictionary>),
     ) -> Result<Vec<String>, ValueError> {
+        self.evaluate_cold_step_observing(budget, source_required, project, None)
+    }
+
+    /// 📼️ The same walk, recording the values inside the open levels `levels` asks for.
+    pub fn evaluate_cold_step_observing(
+        &mut self,
+        budget: EvalStepBudget,
+        source_required: &dyn Fn(u64) -> bool,
+        project: impl FnOnce(&mut HashMap<String, Dictionary>),
+        levels: Option<&std::sync::Mutex<neural_engine::LevelRecorder>>,
+    ) -> Result<Vec<String>, ValueError> {
         if !self.baseline_publication_terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original baseline publication must advance before another evaluation"))}
         self.drain_displaced();
         self.pending_extension_evals.clear();
@@ -100,7 +111,8 @@ impl FlowHost {
         project(&mut seeds);
         let snapshot = TreeSnapshot::capture(&tree, &seeds);
         let dirty = compute_dirty_set(self.current_baseline_snapshot(), &snapshot);
-        if self.baseline_answers_everything(&dirty) {
+        let unrecorded = levels.and_then(|levels| levels.lock().ok()).is_some_and(|recorder| !recorder.covered());
+        if !unrecorded && self.baseline_answers_everything(&dirty) {
                         snapshot.retire_cold();
 tree.retire_cold();
             seeds.retire_cold();
@@ -108,7 +120,7 @@ tree.retire_cold();
         }
         let evaluated_generation = self.operator_registry_generation();
         let registry = self.operator_registry();
-        let evaluator = Evaluator::new(registry.as_ref());
+        let evaluator = match levels { Some(levels) => Evaluator::new(registry.as_ref()).observing(levels), None => Evaluator::new(registry.as_ref()) };
         self.neural_cache.begin_epoch();
         let previous = self.current_baseline_channels();
         let mut dispatch = |kind: &str, input: &Dictionary| registry.as_ref().dispatch(kind, input);

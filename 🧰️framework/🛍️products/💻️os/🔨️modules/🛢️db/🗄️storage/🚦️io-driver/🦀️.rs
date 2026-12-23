@@ -49,6 +49,10 @@ use task_operation_lease_and_admission::{
     DB_IO_TASK_CAPACITY_EXHAUSTED,
 };
 
+#[path = "📦️payload-source/🦀️.rs"]
+mod payload_source;
+pub use payload_source::{close_db_io_payload_source, open_db_io_payload_source, read_db_io_payload_source};
+
 #[path = "🔁️task-operation-futures/🦀️.rs"]
 mod task_operation_futures;
 #[cfg(test)]

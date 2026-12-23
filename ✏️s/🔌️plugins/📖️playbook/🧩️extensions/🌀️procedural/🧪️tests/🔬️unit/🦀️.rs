@@ -812,3 +812,7 @@ fn preview_carrier_text(tree: &serde_json::Value) -> String {
     }
     output
 }
+
+#[cfg(test)]
+#[path = "../🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

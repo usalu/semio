@@ -10,7 +10,7 @@ use crate::editor::bitmap::modes::edit::tools::fill::*;
 use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel};
 use semio_framework_job::Generation;
 use semio_plugin::ToolRunJobPort;
-use semio_framework_tool_run::{ToolRunId, ToolRunTick};
+use semio_framework_tool_run::{ToolRunId, ToolRunStepKind, ToolRunTick};
 
 fn stripes() -> BitmapSnapshot {
     let indices: Vec<u8> = (0..16u32).map(|cell| (cell % 2) as u8).collect();
@@ -451,4 +451,46 @@ fn tick_records_match_the_portable_cases() {
         let changed = row["changed"].as_u64().expect("changed") as usize;
         assert_eq!(u64::from(split_records(&vec![0; changed * RECORD_BYTES])[0].1), row["parts"].as_u64().expect("parts"), "{changed}");
     }
+}
+
+/// 🧯️ A fill that gives up on its backtrack budget ends with a danger step and keeps every pixel it had decided.
+#[test]
+fn a_fill_out_of_backtracks_keeps_every_decided_pixel() {
+    let failed = (0..256u64).find_map(|seed| {
+        let mut snapshot = if seed % 2 == 0 { crate::examples::rooms_16::snapshot() } else { crate::examples::flowers_24::snapshot() };
+        snapshot.seed = seed;
+        snapshot.solver.max_backtracks = Some(0);
+        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
+        let port = ToolRunJobPort::default();
+        let mut driver = TestJobDriver::new(operation.operation, operation.generation);
+        let mut job = BitmapFillRunJob::new(identity(), port.clone(), snapshot, operation);
+        let mut danger = false;
+        let mut last = None;
+        for _ in 0..500_000 {
+            match drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL) {
+                Stepped::Tick(bytes) => {
+                    danger |= ToolRunTick::decode(&bytes).expect("tick").steps.iter().any(|step| step.kind == ToolRunStepKind::Danger);
+                    last = tick_payload(Stepped::Tick(bytes)).or(last);
+                }
+                Stepped::Complete => break,
+                Stepped::Yield => {}
+                outcome => panic!("seed {seed}: unexpected fill outcome {outcome:?}"),
+            }
+        }
+        let solve = job.committed_solve().cloned();
+        driver.close(&mut job);
+        let last = last.filter(|last| last.done && danger && last.trace.len() > 1)?;
+        Some((last, solve.expect("a stopped run hands its result over"), port.has_effects()))
+    });
+    let (last, solve, dispatched) = failed.expect("one seed runs out of backtracks after several pixels");
+    assert!(dispatched && !last.contradiction && !solve.contradiction);
+    let (indices, decided) = last.render_indices();
+    for event in &last.trace {
+        assert!(!event.discarded);
+        assert!(decided[event.index as usize], "pixel {} was decided before the run stopped", event.index);
+        assert_eq!(u32::from(indices[event.index as usize]), event.color);
+    }
+    assert!(last.decided_count() < decided.len());
+    assert_eq!(solve.output_decided.as_deref(), Some(last.decided.as_str()));
+    assert_eq!(solve.output_pixels.as_deref(), Some(last.pixels.as_str()));
 }

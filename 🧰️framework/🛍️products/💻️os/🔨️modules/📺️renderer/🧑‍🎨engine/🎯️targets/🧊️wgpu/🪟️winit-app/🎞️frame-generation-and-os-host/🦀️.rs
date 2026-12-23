@@ -513,5 +513,7 @@ pub fn run_native(plugin_filter: &str, plugin_modules_root: std::path::PathBuf, 
     let proxy = event_loop.create_proxy();
     let caller = semio_renderer_wgpu_host_plumbing::native_launch::native_frame_event_issuer().expect("native original initiating event admission");
     let mut app = WinitApp::new(proxy, plugin_filter.to_string(), plugin_modules_root, services, caller);
+    semio_renderer_wgpu_agent_elements::agent_bridge::offer_discovery::arm_offer_discovery();
     let _ = event_loop.run_app(&mut app);
+    semio_renderer_wgpu_agent_elements::agent_bridge::offer_discovery::disarm_offer_discovery();
 }

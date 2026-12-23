@@ -47,9 +47,24 @@ export function takeCommittedAtomicHubRows(state: ArtifactState, committedIds: R
   return taken;
 }
 
+/** 🧭️ Where each pending edit stands in the order it was made. */
+export function madeOrder(state: ArtifactState): (row: MutationEnvelope) => number {
+  const made = new Map(state.pendingMutations.map((row, at) => [row, at]));
+  return (row) => made.get(row) ?? -1;
+}
+
+/** 🚧️ The place of the oldest group that will be sent: single edits made after it wait behind it. `Infinity` without one, or
+ * while it is kept unsent, so that only edits depending on it wait. */
+export function atomicHubBarrier(state: ArtifactState, madeAt: (row: MutationEnvelope) => number): number {
+  const slot = outgoing.get(state), group = slot?.queue[0];
+  if (!slot || !group || slot.refused || group.rows.some(row => state.exactLocalEnvelopes.get(row)?.envelope.actor !== state.actor)) return Number.POSITIVE_INFINITY;
+  const at = madeAt(group.rows[0]!);
+  return at < 0 ? Number.POSITIVE_INFINITY : at;
+}
+
 /** 🚿️ Sends the oldest group, verbatim and whole; `true` makes the ordinary outbox wait for it. A group the hub cannot take as
  * stored (authored by another hub actor, or closed on by the hub) stays stored and unsaved and is not sent, and only edits that
- * depend on it wait. A group whose dependencies are still queued lets them go first. */
+ * depend on it wait. Single edits made before the group, and dependencies still queued, go first. */
 export function flushPendingAtomicHubGroup(state: ArtifactState): boolean {
   const slot = outgoing.get(state);
   const group = slot?.queue[0];
@@ -63,6 +78,8 @@ export function flushPendingAtomicHubGroup(state: ArtifactState): boolean {
   }
   const queued = new Set(state.outbox.map(row => state.exactLocalEnvelopes.get(row)?.envelope.mutation_id ?? row.id));
   if (exact.some(row => row.dependencies.some(dependency => queued.has(dependency)))) return false;
+  const madeAt = madeOrder(state), barrier = atomicHubBarrier(state, madeAt);
+  if (state.outbox.some(row => madeAt(row) < barrier)) return false;
   if (slot.flight || slot.retry || state.pendingBatches.size > 0 || state.requiredTailFrontier || state.artifactBootstrap || state.artifactRebootstrapRequired) return true;
   const id = state.nextBatchId++;
   slot.flight = { id, socket };

@@ -1,0 +1,224 @@
+[
+  {
+    "id": "a-kept-pick-passes",
+    "input": {
+      "domainId": "blocks",
+      "targets": "[{\"granularity\": \"block\", \"id\": \"row:a\"}]",
+      "merge": "replace"
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "multiple"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": [
+              "row:a"
+            ]
+          }
+        }
+      }
+    },
+    "dropped": []
+  },
+  {
+    "id": "a-dropped-pick-refuses",
+    "input": {
+      "domainId": "blocks",
+      "targets": "[{\"granularity\": \"block\", \"id\": \"a\"}]",
+      "merge": "replace"
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "multiple"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": []
+          }
+        }
+      }
+    },
+    "dropped": [
+      "a"
+    ]
+  },
+  {
+    "id": "one-of-two-dropped-refuses",
+    "input": {
+      "domainId": "blocks",
+      "targets": [
+        {
+          "granularity": "block",
+          "id": "row:a"
+        },
+        {
+          "granularity": "block",
+          "id": "b"
+        }
+      ],
+      "merge": "additive"
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "multiple"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": [
+              "row:a"
+            ]
+          }
+        }
+      }
+    },
+    "dropped": [
+      "b"
+    ]
+  },
+  {
+    "id": "single-mode-keeps-one",
+    "input": {
+      "domainId": "blocks",
+      "targets": [
+        {
+          "granularity": "block",
+          "id": "row:a"
+        },
+        {
+          "granularity": "block",
+          "id": "row:b"
+        }
+      ]
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "single"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": [
+              "row:b"
+            ]
+          }
+        }
+      }
+    },
+    "dropped": []
+  },
+  {
+    "id": "clearing-passes",
+    "input": {
+      "domainId": "blocks",
+      "targets": "[]",
+      "merge": "replace"
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "multiple"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": []
+          }
+        }
+      }
+    },
+    "dropped": []
+  },
+  {
+    "id": "removing-passes",
+    "input": {
+      "domainId": "blocks",
+      "targets": [
+        {
+          "granularity": "block",
+          "id": "row:a"
+        }
+      ],
+      "merge": "subtractive"
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "multiple"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": []
+          }
+        }
+      }
+    },
+    "dropped": []
+  },
+  {
+    "id": "an-unknown-domain-refuses",
+    "input": {
+      "domainId": "faces",
+      "targets": [
+        {
+          "granularity": "block",
+          "id": "row:a"
+        }
+      ]
+    },
+    "selection": {
+      "identity": {},
+      "state": {
+        "activeGranularity": {
+          "blocks": "block"
+        },
+        "activeMode": {
+          "blocks": "multiple"
+        },
+        "selection": {
+          "blocks": {
+            "granularity": "block",
+            "ids": [
+              "row:a"
+            ]
+          }
+        }
+      }
+    },
+    "dropped": [
+      "row:a"
+    ]
+  }
+]

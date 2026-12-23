@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-layer-style/schema.json",
+  "title": "ChangeLayerStyle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "layerId", "style"],
+  "properties": {
+    "mutation": { "const": "changeLayerStyle" },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": { "en": "Layer", "de": "Ebene" },
+        "description": { "en": "The layer this mutation addresses.", "de": "Die Ebene, die diese Mutation adressiert." },
+        "ref": { "kind": "layer", "domain": "layers", "granularity": "layer" },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "style": {
+      "anyOf": [{ "$ref": "https://json.schemas.assets.semio-tech.com/framework/pixels/layer-style.json" }, { "type": "null" }],
+      "x-semio-ui": {
+        "widget": "group",
+        "role": "value",
+        "label": { "en": "Layer style", "de": "Ebenenstil" },
+        "description": { "en": "Drop shadow and outline; empty removes both.", "de": "Schlagschatten und Kontur; leer entfernt beide." },
+        "group": "style",
+        "order": 20
+      }
+    }
+  }
+}

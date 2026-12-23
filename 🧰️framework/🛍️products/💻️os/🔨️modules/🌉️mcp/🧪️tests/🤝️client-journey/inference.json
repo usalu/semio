@@ -2,12 +2,12 @@
  "binding":{"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test"},
  "outputSchema":{"type":"object","additionalProperties":false,"required":["pixels"],"properties":{"pixels":{"type":"string","minLength":1}}},
  "cases":[
-  {"expected":true,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"payload":{"pixels":"AA=="}}}},
+  {"expected":true,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"untrusted":{"content":{"pixels":"AA=="}}}}},
   {"expected":false,"detail":"BUDGET_EXCEEDED: insufficient release capacity","reply":{"isError":true,"structuredContent":{"code":"BUDGET_EXCEEDED","message":"insufficient release capacity"}}},
-  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"RUNNING","complete":false,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"payload":{"pixels":"AA=="}}}},
-  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-b","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"payload":{"pixels":"AA=="}}}},
-  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":0,"payload":null}}},
-  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"payload":{"pixels":42}}}}
+  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"RUNNING","complete":false,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"untrusted":{"content":{"pixels":"AA=="}}}}},
+  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-b","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"untrusted":{"content":{"pixels":"AA=="}}}}},
+  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":0,"untrusted":null}}},
+  {"expected":false,"reply":{"structuredContent":{"jobId":"job-a","status":"SUCCEEDED","complete":true,"artifactId":"document-a","artifactKind":"test.bitmap","inferenceSchema":"test.solve","pluginId":"test","payloadBytes":14,"untrusted":{"content":{"pixels":42}}}}}
  ],
  "jobSnapshots":[
  {

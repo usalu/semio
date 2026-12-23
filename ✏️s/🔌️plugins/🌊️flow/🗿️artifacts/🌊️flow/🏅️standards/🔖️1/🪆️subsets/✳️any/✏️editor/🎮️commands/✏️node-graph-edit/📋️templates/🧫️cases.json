@@ -1,0 +1,28 @@
+{
+  "tree": {
+    "neurons": [
+      { "id": "series", "kind": "list.series", "params": { "count": 5 } },
+      {
+        "id": "ordered",
+        "kind": "cluster",
+        "params": { "name": "Order" },
+        "tree": {
+          "neurons": [
+            { "id": "input", "kind": "input", "params": { "name": "list" } },
+            { "id": "sort", "kind": "list.sort" },
+            { "id": "output", "kind": "output", "params": { "name": "sorted" } }
+          ],
+          "synapses": [
+            { "id": "i", "from": "input", "to": "sort", "fromPort": "value", "toPort": "list" },
+            { "id": "o", "from": "sort", "to": "output", "fromPort": "sorted", "toPort": "value" }
+          ]
+        }
+      }
+    ],
+    "synapses": [{ "id": "s1", "from": "series", "to": "ordered", "fromPort": "series", "toPort": "list" }, { "id": "lost", "from": "series", "to": "missing", "fromPort": "series", "toPort": "list" }]
+  },
+  "nodes": [
+    { "id": "series", "kind": "neuron", "label": "neuron", "x": 0, "y": 0, "params": ["neuronKind", "params", "inputPorts", "outputPorts", "preview"] },
+    { "id": "ordered", "kind": "cluster", "label": "Order", "x": 220, "y": 0, "params": ["name", "tree", "params"] }
+  ]
+}

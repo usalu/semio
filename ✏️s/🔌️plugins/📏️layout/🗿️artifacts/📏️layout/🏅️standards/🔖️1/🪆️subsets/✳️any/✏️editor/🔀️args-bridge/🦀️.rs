@@ -209,6 +209,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "setWindowOption" => LayoutCommand::SetWindowOption(decode(action, plain())?),
         "setTransformHandle" => LayoutCommand::SetTransformHandle(decode(action, plain())?),
         "clearPageDrawing" => LayoutCommand::ClearPageDrawing(decode(action, fold(args, PAGE, &[]))?),
+        "createPageDrawing" => LayoutCommand::CreatePageDrawing(decode(action, fold(args, PAGE, &[]))?),
         "zoomToPage" => LayoutCommand::ZoomToPage(decode(action, plain())?),
         "zoomToSelection" => LayoutCommand::ZoomToSelection(decode(action, plain())?),
         "patchDocument" => LayoutCommand::PatchDocument(decode(action, with_text_value(fold(args, &[], &[("value", text(""))])))?),

@@ -284,6 +284,11 @@ impl OwnedSemioArtifact {
         Self::from_component(Arc::new(ComponentArtifact::parse(bytes)?))
     }
 
+    /// 🛑️ [`Self::parse`] that stops with an error once `keep_going` answers `false`.
+    pub fn parse_observed(bytes: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<Self, CoreError> {
+        Self::from_component(Arc::new(ComponentArtifact::parse_observed(bytes, keep_going)?))
+    }
+
     pub fn from_component(component: Arc<ComponentArtifact>) -> Result<Self, CoreError> {
         let mut candidates = component.core_modules.iter().filter(|module| {
             OwnedSemioExport::ALL.iter().all(|export| match module.export(export.core_name()) {

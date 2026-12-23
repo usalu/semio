@@ -88,6 +88,21 @@ impl ProgramBridgeEntry {
         native_handle_doors::load_window_config(self.client(), instance_id, entry).await
     }
 
+    /// 🚦️ One explicit transaction phase whose complete turn the caller retains.
+    pub async fn transaction_turn(&self, instance_id: u32, txn_id: &str, phase: TransactionPhase, prepared_ops: Vec<Vec<u8>>, origin: Vec<u8>, prepared_child_ops: Vec<u8>) -> Result<TransactionTurn, ProgramFault> {
+        semio_renderer_wgpu_program_exchange::native_transaction::transaction_turn(self.client(), instance_id, txn_id, phase, prepared_ops, origin, prepared_child_ops).await
+    }
+
+    /// 🔍️ Sends one pure preview to the mounted instance.
+    pub async fn preview_command(&self, instance_id: u32, request: &semio_framework::kernel::PureCommandRequest) -> Result<(u64, ExchangeOutcome), ProgramFault> {
+        semio_renderer_wgpu_program_exchange::wasm_program_exchange::preview_command(self.client(), instance_id, request).await
+    }
+
+    /// 📮️ Sends one gateway command to the mounted instance.
+    pub async fn gateway_exchange(&self, instance_id: u32, command: impl FnOnce(u64) -> crate::protocol::AppCommand) -> Result<(u64, ExchangeOutcome), ProgramFault> {
+        semio_renderer_wgpu_program_exchange::wasm_program_exchange::gateway_exchange(self.client(), instance_id, command).await
+    }
+
     /// 🎫️ `transactionPrepare`.
     pub async fn transaction_prepare(&self, instance_id: u32, txn_id: &str, request: ProgramTransactionRequest) -> Result<ProgramTransactionPrepared, ProgramFault> {
         native_handle_doors::transaction_prepare(self.client(), instance_id, txn_id, request).await

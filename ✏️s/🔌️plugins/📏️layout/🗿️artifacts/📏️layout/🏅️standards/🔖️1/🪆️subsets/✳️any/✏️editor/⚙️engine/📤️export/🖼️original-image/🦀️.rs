@@ -159,6 +159,21 @@ impl LayoutExportJob {
         if self.wants_card_original(index) { self.cards.reject_original(); }
     }
 
+    /// 📋️ What this export changes or loses, as diagnostic code and the link or frame concerned.
+    pub fn losses(&self) -> Vec<(String, String)> {
+        let Some(request) = self.request.as_ref() else { return Vec::new() };
+        let linked = |id: &str| request.snapshot.links.iter().find(|link| link.id == id);
+        let named = |id: &str| linked(id).filter(|link| !link.path.is_empty()).map_or_else(|| id.to_owned(), |link| link.path.clone());
+        let painted = matches!(request.kind, LayoutExportKind::Png | LayoutExportKind::Svg | LayoutExportKind::Pdf);
+        semio_s_artifact_layout_layout_io::interchange::export_losses(&request.snapshot, request.kind.extension())
+            .into_iter()
+            .map(|loss| (loss.code, loss.subject.unwrap_or_default()))
+            .filter(|(code, id)| !(painted && code == "layout.export.image-placeholder" && linked(id).is_some_and(|link| self.requires_original_image(link))))
+            .chain(self.original_fallbacks().iter().map(|id| ("layout.export.original-unavailable".to_owned(), id.clone())))
+            .map(|(code, id)| (code, named(&id)))
+            .collect()
+    }
+
     /// ⚠️ The links whose cards were exported from the preview asset because the original was unavailable.
     pub fn original_fallbacks(&self) -> &[String] {
         self.cards.fallbacks()

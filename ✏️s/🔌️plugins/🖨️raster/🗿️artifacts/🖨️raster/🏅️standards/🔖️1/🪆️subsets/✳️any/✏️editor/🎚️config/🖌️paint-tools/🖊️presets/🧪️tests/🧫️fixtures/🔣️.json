@@ -1,0 +1,151 @@
+{
+ "steps": [
+  {
+   "do": "save",
+   "brush": {
+    "name": "Ink, fine",
+    "size": 2.5,
+    "hardness": 1,
+    "opacity": 1,
+    "pressureSize": true,
+    "pressureOpacity": false
+   },
+   "text": "250:1000:1000:1:Ink, fine"
+  },
+  {
+   "do": "save",
+   "brush": {
+    "name": "Lasur: nass",
+    "size": 60,
+    "hardness": 0.2,
+    "opacity": 0.35,
+    "pressureSize": false,
+    "pressureOpacity": true
+   },
+   "text": "250:1000:1000:1:Ink, fine\n6000:200:350:2:Lasur: nass"
+  },
+  {
+   "do": "save",
+   "brush": {
+    "name": "Ink, fine",
+    "size": 4,
+    "hardness": 1,
+    "opacity": 1,
+    "pressureSize": true,
+    "pressureOpacity": false
+   },
+   "text": "400:1000:1000:1:Ink, fine\n6000:200:350:2:Lasur: nass"
+  },
+  {
+   "do": "save",
+   "brush": {
+    "name": "soft",
+    "size": 2.5,
+    "hardness": 1,
+    "opacity": 1,
+    "pressureSize": true,
+    "pressureOpacity": false
+   },
+   "text": null
+  },
+  {
+   "do": "save",
+   "brush": {
+    "name": " padded",
+    "size": 2.5,
+    "hardness": 1,
+    "opacity": 1,
+    "pressureSize": true,
+    "pressureOpacity": false
+   },
+   "text": null
+  },
+  {
+   "do": "delete",
+   "name": "Ink, fine",
+   "text": "6000:200:350:2:Lasur: nass"
+  },
+  {
+   "do": "delete",
+   "name": "airbrush",
+   "text": null
+  },
+  {
+   "do": "delete",
+   "name": "Lasur: nass",
+   "text": ""
+  }
+ ],
+ "stepping": [
+  {
+   "text": "",
+   "current": {
+    "name": "Lasur: nass",
+    "size": 60,
+    "hardness": 0.2,
+    "opacity": 0.35,
+    "pressureSize": false,
+    "pressureOpacity": true
+   },
+   "forward": true,
+   "expect": "fine"
+  },
+  {
+   "text": "",
+   "current": {
+    "name": "Lasur: nass",
+    "size": 60,
+    "hardness": 0.2,
+    "opacity": 0.35,
+    "pressureSize": false,
+    "pressureOpacity": true
+   },
+   "forward": false,
+   "expect": "airbrush"
+  },
+  {
+   "text": "250:1000:1000:1:Ink, fine",
+   "current": {
+    "name": "",
+    "size": 96,
+    "hardness": 0,
+    "opacity": 0.2,
+    "pressureSize": false,
+    "pressureOpacity": true
+   },
+   "forward": true,
+   "expect": "Ink, fine"
+  },
+  {
+   "text": "250:1000:1000:1:Ink, fine",
+   "current": {
+    "name": "",
+    "size": 3,
+    "hardness": 1,
+    "opacity": 1,
+    "pressureSize": true,
+    "pressureOpacity": false
+   },
+   "forward": false,
+   "expect": "Ink, fine"
+  }
+ ],
+ "refused": [
+  "1:2",
+  "5:1000:1000:0:x",
+  "250:1000:1000:4:x",
+  "250:1000:1000:1:Ink, fine\n250:1000:1000:1:Ink, fine",
+  "250:1001:1000:0:x"
+ ],
+ "automaticName": {
+  "brush": {
+   "name": "",
+   "size": 24,
+   "hardness": 1,
+   "opacity": 0.8,
+   "pressureSize": true,
+   "pressureOpacity": false
+  },
+  "expect": "24 px 100/80"
+ }
+}

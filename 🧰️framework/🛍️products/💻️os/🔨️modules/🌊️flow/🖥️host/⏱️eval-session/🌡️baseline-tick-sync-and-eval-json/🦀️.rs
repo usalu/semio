@@ -3,6 +3,18 @@
 use super::*;
 use neural_engine::ColdRetire;
 
+/// 🌐️ A level row with its engine failure in the canvas language; an operator's own words stay.
+fn worded_level_row(mut row:semio_framework_pack_json::Value,locale:&str)->semio_framework_pack_json::Value{
+    if let semio_framework_pack_json::Value::Object(fields)=&mut row{
+        let fault=fields.remove("fault").and_then(|fault|semio_framework_pack_json::from_json_str::<Dictionary>(&semio_framework_pack_json::to_string(&fault),semio_framework_pack_json::JsonMemberPolicy::Reject).ok());
+        if let Some(fault)=fault{
+            if let Some(text)=flow_error_text(&fault,locale){fields.insert("error",semio_framework_pack_json::Value::String(text));}
+            fault.retire_cold();
+        }
+    }
+    row
+}
+
 impl FlowEvalSession {
     /// 📥️ Retains the same admitted original Host across evaluation and publication turns.
     pub fn retain_tick_host(&mut self,host:FlowHost,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,(ValueError,FlowHost)>{
@@ -146,7 +158,9 @@ impl FlowEvalSession {
         keep_convergence: bool,
         project: impl FnOnce(&mut std::collections::HashMap<String, neural_engine::Dictionary>),
     ) -> (bool, bool) {
-        let remaining = host.evaluate_cold_step_with_seeds(flow_eval_tick_budget(turn_started_us), &|hash| !self.has_evaluation_progress(hash), project).expect("cold evaluation diagnostics require completed publication");
+        let levels = self.level_recorder(true).map(std::sync::Mutex::new);
+        let remaining = host.evaluate_cold_step_observing(flow_eval_tick_budget(turn_started_us), &|hash| !self.has_evaluation_progress(hash), project, levels.as_ref()).expect("cold evaluation diagnostics require completed publication");
+        self.install_levels(levels.and_then(|levels| levels.into_inner().ok()), remaining.is_empty()).into_iter().for_each(neural_engine::LevelRecord::retire_cold);
         while !host.baseline_publication_terminal_is_empty(){let demand=host.next_baseline_publication_demands(4096).expect("cold baseline demand");let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};crate::cold_effect(grant,|effect|host.baseline_publication_step(effect)).expect("cold baseline publication turn").expect("cold baseline publication quote").expect("cold baseline publication");}
         let state = &mut *self.state;
         let previous = state.eval_json.replace(SharedOwner::from_cold(host.last_eval_json.clone()));
@@ -266,20 +280,21 @@ impl FlowEvalSession {
 
     /// 🪞️ Emits display-only channels paired with the exact current evaluation source.
     /// @see ../../📤️publication/🖼️display/🧬️scene-evaluation/🔣️.json
-    pub fn scene_eval_json_for_snapshot(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<String>{self.scene_eval_json_for_level(source,infos,&[],1)}
+    pub fn scene_eval_json_for_snapshot(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<String>{self.scene_eval_json_for_level(source,infos,&[],1,"")}
 
     /// 🪆️ The same channels with the rows inside the cluster level `picks` leads to, one `(cluster, item, round)` per step down, as far as the level walk has published them for `count` instances.
-    pub fn scene_eval_json_for_level(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>, picks:&[(String,usize,usize)], count:usize)->Option<String>{
+    pub fn scene_eval_json_for_level(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>, picks:&[(String,usize,usize)], count:usize, locale:&str)->Option<String>{
         if self.closing{return None}
         let generation=flow_extension_registry_generation();
         let mut tree=FlowHost::project_tree(source,infos);let seeds=FlowHost::project_seeds(source);
         let projected=FlowHost::scene_evaluation_source_from(&tree,&seeds);
         semio_os_flow_operators::artifact_nodes::ephemeral::overlay(self.preview_cache_identity,&mut tree);
         let matches=self.state.scene_eval_paired&&self.state.flow_extension_generation==generation&&self.state.previous_snapshot.as_deref().is_some_and(|baseline|baseline.tree_source()==&tree&&baseline.seed_source().len()==seeds.len()&&seeds.iter().all(|(key,value)|baseline.seed_source().get(key)==Some(value)));
-        let inner=if matches{self.cluster_level_eval_entries(picks,count)}else{Vec::new()};
+        let inner=if matches{self.cluster_level_eval_entries(infos,picks,count)}else{Vec::new()};
+        let provisional=!inner.is_empty()&&self.level_is_provisional(source,picks);
         tree.retire_cold();seeds.retire_cold();
         let mut channels=if matches{semio_framework_pack_json::parse(self.eval_json(),semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value|value.as_object().is_some()).unwrap_or(semio_framework_pack_json::Value::Null)}else{semio_framework_pack_json::Value::Null};
-        if let semio_framework_pack_json::Value::Object(rows)=&mut channels{for(key,row)in inner{rows.insert(key,row);}}
+        if let semio_framework_pack_json::Value::Object(rows)=&mut channels{for(key,row)in inner{let mut row=worded_level_row(row,locale);if provisional{if let semio_framework_pack_json::Value::Object(fields)=&mut row{fields.insert("provisional",semio_framework_pack_json::Value::Bool(true));}}rows.insert(key,row);}}
         if generation!=flow_extension_registry_generation(){return None}
         Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
             ("version".into(),semio_framework_pack_json::Value::Number(1.into())),

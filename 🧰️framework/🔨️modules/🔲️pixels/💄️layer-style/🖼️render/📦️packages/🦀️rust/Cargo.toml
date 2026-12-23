@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-pixels-layer-style-render"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Chunked first-party renderer of drop shadow and outline over the shared raster stack compositor"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-layer-style-render"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-pixels-layer-style = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

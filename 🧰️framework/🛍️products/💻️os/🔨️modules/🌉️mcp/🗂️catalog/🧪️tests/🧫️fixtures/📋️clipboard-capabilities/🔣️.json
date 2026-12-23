@@ -1,0 +1,15 @@
+{
+  "capabilities": [
+    { "id": "framework.copy", "scopes": ["artifacts.read"], "required": [], "payload": "output", "description": { "en": "no person's clipboard is read or written", "de": "keine Zwischenablage einer Person wird gelesen oder geschrieben" } },
+    { "id": "framework.cut", "scopes": ["artifacts.write"], "required": [], "payload": "output", "description": { "en": "no person's clipboard is read or written", "de": "keine Zwischenablage einer Person wird gelesen oder geschrieben" } },
+    { "id": "framework.paste", "scopes": ["artifacts.write"], "required": ["fragment"], "payload": "input", "description": { "en": "no person's clipboard is read or written", "de": "keine Zwischenablage einer Person wird gelesen oder geschrieben" } }
+  ],
+  "fragments": [
+    { "name": "a text fragment", "valid": true, "value": { "schema": "note.blocks", "mediaType": { "class": "text", "form": "document" }, "dslText": "note", "sourceApp": "s.note.note", "label": "1 block" } },
+    { "name": "a fragment with its lossless bytes", "valid": true, "value": { "schema": "note.blocks", "mediaType": { "class": "threeD", "form": "brep" }, "dslText": "", "packBytes": [0, 255], "sourceApp": "s.cad.part", "label": "Körper" } },
+    { "name": "plain text is not a fragment", "valid": false, "value": "note" },
+    { "name": "a fragment without its media type", "valid": false, "value": { "schema": "note.blocks", "dslText": "note", "sourceApp": "s.note.note", "label": "1 block" } },
+    { "name": "a byte outside a byte", "valid": false, "value": { "schema": "note.blocks", "mediaType": { "class": "text", "form": "document" }, "dslText": "", "packBytes": [256], "sourceApp": "s.note.note", "label": "" } },
+    { "name": "an unknown field", "valid": false, "value": { "schema": "note.blocks", "mediaType": { "class": "text", "form": "document" }, "dslText": "", "sourceApp": "s.note.note", "label": "", "systemClipboard": true } }
+  ]
+}

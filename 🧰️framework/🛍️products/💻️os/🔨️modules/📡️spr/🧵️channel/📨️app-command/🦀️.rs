@@ -294,7 +294,7 @@ pub enum AppCommand {
         config_ops: Vec<u8>,
         draft_ops: Vec<u8>,
     },
-    /// 🔎️ Reads decoded app state: `query` is UTF-8 JSON `{part, at?, warm?}`, part being `document`, `config`, `draft`, `windowConfigs` or `children`. Reply `AppFrame::State`. CHANNEL_VERSION 26 wire addition.
+    /// 🔎️ Reads app state: `query` is UTF-8 JSON `{part, at?, warm?}`, part being `document`, `pack` (the document's snapshot pack at the head or at `at`, answered as the raw pack bytes), `config`, `draft`, `windowConfigs` or `children`. Reply `AppFrame::State`. CHANNEL_VERSION 26 wire addition.
     ReadState { seq: u64, query: Vec<u8> },
 }
 //#endregion 🔖️AppCommand

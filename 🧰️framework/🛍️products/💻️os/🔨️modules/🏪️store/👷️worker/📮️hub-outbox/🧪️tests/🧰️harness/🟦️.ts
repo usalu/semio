@@ -11,8 +11,7 @@ import { acknowledgeAtomicHubGroup, atomicHubBackbone, relayAtomicHubPart } from
 import { artifacts } from "../../../🧾️document-state/🟦️.ts";
 import { encodeDocumentBackboneEnvelopeBatchExact } from "@semio-tech/framework-replication";
 import { restoreHubOutbox } from "../../🔁️restore/🟦️.ts";
-import { flushMutationsToHubIfReady } from "../../🟦️.ts";
-import { durableOutboxBound } from "../../🗄️durable/🔗️binding/🟦️.ts";
+import { durableOutboxBound, flushMutationsToHubIfReady } from "../../🟦️.ts";
 
 export type HubOperation = Readonly<{ id: string; content: string; dependencies: readonly string[] }>;
 

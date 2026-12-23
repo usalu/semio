@@ -12,6 +12,7 @@ import { keepArtifactOpeningV1 } from "../../../🗂️local-catalog/📥️arti
 import { localCatalogBindingV1 } from "../../../🗂️local-catalog/🟦️.ts";
 import { faultDisplayMessage } from "@semio-tech/framework/app-channel";
 import { programHistoryKeyV1, spawnedProgramViewStateV1 } from "../../../🪟️spawned-program/🟦️.ts";
+import { resolveManifestLabel } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ShellArtifactBridgeV1, ShellArtifactInstanceV1 } from "../../../🗿️artifact-access-port/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../../🛫️spawned-session/🟦️.ts";
@@ -19,9 +20,9 @@ import type { ShellCoreAfterSpawnedSession } from "../../../🛫️spawned-sessi
 const DOCUMENT_IDENTITY = "application/vnd.semio.document-identity";
 const faultCode = (bytes: Uint8Array): string => faultDisplayMessage(Array.from(bytes), decodePackValue).split(":")[0]!;
 
-type Core = Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "sessionRef" | "spawnedAppsRef" | "openDocumentSessionsRef" | "historyStore" | "applyHistoryPatch" | "applyHostEffectsRef" | "captureProgramEffectOwner" | "localCatalogRef" | "localDataDir" | "readLocalDocumentRef" | "writeLocalDocumentRef" | "recordLocalCatalogRef" | "openDocumentRef" | "closeDocumentRef" | "documentAttachmentLane" | "catalog" | "installPlugin" | "pluginOpInFlightRef" | "refreshUiRef">;
+type Core = Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "sessionRef" | "spawnedAppsRef" | "openDocumentSessionsRef" | "historyStore" | "applyHistoryPatch" | "applyHostEffectsRef" | "captureProgramEffectOwner" | "localCatalogRef" | "localDataDir" | "readLocalDocumentRef" | "writeLocalDocumentRef" | "recordLocalCatalogRef" | "openDocumentRef" | "closeDocumentRef" | "documentAttachmentLane" | "catalog" | "installPlugin" | "pluginOpInFlightRef" | "refreshUiRef" | "uiTerminologyRef" | "uiLocaleRef">;
 
-export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef, localDataDir, readLocalDocumentRef, writeLocalDocumentRef, recordLocalCatalogRef, openDocumentRef, closeDocumentRef, documentAttachmentLane, catalog, installPlugin, pluginOpInFlightRef, refreshUiRef }: Core): ShellArtifactBridgeV1 {
+export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef, localDataDir, readLocalDocumentRef, writeLocalDocumentRef, recordLocalCatalogRef, openDocumentRef, closeDocumentRef, documentAttachmentLane, catalog, installPlugin, pluginOpInFlightRef, refreshUiRef, uiTerminologyRef, uiLocaleRef }: Core): ShellArtifactBridgeV1 {
   const own = new Map<string, Readonly<{ pluginId: string; instanceId: number; appId: string; name: string; receipt?: Readonly<{ runtimeKey: string; clientInstanceId: string }> }>>();
   const background = (pluginId: string, instanceId: number) => own.get(programHistoryKeyV1({ pluginId, instanceId }));
   const appOf = (pluginId: string, appId: string) => loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId)?.manifest.apps.find((candidate) => candidate.id === appId);
@@ -154,7 +155,7 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
     },
     discard,
     describe: async (instance) => await handleOf(instance).readDecodedState(instance.instanceId, { part: "schema", kind: instance.kind }) as Readonly<Record<string, unknown>>,
-    title: (kind) => loadedPluginsRef.current.flatMap((entry) => entry.manifest.artifactKinds ?? []).find((entry) => entry.id === kind)?.name ?? kind,
+    title: (kind) => loadedPluginsRef.current.flatMap((entry) => entry.manifest.artifactKinds ?? []).filter((entry) => entry.id === kind).map((entry) => resolveManifestLabel(entry.label, uiTerminologyRef.current, uiLocaleRef.current))[0] || kind,
     async claim(instance, documentId) {
       const claimed = await handleOf(instance).transactionPrepare(instance.instanceId, documentId, { form: "owner", mutationId: DOCUMENT_IDENTITY, payload: new TextEncoder().encode(documentId) });
       return claimed.rejection === null ? null : faultCode(claimed.rejection);

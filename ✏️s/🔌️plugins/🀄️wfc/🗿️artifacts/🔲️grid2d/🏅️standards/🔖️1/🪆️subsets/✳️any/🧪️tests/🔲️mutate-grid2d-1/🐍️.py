@@ -191,7 +191,8 @@ def diff(**lanes: Any) -> dict:
 
 def removals(base: list[dict], key: Callable[[dict], str], ids: list[str]) -> dict:
     """➖ The removals of `ids`, each at its base index."""
-    return rows(removed=[{"id": identifier, "index": next(at for at, item in enumerate(base) if key(item) == identifier)} for identifier in ids if any(key(item) == identifier for item in base)])
+    at = {key(item): index for index, item in enumerate(base)}
+    return rows(removed=[{"id": identifier, "index": at[identifier]} for identifier in ids if identifier in at])
 
 
 def insertion(index: int, row: dict) -> dict:
@@ -253,33 +254,53 @@ def no_op(code: str = "mutation.no-op") -> Outcome:
     return Outcome("no-op", [{"level": "warning", "code": code}], diff())
 
 
-def hand_state(base: dict, x: int, y: int) -> dict:
-    """🧾 The assignment that reproduces what cell `(x, y)` holds: its pin and its allowed tiles."""
-    out: dict[str, Any] = {"x": x, "y": y}
-    pin = _find_cell(base["pinned"], x, y)
-    if pin:
-        out["pinned"] = pin["tileId"]
-    held = _find_cell(base.get("restricted", []), x, y)
-    if held:
-        out["allowed"] = list(held["tileIds"])
+def hand_states(base: dict) -> dict:
+    """🧾 The assignment that reproduces every occupied cell: its pin, its allowed tiles, and `masked` for a hole."""
+    out: dict[tuple[int, int], dict] = {}
+    state = lambda row: out.setdefault((row["x"], row["y"]), {"x": row["x"], "y": row["y"]})
+    for row in base["pinned"]:
+        state(row)["pinned"] = row["tileId"]
+    for row in base.get("restricted", []):
+        state(row)["allowed"] = list(row["tileIds"])
+    for row in base["masked"]:
+        state(row)["masked"] = True
     return out
 
 
 def normalized(assignment: dict) -> dict:
     """🧹 Allowed tiles are ascending and duplicate free."""
-    out: dict[str, Any] = {"x": assignment["x"], "y": assignment["y"]}
-    if assignment.get("pinned") is not None:
-        out["pinned"] = assignment["pinned"]
+    out = {key: value for key, value in assignment.items() if value is not None and key != "allowed"}
     if assignment.get("allowed"):
         out["allowed"] = sorted(set(assignment["allowed"]))
     return out
 
 
 def held_states(base: dict, wanted) -> list[dict]:
-    """🧾 The hand states of the pinned or restricted cells `wanted` picks, row-major."""
-    keys = {(row["x"], row["y"]) for row in [*base["pinned"], *base.get("restricted", [])]}
-    states = [hand_state(base, x, y) for x, y in sorted(keys, key=lambda key: (key[1], key[0]))]
-    return [state for state in states if wanted(state)]
+    """🧾 The hand states of the masked, pinned or restricted cells `wanted` picks, row-major."""
+    states = hand_states(base)
+    return [states[key] for key in sorted(states, key=lambda key: (key[1], key[0])) if wanted(states[key])]
+
+
+def previous_states(base: dict, assignments: list[dict]) -> list[dict]:
+    """↩️ What undoes the assignments that change something."""
+    states = hand_states(base)
+    out = []
+    for assignment in assignments:
+        wanted = normalized(assignment)
+        held = dict(states.get((assignment["x"], assignment["y"]), {"x": assignment["x"], "y": assignment["y"]}))
+        was = held.pop("masked", False)
+        if (held.get("pinned"), held.get("allowed")) != (wanted.get("pinned"), wanted.get("allowed")) or wanted.get("masked", was) != was:
+            out.append({**held, "masked": was} if "masked" in wanted else held)
+    return out
+
+
+def _mask_lane(before: list[dict], after: set) -> dict:
+    """🕳️ The positional delta between the row-major hole list and the holes `after`."""
+    ordered = sorted(after, key=lambda key: (key[1], key[0]))
+    held = {(row["x"], row["y"]) for row in before}
+    removed = [{"id": cell_id(row["x"], row["y"]), "index": at} for at, row in enumerate(before) if (row["x"], row["y"]) not in after]
+    inserted = [{"index": at, "row": cell(*key)} for at, key in enumerate(ordered) if key not in held]
+    return rows(removed=removed, inserted=inserted)
 
 
 def _cell_lane(before: list[dict], after: dict, field: str) -> dict:
@@ -330,20 +351,25 @@ def build(base: dict, mutation: dict) -> Outcome:
         pins = {(row["x"], row["y"]): row for row in base["pinned"]}
         narrowed = {(row["x"], row["y"]): row for row in base.get("restricted", [])}
         named: set[tuple[int, int]] = set()
+        holes = set(masked)
         for entry in cells:
             at = (entry["x"], entry["y"])
             chosen = ([entry["pinned"]] if entry.get("pinned") is not None else []) + entry.get("allowed", [])
-            if entry["x"] >= base["width"] or entry["y"] >= base["height"] or at in named or any(tile_id not in tiles for tile_id in chosen) or (entry.get("pinned") is not None and at in masked) or (entry.get("pinned") is not None and entry.get("allowed") and entry["pinned"] not in entry["allowed"]):
+            if entry["x"] >= base["width"] or entry["y"] >= base["height"] or at in named or any(tile_id not in tiles for tile_id in chosen) or (entry.get("pinned") is not None and entry.get("masked", at in masked)) or (entry.get("pinned") is not None and entry.get("allowed") and entry["pinned"] not in entry["allowed"]):
                 return fatal("mutation.invariant")
             named.add(at)
             state = normalized(entry)
+            if state.get("masked") is True:
+                holes.add(at)
+            elif state.get("masked") is False:
+                holes.discard(at)
             pins.pop(at, None)
             narrowed.pop(at, None)
             if "pinned" in state:
                 pins[at] = pinned(entry["x"], entry["y"], state["pinned"])
             if "allowed" in state:
                 narrowed[at] = restricted(entry["x"], entry["y"], state["allowed"])
-        delta = diff(pinned=_cell_lane(base["pinned"], pins, "tileId"), restricted=_cell_lane(base.get("restricted", []), narrowed, "tileIds"))
+        delta = diff(pinned=_cell_lane(base["pinned"], pins, "tileId"), restricted=_cell_lane(base.get("restricted", []), narrowed, "tileIds"), masked=_mask_lane(base["masked"], holes))
         return no_op() if delta == diff() else applied(delta)
     if variant == "ResizeGrid":
         if payload["width"] == 0 or payload["height"] == 0 or payload["width"] > 128 or payload["height"] > 128:
@@ -593,15 +619,13 @@ def inverse(base: dict, mutation: dict) -> list[dict]:
     if variant == "ReplaceContent":
         return [] if content_of(base) == payload["content"] else [{"ReplaceContent": {"content": content_of(base)}}]
     if variant == "AssignCells":
-        previous = [(hand_state(base, entry["x"], entry["y"]), normalized(entry)) for entry in payload["cells"]]
-        changed = [held for held, wanted in previous if held != wanted]
+        changed = previous_states(base, payload["cells"])
         return [{"AssignCells": {"cells": changed}}] if changed else []
     if variant == "ResizeGrid":
         if base["width"] == payload["width"] and base["height"] == payload["height"]:
             return []
         outside = lambda row: row["x"] >= payload["width"] or row["y"] >= payload["height"]
         steps: list[dict] = [{"ResizeGrid": {"width": base["width"], "height": base["height"]}}]
-        steps += [{"MaskCell": {"x": row["x"], "y": row["y"]}} for row in base["masked"] if outside(row)]
         held = held_states(base, outside)
         if held:
             steps.append({"AssignCells": {"cells": held}})
@@ -758,8 +782,26 @@ def load(root: pathlib.Path, *parts: str) -> object:
     return json.loads((root.joinpath(*parts)).read_text(encoding="utf-8"))
 
 
+def replay_largest_shrink() -> int:
+    """🕳️ The largest fully masked grid, shrunk, undone and redone."""
+    case = load(pathlib.Path(__file__).resolve().parents[2], "🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/🎞️largest-shrink.json")
+    before = {"width": case["width"], "height": case["height"], "tiles": [], "rules": [], "pinned": [], "restricted": [], "masked": [cell(x, y) for y in range(case["height"]) for x in range(case["width"])]}
+    mutation = {"ResizeGrid": {"width": case["shrunkWidth"], "height": case["shrunkHeight"]}}
+    steps = inverse(before, mutation)
+    failures = int(len(before["masked"]) != case["maskedBefore"] or len(steps) != case["inverseRows"])
+    for _ in range(2):
+        shrunk = apply(before, build(before, mutation).delta)
+        restored = shrunk
+        for step in steps:
+            restored = apply(restored, build(restored, step).delta)
+        failures += int(len(shrunk["masked"]) != case["maskedAfter"] or restored["masked"] != before["masked"] or (restored["width"], restored["height"]) != (case["width"], case["height"]))
+    if failures:
+        print("FAIL resize-grid/largest-shrink")
+    return failures
+
+
 def replay() -> int:
-    failures = 0
+    failures = replay_largest_shrink()
     for kind, directory, case in VECTORS:
         root = FIXTURES / directory / case
         before = load(root, "📸️snapshot/⬅️before/🔣️.json")

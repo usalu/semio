@@ -9,6 +9,8 @@
 //! | `zoom-wheel` | `interactionHover`, `noteWorldNavigation`, `setCamera` | `interactionHover` | the notch resolved the window's own `ScrollRegion`, whose id names no `.pane`/`.map` surface, so `wheel_reaches_scene_surface` refused and the world never saw it (`🗑️generated/w11a-parity-run-14/wgpu/console.txt:19476`, `wheel apply … hit=Some(ScrollRegion) control=Some("") propagates=false`) |
 //! | `example-picker-dismiss` | `engagementAbort` | (none) | the open picker made `idle` false, so the app-keybinding rung never ran, and the sync Escape arm closed the picker and returned |
 
+use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 use semio_renderer_wgpu_fixtures::shell::{retained_world_sequence_probe_closing, test_app};
 use super::*;
 use infinite_world::world::World3dState;

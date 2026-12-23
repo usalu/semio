@@ -5,19 +5,25 @@ use super::{NodeId, ObserveHeuristic, PatternId, RestartSchedule, ValueSampler};
 
 pub(super) const PREVIEW_ITEM_LIMIT: usize = 256;
 
+/// 📦️ Most patterns, trail entries or removals one solver unit handles.
+pub(super) const UNIT_PATTERNS: usize = 64;
+
+/// 📦️ Most relation-row words one solver unit folds into an arc's support.
+pub(super) const UNIT_ROW_WORDS: usize = 1024;
+
 pub(super) const PREVIEW_UNIT_INTERVAL: u64 = 16;
 
 pub(super) const PREVIEW_TIME_INTERVAL_MS: u64 = 16;
 
 pub(super) const CHECKPOINT_INTERVAL: u64 = 64;
 
-pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ005";
+pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ006";
 
 pub const MAX_CHECKPOINT_BYTES: usize = 1 << 20;
 
-const CHECKPOINT_HEADER_IDENTITY_U64_FIELDS: usize = 8;
+const CHECKPOINT_HEADER_IDENTITY_U64_FIELDS: usize = 5;
 
-const CHECKPOINT_HEADER_INPUT_U64_FIELDS: usize = 2;
+const CHECKPOINT_HEADER_INPUT_U64_FIELDS: usize = 4;
 
 const CHECKPOINT_HEADER_RNG_U64_FIELDS: usize = 4;
 
@@ -28,6 +34,10 @@ const CHECKPOINT_HEADER_COUNT_U64_FIELDS: usize = 6;
 pub(super) const CHECKPOINT_HEADER_U64_FIELDS: usize = CHECKPOINT_HEADER_IDENTITY_U64_FIELDS + CHECKPOINT_HEADER_INPUT_U64_FIELDS + CHECKPOINT_HEADER_RNG_U64_FIELDS + CHECKPOINT_HEADER_PROGRESS_U64_FIELDS + CHECKPOINT_HEADER_COUNT_U64_FIELDS;
 
 pub(super) const CHECKPOINT_FIXED_HEADER_BYTES: usize = CHECKPOINT_MAGIC.len() + CHECKPOINT_HEADER_U64_FIELDS * size_of::<u64>();
+
+pub(super) const CHECKPOINT_TRAILER_BYTES: usize = size_of::<u64>();
+
+pub(super) const WFC_CHECKPOINT_DAMAGED: &str = "wfc-checkpoint-damaged";
 
 pub(super) const CHECKPOINT_TRAIL_ENTRY_BYTES: usize = 2 * size_of::<u32>();
 
@@ -74,6 +84,16 @@ pub(super) fn fold_input_digest(digest: u64, word: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)
+}
+
+/// 🧾️ Folds checkpoint bytes, four at a time, into the integrity digest that closes a checkpoint.
+pub(super) fn fold_checkpoint(digest: u64, bytes: &[u8]) -> u64 {
+    bytes.chunks_exact(4).fold(digest, |digest, word| fold_input_digest(digest, u64::from(u32::from_le_bytes([word[0], word[1], word[2], word[3]]))))
+}
+
+/// ⚙️ Digest of the solver settings, every field of them.
+pub(super) fn config_digest(config: &WfcJobConfig) -> u64 {
+    format!("{config:?}").bytes().fold(INPUT_DIGEST_SEED, |digest, byte| fold_input_digest(digest, u64::from(byte)))
 }
 
 /// 🧱️ One word of the unrestricted domain over `patterns` patterns.

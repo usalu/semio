@@ -22,6 +22,15 @@ fn no_published_schema_contains_a_bare_boolean_subschema() {
     }
 }
 
+/// 🚩️ A boolean literal a schema names is a value, never a boolean schema.
+#[test]
+fn normalize_keeps_literal_values() {
+    let mut value = serde_json::json!({ "properties": { "paged": { "const": true }, "on": { "enum": [true, false], "default": false } } });
+    let kept = value.clone();
+    normalize_boolean_subschemas(&mut value);
+    assert_eq!(value, kept);
+}
+
 #[test]
 fn normalize_rewrites_booleans_but_leaves_boolean_keywords_alone() {
     let mut value = serde_json::json!({ "properties": { "free": true, "never": false }, "additionalProperties": false, "uniqueItems": true });
@@ -49,7 +58,9 @@ fn invocation_report_example() -> serde_json::Value {
         undo_token: Some("undo_abc".into()),
         postconditions: vec!["selection.moved".into()],
         replayed: false,
+        job_id: None,
         untrusted: serde_json::Value::Null,
+        untrusted_warnings: serde_json::Value::Null,
     })
     .unwrap()
 }

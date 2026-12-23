@@ -8,6 +8,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
 import{admissionHostV1,decideHostCapacityV1,hostFloorMegabytesV1,readHostCapacityPolicyV1,withUnmanagedHostV1,hostInteractiveReserveMegabytesV1,type HostCapacityPolicyV1,type HostSampleV1}from"../../📏️decision/🟦️.ts";
+import{reduceHostSampleV1}from"../../📡️sampling/🟦️.ts";
 import policyFile from"../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json"with{type:"json"};
 import vectors from"./🔣️.json"with{type:"json"};
 
@@ -23,7 +24,7 @@ p=json.loads(sys.argv[1]);out=[]
 for v in json.loads(sys.argv[2]):
     h=v["host"];m=p["memory"];r=m["pressureCharge"]
     total=h["totalMegabytes"];comp=h["compressedMegabytes"]
-    credited=comp*m["compressedReclaimBasisPoints"]//10000 if h["pressure"]=="normal" else 0
+    credited=comp*m["compressedReclaimBasisPoints"]//10000 if h["pressure"]=="normal" and h.get("platform")!="darwin" else 0
     allowed=comp*(10000-r["compressedBasisPoints"])//10000
     swapped=int(max(0,h["swapUsedMegabytes"]-total*r["swapToleratedBasisPoints"]//10000)*r["swapBasisPoints"]/10000)
     cap=total*r["maximumBasisPoints"]//10000 if "maximumBasisPoints" in r else float("inf")
@@ -65,7 +66,7 @@ test("the progress guarantee: an idle host admits the oldest memory waiter that 
   expect(run.status,run.stderr).toBe(0);
   const modelled=JSON.parse(run.stdout) as [string,string,number][],rules=readHostCapacityPolicyV1(uncapped as never),now=1_800_000_000_000;
   vectors.guarantee.cases.forEach((row,at)=>{
-   const sample={version:1,atMs:now,platform:"darwin",openFiles:100,openFilesMaximum:245760,attachedImages:null,swapOutMegabytesPerSecond:0,...row.host} as unknown as HostSampleV1;
+   const sample={version:1,atMs:now,platform:"linux",openFiles:100,openFilesMaximum:245760,attachedImages:null,swapOutMegabytesPerSecond:0,...row.host} as unknown as HostSampleV1;
    const ledger=((row as {grants?:{observedMegabytes:number}[]}).grants??[]).map((grant,index)=>({id:`grant${index}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.observedMegabytes,observedMegabytes:grant.observedMegabytes,admittedAtMs:now-3_600_000,priority:"batch",pid:1,bootAtMs:0}) as never);
    const waiter={request:{id:"guarantee-waiter",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:row.needMegabytes,cpuPerJob:1},arrivedAtMs:now-1_200_000,pid:2} as never;
    const decision=decideHostCapacityV1(rules,withUnmanagedHostV1(sample,ledger),ledger,[waiter],now).decisions[0]!;
@@ -73,4 +74,13 @@ test("the progress guarantee: an idle host admits the oldest memory waiter that 
    expect({verdict:decision.verdict,reason:decision.reason,reservedMegabytes:decision.reservedMegabytes} as unknown,row.name).toEqual(row.expected);
   });
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("the charge takes back only what the sampler credited: nothing on darwin, up to the cap elsewhere",()=>{
+ for(const row of vectors.uncredited.cases){
+  const host={...vectors.uncredited.host,platform:row.platform} as unknown as HostSampleV1;
+  expect(admissionHostV1(policy,host).availableMegabytes,row.platform).toBe(row.availableMegabytes);
+  const sampled=reduceHostSampleV1({memory:{compressedReclaimBasisPoints:5000},pressure:policy.pressure},{platform:row.platform as HostSampleV1["platform"],cores:10,totalMegabytes:16384,atMs:1,load:1},{availableBytes:6931*1048576,compressedBytes:3793*1048576,pressureLevel:"normal",swapUsedBytes:0,swappedOutBytes:0,openFiles:1,openFilesMaximum:2,attachedImages:null} as never);
+  expect(sampled.availableMegabytes,row.platform).toBe(row.platform==="darwin"?6931:6931+1896);
+ }
 });

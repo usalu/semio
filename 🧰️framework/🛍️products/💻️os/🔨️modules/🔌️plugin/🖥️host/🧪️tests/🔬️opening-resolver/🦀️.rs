@@ -10,6 +10,7 @@ async fn step1_explicit_default_still_in_router_wins() {
         .register_manifest(
             "cad",
             &PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "cad".into(),
                 label: semio_ui_locale::LocalizedLabel::data("cad"),
                 version: "0.1.0".into(),
@@ -30,6 +31,7 @@ async fn step1_explicit_default_still_in_router_wins() {
         .register_manifest(
             "norm",
             &PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "norm".into(),
                 label: semio_ui_locale::LocalizedLabel::data("norm"),
                 version: "0.1.0".into(),
@@ -59,6 +61,7 @@ async fn step2_and_step3_collapse_to_the_owner_surface_when_default_is_stale() {
         .register_manifest(
             "cad",
             &PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "cad".into(),
                 label: semio_ui_locale::LocalizedLabel::data("cad"),
                 version: "0.1.0".into(),
@@ -88,6 +91,7 @@ async fn step3_first_entry_when_the_owner_has_no_surface_for_this_role() {
         .register_manifest(
             "cad",
             &PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "cad".into(),
                 label: semio_ui_locale::LocalizedLabel::data("cad"),
                 version: "0.1.0".into(),
@@ -108,6 +112,7 @@ async fn step3_first_entry_when_the_owner_has_no_surface_for_this_role() {
         .register_manifest(
             "norm",
             &PluginManifest {
+                child_slots: Vec::new(),
                 plugin_id: "norm".into(),
                 label: semio_ui_locale::LocalizedLabel::data("norm"),
                 version: "0.1.0".into(),

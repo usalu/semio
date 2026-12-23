@@ -9,6 +9,8 @@ export type Sample = Readonly<{ decided: number; total: number; steps: number; p
 export type Run = Readonly<{ state: string; decided: number; total: number; steps: number }>;
 export type Still = Readonly<{ picture: string | null; summary: string; edits: number }>;
 export type Form = Readonly<{ action: string; args: Readonly<Record<string, string>> }>;
+export type Notice = Readonly<{ code: string; text: string }>;
+export type Refusal = Readonly<{ code: string; text: Text }>;
 
 /** 🔑️ A row answers to a key when its DOM id is that key or ends with it after a path or section separator. */
 export const rowByKey = (rows: readonly Row[], key: string): Row | null => rows.find(row => row.id === key || row.id.endsWith("/" + key) || row.id.endsWith("." + key)) ?? null;
@@ -86,7 +88,35 @@ export const singleStep = (before: Run | null, after: Run | null): boolean => be
 
 export const resumed = (held: Run | null, later: Run | null): boolean => held !== null && later !== null && held.state === "paused" && later.state !== "paused" && later.state !== "aborted" && later.steps > held.steps;
 
-export const cancelledCleanly = (run: Run | null, before: Still, after: Still): boolean => run?.state === "aborted" && before.picture !== null && before.picture === after.picture && before.summary !== "" && before.summary === after.summary && before.edits === after.edits;
+export const unchanged = (before: Still, after: Still): boolean => before.picture !== null && before.picture === after.picture && before.summary !== "" && before.summary === after.summary && before.edits === after.edits;
+
+export const cancelledCleanly = (run: Run | null, before: Still, after: Still): boolean => run?.state === "aborted" && unchanged(before, after);
+
+/** 📣️ The notice of a refusal carries its code and the words of the requested language, `{n}` filled with the number of affected slots. */
+export const refusalShown = (notice: Notice | null, refusal: Refusal, locale: Locale, affected = 1): boolean => notice !== null && notice.code === refusal.code && labelShown(notice.text, { en: refusal.text.en.replace("{n}", String(affected)), de: refusal.text.de.replace("{n}", String(affected)) }, locale);
+
+/** 🙅️ Collapsing nothing names the missing selection, starts no run and changes nothing. */
+export const refusedEmpty = (notice: Notice | null, refusal: Refusal, locale: Locale, runBefore: string | null, runAfter: string | null, before: Still, after: Still): boolean => refusalShown(notice, refusal, locale) && runBefore === runAfter && unchanged(before, after);
+
+/** 🚧️ A tile the kept restriction excludes is not offered, or pressing it is told and leaves the pinned slot as it was. */
+export function excludedPinRefused(held: Facts | null, after: Facts | null, pinnedBefore: number | null, pinnedAfter: number | null, offered: boolean, notice: Notice | null, refusal: Refusal, locale: Locale): boolean {
+  if (held?.state !== "pinned" || !after || pinnedBefore === null || pinnedAfter !== pinnedBefore) return false;
+  return after.key === held.key && after.state === held.state && after.text === held.text && (!offered || refusalShown(notice, refusal, locale));
+}
+
+/** 🧱️ With several slots selected one excluded target refuses the whole edit: every slot and the pin count stay, and the notice says how many are affected. */
+export function excludedBatchRefused(before: readonly (Facts | null)[], after: readonly (Facts | null)[], pinnedBefore: number | null, pinnedAfter: number | null, offered: boolean, notice: Notice | null, refusal: Refusal, locale: Locale, affected: number): boolean {
+  if (before.length < 2 || after.length !== before.length || pinnedBefore === null || pinnedAfter !== pinnedBefore) return false;
+  if (!before.every((facts, index) => facts !== null && after[index]?.key === facts.key && after[index]!.state === facts.state && after[index]!.count === facts.count)) return false;
+  return !offered || (refusalShown(notice, refusal, locale, affected) && [...notice!.text.matchAll(/\d+/gu)].some(found => found[0] === String(affected)));
+}
+
+/** 🧯️ A run stopped at its backtrack limit keeps the slots it had decided, decides not all, and names the limit in this language. */
+export const keptAtBacktrackLimit = (run: Run | null, kept: readonly (Facts | null)[], total: number, panel: string, words: Text, locale: Locale): boolean =>
+  run !== null && run.state !== "aborted" && run.total === total && run.decided >= kept.length && run.decided < total && kept.length > 0 && kept.every(collapsedByHand) && labelShown(panel, words, locale);
+
+/** 🌳️ The artifact panel marks the row of one slot as selected. */
+export const treeSynced = (rows: readonly Row[], id: string): boolean => rowByKey(rows.filter(row => row.selected), id) !== null;
 
 export const runState = (status: string, labels: Readonly<Record<string, Text>>): string => Object.entries(labels).find(([, label]) => status.startsWith(label.en) || status.startsWith(label.de))?.[0] ?? "other";
 
@@ -109,6 +139,9 @@ export const selectedCount = (heading: string | null, expected: number): boolean
 /** 🌐️ Select all reaches every slot, or every slot that is not masked. */
 export const selectedAll = (heading: string | null, total: number, masked: number): boolean => selectedCount(heading, total) || selectedCount(heading, total - masked);
 
+/** 🏔️ Select all on a large document counts every unmasked slot, or is refused above the editor's batch limit. */
+export const largeSelection = (counted: string | null, total: number, masked: number, limit: Readonly<{ cells: number; code: string }> | null, notice: Notice | null): boolean => limit && total - masked > limit.cells ? notice?.code === limit.code : selectedAll(counted, total, masked);
+
 /** ➕️ A view holds both slots of an added selection: both ids, or pixels that differ from the single selection. */
 export function additionShown(single: readonly string[] | string | null, both: readonly string[] | string | null, ids: readonly string[]): boolean {
   if (single === null || both === null) return false;
@@ -116,12 +149,12 @@ export function additionShown(single: readonly string[] | string | null, both: r
   return ids.length > 1 && ids.every(id => both.includes(id));
 }
 
-/** 🎯️ A scoped collapse decides every selected slot, pins at most those, and leaves every probed outside slot as it was. */
+/** 🎯️ A scoped collapse decides every selected slot in the preview only: it pins nothing and leaves every probed outside slot as it was. */
 export function onlySelectedChanged(selected: readonly (Facts | null)[], outside: readonly (readonly [Facts | null, Facts | null])[], pinnedBefore: number | null, pinnedAfter: number | null, newPins: readonly string[] | null): boolean {
   if (pinnedBefore === null || pinnedAfter === null || selected.length < 2 || outside.length === 0 || !selected.every(collapsedByHand)) return false;
   const keys = new Set(selected.map(facts => facts!.key));
   const delta = pinnedAfter - pinnedBefore;
-  if (delta < 1 || delta > keys.size || (newPins !== null && (newPins.length !== delta || !newPins.every(key => keys.has(key))))) return false;
+  if (delta !== 0 || (newPins !== null && newPins.length !== 0)) return false;
   return outside.every(([before, after]) => outsideUnchanged(before, after, pinnedBefore, pinnedAfter, keys.size));
 }
 

@@ -1,3 +1,4 @@
+import {casPackedPathV1} from "../🗜️packed/🟦️.ts";
 import {lstat,unlink} from "node:fs/promises";
 import {openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
 import {readCasPinsV1,readCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
@@ -16,8 +17,9 @@ export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|
  const held=options.held??(await readCasHeldCachedV1(store.root,store.policy,now())).digests;
  for(const hash of hashes){
   if(seen.has(hash)||!/^[0-9a-f]{64}$/u.test(hash))continue;seen.add(hash);options.signal?.throwIfAborted();
-  const path=store.objectPath(hash);let info;try{info=await lstat(path);}catch{missing++;continue;}
-  if(!info.isFile()){missing++;continue;}
+  const raw=store.objectPath(hash),forms=(await Promise.all([raw,casPackedPathV1(raw)].map(async path=>{try{const info=await lstat(path);return info.isFile()?{path,size:info.size,mtimeMs:info.mtimeMs,nlink:info.nlink}:undefined;}catch{return undefined;}}))).filter(form=>form!==undefined);
+  if(forms.length===0){missing++;continue;}
+  const info={size:forms.reduce((sum,form)=>sum+form.size,0),mtimeMs:Math.max(...forms.map(form=>form.mtimeMs)),nlink:Math.max(...forms.map(form=>form.nlink))};
   if(!held.has(hash)&&casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(store.root,store.policy,hash))>1){shared++;continue;}
   if(++checked%64===0)pins=await readCasPinsV1(store.root,now());
   if(pins.has(hash)){pinned++;continue;}
@@ -31,7 +33,9 @@ export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|
    if(pins.has(hash)){pinned++;continue;}
    if(await leasedNow(hash)){leased++;continue;}
    dropCasKeepersSyncV1(store.root,store.policy,hash);
-   try{await unlink(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){missing++;continue;}throw error;}
+   let removed=0;
+   for(const form of forms)try{await unlink(form.path);removed++;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+   if(removed===0){missing++;continue;}
    options.onReclaimed?.(hash,info.size);
   }
   entries++;bytes+=info.size;

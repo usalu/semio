@@ -291,13 +291,13 @@ class CanonicalCheckpointResourceOracleScript extends BundleScript {
     if (!validate(fixture.resource.value)) throw new Error("invalid canonical checkpoint resource: " + JSON.stringify(validate.errors));
     const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
     const untrusted = fixture.resource.value.untrusted;
-    const pack = Buffer.from(untrusted.content.packBase64, "base64");
+    const pack = Buffer.from(untrusted.content.historyBasePackBase64, "base64");
     const spr = Buffer.from(untrusted.content.sprBase64, "base64");
     deepStrictEqual(
       {
         pack: { byteLength: pack.byteLength, sha256: digest(pack) },
         spr: { byteLength: spr.byteLength, sha256: digest(spr) },
-        content: { packBase64: pack.toString("base64"), sprBase64: spr.toString("base64") },
+        content: { historyBasePackBase64: pack.toString("base64"), sprBase64: spr.toString("base64") },
         revision: { contentSha256: digest(Buffer.concat([pack, spr])), headEditId: fixture.resource.value.frontier.headEditId, commitSeq: fixture.resource.value.frontier.lastCommitSeq },
         authors: { kind: "space-writers", spaceId: fixture.resource.value.scope.spaceId },
       },

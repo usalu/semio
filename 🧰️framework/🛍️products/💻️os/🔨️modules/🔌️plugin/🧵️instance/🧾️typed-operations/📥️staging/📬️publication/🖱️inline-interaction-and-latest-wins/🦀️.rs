@@ -189,7 +189,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 worker_outcome_pending: false,
                 original_read_wake: None,
                 original_read_wake_retirement: None,
-                retain_composed_result: false,
+                retain_composed_result: pending.retain_composed_result,
                 worker_fault_capture: None,
                 terminal_seen: true,
                 worker_resume_pending: false,

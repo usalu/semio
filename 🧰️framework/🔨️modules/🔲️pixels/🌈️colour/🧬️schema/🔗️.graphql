@@ -1,0 +1,5 @@
+"""⛔️ Why an image with an embedded colour profile is not imported."""
+enum ColourRefusal {
+  PROFILE_UNSUPPORTED
+  PROFILE_DAMAGED
+}

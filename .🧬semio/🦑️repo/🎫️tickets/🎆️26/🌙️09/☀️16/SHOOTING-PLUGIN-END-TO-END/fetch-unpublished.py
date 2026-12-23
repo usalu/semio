@@ -4,7 +4,7 @@ import base64, hashlib, json, os, re, subprocess, sys, time
 origin, apply = sys.argv[1], "--apply" in sys.argv
 folders = [a for a in sys.argv[2:] if a != "--apply"]
 QUIET_MINUTES = 10
-SKIP = re.compile(r"(^|/)(target|node_modules|dist|\.git|\.cache|🗑️generated|🤖️generated)(/|$)|\.(log|tmp|swp)$")
+SKIP = re.compile(r"(^|/)(target|node_modules|dist|\.git|\.cache|🗑️generated|🤖️generated)(/|$)|📦️packages/.*/Cargo\.lock$|\.(log|tmp|swp)$")
 
 def call(verb, request):
     done = subprocess.run(["repo", "--language=en", "fleet", "mesh", "call", origin, verb, "--input=-", "--json"], input=json.dumps(request, ensure_ascii=False), capture_output=True, text=True)

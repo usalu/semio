@@ -38,6 +38,7 @@ use semio_os_infinite_directed_presentation::DagDrawLod;
 use semio_plugin::app::{ChildEmitPreparation, InteractionView};
 use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::ActionArgDef;
+use semio_plugin::ArgSchema;
 use semio_plugin::ActionArgOption;
 use semio_plugin::ActionDefinition;
 use semio_plugin::ActionKind;

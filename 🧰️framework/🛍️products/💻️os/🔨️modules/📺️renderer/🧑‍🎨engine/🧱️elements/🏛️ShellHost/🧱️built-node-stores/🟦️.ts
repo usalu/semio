@@ -18,6 +18,7 @@ import { panelTabChildren, type PanelTabNode } from "@semio-tech/ui-react";
 import { builtNodeToSnapshot, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { flattenPanelTabLeaves } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { preserveJsonIdentity } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import type { WindowUiHeadV1 } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isPluginInstanceRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 
@@ -88,9 +89,11 @@ export const PENDING_WINDOW_UI_NODE: BuiltNode = pendingWindowUiNode();
  * and loading each one at revision 0 left `useUiDocumentRevision` constant for the store's whole life: a
  * window body that re-rendered in place never re-ran an effect keyed on its revision, so Home's windowed
  * table measured its 1-row window once after a reload and served "Rows 1–1 of 6" forever (ticket 26/09/23
- * U5 §12-1). */
+ * U5 §12-1).
+ *
+ * 🪪️ `surface` names the store's document surface where it differs from the cache key, and is fixed for that key. */
 export type BuiltNodeStoreCacheV1 = {
-  readonly storeFor: (key: string, node: BuiltNode) => UiDocumentStore;
+  readonly storeFor: (key: string, node: BuiltNode, surface?: string) => UiDocumentStore;
   /** 🔎️ The store already minted for `key`, without offering a node — what a render reads for a body it does not own
    * (a spawned window's body is loaded outside render, {@link BuiltNodeStoreCacheV1.flushPendingReloads}). */
   readonly storeOf: (key: string) => UiDocumentStore | null;
@@ -106,16 +109,17 @@ export function createBuiltNodeStoreCacheV1(): BuiltNodeStoreCacheV1 {
   const byStore = new WeakMap<UiDocumentStore, { node: BuiltNode }>();
   const pending = new Map<string, BuiltNode>();
   return {
-    storeFor: (key, node) => {
+    storeFor: (key, node, surface) => {
       const existing = stores.get(key);
       if (!existing) {
-        const store = new UiDocumentStore(key);
-        store.loadSnapshot(builtNodeToSnapshot(key, node));
+        const store = new UiDocumentStore(surface ?? key);
+        store.loadSnapshot(builtNodeToSnapshot(surface ?? key, node));
         const entry = { node, revision: 0, store };
         stores.set(key, entry);
         byStore.set(store, entry);
         return store;
       }
+      if (surface !== undefined && existing.store.getState().surface !== surface) throw new Error(`built-node store ${key}: surface changed`);
       if (existing.node === node) pending.delete(key);
       else pending.set(key, node);
       return existing.store;
@@ -128,7 +132,7 @@ export function createBuiltNodeStoreCacheV1(): BuiltNodeStoreCacheV1 {
         if (!entry) continue;
         entry.revision += 1;
         entry.node = node;
-        entry.store.loadSnapshot(builtNodeToSnapshot(key, node, entry.revision));
+        entry.store.loadSnapshot(builtNodeToSnapshot(entry.store.getState().surface, node, entry.revision));
       }
       pending.clear();
     },
@@ -144,8 +148,8 @@ export function createBuiltNodeStoreCacheV1(): BuiltNodeStoreCacheV1 {
 /** 📤️ Loads bodies into their stores OUTSIDE render and reloads them at once. For a body no render owns — a spawned
  * program's window, `spawned:<windowId>` — the store is its only holder: the mounted `UiNodeView`s update in place and
  * only a window gaining or losing its body, or a changed activity, reaches the shell reducer. */
-export function publishBuiltNodesV1(cache: BuiltNodeStoreCacheV1, entries: readonly (readonly [string, BuiltNode])[]): void {
-  for (const [key, node] of entries) cache.storeFor(key, node);
+export function publishBuiltNodesV1(cache: BuiltNodeStoreCacheV1, entries: readonly (readonly [key: string, node: BuiltNode, surface?: string])[]): void {
+  for (const [key, node, surface] of entries) cache.storeFor(key, node, surface);
   cache.flushPendingReloads();
 }
 
@@ -164,17 +168,30 @@ export function windowStoreKeyV1(sessionKey: string, windowId: string): string {
 }
 
 /** 🪟️ Publishes window bodies outside render and retains each existing store when its body is pending. */
-export function publishWindowBodiesV1(cache: BuiltNodeStoreCacheV1, sessionKey: string, bodies: readonly (readonly [string, BuiltNode | undefined])[]): (readonly [string, { readonly store: UiDocumentStore; readonly activity?: BuiltNode["activity"] }])[] {
+export function publishWindowBodiesV1(cache: BuiltNodeStoreCacheV1, sessionKey: string, bodies: readonly (readonly [string, BuiltNode | undefined])[]): (readonly [string, WindowUiHeadV1])[] {
   publishBuiltNodesV1(cache, bodies.flatMap(([windowId, node]) => {
     const key = windowStoreKeyV1(sessionKey, windowId);
     const store = cache.storeOf(key);
-    return node !== undefined ? [[key, preserveJsonIdentity(store === null ? undefined : cache.nodeOf(store) ?? undefined, node)] as const] : store === null ? [[key, PENDING_WINDOW_UI_NODE] as const] : [];
+    const surface = `window:${windowId}`;
+    return node !== undefined ? [[key, preserveJsonIdentity(store === null ? undefined : cache.nodeOf(store) ?? undefined, node), surface] as const] : store === null ? [[key, PENDING_WINDOW_UI_NODE, surface] as const] : [];
   }));
   return bodies.map(([windowId]) => {
     const store = cache.storeOf(windowStoreKeyV1(sessionKey, windowId))!;
     const state = store.getState();
     return [windowId, { store, activity: state.root === null ? undefined : state.nodes.get(state.root)?.activity }] as const;
   });
+}
+
+/** 🪟️ Merges published window heads, keeping each head, and the whole record, while its store and activity are unchanged. */
+export function windowUiBodiesV1(current: Readonly<Record<string, WindowUiHeadV1>>, published: readonly (readonly [string, WindowUiHeadV1])[]): Readonly<Record<string, WindowUiHeadV1>> {
+  let changed = Object.keys(current).length !== published.length;
+  const next = Object.fromEntries(published.map(([windowId, head]) => {
+    const previous = current[windowId];
+    const kept = previous?.store === head.store && previous.activity === head.activity ? previous : head;
+    changed ||= kept !== previous;
+    return [windowId, kept] as const;
+  }));
+  return changed ? next : current;
 }
 
 //#endregion 🔖️BuiltNodeStoreCache

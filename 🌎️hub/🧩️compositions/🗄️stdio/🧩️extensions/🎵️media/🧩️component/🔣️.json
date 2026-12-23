@@ -151,7 +151,35 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [],
+            "args": [
+              {
+                "id": "message",
+                "label": {
+                  "native": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  },
+                  "reuse": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  },
+                  "reuse": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -206,7 +234,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  },
+                  "reuse": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -345,7 +401,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "checkpointId",
+                "label": {
+                  "native": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  },
+                  "reuse": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  },
+                  "reuse": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -3070,7 +3154,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -3089,6 +3173,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the given range of samples from the first track, written as start-end; needs the current document revision.",
+                  "de": "Entfernt den angegebenen Samplebereich, als Start-Ende notiert, aus der ersten Spur; benötigt die aktuelle Dokumentrevision."
+                },
+                "reuse": {
+                  "en": "Removes the given range of samples from the first track, written as start-end; needs the current document revision.",
+                  "de": "Entfernt den angegebenen Samplebereich, als Start-Ende notiert, aus der ersten Spur; benötigt die aktuelle Dokumentrevision."
+                }
               }
             }
           },
@@ -3176,7 +3270,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -3208,6 +3356,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                },
+                "reuse": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                }
               }
             }
           },
@@ -3295,7 +3453,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -3327,6 +3539,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                },
+                "reuse": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                }
               }
             }
           },
@@ -3393,7 +3615,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -3412,6 +3634,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                },
+                "reuse": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                }
               }
             }
           },
@@ -3535,6 +3767,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                },
+                "reuse": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                }
               }
             }
           },
@@ -3638,6 +3880,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                },
+                "reuse": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                }
               }
             }
           },
@@ -3683,7 +3935,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -3702,6 +3954,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                },
+                "reuse": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                }
               }
             }
           },
@@ -4197,14 +4459,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -5423,14 +5685,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -5627,7 +5889,35 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [],
+            "args": [
+              {
+                "id": "message",
+                "label": {
+                  "native": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  },
+                  "reuse": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  },
+                  "reuse": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -5682,7 +5972,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  },
+                  "reuse": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -5821,7 +6139,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "checkpointId",
+                "label": {
+                  "native": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  },
+                  "reuse": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  },
+                  "reuse": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -8546,7 +8892,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -8565,6 +8911,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the given range of MPEG frames, written as start-end; needs the current document revision.",
+                  "de": "Entfernt den angegebenen Bereich von MPEG-Frames, als Start-Ende notiert; benötigt die aktuelle Dokumentrevision."
+                },
+                "reuse": {
+                  "en": "Removes the given range of MPEG frames, written as start-end; needs the current document revision.",
+                  "de": "Entfernt den angegebenen Bereich von MPEG-Frames, als Start-Ende notiert; benötigt die aktuelle Dokumentrevision."
+                }
               }
             }
           },
@@ -8652,7 +9008,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -8684,6 +9094,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                },
+                "reuse": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                }
               }
             }
           },
@@ -8771,7 +9191,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -8803,6 +9277,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                },
+                "reuse": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                }
               }
             }
           },
@@ -8869,7 +9353,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -8888,6 +9372,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                },
+                "reuse": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                }
               }
             }
           },
@@ -9011,6 +9505,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                },
+                "reuse": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                }
               }
             }
           },
@@ -9114,6 +9618,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                },
+                "reuse": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                }
               }
             }
           },
@@ -9159,7 +9673,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -9178,6 +9692,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                },
+                "reuse": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                }
               }
             }
           },
@@ -9673,14 +10197,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -10899,14 +11423,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -11230,6 +11754,16 @@
                     "cancellable": true,
                     "class": "interactive",
                     "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Appends one empty row at the end of the table, provided the document still has the expected revision.",
+                      "de": "Hängt eine leere Zeile an das Ende der Tabelle an, sofern das Dokument noch die erwartete Revision hat."
+                    },
+                    "reuse": {
+                      "en": "Appends one empty row at the end of the table, provided the document still has the expected revision.",
+                      "de": "Hängt eine leere Zeile an das Ende der Tabelle an, sofern das Dokument noch die erwartete Revision hat."
+                    }
                   }
                 }
               },
@@ -11297,7 +11831,7 @@
                       "artifact:{self}"
                     ],
                     "external": false,
-                    "destructive": false,
+                    "destructive": true,
                     "reversible": true
                   },
                   "policy": {
@@ -11316,6 +11850,16 @@
                     "cancellable": true,
                     "class": "interactive",
                     "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Deletes the row at the given index together with all values stored in it.",
+                      "de": "Löscht die Zeile am angegebenen Index mitsamt allen darin gespeicherten Werten."
+                    },
+                    "reuse": {
+                      "en": "Deletes the row at the given index together with all values stored in it.",
+                      "de": "Löscht die Zeile am angegebenen Index mitsamt allen darin gespeicherten Werten."
+                    }
                   }
                 }
               },
@@ -11384,6 +11928,16 @@
                     "cancellable": true,
                     "class": "interactive",
                     "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Appends one empty column to every row of the table, provided the document still has the expected revision.",
+                      "de": "Hängt an jede Tabellenzeile eine leere Spalte an, sofern das Dokument noch die erwartete Revision hat."
+                    },
+                    "reuse": {
+                      "en": "Appends one empty column to every row of the table, provided the document still has the expected revision.",
+                      "de": "Hängt an jede Tabellenzeile eine leere Spalte an, sofern das Dokument noch die erwartete Revision hat."
+                    }
                   }
                 }
               },
@@ -11451,7 +12005,7 @@
                       "artifact:{self}"
                     ],
                     "external": false,
-                    "destructive": false,
+                    "destructive": true,
                     "reversible": true
                   },
                   "policy": {
@@ -11470,6 +12024,16 @@
                     "cancellable": true,
                     "class": "interactive",
                     "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Deletes the column at the given index from every row, including its header and all of its values.",
+                      "de": "Löscht die Spalte am angegebenen Index aus jeder Zeile, einschließlich ihres Kopfes und aller ihrer Werte."
+                    },
+                    "reuse": {
+                      "en": "Deletes the column at the given index from every row, including its header and all of its values.",
+                      "de": "Löscht die Spalte am angegebenen Index aus jeder Zeile, einschließlich ihres Kopfes und aller ihrer Werte."
+                    }
                   }
                 }
               },
@@ -11559,6 +12123,16 @@
                     "cancellable": true,
                     "class": "interactive",
                     "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Inserts one silent sample frame across all channels before the given frame number; needs the current document revision.",
+                      "de": "Fügt vor der angegebenen Framenummer einen stillen Abtastframe in allen Kanälen ein; benötigt die aktuelle Dokumentrevision."
+                    },
+                    "reuse": {
+                      "en": "Inserts one silent sample frame across all channels before the given frame number; needs the current document revision.",
+                      "de": "Fügt vor der angegebenen Framenummer einen stillen Abtastframe in allen Kanälen ein; benötigt die aktuelle Dokumentrevision."
+                    }
                   }
                 }
               },
@@ -11648,6 +12222,16 @@
                     "cancellable": true,
                     "class": "interactive",
                     "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Inserts one silent channel before the given channel number; needs the current document revision.",
+                      "de": "Fügt vor der angegebenen Kanalnummer einen stillen Kanal ein; benötigt die aktuelle Dokumentrevision."
+                    },
+                    "reuse": {
+                      "en": "Inserts one silent channel before the given channel number; needs the current document revision.",
+                      "de": "Fügt vor der angegebenen Kanalnummer einen stillen Kanal ein; benötigt die aktuelle Dokumentrevision."
+                    }
                   }
                 }
               }
@@ -11722,7 +12306,35 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [],
+            "args": [
+              {
+                "id": "message",
+                "label": {
+                  "native": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  },
+                  "reuse": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  },
+                  "reuse": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -11777,7 +12389,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  },
+                  "reuse": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -11916,7 +12556,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "checkpointId",
+                "label": {
+                  "native": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  },
+                  "reuse": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  },
+                  "reuse": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -14660,6 +15328,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Sets the playback sample rate of the audio file in hertz without resampling the stored samples.",
+                  "de": "Setzt die Abtastrate der Audiodatei in Hertz, ohne die gespeicherten Abtastwerte neu zu berechnen."
+                },
+                "reuse": {
+                  "en": "Sets the playback sample rate of the audio file in hertz without resampling the stored samples.",
+                  "de": "Setzt die Abtastrate der Audiodatei in Hertz, ohne die gespeicherten Abtastwerte neu zu berechnen."
+                }
               }
             }
           },
@@ -14728,7 +15406,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -14747,6 +15425,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Trims the audio to the given sample frame range, written as start-end, and discards everything outside it.",
+                  "de": "Kürzt die Audiodaten auf den angegebenen, als Start-Ende notierten Bereich von Abtastframes und verwirft alles außerhalb."
+                },
+                "reuse": {
+                  "en": "Trims the audio to the given sample frame range, written as start-end, and discards everything outside it.",
+                  "de": "Kürzt die Audiodaten auf den angegebenen, als Start-Ende notierten Bereich von Abtastframes und verwirft alles außerhalb."
+                }
               }
             }
           },
@@ -14834,7 +15522,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -14866,6 +15608,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                },
+                "reuse": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                }
               }
             }
           },
@@ -14953,7 +15705,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -14985,6 +15791,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                },
+                "reuse": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                }
               }
             }
           },
@@ -15051,7 +15867,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -15070,6 +15886,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                },
+                "reuse": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                }
               }
             }
           },
@@ -15193,6 +16019,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                },
+                "reuse": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                }
               }
             }
           },
@@ -15296,6 +16132,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                },
+                "reuse": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                }
               }
             }
           },
@@ -15341,7 +16187,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -15360,6 +16206,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                },
+                "reuse": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                }
               }
             }
           },
@@ -15855,14 +16711,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -17081,14 +17937,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -17285,7 +18141,35 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [],
+            "args": [
+              {
+                "id": "message",
+                "label": {
+                  "native": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  },
+                  "reuse": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  },
+                  "reuse": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -17340,7 +18224,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  },
+                  "reuse": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -17479,7 +18391,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "checkpointId",
+                "label": {
+                  "native": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  },
+                  "reuse": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  },
+                  "reuse": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -20204,7 +21144,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -20223,6 +21163,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Cuts the video to the given frame range, written as start-end, and discards all frames outside that range.",
+                  "de": "Schneidet das Video auf den angegebenen, als Start-Ende notierten Framebereich zu und verwirft alle Frames außerhalb."
+                },
+                "reuse": {
+                  "en": "Cuts the video to the given frame range, written as start-end, and discards all frames outside that range.",
+                  "de": "Schneidet das Video auf den angegebenen, als Start-Ende notierten Framebereich zu und verwirft alle Frames außerhalb."
+                }
               }
             }
           },
@@ -20310,7 +21260,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -20342,6 +21346,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                },
+                "reuse": {
+                  "en": "Overwrites the value at a document path. Needs the path as a JSON pointer (path, or pathChunks when it is long) and the new value; with valueEncoding the value is text that is parsed as JSON or turned into an XML element, attribute or text.",
+                  "de": "Überschreibt den Wert an einem Dokumentpfad. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den neuen Wert; mit valueEncoding ist der Wert Text, der als JSON gelesen oder zu einem XML-Element, -Attribut oder -Text wird."
+                }
               }
             }
           },
@@ -20429,7 +21443,61 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "json",
+                      "label": {
+                        "native": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        },
+                        "reuse": {
+                          "en": "JSON",
+                          "de": "JSON"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-element-name",
+                      "label": {
+                        "native": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        },
+                        "reuse": {
+                          "en": "XML element name",
+                          "de": "XML element name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-attribute-name",
+                      "label": {
+                        "native": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        },
+                        "reuse": {
+                          "en": "XML attribute name",
+                          "de": "XML attribute name"
+                        }
+                      }
+                    },
+                    {
+                      "value": "xml-text",
+                      "label": {
+                        "native": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        },
+                        "reuse": {
+                          "en": "XML text",
+                          "de": "XML text"
+                        }
+                      }
+                    }
+                  ]
                 },
                 "required": false
               }
@@ -20461,6 +21529,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                },
+                "reuse": {
+                  "en": "Adds a new value at a document path without removing existing ones. Needs the target path as a JSON pointer (path, or pathChunks when it is long) and the value, optionally with its valueEncoding.",
+                  "de": "Fügt an einem Dokumentpfad einen neuen Wert ein, ohne vorhandene zu entfernen. Benötigt den Zielpfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks) und den Wert, wahlweise mit valueEncoding."
+                }
               }
             }
           },
@@ -20527,7 +21605,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -20546,6 +21624,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                },
+                "reuse": {
+                  "en": "Deletes the value at a document path together with everything nested under it. Needs the path as a JSON pointer (path, or pathChunks when it is long).",
+                  "de": "Löscht den Wert an einem Dokumentpfad mitsamt allem darin Verschachtelten. Benötigt den Pfad als JSON-Zeiger (path oder bei langen Pfaden pathChunks)."
+                }
               }
             }
           },
@@ -20669,6 +21757,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                },
+                "reuse": {
+                  "en": "Moves a value from one document path to another, for example to reorder a list. Needs the source (from or fromChunks) and the target (path or pathChunks) as JSON pointers.",
+                  "de": "Verschiebt einen Wert von einem Dokumentpfad an einen anderen, etwa um eine Liste umzusortieren. Benötigt Quelle (from oder fromChunks) und Ziel (path oder pathChunks) als JSON-Zeiger."
+                }
               }
             }
           },
@@ -20772,6 +21870,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                },
+                "reuse": {
+                  "en": "Renames one key of an object in the document and keeps its value. Needs the path of the entry as a JSON pointer (path or pathChunks) and the new key as value.",
+                  "de": "Benennt einen Schlüssel eines Objekts im Dokument um und behält seinen Wert. Benötigt den Pfad des Eintrags als JSON-Zeiger (path oder pathChunks) und den neuen Schlüssel als value."
+                }
               }
             }
           },
@@ -20817,7 +21925,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -20836,6 +21944,16 @@
                 "cancellable": true,
                 "class": "interactive",
                 "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                },
+                "reuse": {
+                  "en": "Replaces the entire document with the parsed content of the supplied source text. Needs the complete new source in the document's own format as value.",
+                  "de": "Ersetzt das gesamte Dokument durch den gelesenen Inhalt des übergebenen Quelltexts. Benötigt als value den vollständigen neuen Quelltext im Format des Dokuments."
+                }
               }
             }
           },
@@ -21331,14 +22449,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -22557,14 +23675,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "never"
+                "approval": "whenDestructive"
               },
               "execution": {
                 "preview": "none",
@@ -22785,7 +23903,7 @@
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 25
+    "appChannelVersion": 26
   },
   "quotas": {},
   "contributions": {

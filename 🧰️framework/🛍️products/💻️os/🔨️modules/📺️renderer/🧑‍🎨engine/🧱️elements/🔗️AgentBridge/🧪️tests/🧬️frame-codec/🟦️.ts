@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { type AgentBridgeConfig, useAgentBridge, bridgeProtocols, createDefaultShellState } from "../../🟦️.tsx";
-import { applyInboundShellCommand, buildShellStateFrame, createReducerShellPortV1, createShellStateStampV1, decodeJsonPayload, encodeJsonPayload } from "../../🟢️shared/🟦️.tsx";
+import { applyInboundShellCommand, buildShellStateFrame, createReducerShellPortV1, createShellStateStampV1, decodeJsonPayload, encodeJsonPayload, followAgentShellPortV1 } from "../../🟢️shared/🟦️.tsx";
 import { bytesToHex, decodeShellToGateway, decodeGatewayToShell, encodeShellToGateway, encodeGatewayToShell, type GatewayToShell, type ShellToGateway } from "@semio-tech/framework/mcp/bridge";
 import { documentInferencePortFixtureUrl } from "@semio-tech/framework-os-shell/testing/fixtures";
 // #endregion 🔌️Adapters
@@ -72,25 +72,25 @@ function normalizeBigints<T>(value: T): T {
 
 //#region 🔖️ApplyInboundShellCommand
 describe("applyInboundShellCommand", () => {
-  it("runs a valid ShellCommand on the port and emits an ok shellCommandResult frame", () => {
+  it("runs a valid ShellCommand on the port and emits an ok shellCommandResult frame", async () => {
     const port = createReducerShellPortV1();
-    const { command, resultFrame } = applyInboundShellCommand(port, 42n, encodeJsonPayload({ type: "setSearchOpen", open: true }));
+    const { command, resultFrame } = await applyInboundShellCommand(port, 42n, encodeJsonPayload({ type: "setSearchOpen", open: true }));
 
     expect(command).toEqual({ type: "setSearchOpen", open: true });
     expect(port.observe()).toMatchObject({ searchOpen: true, revision: 1 });
     expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 42n, ok: true, fault: null });
   });
 
-  it("emits an ok:false frame carrying the port's fault and leaves the state untouched", () => {
+  it("emits an ok:false frame carrying the port's fault and leaves the state untouched", async () => {
     const port = createReducerShellPortV1();
-    const { resultFrame } = applyInboundShellCommand(port, 7n, encodeJsonPayload({ type: "selectConflict", conflictId: "missing" }));
+    const { resultFrame } = await applyInboundShellCommand(port, 7n, encodeJsonPayload({ type: "selectConflict", conflictId: "missing" }));
 
     expect(port.observe()).toEqual(createDefaultShellState());
     expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 7n, ok: false, fault: "unknownConflict" });
   });
 
-  it("rejects a malformed payload without throwing, and never invents a command", () => {
-    const { command, resultFrame } = applyInboundShellCommand(createReducerShellPortV1(), 1n, new TextEncoder().encode("not json"));
+  it("rejects a malformed payload without throwing, and never invents a command", async () => {
+    const { command, resultFrame } = await applyInboundShellCommand(createReducerShellPortV1(), 1n, new TextEncoder().encode("not json"));
 
     expect(command).toBeNull();
     expect(resultFrame.ok).toBe(false);
@@ -115,6 +115,28 @@ describe("buildShellStateFrame", () => {
     expect(frame.revision).toBe(3n);
     expect(decodeJsonPayload(frame.state)).toEqual(state);
   });
+
+  it("hands the port the gateway's human approval only when the frame carries it", async () => {
+    const seen: (boolean | undefined)[] = [];
+    const port = { observe: () => null, execute: (_command: unknown, _notice: unknown, approved?: boolean) => (seen.push(approved), null) };
+    await applyInboundShellCommand(port, 9n, encodeJsonPayload({ type: "focusWindow", windowId: "w1" }));
+    await applyInboundShellCommand(port, 10n, encodeJsonPayload({ type: "focusWindow", windowId: "w1" }), () => {}, true);
+    expect(seen).toEqual([false, true]);
+  });
+
+  it("keeps the approval on a port that follows the mounted chrome", async () => {
+    const seen: (boolean | undefined)[] = [];
+    const slot = { current: createReducerShellPortV1() };
+    const port = followAgentShellPortV1(slot);
+    slot.current = { observe: () => null, execute: (_command, _notice, approved) => (seen.push(approved), null) };
+    await applyInboundShellCommand(port, 11n, encodeJsonPayload({ type: "focusWindow", windowId: "w1" }), () => {}, true);
+    expect(seen).toEqual([true]);
+  });
+
+  it("answers a command whose outcome arrives later with that outcome", async () => {
+    const port = { observe: () => null, execute: () => Promise.resolve("approval.required: held") };
+    expect((await applyInboundShellCommand(port, 12n, encodeJsonPayload({ type: "setActiveExample", exampleId: "a" }))).resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 12n, ok: false, fault: "approval.required: held" });
+  });
 });
 //#endregion 🔖️ApplyInboundShellCommand
 
@@ -126,7 +148,7 @@ describe("AgentBridge inference state parity", () => {
     expect(equal(state, fixture.state)).toBe(true);
     expect(state).toEqual(fixture.state);
     const port = createReducerShellPortV1(state);
-    expect(applyInboundShellCommand(port, 8n, encodeJsonPayload(fixture.command)).resultFrame.ok).toBe(true);
+    expect((await applyInboundShellCommand(port, 8n, encodeJsonPayload(fixture.command))).resultFrame.ok).toBe(true);
     expect(equal(port.observe(), fixture.expected.state)).toBe(true);
     expect(port.observe()).toEqual(fixture.expected.state);
     expect(state.inferencePortByDocument).toEqual({});

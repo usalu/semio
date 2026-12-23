@@ -47,6 +47,7 @@ fn child_ids(record: &UiNodeRecord) -> Vec<u64> {
 
 #[test]
 fn a_child_document_joins_as_the_one_subtree_of_its_extension_node_with_shifted_ids() {
+    let _arena = ui_contract::testkit::UiArenaFixture::new();
     let mut nodes = parent();
     assert_eq!(extension_hosts(&nodes, 0), vec![(1, "law.outer@1".to_string(), r#"{"id":"w"}"#.to_string())]);
     assert!(splice_extension_records(&mut nodes, 1, vec![stack(1, &[2, 3]), text(2, "a"), text(3, "b")], 1));
@@ -59,6 +60,7 @@ fn a_child_document_joins_as_the_one_subtree_of_its_extension_node_with_shifted_
 
 #[test]
 fn a_refused_splice_leaves_the_parent_untouched() {
+    let _arena = ui_contract::testkit::UiArenaFixture::new();
     let mut nodes = parent();
     let before = copy(&nodes);
     assert!(!splice_extension_records(&mut nodes, 0, vec![text(1, "a")], 1), "a container is no extension");
@@ -73,6 +75,7 @@ fn a_refused_splice_leaves_the_parent_untouched() {
 
 #[test]
 fn extensions_inside_extensions_splice_to_a_bounded_depth() {
+    let _arena = ui_contract::testkit::UiArenaFixture::new();
     let mut nodes = parent();
     block_on(splice_extension_documents(&mut nodes, |extension, _| async move {
         match extension.as_str() {
@@ -97,6 +100,7 @@ fn extension_node(id: u64, name: &str) -> UiNodeRecord {
 
 #[test]
 fn an_extension_without_a_host_stays_a_childless_node() {
+    let _arena = ui_contract::testkit::UiArenaFixture::new();
     let mut nodes = parent();
     let before = copy(&nodes);
     block_on(splice_extension_documents(&mut nodes, |_, _| async { None }));

@@ -32,6 +32,7 @@
     "schema://framework.ui/StylingPythonV1": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🐍️python/🧬️schema/🔣️.json",
     "semio.canvas2d.framing": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📷️framing/🧬️schema/🔣️.json",
     "semio.canvas2d.text-overlay": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧬️schema/🔣️.json",
+    "semio.ui.point-plot@1": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/🧬️schema/🔣️.json",
     "semio.ui.scene.block-list.v1": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧬️schema/🧩️block-list/🔣️.json",
     "semio/ui/text/catalog-family-law": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📝️text/🧬️schema/🎨️catalog/🔣️.json",
     "semio:locale/localized-label": "🧰️framework/🔨️modules/🖱️ui/🌐️locale/🧬️schema/🏷️localized-label/🔣️.json",

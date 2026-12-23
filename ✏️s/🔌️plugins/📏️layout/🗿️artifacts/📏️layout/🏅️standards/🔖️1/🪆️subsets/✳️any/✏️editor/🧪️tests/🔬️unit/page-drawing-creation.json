@@ -1,0 +1,11 @@
+{
+  "labels": { "en": "Create Page Drawing", "de": "Seitenzeichnung anlegen" },
+  "steps": [
+    { "command": "createPageDrawing", "drawing": "first" },
+    { "command": "createPageDrawing", "drawing": "first", "refused": "layout-page-drawing-exists" },
+    { "command": "undo", "drawing": null },
+    { "command": "redo", "drawing": "first" },
+    { "command": "clearPageDrawing", "drawing": null },
+    { "command": "createPageDrawing", "drawing": "second" }
+  ]
+}

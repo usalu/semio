@@ -16,6 +16,8 @@ impl ShellDockState {
     /// of the same actor grammar `shell_actor` already uses.
     pub fn pump_agent_bridge(&mut self, chrome: &mut ChromeState, directory: &mut DirectoryState) -> bool {
         let mut changed = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        semio_renderer_wgpu_agent_elements::agent_bridge::offer_discovery::follow_offer_scope(&directory.agent_bridge_offer_scope.page_json());
         if let Some(config) = take_pending_agent_bridge_config() {
             changed = directory.set_agent_bridge_config(config, chrome);
         }
@@ -25,7 +27,17 @@ impl ShellDockState {
         let session = directory.shell_session_id.clone();
         let principal = directory.identity.as_ref().map(|identity| identity.user_id.clone()).unwrap_or_else(|| "agent:unknown".to_string());
         let now = chrome_now_ms();
+        #[cfg(not(target_arch = "wasm32"))]
+        let status = chrome.chrome_build.agent.status;
         changed |= directory.agent_bridge.pump(&mut chrome.chrome_build.agent, &session, &principal, now);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use semio_renderer_wgpu_agent_elements::agent_bridge::{offer_discovery::rescan_offers, AgentBridgeStatus};
+            let after = chrome.chrome_build.agent.status;
+            if after != status && !matches!(after, AgentBridgeStatus::Open | AgentBridgeStatus::Connecting) {
+                rescan_offers();
+            }
+        }
         changed
     }
 

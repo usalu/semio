@@ -682,6 +682,13 @@ pub async fn test_retained_document_cancellation<A: ArtifactApp + Default>(
     ) {
         typed_command_full_operation_tests::retained_document_cancellation::<A>(factory, mutation, observe).await;
     }
+    #[doc(hidden)]
+    pub async fn test_retained_ephemeral_after_document_edit<A: ArtifactApp<Presence = semio_plugin_testing_fixtures_publication::publication_fixture::presence::PublicationPresence, PresenceMutation = semio_plugin_testing_fixtures_publication::publication_fixture::presence::mutations::PublicationPresenceMutation> + Default>(
+        factory: std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<A::Snapshot, A::Mutation>>,
+        mutation: fn() -> A::Mutation,
+    ) {
+        typed_command_full_operation_tests::retained_ephemeral_after_document_edit::<A>(factory, mutation).await;
+    }
     include!("../../../../🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs");
 }
 

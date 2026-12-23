@@ -1,5 +1,7 @@
 // 🧭 Live run over the real semio MCP server: per editor artifact kind, one recorded pass / fail / n/a per check over every tool family.
-// Usage: node all-editors.mjs --gateway .cache/native-mcp/t/debug/semio-os-mcp [--catalog <dir>] [--models <location manifest of native-models.mjs local>] [--timeout <seconds>] [--attempts <n>] [--rerun | --failed] [--dry-run <schemas.json>] [plugin-or-kind …]
+// Usage: node all-editors.mjs --gateway .cache/native-mcp/t/debug/semio-os-mcp [--catalog <dir>] [--models <location manifest of native-models.mjs local>] [--timeout <seconds>] [--attempts <n>] [--rerun | --failed] [--only <check,…>] [--dry-run <schemas.json>] [plugin-or-kind …]
+// Every check records its seconds and each call of it; a call the server ended with BUDGET_EXCEEDED makes the check `budget`, never `fail`.
+// A call that waits for a human (APPROVAL_REQUIRED) makes the check `approval`, neither pass nor fail. The harness declares no elicitation capability and calls no approval tool: it never approves itself.
 // A full run resumes per check; naming kinds (or --failed) runs those kinds afresh. Results: 🗑️generated/G/live/<kind>.json and table.md.
 import {readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -7,19 +9,24 @@ import {isDeepStrictEqual, parseArgs} from 'node:util'
 import {ResourceUpdatedNotificationSchema} from '@modelcontextprotocol/sdk/types.js'
 import {openSemio, repoRoot} from './mcp-client.mjs'
 
-const {values: options, positionals: filter} = parseArgs({allowPositionals: true, options: {gateway: {type: 'string'}, catalog: {type: 'string'}, timeout: {type: 'string', default: '120'}, rerun: {type: 'boolean'}, failed: {type: 'boolean'}, attempts: {type: 'string', default: '12'}, 'dry-run': {type: 'string'}, models: {type: 'string'}}})
+const {values: options, positionals: filter} = parseArgs({allowPositionals: true, options: {gateway: {type: 'string'}, catalog: {type: 'string'}, timeout: {type: 'string', default: '120'}, rerun: {type: 'boolean'}, failed: {type: 'boolean'}, attempts: {type: 'string', default: '12'}, 'dry-run': {type: 'string'}, models: {type: 'string'}, only: {type: 'string'}}})
 if (options.models) process.env.SEMIO_MCP_COMPONENT_MODELS = readFileSync(options.models, 'utf8')
 const callMs = Number(options.timeout) * 1000
-const out = join(import.meta.dirname, '🗑️generated', 'G', options['dry-run'] ? 'live-dry' : 'live')
+const out = join(import.meta.dirname, '🗑️generated', 'G', options['dry-run'] ? 'live-dry' : options.only ? 'live-only' : 'live')
 const roster = JSON.parse(readFileSync(join(import.meta.dirname, 'editor-roster.json'), 'utf8'))
 const facetNames = ['document', 'config', 'windowConfigs', 'interaction', 'children', 'conflicts', 'presence']
-const checkNames = ['create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'typed']
+const checkNames = ['durability', 'durability-end', 'create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'typed']
 const schemaPath = join(repoRoot, '🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🔣️.json')
 const historyActions = /^(undo|redo|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit|exportArtifactDocument|importArtifactDocument|recordTutorial)/
 const reservedActions = /^(undo|redo|copy|cut|paste|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit\w*)$/
 const noHandler = /unhandled|command\.unsupported|no handler|not handled|unknown action|declared verbs|declares no action/i
 const lost = ['TIMEOUT', 'SERVER_DIED', 'UNRESPONSIVE', 'TOOL_MISSING', 'PROTOCOL', 'UNTYPED']
 const broken = [...lost, 'INTERNAL', 'PLUGIN_UNAVAILABLE', 'COMPENSATION_FAILED']
+const overBudget = text => /BUDGET_EXCEEDED/.test(text)
+const needsHuman = value => /APPROVAL_REQUIRED|AWAITING_APPROVAL/.test(String(value))
+const humanNeeded = message => Object.assign(new Error(message), {approval: true})
+// --only runs the named checks after create and open (into live-only, leaving the full results alone); checks that need an edit also run `action`
+const only = options.only ? new Set(['create', 'open', 'action', ...options.only.split(',')]) : undefined
 const spatial = ['world-3d', 'canvas-2d', 'board-2d', 'node-graph', 'paint-2d', 'ink-canvas', 'tiled-map']
 
 const clip = (value, size = 600) => { const text = typeof value === 'string' ? value : JSON.stringify(value) ?? ''; return text.length > size ? `${text.slice(0, size)}…` : text }
@@ -100,8 +107,15 @@ function liveServer(folder, logPath, artifactId, shapes) {
     return answer.structuredContent ?? {}
   }
   const updated = []
+  const timings = []
   const server = {
     untyped,
+    timings,
+    async lose(tool, args) {
+      try { await semio.client.callTool({name: tool, arguments: args}, undefined, {timeout: 1}) }
+      catch (error) { if (/timed out/i.test(error.message)) return; throw error }
+      throw new CallFailure(tool, 'PROTOCOL', 'the call answered within one millisecond, so no timeout could be provoked')
+    },
     async updates(uri, change) {
       await server.call('artifact_open', {artifactId})
       semio.client.setNotificationHandler(ResourceUpdatedNotificationSchema, note => { updated.push(note.params.uri) })
@@ -116,15 +130,20 @@ function liveServer(folder, logPath, artifactId, shapes) {
     },
     async close() { try { await semio?.close() } catch {} finally { semio = undefined } },
     async call(tool, args) {
+      const started = performance.now()
+      const timed = code => timings.push({tool, seconds: Math.round(performance.now() - started) / 1000, ...(code ? {code} : {})})
       if (losses >= 3) throw new CallFailure(tool, 'UNRESPONSIVE', 'three calls in a row were lost')
       if (!semio) {
         semio = await openSemio(folder, logPath, {gateway: options.gateway, catalog: options.catalog, startupMs: Math.max(callMs, 600000)})
         if (created && tool !== 'artifact_open') await raw('artifact_open', {artifactId}).catch(() => {})
       }
       if (!semio.tools.has(tool)) throw new CallFailure(tool, 'TOOL_MISSING', 'not published by the server')
-      const answer = await raw(tool, args)
-      if (tool === 'artifact_create') created = true
-      return answer
+      try {
+        const answer = await raw(tool, args)
+        if (tool === 'artifact_create') created = true
+        timed()
+        return answer
+      } catch (error) { timed(error.code ?? 'ERROR'); throw error }
     },
     resume() { created = true },
   }
@@ -172,7 +191,9 @@ async function dryServer(schemaPath) {
   return {
     violations,
     untyped: {},
+    timings: [],
     updates: async (uri, change) => { await change(); return true },
+    lose: async () => {},
     resume() {},
     close: async () => {},
     async call(tool, args) {
@@ -303,28 +324,31 @@ async function mutate(server, row, record, actions) {
   const candidates = actions.filter(action => action.safe && action.kind === 'mutation').sort((left, right) => rank(left) - rank(right))
   if (!candidates.length) skip('the kind declares no safe mutation action')
   const tried = []
+  const failures = []
+  const note = text => { tried.push(text); failures.push(needsHuman(text)) }
   let calls = 0
   for (const action of candidates) {
     if (calls >= Number(options.attempts)) break
     let schema
     try { schema = (await server.call('capabilities_describe', {capabilityId: action.capabilityId})).inputSchema }
-    catch (error) { tried.push(`${action.id}: ${clip(error.message, 120)}`); calls++; continue }
+    catch (error) { note(`${action.id}: ${clip(error.message, 120)}`); calls++; continue }
     for (const input of argumentSets(schema, document)) {
       if (calls++ >= Number(options.attempts)) break
       try {
         const before = await stamp(server, id)
         const prepared = await server.call('action_prepare', {capabilityId: action.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input})
         const invoked = await server.call('action_invoke', {preparedActionHandle: prepared.preparedHandle, ...(prepared.expectedRevision ? {expectedRevision: prepared.expectedRevision} : {})})
-        if (invoked.status !== 'SUCCEEDED') { tried.push(`${action.id}: ${invoked.status}`); continue }
-        if (await stamp(server, id) === before) { tried.push(`${action.id}: succeeded without a content change`); break }
+        if (invoked.status !== 'SUCCEEDED') { note(`${action.id}: ${invoked.status}`); if (needsHuman(invoked.status)) break; continue }
+        if (await stamp(server, id) === before) { note(`${action.id}: succeeded without a content change`); break }
         record.mutation = {capabilityId: action.capabilityId, input}
         return `${action.id} ${clip(input, 120)} after ${calls} attempt(s)`
       } catch (error) {
-        tried.push(`${action.id}: ${clip(error.message, 160)}`)
-        if (['TIMEOUT', 'SERVER_DIED', 'UNRESPONSIVE', 'TOOL_MISSING'].includes(error.code) || noHandler.test(error.message)) break
+        note(`${action.id}: ${clip(error.message, 160)}`)
+        if (error.code === 'APPROVAL_REQUIRED' || ['TIMEOUT', 'SERVER_DIED', 'UNRESPONSIVE', 'TOOL_MISSING', 'BUDGET_EXCEEDED'].includes(error.code) || noHandler.test(error.message)) break
       }
     }
   }
+  if (failures.length && failures.every(Boolean)) throw humanNeeded(`every tried action waits for a human in ${calls} attempt(s): ${tried.join(' ; ')}`)
   throw new Error(`no action changed the document in ${calls} attempt(s): ${tried.join(' ; ')}`)
 }
 
@@ -332,7 +356,7 @@ async function mutate(server, row, record, actions) {
 async function answered(server, tool, args) {
   try { await server.call(tool, args); return `${tool} ok` }
   catch (error) {
-    if (broken.includes(error.code)) throw error
+    if (broken.includes(error.code) || error.code === 'APPROVAL_REQUIRED') throw error
     return `${tool} refused ${error.code}`
   }
 }
@@ -341,7 +365,8 @@ const skip = message => { throw Object.assign(new Error(message), {notApplicable
 
 /** ⏩️ A history verb that must report a change. */
 async function apply(server, artifactRef, verb, args = {}) {
-  const result = await server.call('history_apply', {artifactRef, verb, ...args})
+  const {revision} = await server.call('history_get', {artifactRef, limit: 1})
+  const result = await server.call('history_apply', {artifactRef, verb, expectedRevision: revision, idempotencyKey: `${artifactRef}-${verb}-${Date.now()}`, ...args})
   if (result.changed !== true) throw new Error(`${verb} changed nothing: ${clip(result.reason ?? result)}`)
   return result
 }
@@ -358,9 +383,12 @@ async function journey(server, row, record, save) {
   const {apps, actions} = agentActions(row)
   const id = record.artifactId
   const check = async (name, body) => {
+    if (only && !only.has(name)) return false
     if (record.checks[name]) return record.checks[name].status === 'pass'
+    const first = server.timings.length, started = performance.now()
     try { record.checks[name] = {status: 'pass', detail: clip(await body() ?? '', 300)} }
-    catch (error) { record.checks[name] = {status: error.notApplicable ? 'n/a' : 'fail', detail: clip(error.message, 2000)} }
+    catch (error) { record.checks[name] = {status: error.notApplicable ? 'n/a' : error.approval || error.code === 'APPROVAL_REQUIRED' ? 'approval' : error.budget || overBudget(error.message) ? 'budget' : 'fail', detail: clip(error.message, 2000)} }
+    Object.assign(record.checks[name], {seconds: Math.round(performance.now() - started) / 1000, calls: server.timings.slice(first)})
     save()
     console.log(`  ${name}: ${record.checks[name].status}${record.checks[name].status === 'pass' ? '' : ` ${clip(record.checks[name].detail, 200)}`}`)
     return record.checks[name].status === 'pass'
@@ -368,15 +396,16 @@ async function journey(server, row, record, save) {
 
   await check('ui-state', async () => `shell ${(await server.call('ui_state', {includeCommands: true})).shell}`)
   await check('ui-command', async () => {
-    const commands = (await server.call('ui_state', {includeCommands: true})).catalog?.commands ?? []
-    const count = item => Object.keys(item.inputSchema?.properties ?? {}).length
+    const {commands = [], $defs = {}} = (await server.call('ui_state', {includeCommands: true})).catalog ?? {}
+    const expand = schema => schema?.$ref ? expand($defs[schema.$ref.split('/').pop()]) : Array.isArray(schema) ? schema.map(expand) : schema && typeof schema === 'object' ? Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, expand(value)])) : schema
+    const count = item => Object.keys(item.arguments?.properties ?? {}).length
     const candidates = commands.filter(item => !item.destructive).sort((left, right) => count(left) - count(right)).slice(0, 8)
     if (!candidates.length) skip('ui_state publishes no non-destructive shell command')
     const failed = []
     for (const command of candidates) {
       const name = command.capabilityId ?? command.id
       try {
-        const result = await server.call('ui_command', {command: name, arguments: inputFor(command.inputSchema)})
+        const result = await server.call('ui_command', {command: name, arguments: inputFor(expand(command.arguments))})
         if (result.ok) return `${name} on ${result.shell}${failed.length ? `; refused before: ${failed.join(' ; ')}` : ''}`
         failed.push(`${name}: not ok`)
       } catch (error) { failed.push(`${name}: ${clip(error.message, 200)}`) }
@@ -420,6 +449,28 @@ async function journey(server, row, record, save) {
   }
 
   await check('snapshot', () => stamp(server, id))
+  const acknowledged = async () => {
+    const {canUndo, ...revision} = await history(server, id)
+    return {stamp: await stamp(server, id), history: revision}
+  }
+  const durable = async () => {
+    const expected = await acknowledged()
+    const differs = async when => {
+      const found = await acknowledged()
+      const lost = Object.keys(expected).filter(key => !isDeepStrictEqual(expected[key], found[key]))
+      if (lost.length) throw new Error(`${when}, not the last acknowledged revision: ${lost.map(key => `${key} ${clip(expected[key], 200)} → ${clip(found[key], 200)}`).join(' ; ')}`)
+    }
+    await server.lose('artifact_state', {artifactRef: id})
+    await differs('after a timed-out call')
+    await server.close()
+    await server.call('artifact_open', {artifactId: id})
+    await differs('after a restart of the gateway')
+    await server.lose('artifact_state', {artifactRef: id})
+    await server.close()
+    await server.call('artifact_open', {artifactId: id})
+    await differs('after a restart during a call')
+    return `${expected.history.entries.length} edits, content ${String(expected.stamp).slice(0, 12)}`
+  }
   let facets
   const facet = async name => {
     facets ??= await state(server, id)
@@ -463,26 +514,36 @@ async function journey(server, row, record, save) {
   })
   await check('action', () => mutate(server, row, record, actions))
   const acted = record.checks.action.status === 'pass'
+  await check('durability', async () => {
+    if (!acted) throw new Error('blocked: no edit was acknowledged, so nothing can be shown to survive')
+    return durable()
+  })
   const needsEdit = () => {
     if (record.checks.action.status === 'n/a') skip('the kind declares no safe mutation action')
-    if (!acted) throw new Error('blocked: no action changed the document')
+    if (!acted) throw Object.assign(new Error('blocked: no action changed the document'), {budget: record.checks.action.status === 'budget', approval: record.checks.action.status === 'approval'})
   }
   const viewState = async () => (await server.call('view_get', {artifactRef: id, locale: 'en', facets: ['selection', 'config', 'windowConfigs', 'draft']})).untrusted?.content
   await check('selection', async () => {
     view = undefined
     const domain = apps.flatMap(app => app.interactions ?? [])[0]
     if (!domain) skip('the editor declares no interaction domain')
-    const verb = (await viewReport()).items.find(item => item.verbId === 'interactionSelect' || item.verbId.endsWith('.interactionSelect'))
-    if (!verb) throw new Error('view_get publishes no interactionSelect verb')
-    const document = (await state(server, id)).document?.value?.json
-    const candidates = [...documentIds(document).slice(-4).reverse(), 'harness']
-    let seen
-    for (const target of candidates) for (const granularity of domain.granularities) {
-      await applyView({verbId: verb.verbId, input: {domainId: domain.id, targets: JSON.stringify([{granularity: granularity.id, id: target}]), merge: 'replace'}})
-      seen = (await viewState())?.selection
-      if (seen?.status === 'available' && JSON.stringify(seen.value).includes(JSON.stringify(target))) return `${domain.id} ${granularity.id} ${target}`
+    const verbs = (await viewReport()).items
+    const named = name => {
+      const verb = verbs.find(item => item.verbId === name || item.verbId.endsWith(`.${name}`))
+      if (!verb) throw new Error(`view_get publishes no ${name} verb`)
+      return verb.verbId
     }
-    throw new Error(`no selection of ${candidates.join(' ')} shows up in the selection facet: ${clip(seen)}`)
+    const held = async () => (await viewState())?.selection
+    await applyView({verbId: named('selectAll'), input: {}})
+    let seen = await held()
+    const listed = seen?.value?.state?.selection?.[domain.id]
+    if (!listed?.ids?.length) throw new Error(`selectAll lists no target of ${domain.id}: ${clip(seen)}`)
+    const target = listed.ids.at(-1)
+    await applyView({verbId: named('interactionSelect'), input: {domainId: domain.id, targets: JSON.stringify([{granularity: listed.granularity, id: target}]), merge: 'replace'}})
+    seen = await held()
+    const kept = seen?.value?.state?.selection?.[domain.id]?.ids
+    if (JSON.stringify(kept) !== JSON.stringify([target])) throw new Error(`the listed target ${target} is not the selection afterwards: ${clip(seen)}`)
+    return `${domain.id} ${listed.granularity} ${target}`
   })
   await check('camera', async () => {
     const surfaces = apps.flatMap(app => app.windowKinds ?? []).map(window => window.surfaceKind)
@@ -645,21 +706,33 @@ async function journey(server, row, record, save) {
   })
   await check('actions', async () => {
     if (!actions.length) skip('the kind declares no agent action')
+    let exceeded = 0
     for (const action of actions) {
       if (record.actions[action.capabilityId]) continue
+      if (exceeded >= 3) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'not-tried'}; continue }
       record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'ABORTED'}
       save()
       try { record.actions[action.capabilityId] = await drive(server, row, record, action) }
       catch (error) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: error.code ?? 'ERROR', detail: clip(error.message)} }
+      const outcome = record.actions[action.capabilityId]
+      exceeded = [outcome.prepare, outcome.invoke].includes('BUDGET_EXCEEDED') ? exceeded + 1 : 0
       save()
     }
     const outcomes = Object.values(record.actions)
     const wrong = value => ['unpublished', 'no-handler', 'ABORTED', 'ERROR', ...broken].includes(value)
-    const failed = outcomes.filter(item => !(reservedActions.test(item.id) && item.prepare === 'unpublished') && (wrong(item.prepare) || wrong(item.invoke)))
+    const waiting = outcomes.filter(item => needsHuman(item.prepare) || needsHuman(item.invoke) || needsHuman(item.detail))
+    const failed = outcomes.filter(item => !waiting.includes(item) && !(reservedActions.test(item.id) && item.prepare === 'unpublished') && (wrong(item.prepare) || wrong(item.invoke)))
     if (failed.length) throw new Error(`${failed.length}/${outcomes.length} actions broken: ${failed.map(item => `${item.id} ${item.prepare}${item.invoke ? `/${item.invoke}` : ''}`).join(' ; ')}`)
+    const late = outcomes.filter(item => [item.prepare, item.invoke].some(value => value === 'BUDGET_EXCEEDED' || value === 'not-tried'))
+    if (late.length) throw Object.assign(new Error(`${late.length}/${outcomes.length} actions exceeded the budget or were not tried after three in a row: ${late.map(item => item.id).join(' ')}`), {budget: true})
     const invoked = outcomes.filter(item => item.invoke === 'ok').length
+    if (waiting.length) throw humanNeeded(`${waiting.length}/${outcomes.length} actions need a human approval, ${invoked} invoked: ${waiting.map(item => item.id).join(' ')}`)
     const refused = outcomes.filter(item => item.invoke && item.invoke !== 'ok' || !['ok', 'view', 'unpublished'].includes(item.prepare)).length
     return `${outcomes.length} agent actions: ${invoked} invoked, ${outcomes.filter(item => !item.safe).length} prepared only (not safe to invoke), ${refused} refused the synthesized input with a typed error`
+  })
+  await check('durability-end', async () => {
+    if (!acted) throw new Error('blocked: no edit was acknowledged, so nothing can be shown to survive')
+    return durable()
   })
   await check('typed', async () => {
     const violations = Object.entries(server.untyped)
@@ -674,9 +747,12 @@ function table() {
   const records = readdirSync(out).filter(name => name.endsWith('.json')).sort().map(name => JSON.parse(readFileSync(join(out, name), 'utf8'))).filter(record => record.checks)
   const rows = records.map(record => [record.kind, ...checkNames.map(name => record.checks[name]?.status ?? '–')])
   const head = ['kind', ...checkNames]
-  const totals = checkNames.map((name, index) => `- ${name}: ${['pass', 'fail', 'n/a'].map(status => `${rows.filter(cells => cells[index + 1] === status).length} ${status}`).join(', ')}`)
+  const totals = checkNames.map((name, index) => `- ${name}: ${['pass', 'fail', 'budget', 'approval', 'n/a'].map(status => `${rows.filter(cells => cells[index + 1] === status).length} ${status}`).join(', ')}`)
   const failures = records.flatMap(record => checkNames.filter(name => record.checks[name]?.status === 'fail').map(name => `- ${record.kind} · ${name}: ${record.checks[name].detail.replace(/\s+/g, ' ')}`))
-  return [`${records.length}/${roster.artifactKinds.length} kinds`, '', ...[head, head.map(() => '---'), ...rows].map(cells => `| ${cells.join(' | ')} |`), '', '## Totals', ...totals, '', '## Failures', ...failures, ''].join('\n')
+  const over = records.flatMap(record => checkNames.filter(name => record.checks[name]?.status === 'budget').map(name => `- ${record.kind} · ${name} (${record.checks[name].seconds} s): ${record.checks[name].detail.replace(/\s+/g, ' ').slice(0, 300)}`))
+  const calls = records.flatMap(record => Object.values(record.checks).flatMap(check => check.calls ?? []))
+  const times = [...new Set(calls.map(call => call.tool))].sort().map(tool => { const seconds = calls.filter(call => call.tool === tool).map(call => call.seconds).sort((a, b) => a - b); return `| ${tool} | ${seconds.length} | ${seconds[Math.floor(seconds.length / 2)]} | ${seconds.at(-1)} |` })
+  return [`${records.length}/${roster.artifactKinds.length} kinds`, '', ...[head, head.map(() => '---'), ...rows].map(cells => `| ${cells.join(' | ')} |`), '', '## Totals', ...totals, '', '## Failures', ...failures, '', '## Budget exceeded', ...over, '', '## Needs a human approval', ...records.flatMap(record => checkNames.filter(name => record.checks[name]?.status === 'approval').map(name => `- ${record.kind} · ${name}: ${record.checks[name].detail.replace(/\s+/g, ' ').slice(0, 300)}`)), '', '## Call seconds', '| tool | calls | median | longest |', '| --- | --- | --- | --- |', ...times, ''].join('\n')
 }
 
 const slugOf = row => row.artifactKind.replace(/[^A-Za-z0-9._-]/g, '-')

@@ -6,6 +6,7 @@ import { useTranslation, sharedBorderlessBoxProps, SharedBorderRow } from "@semi
 import { invert } from "../../../../../../../../../🔨️modules/🔲️pixels/🔁️resample/🟦️.ts";
 import { apply, controls, corners, cropDrag, cropHit, cropKeyStep, cycleFocus, describe, drag, focusName, handleLocal, hitTest, IDENTITY, initialState, isIdentity, keyStep, moveDelta, multiply, PIVOT_FOCUS, surround, translation, type CropHandle, type CropRect, type FreeState, type Handle, type Matrix, type Point, type Snap } from "../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/🟦️.ts";
 import { preparePixelSourceBytes } from "../📥️source/🟦️.ts";
+import { parsePaint2dAssets } from "../../🖼️images/🟦️.ts";
 import type { ObservedCameraRefV1 } from "../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 import { documentCanvas, hidePreviewed, punchPreviewed, REMAINDER_KEY, spanBounds, transformSubjects, type SelectionSpans, type Subject, type TransformPreview, type TransformTool } from "./🟦️.ts";
 
@@ -159,7 +160,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   useEffect(() => {
     if (!moved) return;
     const controller = new AbortController();
-    const assets = JSON.parse(assetsJson || "{}") as Record<string, { mime: string; data: string }>;
+    const assets = parsePaint2dAssets(assetsJson);
     void (async () => {
       for (const subject of subjects) {
         for (const picture of subject.images) {

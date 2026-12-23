@@ -153,6 +153,110 @@
       }
     },
     {
+      "name": "layout",
+      "id": "ui.layout.set",
+      "arguments": {
+        "layout": "tablet"
+      },
+      "command": {
+        "type": "setUiLayout",
+        "layout": "tablet"
+      },
+      "expect": {
+        "/uiLayout": "tablet"
+      }
+    },
+    {
+      "name": "terminology",
+      "id": "ui.terminology.set",
+      "arguments": {
+        "terminology": "native"
+      },
+      "command": {
+        "type": "setUiTerminology",
+        "terminology": "native"
+      },
+      "expect": {
+        "/uiTerminology": "native"
+      }
+    },
+    {
+      "name": "reveal delay",
+      "id": "ui.revealDelay.set",
+      "arguments": {
+        "delayMs": 500
+      },
+      "command": {
+        "type": "setOperationRevealDelay",
+        "delayMs": 500
+      },
+      "expect": {
+        "/operationRevealDelayMs": 500
+      }
+    },
+    {
+      "name": "keybinding set",
+      "id": "ui.keybinding.set",
+      "arguments": {
+        "controlId": "os.undo",
+        "keys": "ctrl+alt+z"
+      },
+      "command": {
+        "type": "setKeybinding",
+        "controlId": "os.undo",
+        "keys": "ctrl+alt+z"
+      },
+      "expect": {
+        "/keybindingOverrides": {
+          "os.undo": "ctrl+alt+z"
+        }
+      }
+    },
+    {
+      "name": "second keybinding",
+      "id": "ui.keybinding.set",
+      "arguments": {
+        "controlId": "os.redo",
+        "keys": "ctrl+alt+y"
+      },
+      "command": {
+        "type": "setKeybinding",
+        "controlId": "os.redo",
+        "keys": "ctrl+alt+y"
+      },
+      "expect": {
+        "/keybindingOverrides": {
+          "os.undo": "ctrl+alt+z",
+          "os.redo": "ctrl+alt+y"
+        }
+      }
+    },
+    {
+      "name": "keybinding conflict",
+      "id": "ui.keybinding.set",
+      "arguments": {
+        "controlId": "os.redo",
+        "keys": "Alt+Ctrl+Z"
+      },
+      "code": "PRECONDITION_FAILED"
+    },
+    {
+      "name": "keybinding reset",
+      "id": "ui.keybinding.reset",
+      "arguments": {
+        "controlId": "os.undo"
+      },
+      "command": {
+        "type": "resetKeybinding",
+        "controlId": "os.undo"
+      },
+      "expect": {
+        "/keybindingOverrides": {
+          "os.redo": "ctrl+alt+y"
+        }
+      }
+    },
+    {
       "name": "empty theme id",
       "id": "ui.theme.set",
       "arguments": {

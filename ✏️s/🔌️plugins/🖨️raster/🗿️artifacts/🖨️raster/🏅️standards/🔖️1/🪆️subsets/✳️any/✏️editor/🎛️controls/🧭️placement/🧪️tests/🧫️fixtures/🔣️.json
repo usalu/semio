@@ -1,0 +1,137 @@
+{
+  "layer": {
+    "width": 40,
+    "height": 20
+  },
+  "previous": [
+    1,
+    0,
+    0,
+    1,
+    60,
+    50
+  ],
+  "cases": [
+    {
+      "name": "a quarter turn about the top left corner",
+      "field": "transformRotation",
+      "pivot": "topLeft",
+      "keep": false,
+      "next": [
+        0,
+        1,
+        -1,
+        0,
+        60,
+        50
+      ],
+      "svg": "rotate(90)",
+      "expected": [
+        0,
+        1,
+        -1,
+        0,
+        30,
+        60
+      ],
+      "point": [
+        -20,
+        -10
+      ]
+    },
+    {
+      "name": "a doubled width about the right edge keeping proportions",
+      "field": "transformScaleX",
+      "pivot": "right",
+      "keep": true,
+      "next": [
+        2,
+        0,
+        0,
+        1,
+        60,
+        50
+      ],
+      "svg": "scale(2)",
+      "expected": [
+        2,
+        0,
+        0,
+        2,
+        40,
+        50
+      ],
+      "point": [
+        20,
+        0
+      ]
+    },
+    {
+      "name": "a doubled height about the bottom without proportions",
+      "field": "transformScaleY",
+      "pivot": "bottom",
+      "keep": false,
+      "next": [
+        1,
+        0,
+        0,
+        2,
+        60,
+        50
+      ],
+      "svg": "scale(1 2)",
+      "expected": [
+        1,
+        0,
+        0,
+        2,
+        60,
+        40
+      ],
+      "point": [
+        0,
+        10
+      ]
+    },
+    {
+      "name": "a vertical skew about the center",
+      "field": "transformSkewY",
+      "pivot": "center",
+      "keep": false,
+      "degrees": 30,
+      "svg": "skewY(30)",
+      "expected": [
+        1,
+        0.577350269,
+        0,
+        1,
+        60,
+        50
+      ],
+      "point": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "a vertical skew about the left edge",
+      "field": "transformSkewY",
+      "pivot": "left",
+      "keep": false,
+      "degrees": -20,
+      "svg": "skewY(-20)",
+      "expected": [
+        1,
+        -0.363970234,
+        0,
+        1,
+        60,
+        42.720595315
+      ],
+      "point": [
+        -20,
+        0
+      ]
+    }
+  ]
+}

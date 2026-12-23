@@ -178,7 +178,7 @@ impl PreparedEdgeQuery {
                     let parts = self.frame.parts();
                     let input = GuestRelayBytes::from_slices(&parts).ok_or_else(|| TurnFault::Host(PluginHostError::Plugin("invalid edge query input extent".into())))?;
                     let child = cancellation.clone();
-                    let mut driver = self.caps.issue(request, semio_framework_job::default_now_us, Box::new(move || child.is_cancelled())).map_err(|error| TurnFault::Host(PluginHostError::NativeIo(error)))?;
+                    let mut driver = self.caps.issue(request, semio_framework_job::default_now_us, Box::new(move || child.is_cancelled())).map_err(|error| TurnFault::Host(PluginHostError::native_io(error)))?;
                     driver.set_progress_observer(Arc::clone(&settled));
                     let mut call = GuestRelayOwnedQueryCall::new(driver, self.actor);
                     let output = call.run(&self.runtime, &self.compiled, LAYOUT_EDGE_QUERY_KIND, input, &mut acquire).await;
@@ -241,7 +241,7 @@ impl PreparedOriginalQuery {
                         .ok_or_else(|| TurnFault::Host(PluginHostError::Plugin("invalid original query input extent".into())))?;
                     let child = cancellation.clone();
                     let mut driver = self.caps.issue(request, semio_framework_job::default_now_us, Box::new(move || child.is_cancelled()))
-                        .map_err(|error| TurnFault::Host(PluginHostError::NativeIo(error)))?;
+                        .map_err(|error| TurnFault::Host(PluginHostError::native_io(error)))?;
                     driver.set_progress_observer(Arc::clone(&settled));
                     let mut call = GuestRelayOwnedQueryCall::new(driver, self.actor);
                     let output = call.run(&self.runtime, &self.compiled, LAYOUT_QUERY_KIND, input, &mut acquire).await;

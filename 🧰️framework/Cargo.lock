@@ -8966,12 +8966,45 @@ dependencies = [
  "semio-framework-canvas",
  "semio-framework-pixels",
  "semio-framework-pixels-resample",
+ "semio-framework-surface-paint-pixel-keys",
+ "semio-framework-surface-paint-rulers",
+ "semio-framework-surface-paint-snapping",
+ "semio-framework-surface-paint-transform-gesture",
  "semio-framework-value",
  "semio-ui-styling",
  "serde",
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-framework-surface-paint-pixel-keys"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-canvas-camera",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-surface-paint-rulers"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-surface-paint-snapping",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-surface-paint-snapping"
+version = "0.1.0"
+
+[[package]]
+name = "semio-framework-surface-paint-transform-gesture"
+version = "0.1.0"
+dependencies = [
+ "kurbo 0.13.1",
+ "semio-framework-pixels-resample",
+ "serde_json",
 ]
 
 [[package]]
@@ -10830,6 +10863,7 @@ dependencies = [
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "serde_json",
 ]
 
 [[package]]
@@ -11422,6 +11456,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-io",
@@ -12688,6 +12723,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",

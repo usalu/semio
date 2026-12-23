@@ -61,6 +61,12 @@ pub struct ShellState {
     pub mobile_panel_path: Vec<String>,
     pub mobile_panel_visible: bool,
     pub extra_windows: Vec<ExtraWindowInstance>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub observed_windows: Vec<ObservedWindow>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    #[value(default, skip_serializing_if = "HashMap::is_empty")]
+    pub selection_routes_by_window: HashMap<String, SelectionRoute>,
     pub window_titles_by_id: HashMap<String, String>,
     pub window_icons_by_id: HashMap<String, IconName>,
     //#endregion 🗂️PanelLayout
@@ -89,6 +95,21 @@ pub struct ShellState {
     pub ui_locale: Option<UiLocale>,
     pub ui_theme_id: Option<String>,
     pub ui_appearance: Option<UiAppearance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub ui_layout: Option<UiChromeLayout>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub ui_terminology: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub operation_reveal_delay_ms: Option<u32>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    #[value(default, skip_serializing_if = "HashMap::is_empty")]
+    pub keybinding_overrides: HashMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub observed_keybindings: Vec<ObservedKeybinding>,
     //#endregion 🌐️UiPreferences
 
     //#region 🎨️UiPreferenceDrafts
@@ -152,6 +173,8 @@ impl Default for ShellState {
             mobile_panel_path: Vec::new(),
             mobile_panel_visible: false,
             extra_windows: Vec::new(),
+            observed_windows: Vec::new(),
+            selection_routes_by_window: HashMap::new(),
             window_titles_by_id: HashMap::new(),
             window_icons_by_id: HashMap::new(),
             search_open: false,
@@ -166,6 +189,11 @@ impl Default for ShellState {
             ui_locale: None,
             ui_theme_id: None,
             ui_appearance: None,
+            ui_layout: None,
+            ui_terminology: None,
+            operation_reveal_delay_ms: None,
+            keybinding_overrides: HashMap::new(),
+            observed_keybindings: Vec::new(),
             ui_driver_draft: None,
             ui_theme_draft: None,
             sync_backbone_uri: None,

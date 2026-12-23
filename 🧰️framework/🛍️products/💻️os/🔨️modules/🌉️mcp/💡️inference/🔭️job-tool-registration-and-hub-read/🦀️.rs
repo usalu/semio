@@ -42,12 +42,15 @@ pub fn deterministic_inference_request_id(subject: &HubInferenceSubjectV1, docum
 /// 💡️ A read of a hub-executed service's field: submits (or reconciles to) the one job this subject
 /// owns for the document under a deterministic request id and returns its owner-private receipt. A
 /// guest service answers `None`, so the caller computes it itself.
-pub fn hub_inference_read(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str, inference_schema: &str, plugin_id: Option<&str>) -> Option<Result<serde_json::Value, GatewayError>> {
+pub fn hub_inference_read(workspace: &Arc<HeadlessWorkspace>, principal: Option<&AgentPrincipal>, artifact_id: &str, inference_schema: &str, plugin_id: Option<&str>) -> Option<Result<serde_json::Value, GatewayError>> {
     let service = match resolve_document_inference_service(workspace, artifact_id, Some(inference_schema), plugin_id) {
         Ok(service) if service.site == InferenceExecutionSiteV1::Hub => service,
         Ok(_) | Err(_) => return None,
     };
     let route = service.route.clone()?;
+    if let Err(error) = authorize_computing(principal) {
+        return Some(Err(error));
+    }
     let subject = match workspace.hub_inference_subject() {
         Ok(subject) => subject,
         Err(error) => return Some(Err(error)),

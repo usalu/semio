@@ -1,7 +1,7 @@
 // 🏗️ Component models and committed descriptors of every editor plugin, built from the frozen source copy (.cache/native-mcp/src, override MODEL_SOURCE). Run with Bun from anywhere: <bun> native-models.mjs <mode> [--group=<n>] [--again] [plugin …]
 // --again builds named plugins again although their model is current: needed after their source changed in the copy, because the source stamp only follows a refresh of the whole copy
-// Modes: dry-run (default: plan, paths, arguments and lockfiles, builds nothing) | prepare (the copy gets node_modules bound to itself and new files added to its own git index) | missing (what has no current model or descriptor) | units (Cargo unit graphs: build order and unit counts, compiles nothing) | publish (the repository's `components describe` driver run inside the copy, group by group, small to large) | descriptors (compile with native-cargo.sh, then the repository's emitter binary and descriptor functions) | local (descriptors plus the component and actor image kept below .cache/native-mcp/local-models/<plugin> with a location manifest a directly started gateway reads; a local test build, no publication and no receipt)
-// descriptors and local need NATIVE_FIRST=1 (native-cargo.sh queue). MODEL_CARGO, MODEL_BUILD and MODEL_LOCAL replace the Cargo wrapper, build folder and local model folder in tests
+// Modes: dry-run (default: plan, paths, arguments and lockfiles, builds nothing) | prepare (the copy gets node_modules bound to itself and new files added to its own git index) | missing (what has no current model or descriptor) | units (one Cargo unit graph per plugin, compiles nothing: saved to 🗑️generated/H/closures.json) | estimate (build order and units each plugin adds to the kept shared set) | publish (the repository's `components describe` driver run inside the copy, group by group, small to large) | descriptors (compile with native-cargo.sh, then the repository's emitter binary and descriptor functions) | local (descriptors plus the component and actor image kept below .cache/native-mcp/local-models/<plugin> with a location manifest a directly started gateway reads; a local test build, no publication and no receipt)
+// descriptors and local need NATIVE_FIRST=1 (native-cargo.sh queue). MODEL_CARGO, MODEL_BUILD, MODEL_LOCAL and MODEL_OUT replace the Cargo wrapper, build folder, local model folder and status folder in tests (test-packing.sh)
 // The repository product modules the script itself calls are read from the live tree (the copy holds TypeScript and schemas of different times); every source, manifest, lockfile, WIT, catalog and Rust file comes from the copy
 // Stores, leases and capacity stay those of the live checkout (SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT). Descriptors and generated catalog files are written in the copy and mirrored to the live tree unless the live file changed meanwhile
 // Every heavy child runs under `repo capacity run` (MODEL_MEMORY megabytes, MODEL_JOBS cores); exit 75 is resubmitted with its first queue time, a child the guard ended is not repeated. Live status: 🗑️generated/H/models.json
@@ -13,7 +13,7 @@ import {dirname, join, resolve} from 'node:path'
 
 const ticket = import.meta.dirname
 const root = resolve(ticket, '../../../../../../..')
-const out = join(ticket, '🗑️generated', 'H')
+const out = resolve(process.env.MODEL_OUT ?? join(ticket, '🗑️generated', 'H'))
 const state = join(out, 'models.json')
 const own = resolve(process.env.MODEL_BUILD ?? join(root, '.cache/native-mcp/models'))
 const local = resolve(process.env.MODEL_LOCAL ?? join(root, '.cache/native-mcp/local-models'))
@@ -24,10 +24,48 @@ const sourceIndex = join(root, '.cache/native-mcp/src-index.json')
 const cargoHome = join(root, '.cache/native-mcp/home')
 const catalog = '✏️s/🧑‍💻dev/🧩️catalog/🤖️generated'
 process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT = root
-const minimumFreeGiB = Number(process.env.MODEL_FLOOR_GIB ?? 7)
-const memory = Number(process.env.MODEL_MEMORY ?? 3072)
+const minimumFreeGiB = Number(process.env.MODEL_FLOOR_GIB ?? 8)
+const packingFreeGiB = 14
+const memory = Number(process.env.MODEL_MEMORY ?? 1536)
 const jobs = Number(process.env.MODEL_JOBS ?? 2)
 const mode = 'prototype'
+// The live tree moves while other machines publish: a module folder in which a relative import has not arrived yet is loaded from the frozen copy as a whole
+const transpiler = new Bun.Transpiler({loader: 'ts'})
+const text = file => readFileSync(file, 'utf8').replace(/^#!.*/u, '')
+const moduleOf = file => /^(.*?\/🔨️modules\/[^/]+)\//u.exec(file.slice(root.length))?.[1]
+const stale = new Set()
+const incoherent = entries => {
+  const broken = new Set(), seen = new Set(), queue = entries.map(path => join(root, path))
+  while (queue.length) {
+    const file = queue.pop()
+    if (seen.has(file) || !/\.(ts|tsx)$/u.test(file) || !existsSync(file)) continue
+    seen.add(file)
+    for (const {path} of transpiler.scanImports(text(file))) {
+      if (!path.startsWith('.')) continue
+      const found = ['', '.ts', '.js', '/index.ts'].map(end => resolve(dirname(file), path + end)).find(at => existsSync(at) && statSync(at).isFile())
+      if (found) queue.push(found)
+      else if (moduleOf(file)) broken.add(moduleOf(file))
+    }
+    // a half-published file can also name an export its dependency does not have yet: that file alone comes from the copy
+    for (const [, names, path] of text(file).matchAll(/^\s*import\s*\{([^}]*)\}\s*from\s*["'](\.[^"']*)["']/gmu)) {
+      const found = ['', '.ts', '.js', '/index.ts'].map(end => resolve(dirname(file), path + end)).find(at => existsSync(at) && statSync(at).isFile())
+      const target = found && text(found)
+      if (!target || /export\s*\*/u.test(target)) continue
+      const missing = names.split(',').map(name => name.trim().split(/\s+as\s+/u)[0]).filter(name => name && !name.startsWith('type ') && !new RegExp(`\\b${name}\\b`, 'u').test(target))
+      if (missing.length) if (missing.length && moduleOf(file)) stale.add(file)
+    }
+  }
+  return broken
+}
+const frozenModules = incoherent([...new Set([...readFileSync(import.meta.filename, 'utf8').matchAll(/load\(`\$\{(library|plugin|process_)\}([^`]+)`\)/gu)].map(([, name, path]) => ({library: '🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library', plugin: '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin', process_: '🧰️framework/🔨️modules/🏃️process'})[name] + path))])
+if (stale.size) console.log(`from the copy (a live export has not arrived): ${[...stale].map(file => file.slice(root.length + 1)).join(' ')}`)
+if (frozenModules.size) console.log(`from the copy (a live import has not arrived): ${[...frozenModules].join(' ')}`)
+Bun.plugin({name: 'coherent-modules', setup(builder) {
+  builder.onLoad({filter: /\.tsx?$/u}, ({path}) => {
+    const frozen = path.startsWith(root + '/') && !path.startsWith(source + '/') && (frozenModules.has(moduleOf(path)) || stale.has(path)) ? path.replace(root, source) : undefined
+    return {contents: text(frozen && existsSync(frozen) ? frozen : path), loader: path.endsWith('.tsx') ? 'tsx' : 'ts'}
+  })
+}})
 const load = path => import(join(root, path))
 const library = '🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library'
 const plugin = '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin'
@@ -116,9 +154,9 @@ const capacityArguments = (command, since, grant = memory) => ['capacity', 'run'
 
 async function governed(command, options, onLine, grant) {
   const since = Date.now()
-  for (;;) {
+  for (let refused = 0; ; ) {
     const status = await watched('repo', capacityArguments(command, since, grant), {...options, shell: process.platform === 'win32'}, onLine)
-    if (status !== 75) return status
+    if (status !== 75 && !(status === 2 && ++refused < 10)) return status
     console.error('no capacity yet, keeping the place in the line')
     await new Promise(done => setTimeout(done, 5000))
   }
@@ -316,26 +354,57 @@ function missing(wanted, size) {
   process.exitCode = open.length ? 1 : 0
 }
 
+const closuresFile = join(out, 'closures.json')
+const packageOf = unit => { const [, fragment] = unit.pkg_id.split('#'); const path = unit.pkg_id.split('#')[0]; return fragment.includes('@') ? fragment.split('@')[0] : /^\d/u.test(fragment) ? path.split('?')[0].split('/').at(-1) : fragment }
+
 async function units(wanted) {
   relock(wanted)
-  const seen = new Set()
-  const passes = {}
-  const weights = {}
-  for (const pass of selection(wanted)) {
-    const args = passArguments(pass, driver.nativeBuildUnitGraphArgsV1)
+  const stamp = sourceStamp()
+  const known = json(closuresFile)
+  const plugins = known.source === stamp ? known.plugins : {}
+  for (const pass of selection(wanted)) for (const target of pass.targets) {
+    if (plugins[target.pluginId]) continue
+    const solo = {...pass, targets: [target], packages: pass.packages.filter(row => row.name === target.packageName)}
     let graph
-    const status = await governed([join(toolchain(), 'cargo'), ...inCopy(args)], {env: {...cargoEnvironment(), CARGO_NET_OFFLINE: 'true'}}, line => { if (line.startsWith('{"version"')) graph = JSON.parse(line) }, 1024)
-    if (status !== 0 || !graph) { passes[pass.id] = {error: `cargo ended ${status}`}; process.exitCode = 1; continue }
-    const keys = graph.units.map(unit => driver.unitGraphIdentityV1(unit) + JSON.stringify(unit.profile))
-    passes[pass.id] = {units: keys.length, newBeyondEarlierPasses: keys.filter(key => !seen.has(key)).length}
-    for (const key of keys) seen.add(key)
-    for (const [packageName, identities] of driver.unitGraphClosuresV1(graph, pass)) {
-      const target = pass.targets.find(row => row.packageName === packageName)
-      if (target) weights[target.pluginId] = {units: identities.size}
-    }
+    const status = await governed([join(toolchain(), 'cargo'), ...inCopy(passArguments(solo, driver.nativeBuildUnitGraphArgsV1))], {env: {...cargoEnvironment(), CARGO_NET_OFFLINE: 'true'}}, line => { if (line.startsWith('{"version"')) graph = JSON.parse(line) }, 1024)
+    if (status !== 0 || !graph) { console.error(`${target.pluginId}: cargo ended ${status}`); process.exitCode = 1; continue }
+    const keys = [...new Set(graph.units.map(unit => `${packageOf(unit)} ${createHash('sha256').update(driver.unitGraphIdentityV1(unit) + JSON.stringify(unit.profile)).digest('hex').slice(0, 16)}`))]
+    plugins[target.pluginId] = {pass: pass.id, keys}
+    mkdirSync(out, {recursive: true})
+    writeFileSync(`${closuresFile}.next`, JSON.stringify({source: stamp, plugins}))
+    renameSync(`${closuresFile}.next`, closuresFile)
+    console.log(`${target.pluginId}: ${keys.length} units`)
   }
-  console.log(JSON.stringify({passes, distinctUnits: seen.size, perPlugin: Object.fromEntries(Object.entries(weights).map(([id, row]) => [id, row.units]))}))
-  save({units: {passes, distinctUnits: seen.size}}, weights)
+}
+
+const nameOfKey = key => key.slice(0, key.indexOf(' '))
+
+/** 🧮️ Packages that only one plugin's graph names: their outputs serve no later build. */
+function ownedPackages(plugins) {
+  const users = new Map()
+  for (const [id, row] of Object.entries(plugins)) for (const key of row.keys) users.set(nameOfKey(key), (users.get(nameOfKey(key)) ?? new Set()).add(id))
+  return new Set([...users].filter(([, ids]) => ids.size === 1).map(([name]) => name))
+}
+
+/** 🚶️ Nearest neighbour first: the next plugin is the one that adds the fewest units to the kept shared set. */
+function buildOrder(plugins, ids) {
+  const owned = ownedPackages(plugins)
+  const built = new Set(), rows = [], open = new Set(ids.filter(id => plugins[id]))
+  const fresh = id => plugins[id].keys.filter(key => !built.has(key)).length
+  while (open.size) {
+    const id = rows.length ? [...open].sort((a, b) => fresh(a) - fresh(b) || a.localeCompare(b))[0] : [...open].sort((a, b) => plugins[b].keys.length - plugins[a].keys.length)[0]
+    rows.push({id, units: plugins[id].keys.length, added: fresh(id), owned: plugins[id].keys.filter(key => owned.has(nameOfKey(key))).length})
+    for (const key of plugins[id].keys) if (!owned.has(nameOfKey(key))) built.add(key)
+    open.delete(id)
+  }
+  return rows
+}
+
+function estimate(wanted) {
+  const {plugins = {}} = json(closuresFile)
+  const rows = buildOrder(plugins, wanted.length ? wanted : owners)
+  for (const [index, row] of rows.entries()) console.log(`${String(index + 1).padStart(2)} ${row.id}: ${row.units} units, ${row.added} to compile, ${row.owned} only its own`)
+  console.log(`${rows.length} of ${owners.length} plugins measured, ${rows.reduce((sum, row) => sum + row.added, 0)} units to compile in all, ${new Set(Object.values(plugins).flatMap(row => row.keys)).size} distinct`)
 }
 
 async function publish(wanted, size) {
@@ -421,18 +490,23 @@ function keepModel(target, image, scratch, semanticSha256, stamp) {
   writeManifest(join(local, locationName), readdirSync(local).map(localLabel).filter(label => label.source === stamp).map(label => label.location))
 }
 
-const nativeBuild = (args, onLine) => watched('bash', [nativeCargo, ...args, '--target-dir', join(own, 't'), '--config', `build.build-dir=${JSON.stringify(join(own, 'b'))}`], {env: cargoEnvironment()}, onLine)
+const nativeBuild = (args, onLine, extra = {}) => watched('bash', [nativeCargo, ...args, '--target-dir', join(own, 't'), '--config', `build.build-dir=${JSON.stringify(join(own, 'b'))}`], {env: {...cargoEnvironment(), ...extra}}, onLine)
 
-async function describeAll(wanted, size, keep) {
+async function describeAll(wanted, keep) {
   if (!process.env.NATIVE_FIRST) throw Error('Set NATIVE_FIRST=1: native-cargo.sh only builds for the one who runs the builds')
   relock(wanted)
   const host = /host: (\S+)/u.exec(spawnSync(join(toolchain(), 'rustc'), ['-vV'], {encoding: 'utf8'}).stdout)[1]
   const stamp = sourceStamp()
   const done = target => { if (again) return false; const row = json(state).plugins?.[target.pluginId]; return keep ? localModel(target) === 'current' : row?.source === stamp && ['unchanged', 'rewritten'].includes(row.descriptor) }
-  const passes = selection(wanted).flatMap(pass => {
-    const targets = pass.targets.filter(target => !done(target))
-    return Array.from({length: Math.ceil(targets.length / size)}, (_, index) => targets.slice(index * size, (index + 1) * size)).map(part => ({...pass, targets: part, packages: pass.packages.filter(row => part.some(target => target.packageName === row.name))}))
-  })
+  if (!wanted.length) await units(owners)
+  const {plugins: closures = {}, source: measured} = json(closuresFile)
+  const open = selection(wanted).flatMap(pass => pass.targets.filter(target => !done(target)).map(target => ({...pass, targets: [target], packages: pass.packages.filter(row => row.name === target.packageName)})))
+  const complete = owners.every(id => closures[id])
+  if (measured && measured !== stamp) console.log(`the unit graphs were measured on source ${measured}, building ${stamp}`)
+  const sorted = buildOrder(closures, open.map(pass => pass.targets[0].pluginId)).map(row => row.id)
+  const order = [...sorted, ...open.map(pass => pass.targets[0].pluginId).filter(id => !sorted.includes(id))]
+  const passes = order.map(id => open.find(pass => pass.targets[0].pluginId === id))
+  const owned = complete ? ownedPackages(closures) : new Set()
   if (!passes.length) return console.log(`every ${keep ? 'local model' : 'descriptor'} is already built from this source`)
   const emitter = join(own, 't', mode, `semio-plugin-describe${process.platform === 'win32' ? '.exe' : ''}`)
   if (!existsSync(emitter) || json(state).emitter !== stamp) {
@@ -445,14 +519,23 @@ async function describeAll(wanted, size, keep) {
     if (freeGiB() < minimumFreeGiB) { console.error(`STOP: ${freeGiB().toFixed(1)} GiB free`); process.exitCode = 1; return }
     console.log(`group ${index + 1}/${passes.length} ${pass.id}: ${pass.targets.map(target => target.pluginId).join(' ')}`)
     const images = new Map()
-    const status = await nativeBuild(passArguments(pass, driver.nativeBuildPassArgsV1), line => {
+    const read = line => {
       let message
       try { message = JSON.parse(line) } catch { return }
       if (message.reason === 'compiler-message' && message.message.level === 'error') return console.error(message.message.rendered)
       const image = message.reason === 'compiler-artifact' && message.filenames.find(name => name.endsWith('.wasm'))
       if (image) images.set(resolve(message.manifest_path), image)
-    })
+    }
+    const args = passArguments(pass, driver.nativeBuildPassArgsV1)
+    const before = Date.now()
+    const shared = await nativeBuild(args, read, {NATIVE_WRAPPER: join(ticket, 'skip-final.sh'), NATIVE_SKIP_CRATE: pass.targets[0].packageName.replaceAll('-', '_')})
+    if (shared === 'stopped' || String(shared).startsWith('signal')) { process.exitCode = 1; return }
+    const between = Date.now()
+    const status = await nativeBuild(args, read, {NATIVE_LINK_JOBS: process.env.MODEL_LINK_JOBS ?? '6'})
+    console.log(`timing ${pass.targets[0].pluginId}: dependencies ${Math.round((between - before) / 1000)} s, final step ${Math.round((Date.now() - between) / 1000)} s`)
     const outputs = remember(pass.targets)
+    const packed = []
+    if (freeGiB() < packingFreeGiB) spawnSync('python3', [join(ticket, 'prune-builds.py'), ...[own, join(root, '.cache/native-mcp')].flatMap(folder => ['.', pass.target].map(platform => folder === own ? join(folder, 'b', platform, mode, 'build') : join(folder, 'b', platform, 'debug', 'build')))], {stdio: 'inherit'})
     for (const target of pass.targets) {
       const image = images.get(resolve(target.manifestPath))
       if (!image) { save({}, {[target.pluginId]: {descriptor: ended(status) ? `build ended ${status}` : 'compile failed', source: stamp}}); process.exitCode = 1; continue }
@@ -467,7 +550,9 @@ async function describeAll(wanted, size, keep) {
         if (pair.pluginId !== target.pluginId || pair.packageId !== target.packageId || pair.role !== target.role) throw Error(`the component describes ${pair.pluginId}`)
         const drift = stage.settleComponentDescriptorV1(source, target, {profile: mode, directory: scratch}, {jsonBytes, packBytes}, 'write')
         if (keep) keepModel(target, image, scratch, pair.semanticSha256, stamp)
+        if (keep && localModel(target) !== 'current') throw Error('the packed model does not verify')
         save({}, {[target.pluginId]: {descriptor: drift.length ? 'rewritten' : 'unchanged', semanticSha256: pair.semanticSha256, source: stamp}})
+        packed.push({target, image})
       } catch (error) {
         console.error(`${target.pluginId}: ${error.message}`)
         save({}, {[target.pluginId]: {descriptor: error.message, source: stamp}})
@@ -477,20 +562,24 @@ async function describeAll(wanted, size, keep) {
     }
     mirror(pass.targets, outputs)
     if (status === 'stopped' || String(status).startsWith('signal')) { process.exitCode = 1; return }
-    for (const target of pass.targets) for (const folder of ['b', 't']) rmSync(join(own, folder, pass.target, mode, 'build', target.packageName), {recursive: true, force: true})
-    rmSync(join(own, 't', pass.target), {recursive: true, force: true})
-    if (freeGiB() < minimumFreeGiB + 4) rmSync(join(own, 'b'), {recursive: true, force: true})
+    for (const {target, image} of packed) {
+      for (const platform of ['.', pass.target]) {
+        const built = join(own, 'b', platform, mode, 'build')
+        if (existsSync(built)) for (const name of readdirSync(built)) if (name === target.packageName || (packed.length === pass.targets.length && owned.has(name))) rmSync(join(built, name), {recursive: true, force: true})
+      }
+      rmSync(image, {force: true})
+    }
   }
   if (keep) console.log(`location manifest of every local model: ${join(local, locationName)}`)
 }
 
-const descriptors = (wanted, size) => describeAll(wanted, size, false)
-const localModels = (wanted, size) => describeAll(wanted, size, true)
+const descriptors = wanted => describeAll(wanted, false)
+const localModels = wanted => describeAll(wanted, true)
 
 const [command = 'dry-run', ...rest] = process.argv.slice(2)
-const size = Number(rest.find(argument => argument.startsWith('--group='))?.slice(8) ?? (['descriptors', 'local'].includes(command) ? 48 : 4))
+const size = Number(rest.find(argument => argument.startsWith('--group='))?.slice(8) ?? 4)
 const again = rest.includes('--again')
 const wanted = rest.filter(argument => !argument.startsWith('--'))
-const commands = {'dry-run': dryRun, missing, prepare: prepareCopy, units, publish, descriptors, local: localModels}
+const commands = {'dry-run': dryRun, missing, prepare: prepareCopy, units, estimate, publish, descriptors, local: localModels}
 if (!Object.hasOwn(commands, command) || !Number.isInteger(size) || size < 1) throw Error(`Usage: ${Object.keys(commands).join(' | ')} [--group=<n>] [plugin …]`)
 await commands[command](wanted, size)

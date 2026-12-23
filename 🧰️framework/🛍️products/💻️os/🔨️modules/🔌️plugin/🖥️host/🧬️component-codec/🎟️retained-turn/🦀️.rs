@@ -85,6 +85,7 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
   W::HttpChunk(chunk)=>serde_json::json!({"tag":"http-chunk","val":{"req":chunk.req,"params":{"bytes":chunk.params.bytes,"done":chunk.params.done}}}),
   W::JobProgress(progress)=>serde_json::json!({"tag":"job-progress","val":{"job":progress.job,"progress":progress.progress}}),
   W::JobCompleted(completed)=>serde_json::json!({"tag":"job-completed","val":{"job":completed.job,"outcome":wire_completion(&completed.outcome)}}),
+  W::RunJob(run)=>serde_json::json!({"tag":"run-job","val":{"job":run.job,"kind":run.kind,"input":run.input}}),
   W::Message(message)=>serde_json::json!({"tag":"message","val":{"source":wire_endpoint(&message.source),"payload":message.payload}}),
   W::Timer(timer)=>serde_json::json!({"tag":"timer","val":{"id":timer.id}}),
   W::OriginalMediaControl(event)=>{

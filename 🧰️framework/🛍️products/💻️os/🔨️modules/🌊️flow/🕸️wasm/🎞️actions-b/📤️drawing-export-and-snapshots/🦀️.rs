@@ -1,5 +1,6 @@
 //! 📤️ Drawing, export and snapshot actions 2599 to 2611: the scene render, SVG and PDF export, the bitmap trace, boolean segments, the geometry port disposal, the pointer cancel and the host snapshot JSON. See [`super`].
 
+use semio_os_flow_host_edits::FlowHostScreenPointer as _;
 use super::*;
 
 pub struct FlowAction2599 {

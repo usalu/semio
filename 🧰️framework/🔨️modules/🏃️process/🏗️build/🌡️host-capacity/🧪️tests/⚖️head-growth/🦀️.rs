@@ -59,7 +59,7 @@ fn sorted(list: &Value) -> Vec<String> {
 }
 
 #[test]
-fn the_rust_evaluator_holds_growth_behind_an_aged_head_like_the_shared_vectors() {
+fn the_rust_evaluator_admits_growth_past_an_aged_head_like_the_shared_vectors() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap() {
         for waited in fixture["waitedSeconds"].as_array().unwrap() {

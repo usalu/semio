@@ -175,7 +175,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
                 if registration.permits_document_original_read() {
                     let host = semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(meta.instance_id);
                     let document = &self.stores.store.envelope().id;
-                    let admission = semio_plugin_decl_original_read::DocumentOriginalReadAdmission::for_tool(registration, meta.instance_id, &host, document, pending.operation, pending.revision, pending.original_read_wake.as_ref())
+                    let admission = semio_plugin_decl_original_read::DocumentOriginalReadAdmission::for_tool(registration, meta.instance_id, &host, document, pending.operation, pending.revision, pending.original_read_wake.as_ref(), (cx.operation(), cx.generation()))
                         .ok_or_else(|| plugin_sdk_fault("typed original document read requires its qualified mounted host and document"))?;
                     let bytes = std::mem::size_of::<Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>>();
                     let demand = RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };

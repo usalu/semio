@@ -187,9 +187,12 @@ fn check_headless_kick_context(kick: &HeadlessKick, app_id: &str) -> Result<(), 
 
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
-    /// 📥️ Keeps the effects of a guest turn that the headless driver answers: extension invokes and action hops.
+    /// 📥️ Keeps the effects of a guest turn that the headless driver answers: extension invokes, action hops and the archive
+    /// (an edit-free `spr`) an undo or redo across a document load hands its host.
     pub(super) fn note_deferred(&mut self, effect: &Effect) {
-        if matches!(effect, Effect::InvokeExtension { .. } | Effect::DispatchAction { .. }) {
+        self.note_jobs(effect);
+        self.unapplied_load |= matches!(effect, Effect::LoadDocument { spr, .. } if !spr.is_empty());
+        if matches!(effect, Effect::InvokeExtension { .. } | Effect::DispatchAction { .. }) || matches!(effect, Effect::LoadDocument { spr, .. } if spr.is_empty()) {
             if self.deferred_effects.len() >= DEFERRED_EFFECTS_CEILING { self.deferred_effects.remove(0); }
             self.deferred_effects.push(effect.clone());
         }
@@ -202,7 +205,16 @@ impl PluginArtifactChannel {
     }
 
     fn take_deferred_dispatches(&mut self) -> Vec<Effect> {
-        std::mem::take(&mut self.deferred_effects)
+        let (dispatches, rest) = std::mem::take(&mut self.deferred_effects).into_iter().partition(|effect| matches!(effect, Effect::DispatchAction { .. }));
+        self.deferred_effects = rest;
+        dispatches
+    }
+
+    /// ⏪️ Takes the document archives the guest asked this host to load back.
+    pub(crate) fn take_restored_documents(&mut self) -> Vec<Effect> {
+        let (restored, rest) = std::mem::take(&mut self.deferred_effects).into_iter().partition(|effect| matches!(effect, Effect::LoadDocument { .. }));
+        self.deferred_effects = rest;
+        restored
     }
 
     /// 🆔️ The capability id of the command this plugin's manifest declares as `command_id`, in the one shape [`Self::declared_command_address`] reads.
@@ -237,8 +249,8 @@ impl PluginArtifactChannel {
         let mut round = 0usize;
         let mut owed = Vec::new();
         loop {
-            scope.advance(ActivationPhase::ReadingDocument, round as f64 / (round as f64 + 64.0))?;
-            if std::time::Instant::now() >= deadline {
+            if self.spawned_jobs.is_empty() { scope.advance(ActivationPhase::ReadingDocument, round as f64 / (round as f64 + 64.0))?; }
+            if self.spawned_jobs.is_empty() && std::time::Instant::now() >= deadline {
                 return Err(Self::budget_fault(&format!("the headless evaluation of plugin `{}` ({round} rounds)", self.plugin_id)));
             }
             round += 1;
@@ -254,13 +266,18 @@ impl PluginArtifactChannel {
                 };
                 self.dispatch_declared_command(instance, action, &arguments, scope)?;
             }
+            let job_scope = self.owe_spawned_jobs(instance, &mut owed, scope)?;
             if owed.is_empty() { owed.push(Event::Wake); }
-            let (idle, admitted) = self.with_native_turn_scoped_disposition(instance, &owed[..1], scope, |channel, turn| {
-                for effect in &turn.effects { channel.note_deferred(effect); }
+            let (idle, admitted) = self.with_native_turn_scoped_disposition(instance, &owed[..1], job_scope.as_ref().unwrap_or(scope), |channel, turn| {
+                for effect in &turn.effects {
+                    channel.note_deferred(effect);
+                    channel.capture_job_refusal(instance, effect);
+                }
                 Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
             })?;
             if admitted { owed.remove(0); }
-            if idle && admitted && owed.is_empty() && !answered && self.deferred_effects.is_empty() { return Ok(()); }
+            self.settle_spawned_jobs(&owed, idle && admitted)?;
+            if idle && admitted && owed.is_empty() && !answered && self.deferred_effects.is_empty() && self.spawned_jobs.is_empty() { return Ok(()); }
         }
     }
 }

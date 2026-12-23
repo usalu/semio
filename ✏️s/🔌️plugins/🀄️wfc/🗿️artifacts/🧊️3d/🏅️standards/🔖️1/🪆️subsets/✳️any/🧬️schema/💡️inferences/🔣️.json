@@ -13,6 +13,25 @@
       "additionalProperties": {
         "type": "string"
       }
+    },
+    "solved": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Only on partial results: cells solved so far."
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Only on partial results: cells to solve."
+    },
+    "checkpoint": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "description": "Only on partial results: pass back as `checkpoint` to resume the search. The host does not persist it; the caller keeps it."
     }
   }
 }

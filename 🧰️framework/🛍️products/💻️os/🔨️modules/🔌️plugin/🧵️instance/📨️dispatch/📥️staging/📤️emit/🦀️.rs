@@ -149,7 +149,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         if let Some(fault) = tool_transaction_shape_fault(verb, transaction.as_ref(), transaction_phase, !child_emits.is_empty(), !artifact_mutations.is_empty(), artifact_mutations.iter().any(Mutation::may_emit_foreign_steps)) {
             return Err(fault);
         }
-        let effects = self.stores.stamp_load_document_effects(effects)?;
+        let effects = self.child_composition.keep_load_effects(&*self.stores, effects).await?;
         debug_assert!(extension_invocations.is_empty(), "mint_extension_invocations drains the lane before destructuring");
 
         if !tasks.is_empty() {

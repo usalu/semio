@@ -104,8 +104,12 @@ fn keyed_layer_chunks(payload: &str) -> Vec<(String, &str)> {
 /// 🧱️ The carrier of canvas layers: one text leaf per record chunk, keyed by the chunk, so the retained reconciler
 /// patches only the chunks an edit touched and reorders the rest by key. Its depth-first concatenation is `payload`.
 pub fn keyed_layers_carrier(root_key: &str, payload: &str) -> UiAssemblyResult<BuiltNode> {
+    keyed_carrier(root_key, keyed_layer_chunks(payload))
+}
+
+fn keyed_carrier(root_key: &str, chunks: Vec<(String, &str)>) -> UiAssemblyResult<BuiltNode> {
     let mut level = Vec::new();
-    for (key, chunk) in keyed_layer_chunks(payload) {
+    for (key, chunk) in chunks {
         let mut leaves = section_text_chunks(chunk)?;
         if leaves.len() != 1 { return Err(ui_assembly_error("section-chunk-boundary")); }
         let Some(mut leaf) = leaves.pop() else { return Err(ui_assembly_error("section-chunk-build")) };
@@ -113,6 +117,58 @@ pub fn keyed_layers_carrier(root_key: &str, payload: &str) -> UiAssemblyResult<B
         level.push(leaf);
     }
     carrier_root(root_key, level)
+}
+
+/// 📉️ Smallest average size of a content chunk.
+const CONTENT_CHUNK_FLOOR: usize = 2048;
+/// 🎯️ Chunks a lane payload stays near while its average can still grow.
+const CONTENT_CHUNK_TARGET: usize = 16;
+/// 🪟️ Bytes before a record end that decide whether a chunk ends there.
+const CONTENT_CHUNK_WINDOW: usize = 32;
+
+fn content_hash(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3))
+}
+
+/// ✂️ Cuts any lane text into `(key, chunk)` pairs that concatenate to it. Whether a chunk ends after a record depends on the bytes of that record alone, never on where the chunk began, and a chunk is keyed by its own content, so an edit leaves every chunk it did not touch as it was. Pinned by `🧪️tests/🧩️lane-chunks`.
+pub fn content_chunks(payload: &str, capacity: usize) -> Vec<(String, &str)> {
+    let bytes = payload.as_bytes();
+    let average = (payload.len() / CONTENT_CHUNK_TARGET).max(CONTENT_CHUNK_FLOOR).next_power_of_two().min(capacity / 4).max(1) as u64;
+    let mut cuts = Vec::new();
+    let (mut start, mut record) = (0, 0);
+    for end in 1..=bytes.len() {
+        let ends_record = matches!(bytes[end - 1], b'}' | b']');
+        while end - start > capacity {
+            let mut cut = if record > start { record } else { start + capacity };
+            while !payload.is_char_boundary(cut) { cut -= 1; }
+            cuts.push(cut);
+            start = cut;
+        }
+        if !ends_record { continue; }
+        let pick = content_hash(&bytes[end.saturating_sub(CONTENT_CHUNK_WINDOW)..end]).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32;
+        if pick * average < ((end - record) as u64) << 32 {
+            cuts.push(end);
+            start = end;
+        }
+        record = end;
+    }
+    if start < bytes.len() || cuts.is_empty() { cuts.push(bytes.len()); }
+    let mut seen = std::collections::BTreeMap::<u64, usize>::new();
+    let mut from = 0;
+    cuts.into_iter().map(|to| {
+        let chunk = &payload[from..to];
+        from = to;
+        let hash = content_hash(chunk.as_bytes());
+        let repeat = seen.entry(hash).or_insert(0);
+        let key = if *repeat == 0 { format!("k{hash:016x}") } else { format!("k{hash:016x}.{repeat}") };
+        *repeat += 1;
+        (key, chunk)
+    }).collect()
+}
+
+/// 🧱️ The carrier of a node graph lane: one text leaf per content chunk, so the retained reconciler sends only the chunks an edit touched.
+pub fn keyed_content_carrier(root_key: &str, payload: &str) -> UiAssemblyResult<BuiltNode> {
+    keyed_carrier(root_key, content_chunks(payload, TEXT_LEAF_BYTES))
 }
 
 /// 📏️ Upper bound on the record count of an owned carrier, including its root.
@@ -274,7 +330,13 @@ pub fn scene_surface<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, s
     let layers = semio_ui_scene::Canvas2dSceneLane::Layers.body_key();
     let overlay = semio_ui_scene::Canvas2dSceneLane::OverlayLayers.body_key();
     let carriers = lanes.into_iter().map(|lane| {
-        let carry = if lane.key == layers || lane.key == overlay { keyed_layers_carrier } else { paged_text_carrier };
+        let carry = if lane.key == layers || lane.key == overlay {
+            keyed_layers_carrier
+        } else if lane.key.starts_with(NODE_GRAPH_LANE_PREFIX) {
+            keyed_content_carrier
+        } else {
+            paged_text_carrier
+        };
         carry(lane.key, &T::carrier_text(lane.key, lane.payload))
     }).collect::<UiAssemblyResult<Vec<BuiltNode>>>()?;
     let surface = surface(props).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_| ui_assembly_error("scene-surface.label"))?;
@@ -284,6 +346,9 @@ pub fn scene_surface<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, s
     };
     surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
 }
+
+/// 🕸️ The body keys of the node graph lanes start with this.
+const NODE_GRAPH_LANE_PREFIX: &str = "framework.scene.nodeGraph.";
 
 const CONTENT_MEMBER: &str = "\"content\":\"";
 
@@ -832,6 +897,10 @@ pub mod engagement;
 pub mod window_mutation;
 #[path = "🫧️transient/🦀️.rs"]
 pub mod window_transient;
+
+#[cfg(test)]
+#[path = "🧪️tests/🧩️lane-chunks/🦀️.rs"]
+mod lane_chunk_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🚚️scene-resources/🦀️.rs"]

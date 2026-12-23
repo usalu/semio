@@ -33,6 +33,9 @@ fn broken(content: &super::Wfc3dContent) -> Option<&'static str> {
     if content.slots.iter().any(|slot| slot.pinned_tile_id.iter().chain(&slot.restricted_tile_ids).any(|id| !tiles.contains(id.as_str()))) {
         return Some("A slot names a tile the content does not have.");
     }
+    if content.slots.iter().any(|slot| !slot.restricted_tile_ids.is_empty() && slot.pinned_tile_id.as_ref().is_some_and(|pinned| !slot.restricted_tile_ids.contains(pinned))) {
+        return Some("A slot is pinned to a tile its restriction excludes. Change or lift the restriction first.");
+    }
     if content.edges.iter().any(|edge| edge.from_slot_id == edge.to_slot_id || !slots.contains(edge.from_slot_id.as_str()) || !slots.contains(edge.to_slot_id.as_str())) {
         return Some("An edge must join two different slots of the content.");
     }

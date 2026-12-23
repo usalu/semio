@@ -51,6 +51,17 @@ export class DocumentReads {
     throw new Error(`${channelLabel("readDecodedState", this.appId)}: missing state frame for seq ${seq}`);
   }
 
+  /** 📸️ Reads the current or a past snapshot pack for one `{part: "pack", at?, warm?, through?}` query (`ReadState`). */
+  async readSnapshotPack(query: unknown): Promise<Uint8Array> {
+    const seq = this.ledger.nextSeq();
+    const frames = await this.ledger.send({ ReadState: { seq, query: Array.from(new TextEncoder().encode(JSON.stringify(query))) } });
+    throwOnFault(frames, channelLabel("readSnapshotPack", this.appId));
+    for (const frame of frames) {
+      if ("State" in frame && frame.State.in_reply_to === seq) return Uint8Array.from(frame.State.state);
+    }
+    throw new Error(`${channelLabel("readSnapshotPack", this.appId)}: missing state frame for seq ${seq}`);
+  }
+
   /** 🆔️ Reads the actor's trusted document envelope identity without exporting its bytes. */
   async readDocumentIdentity(): Promise<AppDocumentIdentity> {
     const seq = BigInt(this.ledger.nextSeq());

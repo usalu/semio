@@ -127,7 +127,9 @@ fn guest_jobs() -> &'static Mutex<HashMap<String, GuestInferenceJob>> {
 }
 
 pub fn retain_guest_job(job_id: &str, job: GuestInferenceJob) {
-    guest_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(job_id.to_string(), job);
+    let mut jobs = guest_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    jobs.retain(|id, _| semio_os_mcp_wire::job_registry::job_registry().contains(id));
+    jobs.insert(job_id.to_string(), job);
 }
 
 pub fn guest_job(job_id: &str) -> Option<GuestInferenceJob> {

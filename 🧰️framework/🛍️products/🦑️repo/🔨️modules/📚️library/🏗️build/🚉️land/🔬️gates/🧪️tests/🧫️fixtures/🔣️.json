@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "english", "status": "failed", "tail": "error: [toolchain] The pinned test tool bazel is not provisioned on this host (tried: SEMIO_TOOL_BAZEL, /state/bin/bazel); run `repo tools setup all`. A law that needs it must fail, never skip.\n(fail) starts the server [1.00ms]\n 0 pass\n 1 fail", "missing": "tool bazel"},
+    {"name": "german", "status": "failed", "tail": "error: [toolchain] Das gepinnte Testwerkzeug python ist auf diesem Rechner nicht bereitgestellt (versucht: PATH); `repo tools setup all` ausführen.", "missing": "tool python"},
+    {"name": "real failure", "status": "failed", "tail": "(fail) the policy validates [0.89ms]\n 46 pass\n 1 fail", "missing": null},
+    {"name": "other toolchain error", "status": "failed", "tail": "error: [toolchain] The incoming toolchain a disagrees with the pinned channel b.", "missing": null},
+    {"name": "passed run that quotes the message", "status": "passed", "tail": "[toolchain] The pinned test tool bazel is not provisioned on this host (tried: x)", "missing": null}
+  ]
+}

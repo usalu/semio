@@ -609,6 +609,9 @@ async fn create_module_app() -> Result<App, PluginAssemblyError> {
             .view_action(ACTION_EVALUATE_FLOW, LocalizedLabel::native("Run Flow", "Flow ausführen")).await
             .view_action(ACTION_EXPORT_PREVIEW_GLB, LocalizedLabel::native("Export Preview GLB", "Vorschau als GLB exportieren")).await
             .action_interactive_job(ACTION_EXPORT_PREVIEW_GLB, InteractiveJobClassification::Migrated).await
+            .action_describe(ACTION_EVALUATE_FLOW, LocalizedLabel::native("Runs the flow embedded in this playbook block with the current question answers and updates the preview geometry.", "Führt den in diesen Ablaufbaustein eingebetteten Flow mit den aktuellen Antworten aus und aktualisiert die Vorschaugeometrie.")).await
+            .action_describe(ACTION_EXPORT_PREVIEW_GLB, LocalizedLabel::native("Writes the current preview geometry of this playbook block to a GLB file, chosen or downloaded by the user.", "Schreibt die aktuelle Vorschaugeometrie dieses Ablaufbausteins in eine GLB-Datei, die der Nutzer wählt oder herunterlädt.")).await
+            .action_destructive(ACTION_EXPORT_PREVIEW_GLB).await
             .action_args(ACTION_EVALUATE_FLOW, vec![ActionArgDef::text_list("payloadJsonChunks", LocalizedLabel::native("Question Input", "Frageeingabe")), ActionArgDef::text("bodyKey", LocalizedLabel::native("Preview", "Vorschau"))]).await
             .action_interactive_job(ACTION_EVALUATE_FLOW, InteractiveJobClassification::Migrated).await
             .mutation_command(ACTION_EXPORT_SOLID, LocalizedLabel::native("Export Solid", "Volumenkörper exportieren"), "transfer").await

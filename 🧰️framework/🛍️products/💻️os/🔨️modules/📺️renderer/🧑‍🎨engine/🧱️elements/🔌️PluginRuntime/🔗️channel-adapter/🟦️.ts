@@ -1,5 +1,6 @@
+import type { TypedOperationToken } from "@semio-tech/framework/actor/wire-turn";
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
-import { operationDiagnosticFanouts, operationFaultFanouts, operationFaultSettlers, typedOperationRoutersByActor, type PluginOperationDiagnostic } from "../📬️typed-result/🟦️.ts";
+import { operationDiagnosticFanouts, operationFaultFanouts, operationFaultSettlers, operationTerminalFanouts, typedOperationRoutersByActor, type PluginOperationDiagnostic } from "../📬️typed-result/🟦️.ts";
 /** 🔗️ `adaptPluginHandle`, the `AppChannelClient` adapter over the kernel handle, with the bounded history-read retry and the shell actor identity.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -345,6 +346,13 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
       const returned = listeners.subscribe(listener);
       const original = listeners;
       return () => { returned(); if (original.size === 0 && operationFaultFanouts.get(instanceId) === original) operationFaultFanouts.delete(instanceId); };
+    },
+    subscribeOperationTerminals: (instanceId, listener) => {
+      requireChannel(instanceId);
+      const listeners = operationTerminalFanouts.get(instanceId) ?? new OperationDiagnosticObservers<TypedOperationToken>(64, error => console.error("plugin.terminal-observer-failed", error));
+      operationTerminalFanouts.set(instanceId, listeners);
+      const returned = listeners.subscribe(listener);
+      return () => { returned(); if (listeners.size === 0 && operationTerminalFanouts.get(instanceId) === listeners) operationTerminalFanouts.delete(instanceId); };
     },
     subscribeOperationCompletions: (instanceId, listener) => {
       const channel = requireChannel(instanceId);

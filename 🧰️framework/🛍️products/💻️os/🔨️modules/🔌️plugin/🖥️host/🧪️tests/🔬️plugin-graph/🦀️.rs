@@ -7,6 +7,7 @@ async fn manifest(plugin_id: &str, version: &str, deps: &[(&str, &str)]) -> Plug
         dependencies.push(semio_framework::PluginDependency::new(*id, semio_framework::VersionPin::parse(req).unwrap()));
     }
     PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: plugin_id.to_string(),
         label: semio_ui_locale::LocalizedLabel::data(plugin_id),
         version: version.to_string(),

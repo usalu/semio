@@ -26,3 +26,22 @@ fn every_selection_renders_its_own_body_in_both_languages() {
         }
     }
 }
+
+#[test]
+fn a_tile_a_restriction_excludes_is_listed_as_unavailable_without_a_pin() {
+    let _arena = FixtureUiArena::admit();
+    let mut document = crate::examples::grid2d::pipes::document();
+    let (kept, excluded) = (document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted = vec![crate::schema::snapshot::WfcRestrictedCell2d { x: 0, y: 0, tile_ids: vec![kept.clone()] }];
+    let selected = [(0, 0), (1, 0)];
+    for (locale, unavailable) in [(Locale::En, "Unavailable, excluded by restriction in 1/2"), (Locale::De, "Nicht verfügbar, durch Einschränkung ausgeschlossen in 1/2")] {
+        let rows = candidate_rows(&document, &cells::consistent(&document), &selected, locale);
+        let row = |tile: &str| rows.iter().find(|row| row.key.ends_with(&format!(".candidate.{tile}"))).expect("a candidate row");
+        let actions = |tile: &str| row(tile).actions.iter().map(|action| action.2).collect::<Vec<_>>();
+        assert!(row(&excluded).value.starts_with(unavailable), "{}", row(&excluded).value);
+        assert_eq!(actions(&excluded), ["restrict-cells"]);
+        assert_eq!(actions(&kept), ["pin-cells", "restrict-cells"]);
+    }
+}

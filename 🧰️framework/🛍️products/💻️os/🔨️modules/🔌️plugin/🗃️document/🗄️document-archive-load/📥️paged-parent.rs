@@ -4,6 +4,23 @@ use store::os_store::serialization::{ArtifactStoreSnapshot, PagedSnapshotReceive
 use semio_framework_value::{ByteReadSource, RetainedWorkPoll};
 use protocol::channel::archive_ingress::{DocumentArchiveParentPages, FolderDocumentIdentity};
 
+#[path = "📥️whole-pack.rs"]
+mod whole_pack;
+use whole_pack::WholePackReceiver;
+
+/// 🛑️ The most turns in a row a receiver may do nothing before the document is refused.
+const IDLE_TURNS_MAXIMUM: u32 = 64;
+
+/// 🧾️ The smallest receipt that covers both.
+fn covering(returned: RetainedCloneProgress, posted: RetainedCloneProgress) -> RetainedCloneProgress {
+    RetainedCloneProgress {
+        copied_items: returned.copied_items.max(posted.copied_items),
+        copied_bytes: returned.copied_bytes.max(posted.copied_bytes),
+        retained_capacity_bytes: returned.retained_capacity_bytes.max(posted.retained_capacity_bytes),
+        released_bytes: returned.released_bytes.max(posted.released_bytes),
+    }
+}
+
 pub struct PagedArchiveParent<P> {
     pub pages: Option<DocumentArchiveParentPages>,
     folder_identity: Option<FolderDocumentIdentity>,
@@ -12,11 +29,12 @@ pub struct PagedArchiveParent<P> {
     pending: Option<(RetainedCloneGrant, usize, u64, RetirementDemand, PagedSnapshotAction, bool)>,
     digest: semio_framework_hash::Hasher,
     hashed: usize,
+    idle: u32,
 }
 
 impl<P> PagedArchiveParent<P> {
     pub fn new(pages: DocumentArchiveParentPages, folder_identity: Option<FolderDocumentIdentity>) -> Self {
-        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0 }
+        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0 }
     }
 
     /// 🗂️ Keeps command pages in the same Pack hydration lane as the command's contiguous form.
@@ -106,8 +124,35 @@ impl<P> PagedArchiveParent<P> {
     }
 }
 
-impl<P: ArtifactStoreSnapshot> PagedArchiveParent<P> {
+impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> PagedArchiveParent<P> {
+    /// 🚶️ One turn towards the snapshot. A receiver that neither progresses nor spends work for [`IDLE_TURNS_MAXIMUM`] turns
+    /// is refused: it would otherwise stay unfinished without saying so.
     pub fn advance(&mut self, inline: Option<&Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
+        let fuel = cx.fuel_remaining();
+        let before = cx.retained_progress();
+        let turn = self.advance_once(inline, cx);
+        let posted = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+        let progress = match turn {
+            Ok(progress) => progress,
+            Err(mut failure) => {
+                failure.effects = covering(failure.effects, posted);
+                return Err(failure);
+            }
+        };
+        if progress != RetainedCloneProgress::default() || cx.fuel_remaining() != fuel || self.receiver_ready() || cx.is_cancelled() || cx.should_yield() {
+            self.idle = 0;
+            return Ok(covering(progress, posted));
+        }
+        self.idle += 1;
+        if self.idle < IDLE_TURNS_MAXIMUM {
+            return Ok(covering(progress, posted));
+        }
+        let mut failure: semio_framework_job::OriginalTurnFailure = ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its receiver made no progress in {IDLE_TURNS_MAXIMUM} turns under a grant of {:?}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der Empfänger kam in {IDLE_TURNS_MAXIMUM} Schritten nicht voran; es wurde nicht verändert", cx.retained_grant())).into();
+        failure.effects = covering(failure.effects, posted);
+        Err(failure)
+    }
+
+    fn advance_once(&mut self, inline: Option<&Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::{OriginalTurnFailure, OriginalTurnPrimary};
         let Some(pages) = self.pages.as_ref() else {
             return Err(ValueError::invariant("archive typed Pack has no original pages").into());
@@ -139,21 +184,22 @@ impl<P: ArtifactStoreSnapshot> PagedArchiveParent<P> {
             let (demand,action)=match self.receiver.as_ref(){
                 Some(receiver) if receiver.is_ready()=>return Ok(Default::default()),
                 Some(receiver)=>(receiver.demands(source,body)?,receiver.select_advance(source,body,cx.fuel_remaining())?),
-                None=>(P::paged_snapshot_birth_demand()?,PagedSnapshotAction::Local{work:1}),
+                None=>(P::paged_snapshot_birth_demand().unwrap_or_else(|_|WholePackReceiver::<P>::birth_demand()),PagedSnapshotAction::Local{work:1}),
             };
             let (work,items)=match action{PagedSnapshotAction::Local{work}=>(work,1),PagedSnapshotAction::Nested{work,items}=>(work,items)};
             let issued=RetainedCloneGrant{maximum_items:items.max(1),maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
             (issued,body,work,demand,action)
         };
-        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)||cx.fuel_remaining()<work{return Ok(Default::default())}
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)||cx.fuel_remaining()<work+semio_framework_value::ORIGINAL_INVOCATION_WORK{return Ok(Default::default())}
         let mut scope:Option<semio_framework_job::OriginalNativeDecodeSource>=None;
-        let completed=cx.with_native_receiving_exact_value(&mut scope,(issued,work),|native,offered|{
+        let completed=cx.with_native_receiving_exact_value(&mut scope,(issued,work+semio_framework_value::ORIGINAL_INVOCATION_WORK),|native,offered|{
             let poll=if let Some(receiver)=self.receiver.as_mut(){match action{
                 PagedSnapshotAction::Nested{..}=>receiver.step_nested(source,native,body,work,offered),
                 PagedSnapshotAction::Local{..}=>native.with_effect(offered,work,|native,effect|receiver.step_local(source,native,body,effect))?.unwrap_or(RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0})),
             }}else{
-                let limits=protocol::PackLimits{max_file_len:protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64,max_total_alloc:32*1024*1024,..Default::default()};
-                let turn=native.with_effect(offered,work,|native,effect|P::admit_paged_snapshot(source,limits,native,effect))?;
+                let limits=protocol::PackLimits{max_file_len:protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64,max_total_alloc:(protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES*P::paged_snapshot_expansion()) as u64,..Default::default()};
+                let declared=P::paged_snapshot_birth_demand().is_ok();
+                let turn=native.with_effect(offered,work,|native,effect|if declared{P::admit_paged_snapshot(source,limits,native,effect)}else{WholePackReceiver::<P>::admit(source,effect)})?;
                 match turn{None=>RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}),Some(turn)=>RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{work:turn.work,result:turn.result.map(|value|match value{Some((receiver,progress))=>{self.receiver=Some(receiver);progress},None=>Default::default()}).map_err(Into::into)})}
             };
             Ok(poll.map(RetainedCloneStep::Progress).map_err(NativeReceivingFailure::Primary).into())

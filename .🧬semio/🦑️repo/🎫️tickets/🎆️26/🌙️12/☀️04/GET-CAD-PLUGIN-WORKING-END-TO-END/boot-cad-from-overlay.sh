@@ -77,14 +77,29 @@ check() {
   say "$step: checks passed ($now GiB free, ${memory% *} MB available, $count staged files in the overlay, seq $SEQ)"
 }
 
+# 🧰️ A cleanup empties the build cache of the live checkout while a build runs, but the web engines call their pinned tools there.
+keep_tools() {
+  local from to="$LIVE/.cache/b/r/m/cargo/home/bin" tool
+  for from in "$HOME"/.l/5986/x/p-*/m/cargo/home/bin; do
+    [ -x "$from/wasm-pack" ] || continue
+    for tool in "$from"/*; do
+      [ -x "$to/${tool##*/}" ] && continue
+      mkdir -p "$to" && cp -p "$tool" "$to/.${tool##*/}.new" && mv -f "$to/.${tool##*/}.new" "$to/${tool##*/}" && say "restored ${tool##*/} in the live build cache"
+    done
+    return 0
+  done
+}
+
 run() {
   local step="$1" ready="$2" seen=0 status started=$SECONDS now last=$SECONDS; shift 2
   say "$step: started"
+  keep_tools
   ( cd "$OVERLAY" && exec repo --repo "$OVERLAY" "$@" ) >>"$LOG" 2>&1 &
   CHILD=$!
   bash "$HERE/keep-run-prioritised.sh" "$CHILD" >>"$LOG" 2>&1 &
   while kill -0 "$CHILD" 2>/dev/null; do
-    sleep 10
+    sleep 5
+    keep_tools
     now="$(free_gib)"
     below "$now" "$STOP_GIB" && { stop_child; fail "$step: stopped, only $now GiB free"; }
     grep -qiE 'provisioning dependencies' "$LOG" && { stop_child; fail "$step: stopped, a dependency installation started through the shared links"; }

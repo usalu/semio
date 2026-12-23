@@ -249,6 +249,38 @@
       }
     },
     {
+      "id": "load-replaced",
+      "payloadHex": "070001066f702d612d3103c0020b2b4ecdcdcc2f1e25c82500",
+      "expect": {
+        "outcome": "accepted",
+        "transition": {
+          "kind": "load",
+          "redo": false,
+          "head": "op-a-1",
+          "edits": 3,
+          "archiveBytes": 320,
+          "archiveHex": "2b4ecdcdcc2f1e25c82500"
+        },
+        "transitionId": "transition-b787ad8b9342fb29"
+      }
+    },
+    {
+      "id": "load-undone",
+      "payloadHex": "07010000c0020b2b4ecdcdcc2f1e25c82500",
+      "expect": {
+        "outcome": "accepted",
+        "transition": {
+          "kind": "load",
+          "redo": true,
+          "head": null,
+          "edits": 0,
+          "archiveBytes": 320,
+          "archiveHex": "2b4ecdcdcc2f1e25c82500"
+        },
+        "transitionId": "transition-ee8f2199ee1803cf"
+      }
+    },
+    {
       "id": "empty",
       "payloadHex": "",
       "expect": {
@@ -258,10 +290,10 @@
     },
     {
       "id": "unknown-tag",
-      "payloadHex": "07",
+      "payloadHex": "08",
       "expect": {
         "outcome": "malformed",
-        "detail": "unknown transition tag 7"
+        "detail": "unknown transition tag 8"
       }
     },
     {
@@ -294,6 +326,22 @@
       "expect": {
         "outcome": "malformed",
         "detail": "id count exceeds payload"
+      }
+    },
+    {
+      "id": "load-invalid-redo-flag",
+      "payloadHex": "0702",
+      "expect": {
+        "outcome": "malformed",
+        "detail": "invalid redo flag 2"
+      }
+    },
+    {
+      "id": "load-truncated-archive",
+      "payloadHex": "07000000010301",
+      "expect": {
+        "outcome": "malformed",
+        "detail": "truncated load archive"
       }
     },
     {
@@ -377,7 +425,8 @@
         "branch",
         "checkout",
         "repin",
-        "supersede"
+        "supersede",
+        "load"
       ]
     },
     {

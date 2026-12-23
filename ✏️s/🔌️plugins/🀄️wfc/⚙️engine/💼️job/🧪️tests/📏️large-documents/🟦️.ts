@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import fixture from "../🧫️fixtures/📏️large-documents/🔣️.json";
 
-const header = 8 + 25 * 8;
+const header = 8 + 24 * 8 + 8;
 const stateAtLeast = (nodes: number, patterns: number) => header + nodes * (Math.ceil(patterns / 64) + 2) * 8;
 const stateAtMost = (nodes: number, patterns: number) => stateAtLeast(nodes, patterns) + nodes * patterns * 8 + nodes * 48 + nodes * 8;
 

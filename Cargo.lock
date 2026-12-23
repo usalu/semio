@@ -7266,6 +7266,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-pixels-colour"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-pixels-decode-turn"
 version = "0.1.0"
 dependencies = [
@@ -7278,6 +7286,14 @@ name = "semio-framework-pixels-export"
 version = "0.1.0"
 dependencies = [
  "semio-framework-pixels",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-pixels-export-scale"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-resample",
  "serde_json",
 ]
 
@@ -7310,6 +7326,29 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pixels-raster",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-layer-style"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-pixels-layer-style-render"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-pixels-layer-style",
+ "semio-framework-value",
+ "serde_json",
 ]
 
 [[package]]
@@ -11551,6 +11590,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-ui-row-thumbnail"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-value"
 version = "0.1.0"
 dependencies = [
@@ -13036,6 +13082,7 @@ dependencies = [
  "semio-os-flow-geometry",
  "semio-os-flow-host",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -13056,6 +13103,8 @@ name = "semio-os-flow-artifact-nodes"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-io-base64",
+ "semio-framework-mesh-engine",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -13199,6 +13248,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-drawing",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -13250,6 +13300,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-flow-host-edits"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-flow-flow",
+ "semio-framework-canvas",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-ordered",
+ "semio-os-flow-host-core",
+ "semio-os-flow-operators",
+ "semio-os-infinite",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
 name = "semio-os-flow-host-invocation"
 version = "0.1.0"
 dependencies = [
@@ -13284,6 +13350,7 @@ dependencies = [
  "semio-framework-value-testing-effect-bank",
  "semio-os-flow-drawing",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-invocation",
  "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
@@ -13359,6 +13426,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-framework-value-persistent",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
  "semio-os-kernel-neural-engine",
@@ -13554,6 +13622,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
  "semio-os-infinite",
  "serde_json",
@@ -13576,6 +13645,7 @@ dependencies = [
  "semio-os-flow-drawing",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-edits",
  "semio-os-flow-wasm-domain",
  "semio-os-infinite",
  "serde_json",
@@ -15744,6 +15814,7 @@ dependencies = [
  "semio-framework-dispatch-macros",
  "semio-framework-hash",
  "semio-framework-pack-json",
+ "semio-framework-process-identity",
  "semio-framework-test-fixtures",
  "semio-framework-value",
  "semio-os-kernel",
@@ -16609,6 +16680,7 @@ dependencies = [
 name = "semio-os-store-codec-factory"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-reference",
  "semio-framework-diagnostic",
  "semio-framework-pack",
  "semio-framework-value",
@@ -18196,6 +18268,7 @@ dependencies = [
  "semio-os-store-text-io",
  "semio-os-vcs",
  "semio-plugin-component-receipt",
+ "serde_json",
  "tokio",
  "tokio-tungstenite 0.26.2",
 ]
@@ -18604,6 +18677,7 @@ dependencies = [
 name = "semio-os-store-tests-03"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "semio-framework-artifact-reference",
  "semio-framework-async-macros",
  "semio-framework-diagnostic",
@@ -18616,6 +18690,7 @@ dependencies = [
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-spr",
  "semio-os-store-cursor",
@@ -18628,6 +18703,7 @@ dependencies = [
  "semio-os-store-testing-doubles",
  "semio-os-store-testing-fixtures",
  "semio-os-store-testing-prelude",
+ "semio-os-store-text-io",
  "semio-os-vcs",
  "serde_json",
 ]
@@ -18900,6 +18976,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
@@ -19889,6 +19966,8 @@ dependencies = [
  "semio-framework",
  "semio-framework-async",
  "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-tool-machine",
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-persistent",
@@ -20729,6 +20808,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-paged-list",
+ "semio-framework-value-testing-allocator",
  "semio-plugin-guest-contract",
  "semio-plugin-host-guest-runtime",
  "semio-plugin-host-wake-driver",
@@ -22407,6 +22487,7 @@ dependencies = [
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-core",
  "semio-plugin-reactor-extension-ingress",
+ "semio-plugin-reactor-jobs",
  "semio-plugin-reactor-lifecycle",
  "semio-plugin-reactor-patches",
  "semio-plugin-reactor-receiving-completed",
@@ -22418,6 +22499,7 @@ dependencies = [
  "semio-plugin-runtime-exchange",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
+ "semio-plugin-testing-laws",
  "semio-plugin-window-kits-rich",
  "semio-ui-contract",
  "semio-ui-contract-validation",
@@ -22568,13 +22650,22 @@ name = "semio-plugin-retained-command-tests"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
  "semio-os-kernel",
+ "semio-plugin-decl-app",
  "semio-plugin-decl-views",
+ "semio-plugin-ownership",
  "semio-plugin-retained-command",
+ "semio-plugin-testing-caller",
+ "semio-plugin-testing-fixtures",
+ "semio-plugin-testing-laws",
+ "semio-plugin-tests-05-4",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -23875,6 +23966,8 @@ dependencies = [
  "semio-plugin-decl-media",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-extension",
@@ -25964,6 +26057,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -26039,6 +26133,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-value",
  "semio-os-kernel",
+ "semio-os-mcp-foundation",
  "semio-os-shell",
  "semio-renderer-wgpu-doors",
  "semio-renderer-wgpu-host-base",
@@ -26081,6 +26176,7 @@ dependencies = [
  "semio-renderer-wgpu-scene-text-vfs",
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-session",
  "semio-renderer-wgpu-shell-state",
@@ -26633,6 +26729,7 @@ dependencies = [
  "semio-renderer-wgpu-scene-state",
  "semio-renderer-wgpu-scene-text-vfs",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
  "semio-renderer-wgpu-shell-session",
@@ -26856,6 +26953,7 @@ dependencies = [
  "semio-framework-value",
  "semio-os-infinite",
  "semio-os-kernel",
+ "semio-renderer-wgpu-agent-elements",
  "semio-renderer-wgpu-app-runtime",
  "semio-renderer-wgpu-asset-authority",
  "semio-renderer-wgpu-contracts",
@@ -26954,10 +27052,10 @@ dependencies = [
  "semio-framework-value",
  "semio-os-infinite",
  "semio-plugin",
- "semio-renderer-projected-linework",
  "semio-renderer-wgpu-asset-authority",
  "semio-renderer-wgpu-contracts",
  "semio-renderer-wgpu-host-base",
+ "semio-renderer-wgpu-icon-export-vector",
  "semio-renderer-wgpu-thread-isolation",
  "semio-ui-declaration",
  "semio-ui-draw-contract",
@@ -26969,6 +27067,28 @@ dependencies = [
  "semio-ui-theme",
  "semio-ui-wgpu-input",
  "semio-ui-wgpu-render",
+ "serde",
+ "serde_json",
+ "tiny-skia",
+ "usvg 0.45.1",
+]
+
+[[package]]
+name = "semio-renderer-wgpu-icon-export-vector"
+version = "0.1.0"
+dependencies = [
+ "resvg",
+ "semio-framework-async",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-os-infinite",
+ "semio-plugin",
+ "semio-renderer-projected-linework",
+ "semio-renderer-wgpu-host-base",
+ "semio-ui-declaration",
+ "semio-ui-scene",
+ "semio-ui-scene-mesh",
+ "semio-ui-scene-pass",
  "serde",
  "serde_json",
  "tiny-skia",
@@ -27228,6 +27348,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-renderer-wgpu-pending-raster"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-source-turn",
+ "semio-renderer-wgpu-contracts",
+ "semio-renderer-wgpu-host-base",
+ "semio-renderer-wgpu-raster-decode",
+ "semio-renderer-wgpu-thread-isolation",
+ "semio-ui-prepared",
+ "semio-ui-wgpu-raster-index",
+]
+
+[[package]]
 name = "semio-renderer-wgpu-program-bridge"
 version = "0.1.0"
 dependencies = [
@@ -27236,6 +27372,7 @@ dependencies = [
  "semio-framework-actor",
  "semio-framework-async",
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pack-json",
  "semio-framework-replication",
@@ -27338,6 +27475,7 @@ dependencies = [
  "semio-renderer-wgpu-scene-state",
  "semio-renderer-wgpu-shell-actions",
  "semio-renderer-wgpu-shell-dock",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-view-chrome",
  "semio-renderer-wgpu-ui-engine-focus",
@@ -27612,6 +27750,7 @@ dependencies = [
  "semio-renderer-wgpu-engine-registry",
  "semio-renderer-wgpu-host-base",
  "semio-renderer-wgpu-native-platform",
+ "semio-renderer-wgpu-pending-raster",
  "semio-renderer-wgpu-raster-decode",
  "semio-renderer-wgpu-thread-isolation",
  "semio-ui-action",
@@ -28240,6 +28379,41 @@ dependencies = [
  "tokio",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-renderer-wgpu-shell-keys"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-infinite",
+ "semio-renderer-wgpu-engine-board",
+ "semio-renderer-wgpu-engine-graph",
+ "semio-renderer-wgpu-host-base",
+ "semio-renderer-wgpu-scene-render",
+ "semio-renderer-wgpu-scene-state",
+ "semio-renderer-wgpu-shell-async",
+ "semio-renderer-wgpu-shell-chrome-state",
+ "semio-renderer-wgpu-shell-doc-open",
+ "semio-renderer-wgpu-shell-dock",
+ "semio-renderer-wgpu-shell-docs",
+ "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-plugins",
+ "semio-renderer-wgpu-shell-pointer",
+ "semio-renderer-wgpu-shell-prefs",
+ "semio-renderer-wgpu-shell-session",
+ "semio-renderer-wgpu-shell-surfaces",
+ "semio-renderer-wgpu-shell-sync",
+ "semio-renderer-wgpu-shell-vocab",
+ "semio-renderer-wgpu-shell-window-actions",
+ "semio-renderer-wgpu-ui-engine",
+ "semio-ui-declaration",
+ "semio-ui-render",
+ "semio-ui-wgpu-events",
+ "semio-ui-wgpu-input",
+ "serde_json",
 ]
 
 [[package]]
@@ -28904,6 +29078,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -28984,6 +29159,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29071,6 +29247,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29152,6 +29329,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-frame-pumps",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29239,6 +29417,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-frame-pumps",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29315,6 +29494,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29395,6 +29575,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29486,6 +29667,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29566,6 +29748,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -29732,6 +29915,7 @@ dependencies = [
  "semio-renderer-wgpu-shell-docs",
  "semio-renderer-wgpu-shell-history",
  "semio-renderer-wgpu-shell-input",
+ "semio-renderer-wgpu-shell-keys",
  "semio-renderer-wgpu-shell-plugins",
  "semio-renderer-wgpu-shell-pointer",
  "semio-renderer-wgpu-shell-prefs",
@@ -30497,7 +30681,56 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-draw-drawing-notices",
+ "semio-s-artifact-draw-drawing-paint",
+ "semio-s-artifact-draw-drawing-shapes",
  "semio-ui-locale",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-draw-drawing-notices"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-draw-drawing-paint"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-schema",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-draw-drawing-shapes",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-draw-drawing-shapes"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
  "serde",
 ]
 

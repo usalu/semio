@@ -1,5 +1,9 @@
 //! 🕸️ 🎯️ Flow play app commands command — `node-graph-edit`.
 
+use flow::FlowHostClusters as _;
+use flow::FlowHostGhostWidgets as _;
+use flow::FlowHostPorts as _;
+use flow::FlowHostScreenPointer as _;
 use crate::editor::flow::modes::edit::tools::drag::flow_drag_tool_emit;
 use crate::editor::flow::commands::patch_flow_widgets::widget_field_leaf;
 use semio_framework_tool_machine::{node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
@@ -8,7 +12,7 @@ use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
 use crate::editor::flow::calls::{self, call_node, called_function};
 use crate::editor::flow::cluster_ports::{apply_cluster_field, is_cluster_field};
-use crate::editor::flow::edit_rules::{clipboard_fragment, copy_nodes, free_node_id, ContentEdit};
+use crate::editor::flow::edit_rules::{copy_nodes, free_node_id, ContentEdit};
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::{FlowEdge, FlowNode, PortRef};
 use semio_framework_artifact_flow_flow::{Widget, WidgetLayout};
 use flow::neural::{Atom, Dictionary, Value as NeuralValue, INPUT_KIND, OUTPUT_KIND};
@@ -19,7 +23,12 @@ use flow::{neural::ColdRetire, FlowEvalSession};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_s_artifact_stdio_semio_flow::schema::mutations::SemioFlowMutation;
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot;
-use semio_s_artifact_flow_flow_schema::{annotation_param_admits, is_annotation_node, FLOW_FRAME_KIND};
+use semio_s_artifact_flow_flow_schema::{annotation_param_admits, frame_members, is_annotation_node, FLOW_FRAME_KIND};
+
+#[path = "📋️templates/🦀️.rs"]
+mod templates;
+#[path = "🗒️canvas-items/🦀️.rs"]
+pub mod canvas_items;
 
 //#region 🔖️FlowNodeGraphEditOp
 /// 🎯️ One batched edit inside a `FlowCommand::NodeGraphEdit`/`SpotlightCommit`, closed over the exact
@@ -60,6 +69,8 @@ pub enum FlowNodeGraphEditOp {
     Insert { kind: String, neuron_kind: String, x: f64, y: f64 },
     #[dsl(key = "insert-wired")]
     InsertWired { neuron_kind: String, x: f64, y: f64, node_id: String, port_id: String, from_output: bool, new_port_id: String },
+    #[dsl(key = "move-frame")]
+    MoveFrame { gesture_id: String, node_id: String, dx: f64, dy: f64 },
 }
 
 impl From<NodeGraphEditRow> for FlowNodeGraphEditOp {
@@ -81,6 +92,7 @@ impl From<NodeGraphEditRow> for FlowNodeGraphEditOp {
                 NodeGraphAuthoringRow::Reconnect { synapse_id, source_node_id, source_port_id, target_node_id, target_port_id } => Self::Reconnect { synapse_id, source_node_id, source_port_id, target_node_id, target_port_id },
                 NodeGraphAuthoringRow::Insert { kind, neuron_kind, x, y } => Self::Insert { kind, neuron_kind, x, y },
                 NodeGraphAuthoringRow::InsertWired { neuron_kind, x, y, node_id, port_id, from_output, new_port_id } => Self::InsertWired { neuron_kind, x, y, node_id, port_id, from_output, new_port_id },
+                NodeGraphAuthoringRow::MoveFrame { gesture_id, node_id, dx, dy } => Self::MoveFrame { gesture_id, node_id, dx, dy },
             },
         }
     }
@@ -274,14 +286,22 @@ fn assembled_tree(node: &FlowNode) -> String {
 
 /// 🔁️ Whether `edit` brought a copy of one of the clusters the body lies in into it. A node that calls one of them is recursion, which the engine bounds.
 fn contains_itself(before: &SemioFlowSnapshot, edit: &ContentEdit, ancestors: &[String]) -> bool {
-    edit.content.nodes.iter().filter(|node| node.kind == "cluster" && before.nodes.iter().all(|known| known.id != node.id)).any(|node| ancestors.contains(&assembled_tree(node)))
+    edit.content.nodes.iter().filter(|node| node.kind == "cluster" && before.nodes.iter().all(|known| known.id != node.id)).any(|node| ancestors.contains(&shape(node)))
+}
+
+/// 🫥️ The body of the cluster `node` with the ids of the functions it defines and its own replaced by their places, so a copy reads like its source.
+fn shape(node: &FlowNode) -> String {
+    let places: Vec<(String, String)> = std::iter::once(node.id.clone()).chain(calls::nested_functions(node)).enumerate().map(|(at, id)| (id, format!("#{at}"))).collect();
+    let mut plain = node.clone();
+    calls::rename_functions(&mut plain, &places);
+    assembled_tree(&plain)
 }
 
 /// 🪜️ The overlay params a batch adds to the cluster `path` leads to in `content`, as that cluster keeps them.
 fn level_entries(content: &SemioFlowSnapshot, config: &FlowMainWindowConfig, session: &FlowEvalSession, path: &[String], seed: &str, operations: &[FlowNodeGraphEditOp], library: &[semio_framework_artifact_flow_flow::Widget], ancestors: &mut Vec<String>) -> Result<Vec<(String, String)>, Fault> {
     let Some((id, rest)) = path.split_first() else { return Err(level_refusal("the path names no cluster")) };
     let node = content.nodes.iter().find(|node| node.id == *id && node.kind == "cluster").ok_or_else(|| level_refusal(format!("{id:?} is no cluster")))?;
-    ancestors.push(assembled_tree(node));
+    ancestors.push(shape(node));
     let cluster = semio_s_artifact_flow_flow_schema::widget_from_node(node);
     let body = semio_s_artifact_flow_flow_schema::cluster_body(&cluster);
     cluster.retire_cold();
@@ -323,6 +343,18 @@ pub fn node_graph_edit_drags(operations: &[FlowNodeGraphEditOp]) -> Vec<NodeDrag
         .iter()
         .filter_map(|operation| match operation {
             FlowNodeGraphEditOp::Move { gesture_id, node_ids, dx, dy } => Some(NodeDragRecord { gesture_id: gesture_id.clone(), node_ids: node_ids.clone(), dx: *dx, dy: *dy }),
+            _ => None,
+        })
+        .collect()
+}
+
+/// 🖼️ The drag records of a batch's `moveFrame` rows: each moves its frame with everything `content` says it encloses,
+/// so one row and one transaction hold any number of members.
+pub fn node_graph_edit_frame_drags(content: &SemioFlowSnapshot, operations: &[FlowNodeGraphEditOp]) -> Vec<NodeDragRecord> {
+    operations
+        .iter()
+        .filter_map(|operation| match operation {
+            FlowNodeGraphEditOp::MoveFrame { gesture_id, node_id, dx, dy } => Some(NodeDragRecord { gesture_id: gesture_id.clone(), node_ids: frame_members(content, node_id), dx: *dx, dy: *dy }),
             _ => None,
         })
         .collect()
@@ -439,9 +471,9 @@ fn apply_operations(content: &SemioFlowSnapshot, library: &[semio_framework_arti
                     host.disconnect(synapse_id).map_err(|error| Fault::from(format!("nodeGraphEdit disconnect refusal: {error}")))?;
                     edit.remove_edge(synapse_id);
                 }
-                FlowNodeGraphEditOp::Move { .. } | FlowNodeGraphEditOp::SetSlider { .. } | FlowNodeGraphEditOp::Level { .. } => continue,
+                FlowNodeGraphEditOp::Move { .. } | FlowNodeGraphEditOp::MoveFrame { .. } | FlowNodeGraphEditOp::SetSlider { .. } | FlowNodeGraphEditOp::Level { .. } => continue,
                 FlowNodeGraphEditOp::Paste { text, x, y } => {
-                    let fragment = clipboard_fragment(text).ok_or_else(|| Fault::from("nodeGraphEdit paste refusal: the text holds no copied Flow nodes"))?;
+                    let fragment = templates::pasted_fragment(text).ok_or_else(|| Fault::from("nodeGraphEdit paste refusal: the text holds no copied Flow nodes"))?;
                     let ids = edit.paste(&at_level(without_boundaries(fragment), inside), Some((*x, *y)));
                     settle_pasted(&mut edit, config, session, &ids)?;
                 }
@@ -473,7 +505,7 @@ fn apply_operations(content: &SemioFlowSnapshot, library: &[semio_framework_arti
                     let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::from(format!("nodeGraphEdit setNodeParam refusal: {error}")))?;
                     let cluster = is_cluster_field(key) && edit.content.nodes.iter().any(|node| node.id == *node_id && node.kind == "cluster");
                     let annotation = edit.content.nodes.iter().any(|node| node.id == *node_id && is_annotation_node(node));
-                    if annotation { set_annotation_value(&mut edit, node_id, key, &value) } else if key == "function" && edit.content.nodes.iter().any(|node| node.id == *node_id && called_function(node).is_some()) { calls::set_function(&mut edit, library, node_id, value.as_str().unwrap_or_default()) } else if cluster { apply_cluster_field(&mut edit, node_id, key, value.as_str().unwrap_or_default(), seed) } else { edit.set_node_value(node_id, key, &value) }.map_err(|reason| Fault::from(format!("nodeGraphEdit setNodeParam refusal: {reason}")))?;
+                    if annotation { set_annotation_value(&mut edit, node_id, key, &value) } else if key == "function" && edit.content.nodes.iter().any(|node| node.id == *node_id && called_function(node).is_some()) { calls::set_function(&mut edit, library, node_id, value.as_str().unwrap_or_default()) } else if cluster { apply_cluster_field(&mut edit, node_id, key, value.as_str().unwrap_or_default(), seed) } else { edit.set_node_value(node_id, key, &value).map(|()| if key == "mode" { calls::reshape(&mut edit, library, node_id) }) }.map_err(|reason| Fault::from(format!("nodeGraphEdit setNodeParam refusal: {reason}")))?;
                 }
                 FlowNodeGraphEditOp::Reconnect { synapse_id, source_node_id, source_port_id, target_node_id, target_port_id } => {
                     reconnect(&mut host, &mut edit, synapse_id, (source_node_id, source_port_id), (target_node_id, target_port_id))?;
@@ -527,7 +559,8 @@ pub fn node_graph_edit_result(doc: &ArtifactView<'_, FlowSnapshot>, config: &Flo
     if let Some(FlowNodeGraphEditOp::Level { path }) = operations.first() {
         return level_edit_emit(child_id, &content, config, session, path, authoring_seed, operations);
     }
-    let drags = node_graph_edit_drags(operations);
+    let mut drags = node_graph_edit_drags(operations);
+    drags.extend(node_graph_edit_frame_drags(&content, operations));
     let sliders = node_graph_edit_slider_leaves(&content, operations);
     let library = calls::library(&content);
     let edit = apply_operations(&content, &library, config, session, operations, false, authoring_seed);

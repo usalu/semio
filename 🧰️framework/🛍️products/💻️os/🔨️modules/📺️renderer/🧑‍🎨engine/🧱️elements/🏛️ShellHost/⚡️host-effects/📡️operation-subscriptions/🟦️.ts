@@ -1,7 +1,7 @@
 /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
  *
  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
-import { shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
+import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
 import { useEffect } from "../../../⚛️react-port/🟦️.ts";
 import { type Effect, type UiDirtyScope } from "@semio-tech/framework";
@@ -63,6 +63,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         const owner = captureProgramEffectOwner(target);
         if (refresh === null) return;
         void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(owner, target, completion.operation)).catch(logUnlessRetiredV1("typed-operation completion effects failed"));
+        settleShellOperationCauseV1(target.pluginId, target.instanceId, completion.operation, completion.fault !== undefined);
       });
     } catch (error) {
       return;
@@ -88,6 +89,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
           const target = liveTarget();
           if (refresh === null || !target) return;
           void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(captureProgramEffectOwner(target), target, completion.operation)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
+          settleShellOperationCauseV1(target.pluginId, target.instanceId, completion.operation, completion.fault !== undefined);
         });
         if (typeof dispose === "function") disposers.push(dispose);
       } catch (error) {
@@ -116,6 +118,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
         if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
+        settleShellOperationCauseV1(receiver.pluginId, receiver.instanceId, completion.operation, completion.fault !== undefined);
       });
       let diagnostics: (() => void) | undefined;
       try {

@@ -1,6 +1,6 @@
 {
   "schema": "semio.os-mcp.approval-withdrawal-law/v1",
-  "law": "A shell never keeps a decidable affordance for an approval nobody is waiting on. Every approval the gateway publishes to a shell ends on that shell with exactly one closing frame: approvalResolved when a human there decided it, or approvalWithdrawn naming why the gateway stopped waiting — cancelled (the agent's call was cancelled), timed_out (the countdown ran out) or superseded (a newer shell connection now carries it, and is asked with the time that remains). A decision made after a withdrawal changes nothing.",
+  "law": "A shell never keeps a decidable affordance for an approval nobody is waiting on. An approval stays with the shell that was attached when it was raised: a connection that appears later is neither asked nor believed. It ends on the asked shell with exactly one closing frame: approvalResolved when a human there decided it, or approvalWithdrawn naming why the gateway stopped waiting — cancelled (the agent's call was cancelled) or timed_out (the countdown ran out). A shell that disconnects is owed nothing and nobody takes over its request. A decision made after a withdrawal changes nothing.",
   "cases": [
     {
       "name": "a human decides in the shell",
@@ -51,9 +51,9 @@
       ]
     },
     {
-      "name": "a newer shell connects and decides",
+      "name": "a newer shell connects and answers",
       "trigger": "newer-shell-decides-once",
-      "resolution": "approved",
+      "resolution": "unreachable",
       "shells": [
         [
           {
@@ -61,18 +61,19 @@
           },
           {
             "variant": "approvalWithdrawn",
-            "reason": "superseded"
+            "reason": "timed_out"
           }
         ],
-        [
-          {
-            "variant": "approvalRequested"
-          },
-          {
-            "variant": "approvalResolved",
-            "decision": "once"
-          }
-        ]
+        []
+      ]
+    },
+    {
+      "name": "the asked shell disconnects and another connects",
+      "trigger": "asked-shell-leaves",
+      "resolution": "unreachable",
+      "shells": [
+        [],
+        []
       ]
     }
   ],

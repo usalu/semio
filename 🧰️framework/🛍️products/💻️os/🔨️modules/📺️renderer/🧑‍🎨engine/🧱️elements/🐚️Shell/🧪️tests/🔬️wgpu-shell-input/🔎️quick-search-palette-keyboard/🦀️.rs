@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 /// 🔎️ Quick search palette keyboard: the palette chord, overlay fields not counting as typing and escape closing the palette.
 
 //#region 🔎️QuickSearchPaletteKeyboard

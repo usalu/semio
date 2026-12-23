@@ -13,7 +13,7 @@ test("a value removed after it was read is whole, one removed before is a miss, 
  expect(read).toBeInstanceOf(Uint8Array);expect(Buffer.from(read as Uint8Array).equals(Buffer.from(bytes))).toBe(true);
  expect(await readRemoteCacheEntryV1(path,bytes.length)).toBeUndefined();
  expect((await readRemoteCacheEntryV1(path,0) as Uint8Array).length).toBe(0);
- expect(await readRemoteCacheEntryV1(path,bytes.length,1024),"larger than the limit").toBe("lazy");
+ expect(await readRemoteCacheEntryV1(path,bytes.length,false,1024),"larger than the limit").toBe("lazy");
 });
 
 test("only values up to 256 KiB are held whole in memory, a value of 1 MiB or more is streamed from its file",async()=>{

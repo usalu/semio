@@ -123,7 +123,6 @@ impl SelectedScanlineInput {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use semio_framework_value::{FromValue, ToValue};
     use semio_plugin::artifact_app_laws::OriginalWorkFixture;
     use semio_s_artifact_raster_raster_model::RasterSelectionSpan;
 
@@ -135,12 +134,12 @@ mod tests {
         let coverage: Vec<u32> = serde_json::from_value(row["coverage"].clone()).unwrap();
         let spans = coverage.into_iter().enumerate().filter(|(_, coverage)| *coverage != 0)
             .map(|(index, coverage)| RasterSelectionSpan { start: index as u32, length: 1, coverage }).collect::<Vec<_>>();
-        let spans = RasterSelectionSpans::from_value(spans.to_value()).unwrap();
+        let mut fixture = OriginalWorkFixture::new();
+        let grant = OriginalWorkFixture::stock();
+        let spans = RasterSelectionSpans::from_rows(spans.into_iter()).unwrap();
         let pixels: Vec<u8> = pixels.into_iter().flatten().collect();
         let bounds = PixelRect { x: 1, y: 0, width: 2, height: 2 };
         let mut source = SelectedScanlineInput::new(Some(&pixels), 3, 2, bounds, Some(&spans)).unwrap();
-        let mut fixture = OriginalWorkFixture::new();
-        let grant = OriginalWorkFixture::stock();
         let mut actual = Vec::new();
         let mut complete = false;
         for _ in 0..96 {

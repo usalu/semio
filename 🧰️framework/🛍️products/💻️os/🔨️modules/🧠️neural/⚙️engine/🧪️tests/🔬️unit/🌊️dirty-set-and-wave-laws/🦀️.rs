@@ -175,3 +175,22 @@ fn a_two_level_contributed_graph_converges_in_two_waves() {
     tree.retire_cold();
     registry.retire_cold();
 }
+
+#[test]
+fn compute_dirty_set_marks_the_callers_of_a_removed_function() {
+    let function = |id: &str| Neuron { tree: Some(Box::new(Tree::default())), ..Neuron::with_kind(id, "cluster", Dictionary::new()) };
+    let caller = || Neuron::with_kind("caller", "call", Dictionary::new());
+    let before = Tree { neurons: vec![function("f"), caller(), Neuron::with_kind("other", "echo", Dictionary::new())], synapses: vec![] };
+    let after = Tree { neurons: vec![caller(), Neuron::with_kind("other", "echo", Dictionary::new())], synapses: vec![] };
+    let seeds = HashMap::new();
+    let previous = TreeSnapshot::capture(&before, &seeds);
+    let current = TreeSnapshot::capture(&after, &seeds);
+    let dirty = compute_dirty_set(Some(&previous), &current);
+    assert!(dirty.contains("caller"));
+    assert!(!dirty.contains("other"));
+    previous.retire_cold();
+    current.retire_cold();
+    before.retire_cold();
+    after.retire_cold();
+}
+

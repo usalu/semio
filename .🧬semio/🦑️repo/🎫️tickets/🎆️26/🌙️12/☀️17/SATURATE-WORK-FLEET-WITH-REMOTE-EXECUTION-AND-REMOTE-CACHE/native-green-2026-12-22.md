@@ -80,3 +80,35 @@ Install A is taken to be the `~/.ffab` tree (`APPLY.md`: "fleet-ready's package 
 ## Decision needed
 
 Whether, and when, `native` may be released, and by whom. Recommendation: leave it to the install A rollout (its release order starts with m20 and m14 after tomorrow's promotion) and re-run this task's measurement afterwards.
+
+## Hub compile check, 2026-12-23 04:11 (hub clock)
+
+Asked for by the coordinator after `fseventsd` was restarted. **No verdict on the two crates: the root workspace does not load.** Tree: `HEAD` `fc3819f4fcd` plus uncommitted replica changes. `Cargo.lock` unchanged (`--locked`).
+
+- Command: `repo cargo --store=shared --configuration=prototype --parallelism=3 -- check --locked -p semio-framework-repo-cli -p semio-framework-repo-cache-custody`, exit 2 after 10 s, pressure 1, guard calm, 78 GiB free.
+- Cause: `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml` (rewritten 04:04:34) declares 9 workspace dependencies without a package manifest: notices, paint, shapes, geometry-base, scene-core, editor-clipboard, editor-region-jobs, editor-gesture, editor-tool. Member crates already use these names. Still missing at 04:20.
+- Install A's tree does not mention them, so it neither causes nor fixes this.
+- No stage prepared: the missing packages belong to the crate split in progress. Blocker `g1-server-1334`.
+- Waiting for the manifests; the check then runs by itself (guarded by `fleet-native-guarded-check.sh`), giving up at 08:45.
+
+### 04:33 onwards
+
+- The draw packages arrived on live by themselves at 04:33:01 (19 files, identical to those fetched from g1-m10; `fleet-native-fetch-draw.ts`). No stage was built. `cargo metadata --locked --offline` loads on live; path closure from the root: 1832 manifests, nothing missing. The two raster manifest versions differ only in member order.
+- Comparison with g1-m10 (`fleet-native-compare-m10.ts`, taken 04:26 to 04:36, partly before the arrival): 132 drawing and 2 raster source files on g1-m10 were not on live and 15 drawing files were newer there. Nothing was copied. Live `canvas-pointer-down/🦀️.rs:73` declares `mod pen_session`, whose file is on neither live nor `HEAD`, so that crate cannot compile.
+- `Cargo.lock` was changed by replication at 04:33 and 04:47.
+- Check of the two crates, 04:37 to 04:51, 3 jobs: stopped by the rule "guard danger" (pressure 2, 40 GiB free) while compiling dependencies; no errors up to then, **no verdict**. A second attempt was withdrawn before it started, on the coordinator's word: it runs alone after `Fleet: raise the shared cache hit rate` has finished, at the latest asked about at 07:30, stop at 09:00.
+
+### 07:28 to 08:06: verdict on `repo-cli`
+
+- `repo cargo … check --locked --bins --keep-going -p semio-framework-repo-cli`: **exit 0 at 07:43**, live, `HEAD` `fc3819f4fcd` plus 951 uncommitted paths.
+- `repo-cache-custody`: two refusals that are not compile results (07:29 `Cargo.lock` behind the manifests, lock arrived 07:29:41; 07:43 the manifest below). Third run through `repo stage cargo ~/.local/share/semio/svg-manifest-stage`, started 07:55.
+- Since 07:42 the root workspace does not load: `IconRenderHost/…/📤️export/📐️svg/📦️packages/🦀️rust/Cargo.toml` missing on live, present on g1-m21 and g1-m07 (sha `8117405b11d6`), staged and not landed.
+- Install A's release build is `--bins` of the repo CLI manifest for the host; no wasm32.
+- Written under question 7 (7c) of `questions-for-install-a-owner-2026-12-22.md`.
+
+### 08:09 to 08:24: both crates compile
+
+- The SVG manifest reached live at 08:09:47; `Cargo.lock` then lagged until g1-m18's version at 08:14:35.
+- `cargo check --locked -p semio-framework-repo-cache-custody` on live: **exit 0 at 08:23**. With `repo-cli --bins` (07:43) the compile question is settled: both compile.
+- `repo stage lock --stale` (for the lock the coordinator asked to prepare, then withdrawn as not needed) failed after 523 s: in its overlay 80 of 296 lock files fail the lock check, and the first, `✏️s`, stops offline with "no matching package named `utf_types`". Cause not examined. Nothing was staged or landed.
+- Removed my stages `svg-manifest-stage` and `lock-refresh-stage`.

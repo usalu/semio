@@ -121,3 +121,4 @@ include!("📥️command-ingress-pages/🦀️.rs");
 include!("🔀️merge-heads-and-media-import/🦀️.rs");
 include!("↩️view-action-undo-and-history-delivery/🦀️.rs");
 include!("🧵️spawned-task-resume/🦀️.rs");
+include!("📥️document-load-undo/🦀️.rs");

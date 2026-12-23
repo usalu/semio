@@ -174,7 +174,7 @@ async fn commit_intent(app: &mut LayoutApp, action: &str, args: serde_json::Valu
     for _ in 0..1_048_576 {
         artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).unwrap();
         semio_framework_job::testkit::renew_payload_page_grant(app.1.cx());
-        match Box::pin(app.0.handle_intent_frame(&intent, &mut args, &mut fault, &mut meta, &mut artifact_app_laws::fixture_identity(), app.1.cx())).await {
+        match Box::pin(app.0.handle_intent_frame(&intent, &mut args, &mut fault, &mut meta, None, &mut artifact_app_laws::fixture_identity(), app.1.cx())).await {
             Ok(Some(result)) => { resolved = Some(result); break }
             Ok(None) => {
                 app.0.maintenance_step(app.1.cx(), policy.maintenance).unwrap();
@@ -352,6 +352,35 @@ async fn one_shot_turns_and_scalings_are_one_transaction_each() {
     reserved(&mut app, "undo", None).await;
     reserved(&mut app, "undo", None).await;
     assert_eq!(app.0.snapshot().expect("the undone head"), before, "two undos restore both frames exactly through their multi-row inverses");
+    app.close_fixture();
+}
+
+/// 🃏️ A card frame takes the same gumball verbs as any frame: a streamed drag, a scaling and a turn are one row each, and three
+/// undos restore the placed card exactly.
+#[semio_framework_async_macros::async_test]
+async fn a_card_frame_moves_scales_turns_and_undoes() {
+    use semio_s_artifact_layout_layout_editor_commands::gumball::{RotateSelection, ScaleSelection, TranslateSelection};
+    let mut app = layout_app_with_registry().await;
+    run(&mut app, LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "card-image".into(), x: Some(60.0), y: Some(80.0), page_id: None })).await;
+    let card = |app: &LayoutApp| app.0.snapshot().expect("projection").pages[0].frames.iter().find(|frame| matches!(frame, Frame::Card { .. })).cloned().expect("card frame");
+    let placed = card(&app);
+    let ids = vec![placed.id().to_string()];
+    let drag = |phase: &str| TranslateSelection { ids: ids.clone(), dx: 30.0, dy: -6.0, phase: Some(phase.into()), reason: None };
+    let streamed = run(&mut app, LayoutCommand::StreamTranslateSelection(drag("stream"))).await;
+    assert!(edit_rows(&streamed).is_empty());
+    assert_eq!(card(&app), placed, "a streamed tick never moves the document");
+    assert_eq!(edit_rows(&run(&mut app, LayoutCommand::TranslateSelection(drag("commit"))).await).len(), 1);
+    let moved = card(&app).bounds().clone();
+    assert_eq!((moved.x, moved.y), (90.0, 74.0));
+    assert_eq!(edit_rows(&run(&mut app, LayoutCommand::ScaleSelection(ScaleSelection { ids: ids.clone(), sx: 2.0, sy: 0.5, phase: None, reason: None })).await).len(), 1);
+    let scaled = card(&app).bounds().clone();
+    assert_eq!((scaled.width, scaled.height), (moved.width * 2.0, moved.height * 0.5));
+    assert_eq!(edit_rows(&run(&mut app, LayoutCommand::RotateSelection(RotateSelection { ids: ids.clone(), angle: std::f64::consts::FRAC_PI_2, phase: None, reason: None })).await).len(), 1);
+    assert_ne!(card(&app).bounds().rotation, scaled.rotation);
+    for _ in 0..3 {
+        reserved(&mut app, "undo", None).await;
+    }
+    assert_eq!(card(&app), placed);
     app.close_fixture();
 }
 
@@ -785,9 +814,9 @@ async fn direct_intent_typing_commit_requires_original_catalog_qualification(){
   let mut app=layout_app_with_registry().await;let before=app.0.snapshot().unwrap();
   let intent:semio_ui_contract::UiIntent=serde_json::from_value(serde_json::json!({"surface":"qualification-law","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":law["scope"],"name":row["action"],"version":1},"seq":1})).unwrap();
   let mut args=Some(DslValue::from(&serde_json::json!({"typing":law["typing"],"typingCommit":law["typingCommit"]})));let args_pointer=args.as_ref().unwrap()as*const _;let mut meta=Some(window_meta(WINDOW));let mut fault=None;let mut resolved=None;let mut rejected=false;
-  let receipt=app.1.cx().retained_progress();let denied=app.1.cx().with_retained_loan(Default::default(),|same|semio_framework_async::poll::resolve_ready(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),same)).map(|result|result.is_some())).unwrap();assert!(!denied);assert_eq!(app.1.cx().retained_progress(),receipt);assert_eq!(args.as_ref().unwrap()as*const _,args_pointer);
+  let receipt=app.1.cx().retained_progress();let denied=app.1.cx().with_retained_loan(Default::default(),|same|semio_framework_async::poll::resolve_ready(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,None,&mut artifact_app_laws::fixture_identity(),same)).map(|result|result.is_some())).unwrap();assert!(!denied);assert_eq!(app.1.cx().retained_progress(),receipt);assert_eq!(args.as_ref().unwrap()as*const _,args_pointer);
   let (fuel,turn_grant)=(artifact_app_laws::OriginalFixtureCaller::turn_fuel(),app.1.cx().original_turn_ceiling().0);
-  for _ in 0..1_048_576{artifact_app_laws::fixture_renew_turn(app.1.cx(),fuel,turn_grant).unwrap();semio_framework_job::testkit::renew_payload_page_grant(app.1.cx());match app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await{Ok(Some(result))=>{resolved=Some(result);break},Ok(None)=>{app.0.maintenance_step(app.1.cx(),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,INSTANCE,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await.unwrap();},Err(_)=>{rejected=true;break}}}
+  for _ in 0..1_048_576{artifact_app_laws::fixture_renew_turn(app.1.cx(),fuel,turn_grant).unwrap();semio_framework_job::testkit::renew_payload_page_grant(app.1.cx());match app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,None,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await{Ok(Some(result))=>{resolved=Some(result);break},Ok(None)=>{app.0.maintenance_step(app.1.cx(),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,INSTANCE,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await.unwrap();},Err(_)=>{rejected=true;break}}}
   assert_eq!(rejected,!row["qualified"].as_bool().unwrap());assert_eq!(resolved.is_some(),row["qualified"].as_bool().unwrap(),"{} {} {}",row["action"],app.0.typed_operation_diagnostic(),app.0.maintenance_terminal_is_empty());assert_eq!(app.0.snapshot().unwrap(),before);
   if let Some(result)=resolved{let result=settle(&mut app,Ok::<_,Fault>(result)).await;assert!(edit_rows(&result).is_empty());}
   let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
@@ -805,7 +834,7 @@ async fn direct_intent_cancelled_qualification_closes_before_typing_control(){
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&fixture["directIntentQualification"];let row=&law["cases"][1];let mut app=layout_app_with_registry().await;let before=app.0.snapshot().unwrap();
  let intent:semio_ui_contract::UiIntent=serde_json::from_value(serde_json::json!({"surface":"qualification-law","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":law["scope"],"name":row["action"],"version":1},"seq":1})).unwrap();
  let mut args=Some(DslValue::from(&serde_json::json!({"typing":law["typing"],"typingCommit":law["typingCommit"]})));let mut meta=Some(window_meta(WINDOW));let pointer=meta.as_ref().unwrap().actor.as_ptr();let mut fault=None;
- for _ in 0..3{assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap().is_none());}
+ for _ in 0..3{assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,None,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap().is_none());}
  assert!(!app.0.maintenance_source_terminal_is_empty(app.1.cx()));assert_eq!(meta.as_ref().unwrap().actor.as_ptr(),pointer);assert!(args.is_some());
  app.1.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
  for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(app.1.cx()){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty(app.1.cx()));assert_eq!(app.0.snapshot().unwrap(),before);assert_eq!(meta.as_ref().unwrap().actor.as_ptr(),pointer);
@@ -821,9 +850,9 @@ async fn direct_intent_qualified_action_rewrite_is_refused_without_control_effec
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&fixture["directIntentQualification"];let mut app=layout_app_with_registry().await;let before=app.0.snapshot().unwrap();
  let mut intent:semio_ui_contract::UiIntent=serde_json::from_value(serde_json::json!({"surface":"qualification-law","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":law["scope"],"name":law["cases"][1]["action"],"version":1},"seq":1})).unwrap();
  let mut args=Some(DslValue::from(&serde_json::json!({"typing":law["typing"],"typingCommit":law["typingCommit"]})));let mut meta=Some(window_meta(WINDOW));let mut fault=None;
- for _ in 0..1_048_576{if meta.is_none(){break}assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap().is_none());}
+ for _ in 0..1_048_576{if meta.is_none(){break}assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,None,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap().is_none());}
  assert!(meta.is_none(),"control must be pending after actual catalog qualification");let pointer=intent.action.name.as_str().as_ptr();let length=intent.action.name.as_str().len();intent.action.name=semio_ui_contract::UiText::try_from_str(law["changedAction"].as_str().unwrap()).unwrap();assert_eq!(intent.action.name.as_str().as_ptr(),pointer);assert_eq!(intent.action.name.as_str().len(),length);
- let receipt=app.1.cx().retained_progress();assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.is_err());assert_eq!(app.1.cx().retained_progress(),receipt);assert!(meta.is_none());assert_eq!(app.0.snapshot().unwrap(),before);
+ let receipt=app.1.cx().retained_progress();assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,None,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.is_err());assert_eq!(app.1.cx().retained_progress(),receipt);assert!(meta.is_none());assert_eq!(app.0.snapshot().unwrap(),before);
  app.1.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
  for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(app.1.cx()){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty(app.1.cx()));
  println!("direct-intent-qualification-rewrite={}",serde_json::json!({"samePointer":true,"sameLength":true,"refused":true,"unchanged":app.0.snapshot().unwrap()==before,"closed":app.0.maintenance_source_terminal_is_empty(app.1.cx())}));

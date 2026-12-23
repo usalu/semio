@@ -37,11 +37,11 @@ test("whole-document export carries the exact persisted genesis and journal", ()
  try {
   const oracle = db.query("SELECT lower(hex(char(1,1) || ?1 || char(1) || ?2 || char(0))) = ?3 AS matches");
   for (const row of archive.cases) {
-   const pack = Buffer.from(archive.packBase64,"base64"), spr = Buffer.from(archive.sprBase64,"base64");
+   const pack = Buffer.from(archive.historyBasePackBase64,"base64"), spr = Buffer.from(archive.sprBase64,"base64");
    const expected = oracle.get(pack.toString(),spr.toString(),row.hex) as {matches:number};
    expect(Boolean(expected.matches)).toBe(row.matches);
    const data = Buffer.from("pk:" + Buffer.from(row.hex,"hex").toString("base64")).toString("base64");
-   expect(exportedDocumentMatchesSnapshotV1(data,archive.packBase64 + "." + archive.sprBase64)).toBe(row.matches);
+   expect(exportedDocumentMatchesSnapshotV1(data,archive.historyBasePackBase64 + "." + archive.sprBase64)).toBe(row.matches);
   }
  } finally { db.close(); }
 });
@@ -89,10 +89,10 @@ test("cancellation evidence requires a progressing active job and an unchanged a
 });
 
 test("cancellation gives the active job time to report progress and requires both persisted bytes", async () => {
- const oracle = new Ajv().compile({type:"object",required:["packBase64","sprBase64"],properties:{packBase64:{type:"string",minLength:1},sprBase64:{type:"string",minLength:1}}});
+ const oracle = new Ajv().compile({type:"object",required:["historyBasePackBase64","sprBase64"],properties:{historyBasePackBase64:{type:"string",minLength:1},sprBase64:{type:"string",minLength:1}}});
  const db = new Database(":memory:");
  try {
-  const unchanged = db.query("SELECT json_extract(?1, '$.packBase64') = json_extract(?2, '$.packBase64') AND json_extract(?1, '$.sprBase64') = json_extract(?2, '$.sprBase64') AND ?3 = ?4 AND ?5 = ?6 AS valid");
+  const unchanged = db.query("SELECT json_extract(?1, '$.historyBasePackBase64') = json_extract(?2, '$.historyBasePackBase64') AND json_extract(?1, '$.sprBase64') = json_extract(?2, '$.sprBase64') AND ?3 = ?4 AND ?5 = ?6 AS valid");
   for (const row of cancellation.documentCases) {
    const jobHandle = "handle-1", jobId = "job-1";
    const terminalJobId = row.terminalJobId ?? jobId, terminalHandle = row.terminalHandle ?? jobHandle;
@@ -169,7 +169,7 @@ test("headless caller owns an explicit schema-admitted surface within the publis
 });
 
 test("terminal inference output is typed and bound to the requested artifact",()=>{
- const oracle=new Ajv().compile({type:"object",required:["structuredContent"],properties:{isError:{const:false},structuredContent:{type:"object",required:[...Object.keys(inference.binding),"jobId","status","complete","payloadBytes","payload"],properties:{...Object.fromEntries(Object.entries(inference.binding).map(([name,value])=>[name,{const:value}])),jobId:{type:"string",minLength:1},status:{const:"SUCCEEDED"},complete:{const:true},payloadBytes:{type:"integer",minimum:1},payload:inference.outputSchema}}}});
+ const oracle=new Ajv().compile({type:"object",required:["structuredContent"],properties:{isError:{const:false},structuredContent:{type:"object",required:[...Object.keys(inference.binding),"jobId","status","complete","payloadBytes","untrusted"],properties:{...Object.fromEntries(Object.entries(inference.binding).map(([name,value])=>[name,{const:value}])),jobId:{type:"string",minLength:1},status:{const:"SUCCEEDED"},complete:{const:true},payloadBytes:{type:"integer",minimum:1},untrusted:{type:"object",required:["content"],properties:{content:inference.outputSchema}}}}}});
  for(const row of inference.cases){
   expect(Boolean(oracle(row.reply))).toBe(row.expected);
   const result=inferenceClientVerdictV1(row.reply,inference.binding,inference.outputSchema);

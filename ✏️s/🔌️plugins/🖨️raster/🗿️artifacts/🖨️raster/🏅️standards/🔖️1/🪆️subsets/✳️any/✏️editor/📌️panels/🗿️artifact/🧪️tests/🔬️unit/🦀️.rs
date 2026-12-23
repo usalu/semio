@@ -45,6 +45,7 @@ fn nested_key(node_key: &str) -> String {
 /// viewport between them, and never grow a `+N` continuation row.
 #[test]
 fn oversized_document_stamps_totals_and_never_a_continuation_row() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let json = window_body(&oversized_document(300, 40), Vec::new());
     assert!(json.contains("\"total\":300"), "the section stamps exactly the layers: {json}");
     assert!(json.contains("\"total\":40"), "the nested group stamps its own full extent: {json}");
@@ -56,6 +57,7 @@ fn oversized_document_stamps_totals_and_never_a_continuation_row() {
 /// 🪟️ Law (b): a container the host closed stamps its total and materialises nothing — at both levels.
 #[test]
 fn closed_containers_stamp_totals_and_materialise_no_children() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let document = oversized_document(300, 40);
     let json = window_body(&document, vec![closed(RASTER_TREE_PREFIX)]);
     assert!(json.contains("\"total\":300"), "a closed section still stamps its extent: {json}");
@@ -70,6 +72,7 @@ fn closed_containers_stamp_totals_and_materialise_no_children() {
 /// asserted on the section and, independently, on the nested group container.
 #[test]
 fn host_windows_materialise_exactly_their_slice() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let document = oversized_document(300, 40);
     let json = window_body(&document, vec![open(RASTER_TREE_PREFIX, 100, 10)]);
     assert!(json.contains("\"offset\":100"), "the section reports its offset: {json}");
@@ -93,6 +96,7 @@ fn host_windows_materialise_exactly_their_slice() {
 /// carries a command verb.
 #[test]
 fn domain_bound_rows_carry_granularity_and_one_tree_binding() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let json = window_body(&oversized_document(3, 2), Vec::new());
     assert!(json.contains("\"interactionDomain\":\"layers\""), "the tree binds the layers domain: {json}");
     assert_eq!(json.matches("interactionSelect").count(), 1, "exactly one tree-level pick binding exists: {json}");
@@ -105,6 +109,7 @@ const COMMAND_VERBS: [&str; 5] = ["addLayer", "importPng", "exportPng", "flatten
 
 #[test]
 fn artifact_panel_carries_no_command_rows_in_either_language() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let flatten: serde_json::Value = serde_json::from_str(include_str!("../../../../🎮️commands/🥞️flatten-layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let creation: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/➕️layer-creation/🔣️.json")).unwrap();
     let export: serde_json::Value = serde_json::from_str(include_str!("../../../../📤️export/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
@@ -136,6 +141,7 @@ fn artifact_panel_carries_no_command_rows_in_either_language() {
 
 #[test]
 fn protected_tree_rows_remain_selectable_and_disable_structural_actions() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let view=ViewModel {tree_windows:vec![open(RASTER_TREE_PREFIX,0,20),open(&nested_key("container"),0,20),open(&nested_key("locked-group"),0,20)],..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)};
@@ -159,6 +165,7 @@ fn protected_tree_rows_remain_selectable_and_disable_structural_actions() {
 /// 🧲️ Every row is a drop target for the tree's reorder payload, the top of the stack is listed first and an empty group offers a drop row.
 #[test]
 fn rows_run_top_down_and_carry_the_reorder_payload() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let group = RasterLayerNode::Group { id: "hollow".into(), name: "Hollow".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new() };
     let document = RasterDocument { layers: vec![pixel_layer("bottom", "Bottom"), group, pixel_layer("top", "Top")], ..Default::default() };
     let json = window_body(&document, vec![open(RASTER_TREE_PREFIX, 0, 20), open(&nested_key("hollow"), 0, 20)]);

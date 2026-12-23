@@ -1,0 +1,24 @@
+{
+  "rows": [
+    {
+      "space": "https://hub.example\nspace-a",
+      "documentId": "doc",
+      "fileName": "dfcb9475ddefbccfaef39dc2d104e60eec922bdbfe825fb68e0fc0ccdecd2ea9.json"
+    },
+    {
+      "space": "https://hub.example\nspace-b",
+      "documentId": "doc",
+      "fileName": "6deeaeb2abc2a039c67940720c6cc0583dbbdb0a95d66f3fe54440d091948372.json"
+    },
+    {
+      "space": "/work/ärger",
+      "documentId": "plan",
+      "fileName": "52c8107e6740cd309f79cb87f7b7412cad7188fbcaaa6cd1fe0764e6149fc5b5.json"
+    },
+    {
+      "space": "/work/ärge",
+      "documentId": "rplan",
+      "fileName": "166f306da758baedd126ef0da023e14cc0b11019222f2f4a26ce894be0d255e9.json"
+    }
+  ]
+}

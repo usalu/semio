@@ -668,6 +668,10 @@ impl BitmapFillRunJob {
         if self.closing || context.is_cancelled() { return FillRun::Cancelled; }
         let width = self.snapshot.output.width;
         let height = self.snapshot.output.height;
+        let cells = (width as usize).saturating_mul(height as usize);
+        if self.board.cells.len() != cells {
+            self.board = BitmapFillBoard::new(cells);
+        }
         let stopped = self.stopped_early();
         let contradiction = contradiction && !stopped;
         let head = BitmapFillPayload { width, height, contradiction, done: true, trace: self.trace.clone(), ..Default::default() };
@@ -743,6 +747,9 @@ impl BitmapFillRunJob {
             }
             if trace > previous_visible {
                 self.visible_turns = self.visible_turns.saturating_add(1);
+                if !self.stopped_early() {
+                    self.sync_board();
+                }
             }
             match pulse {
                 engine::job::SearchPulse::Solved => {

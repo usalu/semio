@@ -1,4 +1,3 @@
-use semio_ui_locale::Label;
 use crate::editor::flow::terminology::*;
 
 #[semio_framework_async_macros::async_test]

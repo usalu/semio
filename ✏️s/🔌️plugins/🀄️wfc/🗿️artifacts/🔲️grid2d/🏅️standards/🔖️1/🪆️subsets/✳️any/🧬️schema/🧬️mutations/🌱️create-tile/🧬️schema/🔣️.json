@@ -69,6 +69,7 @@
         },
         "symmetry": {
           "type": "string",
+          "default": "none",
           "enum": [
             "none",
             "x",

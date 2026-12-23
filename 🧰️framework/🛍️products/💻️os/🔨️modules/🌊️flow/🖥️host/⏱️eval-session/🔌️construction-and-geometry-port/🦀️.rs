@@ -53,7 +53,7 @@ impl FlowEvalSession {
                 extension_evaluate_fault: None,
                 preview_cancelled: false,
                 halted_evaluation: None,
-                level_walk: None,
+                levels: None,
                 published_preview_mesh_digest: 0,
                 baseline_geometry_pending:false,
                 invocation_origin_growth:None,

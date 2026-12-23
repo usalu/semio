@@ -16,20 +16,20 @@ use futures::StreamExt;
 use semio_framework_value::FromValue;
 use semio_framework_value::ToValue;
 use std::sync::Arc;
-use crate::transport::{HttpAdmission, origin_allowed};
+use crate::transport::{BridgeAdmission, origin_allowed};
 use semio_os_mcp_bridge::session::BridgeHandle;
 use semio_os_mcp_bridge_codec::bridge::{BRIDGE_VERSION, GatewayToShell, ShellToGateway};
 
 #[derive(Clone)]
 struct BridgeServerState {
-    admission: HttpAdmission,
+    admission: BridgeAdmission,
     allowed_origins: Arc<Vec<String>>,
     handle: BridgeHandle,
 }
 
 /// 🏗️ Builds the `/bridge` route + its [`BridgeHandle`] — never bound to a socket by itself; a
 /// caller `.merge()`s the returned [`Router`] into the app it actually serves.
-pub(crate) fn bridge_router(admission: HttpAdmission, allowed_origins: Vec<String>) -> (Router, BridgeHandle) {
+pub(crate) fn bridge_router(admission: BridgeAdmission, allowed_origins: Vec<String>) -> (Router, BridgeHandle) {
     let handle = BridgeHandle::new();
     let state = BridgeServerState { admission, allowed_origins: Arc::new(allowed_origins), handle: handle.clone() };
     let router = Router::new().route("/bridge", get(upgrade)).with_state(state);
@@ -45,7 +45,7 @@ async fn upgrade(ws: WebSocketUpgrade, uri: Uri, headers: HeaderMap, State(state
         return (StatusCode::FORBIDDEN, "origin not allowed").into_response();
     }
     let protocols = headers.get(axum::http::header::SEC_WEBSOCKET_PROTOCOL).and_then(|value| value.to_str().ok()).map(|value| value.split(',').map(str::trim).collect::<Vec<_>>()).unwrap_or_default();
-    if protocols.len() != 2 || protocols[0] != "semio.mcp.bridge.v1" || !state.admission.authorizes_capability(protocols[1]) {
+    if protocols.len() != 2 || protocols[0] != "semio.mcp.bridge.v1" || !state.admission.admit(protocols[1]) {
         return (StatusCode::UNAUTHORIZED, "invalid bridge admission").into_response();
     }
     let handle = state.handle.clone();

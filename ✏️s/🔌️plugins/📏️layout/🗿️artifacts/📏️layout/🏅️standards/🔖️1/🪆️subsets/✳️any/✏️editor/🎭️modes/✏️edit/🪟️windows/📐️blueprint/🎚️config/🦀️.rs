@@ -74,7 +74,7 @@ impl LayoutWindowConfig {
 
     /// 🪟️ The minimal inputs the shared canvas helpers read from this window.
     pub fn canvas(&self) -> CanvasWindow<'_> {
-        CanvasWindow { page_id: &self.active_page_id, camera: &self.camera, chrome: self.chrome(), framing: &self.framing }
+        CanvasWindow { page_id: &self.active_page_id, camera: &self.camera, chrome: self.chrome(), framing: &self.framing, notice: &[] }
     }
 }
 

@@ -8,7 +8,7 @@ import * as React from "../../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { nodeGraphActions, type ActionDescriptor, type NodeGraphOperatorRecord, type NodeGraphScene } from "@semio-tech/framework";
 import { clampGraphZoom } from "../../🎥️camera/🟦️.ts";
-import { openedPath } from "../📞️functions/🟦️.ts";
+import { openedPath, requestedLevel } from "../📞️functions/🟦️.ts";
 import { CLUSTER_LEVEL_SEPARATOR, clusterLevel, documentFunctions, levelFocus, levelSelection, type ClusterCrumb, type ClusterPage, type ClusterPick, type ClusterPortRow, type ClusterPorts, type DocumentFunction } from "../🟦️.ts";
 
 export type ClusterLevels = {
@@ -66,11 +66,21 @@ export function useClusterLevels(scene: NodeGraphScene | undefined, operators: r
   const count = steps.at(-1)?.count;
   const view = JSON.stringify({ path: steps.map((step) => step.id), picks: steps.map(({ item, round }) => ({ item, round })), ...(count ? { count } : {}) });
   const published = useRef(JSON.stringify({ path: [], picks: [] }));
+  const requested = requestedLevel(scene?.capabilitiesJson);
+  const handled = useRef<string | null>(null);
   useEffect(() => {
+    if (requested !== handled.current) {
+      handled.current = requested;
+      if (requested !== null) {
+        published.current = "";
+        setSteps((current) => (JSON.parse(requested) as string[]).map((id, depth) => (current[depth]?.id === id ? current[depth]! : { id, ...FIRST })));
+        return;
+      }
+    }
     if (view === published.current) return;
     published.current = view;
     onAction({ controllerId, action: "setClusterView", args: { surfaceId, view: JSON.parse(view) } });
-  }, [view, onAction, controllerId, surfaceId]);
+  }, [view, steps, requested, onAction, controllerId, surfaceId]);
   const functions = useMemo(() => documentFunctions(scene?.hostSnapshotJson), [scene?.hostSnapshotJson]);
   const open = useCallback(
     (nodeId: string) => {

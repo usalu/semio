@@ -408,3 +408,38 @@ fn retained_parent_admission_refuses_with_the_cold_message(){
  }
  assert!(failures.is_empty(),"{} retained verdicts differ from the cold path:\n{}",failures.len(),failures.join("\n"));
 }
+
+#[test]
+fn retained_card_update_undo_and_redo_restore_both_documents(){
+ let corpus:serde_json::Value=serde_json::from_str(&crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/✅️validation/🔣️.json")).unwrap();
+ let case=corpus["documents"].as_array().unwrap().iter().find(|case|case["name"]=="card page minimal").expect("corpus card case");
+ let mut value=corpus["base"].clone();
+ for patch in case["patch"].as_array().unwrap(){
+  let(parent,key)=patch["path"].as_str().unwrap().rsplit_once('/').unwrap();
+  value.pointer_mut(parent).unwrap().as_array_mut().unwrap().insert(key.parse().unwrap(),patch["value"].clone());
+ }
+ let empty:LayoutSnapshot=decode(&value);
+ let update=|content:Option<&str>,link_id:Option<&str>|LayoutMutation::UpdateCardFrame(semio_s_artifact_layout_layout_mutations_frames::update_card_frame::UpdateCardFrame{page_id:empty.pages[0].id.clone(),frame_id:"card-1".into(),content:content.map(Into::into),link_id:link_id.map(Into::into)});
+ let run=|event:&LayoutMutation,before:&LayoutSnapshot|{
+  let(after,inverse,messages,accepted)=execute(event,before.clone(),before.clone(),4096);
+  assert!(accepted,"{event:?}");
+  close_messages(messages);
+  (after,inverse)
+ };
+ let(titled,back)=run(&update(Some(r#"{"title":"Intro"}"#),None),&empty);
+ close_inverse(back);
+ let(linked,back)=run(&update(None,Some("link-1")),&empty);
+ close_inverse(back);
+ for(before,event) in [(&empty,update(Some(r#"{"title":"Intro"}"#),Some("link-1"))),(&empty,update(Some(r#"{"title":"Intro"}"#),None)),(&empty,update(None,Some("link-1"))),(&titled,update(Some("{}"),None)),(&linked,update(None,Some("")))]{
+  let(after,inverse)=run(&event,before);
+  assert_ne!(&after,before,"{event:?}");
+  assert_eq!(inverse.len(),1);
+  let(undone,redo)=run(&inverse[0],&after);
+  assert_eq!(&undone,before,"undo of {event:?}");
+  close_inverse(redo);
+  close_inverse(inverse);
+  let(redone,back)=run(&event,&undone);
+  assert_eq!(redone,after,"redo of {event:?}");
+  close_inverse(back);
+ }
+}

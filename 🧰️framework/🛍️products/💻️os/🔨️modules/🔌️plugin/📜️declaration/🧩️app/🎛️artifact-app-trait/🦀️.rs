@@ -603,6 +603,11 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
         None
     }
+    /// 📋️ The whole emission of one `copy`, `cut` or `paste` against the given document and selection — what the agent lane
+    /// previews, carrying the copied fragment in its result instead of writing any clipboard. Default: nothing.
+    fn clipboard_emit(_verb: &str, _args: Option<&semio_framework_value::DslValue>, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &protocol::InteractionState) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        Ok(semio_plugin_decl_emission::Emit::default())
+    }
     async fn paste_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         Ok(Vec::new())
     }

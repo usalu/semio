@@ -299,11 +299,12 @@ fn ephemeral_test_close_grant() -> ArtifactStoreOneItemGrant {
 }
 
 fn close_ephemeral_publication(publication: &mut ArtifactEphemeralOneItemPublication<DemoSnapshot, DemoMutation>) {
-    for _ in 0..64 {
+    for _ in 0..4_096 {
         let grant = ephemeral_test_close_grant();
         publication.retirement_demands(grant.maximum_copy_bytes).expect("actual cleanup frontier is fallible, not grant authority");
-        let step = semio_framework_value::poll_turn!(publication,close_step,grant.retained_grant()).result.expect("ephemeral publication closes");
+        let step = invoked_turn(grant.retained_grant(),|effect|publication.close_step(effect.grant().maximum_copy_bytes,effect)).result.expect("ephemeral publication closes");
         assert!(step.progress().fits(grant.retained_grant()));
+        assert_ne!(step, RetainedCloneStep::Progress(Default::default()), "a funded ephemeral close turn advances");
         if matches!(step, RetainedCloneStep::Complete(_)) {
             assert!(publication.terminal_is_empty());
             return;
@@ -324,10 +325,12 @@ async fn artifact_store_one_item_single_retry_ack_and_move_only_root_preserve_ge
     let mut publication = store
         .begin_apply_batch(semio_framework_job::OperationId(1), generation, revision, "retained-test".into(), vec![DemoMutation::SetN(SetN { n: 7 })], HistoryLane::Document, Some(&admitted), None)
         .expect("explicit domain factory admits");
-    let grant = ArtifactStoreOneItemGrant { maximum_items: 1,maximum_copy_bytes: PREPARATION_TURN_COPY_BYTES,maximum_capacity_bytes: 4096,maximum_release_bytes: 262144,maximum_depth: 4096 };
+    let grant = batch_turn_grant();
     let receipt = loop {
-        if let ArtifactStoreOneItemAdvance::Published(receipt, _) = receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded durable step") {
-            break receipt;
+        match receiving_fixture.receive_with_work(|receiving|store.advance_apply_batch(&mut publication, 4096, grant,receiving)).expect("one bounded durable step") {
+            ArtifactStoreOneItemAdvance::Published(receipt, _) => break receipt,
+            ArtifactStoreOneItemAdvance::PreparationRefused => panic!("preparation refused: {:?}", publication.fault()),
+            _ => {}
         }
     };
     assert_eq!(receipt, LaneItemReceipt { generation_before: generation, generation_after: generation + 1 });

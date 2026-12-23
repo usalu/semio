@@ -158,6 +158,7 @@ fn hash_segments(hasher: &mut impl Hasher, segments: &[ScenePathSegment]) {
 
 /// 🔏️ Everything of one record that decides its pixels, in document space; `false` when it samples rasters, which may still be loading.
 fn hash_record(hasher: &mut impl Hasher, layer: &CanvasLayer) -> bool {
+    layer.viewport_anchored.hash(hasher);
     let paint = layer.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref());
     if layer.image.is_some() || layer.data_url.is_some() || [layer.fill.as_ref(), paint].into_iter().flatten().any(|paint| paint.asset.is_some()) {
         return false;
@@ -255,7 +256,8 @@ impl<'a> Planner<'a> {
         while at < range.end {
             let Some(record) = group_at(at) else {
                 let index = self.indices[at];
-                let area = layer_area(&layers[index], self.camera);
+                let camera = crate::canvas2d_paint::layer_camera(layers[index].viewport_anchored, *self.camera, self.canvas[0], self.canvas[1]);
+                let area = layer_area(&layers[index], &camera);
                 nodes.push(Node { content: area, output: area, kind: NodeKind::Layer(index) });
                 at += 1;
                 continue;

@@ -1,7 +1,7 @@
 //! 🧪️ Merge fidelity: the composite view before and after a real retained merge, over random pixels, opacities and masks.
 #[allow(dead_code)]
 #[path="../../🥞️flatten-layers/🧪️tests/🎟️testkit/🦀️.rs"]mod funded;
-use protocol::Mutation;
+use protocol::{ColdMutation, Mutation};
 use semio_s_artifact_raster_raster_editor::{layer_selection::merge_range,RasterCommand,commands::merge_layers::MergeLayers};
 use semio_s_artifact_raster_raster_io::raster_composite_image;
 use semio_s_artifact_raster_raster_model::{mint_raster_image_child,semio_image_from_rgba8,snapshot::RasterSnapshot};
@@ -41,6 +41,8 @@ fn document(rows:&[Value],alpha:&str,backdrop:&str,state:&mut u32)->RasterSnapsh
     document
 }
 
+fn retire(document:RasterSnapshot){semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);}
+
 fn view(document:&RasterSnapshot)->(u32,u32,Vec<u8>){
     let image=raster_composite_image(document).unwrap();
     (image.width,image.height,image.frames[0].rgba8.clone())
@@ -52,20 +54,23 @@ fn merged(document:&RasterSnapshot,selection:&Value)->RasterSnapshot{
     let emit=funded::drive(semio_s_artifact_raster_raster_editor_merge::admit(&command,document,&ids),&command,document,None).unwrap().unwrap();
     let mut current=document.clone();
     let mut inverses=Vec::new();
+    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
     for mutation in &emit.artifact_mutations{
         inverses.push(mutation.inverse(&current).unwrap());
         let (next,messages)=semio_os_kernel::apply_mutation(&current,mutation).unwrap();
         assert!(messages.is_empty(),"{messages:?}");
-        current=next;
+        retire(std::mem::replace(&mut current,next));
     }
     let mut restored=current.clone();
     for inverse in inverses.into_iter().rev().flat_map(|steps|steps.into_iter().rev()){
         let (next,messages)=semio_os_kernel::apply_mutation(&restored,&inverse).unwrap();
         assert!(messages.is_empty(),"{messages:?}");
-        restored=next;
+        retire(std::mem::replace(&mut restored,next));
+        caller.retire_owned(inverse,funded::loan());
     }
     assert_eq!(&restored,document,"one undo returns the merged layers");
-    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();caller.retire_owned(emit,funded::loan());caller.finish();
+    retire(restored);
+    caller.retire_owned(emit,funded::loan());caller.finish();
     current
 }
 
@@ -89,6 +94,8 @@ fn a_merge_stays_within_its_stated_rounding_of_the_composite_view(){
                 }
             }
         }
+        retire(after);
+        retire(before);
     }
 }
 
@@ -100,6 +107,8 @@ fn a_merge_samples_on_the_pixel_grid_of_the_view(){
     let before=document(case["layers"].as_array().unwrap(),"opaque","opaque",&mut state);
     let after=merged(&before,&case["selection"]);
     assert_eq!(view(&before),view(&after),"{case}");
+    retire(after);
+    retire(before);
 }
 
 fn outline(text:&str)->Vec<Value>{

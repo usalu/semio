@@ -130,7 +130,7 @@ fn mark(marks:&mut [u8],rect:CompositeRect,width:u32){
 impl CompositeJob {
     /// ♻️ Turns a fresh job into an incremental one that composites only what differs from the shown picture, visible tiles first.
     pub fn refresh(&mut self,mut refresh:CompositeRefresh){
-        if self.phase!="validating"{return;}
+        if self.phase!="validating"||self.banded{return;}
         let canvas=std::mem::take(&mut refresh.canvas);
         if canvas.len()==self.count*4{if let Some(candidate)=self.candidate.as_mut(){candidate.pixels=canvas;}}
         self.view=refresh.view;self.refresh=Some(refresh);

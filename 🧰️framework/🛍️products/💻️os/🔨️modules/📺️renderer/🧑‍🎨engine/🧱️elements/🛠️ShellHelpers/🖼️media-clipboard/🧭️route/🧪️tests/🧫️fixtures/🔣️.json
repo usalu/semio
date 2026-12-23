@@ -1,0 +1,529 @@
+{
+  "commands": [
+    {
+      "id": "paste",
+      "args": []
+    },
+    {
+      "id": "importImage",
+      "args": [
+        {
+          "id": "clipboardMedia",
+          "schema": {
+            "options": [
+              {
+                "value": "image/png"
+              },
+              {
+                "value": "image/jpeg"
+              },
+              {
+                "value": "image/svg+xml"
+              }
+            ]
+          }
+        },
+        {
+          "id": "clipboardMediaBytes",
+          "schema": {
+            "max": 1000
+          }
+        }
+      ]
+    },
+    {
+      "id": "importPdf",
+      "args": [
+        {
+          "id": "clipboardMedia",
+          "schema": {
+            "options": [
+              {
+                "value": "application/pdf"
+              },
+              {
+                "value": "image/png"
+              }
+            ]
+          }
+        },
+        {
+          "id": "clipboardMediaBytes",
+          "schema": {
+            "max": 5000
+          }
+        }
+      ]
+    },
+    {
+      "id": "importFrames",
+      "args": [
+        {
+          "id": "clipboardMedia",
+          "schema": {
+            "options": [
+              {
+                "value": "image/gif"
+              }
+            ]
+          }
+        },
+        {
+          "id": "clipboardMediaBytes",
+          "schema": {
+            "max": 50
+          }
+        },
+        {
+          "id": "fileAccept",
+          "default": ".gif"
+        },
+        {
+          "id": "fileMaximumBytes",
+          "default": 200
+        },
+        {
+          "id": "fileMaximumCount",
+          "default": 8
+        }
+      ]
+    },
+    {
+      "id": "noLimit",
+      "args": [
+        {
+          "id": "clipboardMedia",
+          "schema": {
+            "options": [
+              {
+                "value": "image/webp"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "ports": [
+    {
+      "action": "importImage",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/svg+xml"
+      ],
+      "maximumBytes": 1000
+    },
+    {
+      "action": "importPdf",
+      "mimeTypes": [
+        "application/pdf",
+        "image/png"
+      ],
+      "maximumBytes": 5000
+    },
+    {
+      "action": "importFrames",
+      "mimeTypes": [
+        "image/gif"
+      ],
+      "maximumBytes": 50,
+      "maximumCount": 8
+    }
+  ],
+  "files": [
+    {
+      "name": "the first port listing a type imports it",
+      "declaredType": "image/png",
+      "headHex": "89504e470d0a1a0a",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/png",
+        "port": 0
+      }
+    },
+    {
+      "name": "a later port takes what the first does not list",
+      "declaredType": "application/pdf",
+      "headHex": "255044462d312e37",
+      "size": 4000,
+      "expected": {
+        "kind": "import",
+        "mimeType": "application/pdf",
+        "port": 1
+      }
+    },
+    {
+      "name": "content outranks the declared type",
+      "declaredType": "image/png",
+      "headHex": "255044462d312e34",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "application/pdf",
+        "port": 1
+      }
+    },
+    {
+      "name": "an unnamed type is read from the content",
+      "declaredType": "",
+      "headHex": "89504e470d0a1a0a",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/png",
+        "port": 0
+      }
+    },
+    {
+      "name": "JPEG",
+      "declaredType": "",
+      "headHex": "ffd8ffe0",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/jpeg",
+        "port": 0
+      }
+    },
+    {
+      "name": "SVG behind a declaration, a doctype and comments",
+      "declaredType": "text/xml",
+      "headHex": "efbbbf3c3f786d6c2076657273696f6e3d22312e30223f3e0a3c212d2d2061202d2d3e0a3c21444f435459504520737667205b203c21454e54495459206120223e223e205d3e0a3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/svg+xml",
+        "port": 0
+      }
+    },
+    {
+      "name": "a prefixed SVG root",
+      "declaredType": "",
+      "headHex": "3c7376673a73766720786d6c6e733a7376673d27687474703a2f2f7777772e77332e6f72672f323030302f737667272f3e",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/svg+xml",
+        "port": 0
+      }
+    },
+    {
+      "name": "markup that only contains SVG keeps its declared type",
+      "declaredType": "text/html",
+      "headHex": "3c68746d6c3e3c7376672f3e3c2f68746d6c3e",
+      "size": 10,
+      "expected": {
+        "kind": "unrouted",
+        "mimeType": "text/html"
+      }
+    },
+    {
+      "name": "a wrong declared type gives way to the content",
+      "declaredType": "image/png",
+      "headHex": "474946383961",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/gif",
+        "port": 2
+      }
+    },
+    {
+      "name": "WebP no port lists",
+      "declaredType": "",
+      "headHex": "524946460000000057454250",
+      "size": 10,
+      "expected": {
+        "kind": "unrouted",
+        "mimeType": "image/webp"
+      }
+    },
+    {
+      "name": "unknown content keeps the declared type",
+      "declaredType": "image/png",
+      "headHex": "00010203",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/png",
+        "port": 0
+      }
+    },
+    {
+      "name": "a project file opens",
+      "declaredType": "",
+      "headHex": "7b2276657273696f6e223a317d",
+      "size": 10,
+      "expected": {
+        "kind": "unrouted",
+        "mimeType": ""
+      }
+    },
+    {
+      "name": "exactly the limit",
+      "declaredType": "image/png",
+      "headHex": "89504e470d0a1a0a",
+      "size": 1000,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/png",
+        "port": 0
+      }
+    },
+    {
+      "name": "above the first port's limit is refused, not passed on",
+      "declaredType": "image/png",
+      "headHex": "89504e470d0a1a0a",
+      "size": 1001,
+      "expected": {
+        "kind": "too-large",
+        "mimeType": "image/png",
+        "port": 0
+      }
+    },
+    {
+      "name": "a PDF header after leading bytes",
+      "declaredType": "",
+      "headHex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000255044462d312e37",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "application/pdf",
+        "port": 1
+      }
+    },
+    {
+      "name": "a PDF header at the last offset of the window",
+      "declaredType": "image/png",
+      "headHex": "202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020255044462d312e37",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "application/pdf",
+        "port": 1
+      }
+    },
+    {
+      "name": "a PDF header past the window is not one",
+      "declaredType": "",
+      "headHex": "20202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020255044462d312e37",
+      "size": 10,
+      "expected": {
+        "kind": "unrouted",
+        "mimeType": ""
+      }
+    },
+    {
+      "name": "SVG that names a PDF header stays SVG",
+      "declaredType": "",
+      "headHex": "3c7376673e3c212d2d20255044462d202d2d3e3c2f7376673e",
+      "size": 10,
+      "expected": {
+        "kind": "import",
+        "mimeType": "image/svg+xml",
+        "port": 0
+      }
+    },
+    {
+      "name": "an empty declared type over unknown content decides nothing",
+      "declaredType": "",
+      "headHex": "00010203",
+      "size": 10,
+      "expected": {
+        "kind": "unrouted",
+        "mimeType": ""
+      }
+    }
+  ],
+  "retainedLane": "{\"version\":1}\n",
+  "paste": [
+    {
+      "name": "no file",
+      "ports": true,
+      "text": "hello",
+      "files": 0,
+      "takesText": true,
+      "retained": true
+    },
+    {
+      "name": "a screenshot",
+      "ports": true,
+      "text": null,
+      "files": 1,
+      "takesText": false,
+      "retained": true
+    },
+    {
+      "name": "an image with a foreign address beside it",
+      "ports": true,
+      "text": "https://example.org/cat.jpg",
+      "files": 1,
+      "takesText": false,
+      "retained": true
+    },
+    {
+      "name": "the retained text lane",
+      "ports": true,
+      "text": "{\"version\":1}\r\n",
+      "files": 1,
+      "takesText": true,
+      "retained": true
+    },
+    {
+      "name": "SVG text beside its raster preview",
+      "ports": true,
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+      "files": 1,
+      "takesText": true,
+      "retained": true
+    },
+    {
+      "name": "prose naming a tag",
+      "ports": true,
+      "text": "an <svg> tag",
+      "files": 2,
+      "takesText": false,
+      "retained": true
+    },
+    {
+      "name": "text for an app without a port",
+      "ports": false,
+      "text": "hello",
+      "files": 1,
+      "takesText": true,
+      "retained": true
+    },
+    {
+      "name": "the own copy in an app without a port",
+      "ports": false,
+      "text": null,
+      "files": 1,
+      "takesText": true,
+      "retained": true
+    },
+    {
+      "name": "a file for an app without a port or a copy",
+      "retained": false,
+      "ports": false,
+      "text": null,
+      "files": 1,
+      "takesText": false
+    },
+    {
+      "name": "the own layer fragment wins over several pictures",
+      "ports": true,
+      "text": "{\"version\":1}",
+      "files": 3,
+      "takesText": true,
+      "retained": true
+    }
+  ],
+  "view": [
+    10,
+    20,
+    200,
+    100
+  ],
+  "points": [
+    {
+      "name": "the pointer over the view",
+      "pointer": [
+        30,
+        40
+      ],
+      "expected": [
+        30,
+        40
+      ]
+    },
+    {
+      "name": "a pointer outside",
+      "pointer": [
+        5,
+        40
+      ],
+      "expected": [
+        110,
+        70
+      ]
+    },
+    {
+      "name": "no pointer yet",
+      "pointer": null,
+      "expected": [
+        110,
+        70
+      ]
+    }
+  ],
+  "drops": [
+    {
+      "name": "files of one action share it in order and each failure stays alone",
+      "files": [
+        [
+          "a.png",
+          "89504e470d0a1a0a",
+          10
+        ],
+        [
+          "big.png",
+          "89504e470d0a1a0a",
+          1001
+        ],
+        [
+          "b.pdf",
+          "255044462d312e37",
+          10
+        ],
+        [
+          "notes.semio",
+          "7b7d",
+          10
+        ],
+        [
+          "c.png",
+          "89504e470d0a1a0a",
+          10
+        ]
+      ],
+      "groups": [
+        {
+          "port": 0,
+          "files": [
+            0,
+            4
+          ]
+        },
+        {
+          "port": 1,
+          "files": [
+            2
+          ]
+        }
+      ],
+      "refused": [
+        1
+      ],
+      "unrouted": [
+        3
+      ]
+    },
+    {
+      "name": "nothing accepted leaves no group",
+      "files": [
+        [
+          "notes.semio",
+          "7b7d",
+          10
+        ]
+      ],
+      "groups": [],
+      "refused": [],
+      "unrouted": [
+        0
+      ]
+    }
+  ]
+}

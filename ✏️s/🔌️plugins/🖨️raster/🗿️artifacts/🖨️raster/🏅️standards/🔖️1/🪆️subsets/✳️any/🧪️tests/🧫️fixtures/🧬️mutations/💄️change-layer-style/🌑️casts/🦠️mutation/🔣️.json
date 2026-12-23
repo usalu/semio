@@ -1,0 +1,13 @@
+{
+  "mutation": "changeLayerStyle",
+  "layerId": "caption",
+  "style": {
+    "dropShadow": {
+      "color": "#000000",
+      "opacity": 0.5,
+      "offsetX": 6.0,
+      "offsetY": 6.0,
+      "blur": 8.0
+    }
+  }
+}

@@ -194,6 +194,10 @@ impl SnapshotStorage for MemoryStorage {
 }
 
 impl PayloadStorage for MemoryStorage {
+    async fn open_payload_source(&self, hash: &ContentHash) -> Result<db_io_core::DbIoPayloadSource, DbError> {
+        db_io_driver::open_db_io_payload_source(self.control, hash).await
+    }
+
     async fn put(&self, bytes: DbIoPages) -> Result<ContentHash, DbError> {
         match memory_execute(DbIoTask::PayloadPut { backend: self.control, input: bytes }).await? {
             DbIoResult::Hash(value) => Ok(value),

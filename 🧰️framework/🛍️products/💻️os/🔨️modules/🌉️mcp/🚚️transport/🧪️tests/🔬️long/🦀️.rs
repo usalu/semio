@@ -9,9 +9,9 @@ use axum::response::Response;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::Mutex;
-use crate::transport::{BRIDGE_OPENING_DEADLINE_MS, EventLog, HEADER_MISMATCH, HTTP_CONNECTION_CAPACITY, HTTP_RESPONSE_BYTES, HttpAdmission, HttpEventPublisher, HttpState, HttpTerminalReason, HttpTransport, HttpTransportOptions, OwnedHeader, OwnedHttpResponse, ParsedHttpHead, decode_client_websocket_frame, dispatch_owned_bridge_handshake, dispatch_owned_http};
+use crate::transport::{BRIDGE_OPENING_DEADLINE_MS, EventLog, HEADER_MISMATCH, HTTP_CONNECTION_CAPACITY, HTTP_RESPONSE_BYTES, BridgeAdmission, HttpEventPublisher, HttpState, HttpTerminalReason, HttpTransport, HttpTransportOptions, OwnedHeader, OwnedHttpResponse, ParsedHttpHead, decode_client_websocket_frame, dispatch_owned_bridge_handshake, dispatch_owned_http};
 use semio_os_mcp_bridge_codec::bridge::{BRIDGE_VERSION, BridgeFlags, GatewayToShell, ShellKind, ShellToGateway};
-use semio_os_mcp_foundation::rendezvous::mint_admission_proof;
+use semio_os_kernel::os_directory::client::LocalHubCredential;
 use semio_os_mcp_server::mcp_server::McpServer;
 use semio_os_mcp_wire::protocol::{CallToolResult, META_PROTOCOL_VERSION_KEY, InMemoryPromptRegistry, InMemoryResourceRegistry, InMemoryToolRegistry, JsonRpcNotification, NullBackend, SUPPORTED_PROTOCOL_VERSIONS, Tool, UNSUPPORTED_PROTOCOL_VERSION};
 use semio_os_mcp_workspace::gateway_backend::GatewayBackends;
@@ -51,7 +51,7 @@ fn transport() -> HttpTransport {
 fn test_driver(server: McpServer) -> (HttpTestDriver, HttpEventPublisher) {
     let transport = transport();
     let events = Arc::new(Mutex::new(EventLog::default()));
-    let state = HttpState { server: Some(Arc::new(Mutex::new(server))), admission: transport.options.admission.clone(), allowed_origins: Arc::new(transport.options.allowed_origins.clone()), events: events.clone() };
+    let state = HttpState { server: Some(Arc::new(Mutex::new(server))), admission: transport.options.admission.clone(), bridge_admission: transport.options.bridge_admission.clone(), allowed_origins: Arc::new(transport.options.allowed_origins.clone()), events: events.clone(), requests: Default::default() };
     (HttpTestDriver { state }, HttpEventPublisher { events })
 }
 
@@ -106,7 +106,7 @@ async fn owned_health_dispatch_matches_the_current_axum_adapter() {
 #[test]
 fn owned_bridge_handshake_matches_current_rfc_message_close_and_error_contracts() {
     let head = owned_head("GET", "/bridge", &[("connection", "Upgrade"), ("upgrade", "websocket"), ("sec-websocket-version", "13"), ("sec-websocket-key", "dGhlIHNhbXBsZSBub25jZQ=="), ("sec-websocket-protocol", "semio.mcp.bridge.v1, test-token")], 0);
-    let admission = HttpAdmission::Fixture(Arc::from(b"test-token".as_slice()));
+    let admission = BridgeAdmission::fixture("test-token");
     let response = dispatch_owned_bridge_handshake(&admission, &head).unwrap();
     let text = String::from_utf8(response.bytes).unwrap();
     assert!(text.starts_with("HTTP/1.1 101 Switching Protocols\r\n"));
@@ -357,6 +357,11 @@ async fn bridge_is_live_on_the_same_merged_app_run_http_builds() {
 
     let mut bridge_request = format!("ws://{addr}/bridge").into_client_request().unwrap();
     bridge_request.headers_mut().insert("sec-websocket-protocol", "semio.mcp.bridge.v1, mcp-bearer".parse().unwrap());
+    assert!(tokio_tungstenite::connect_async(bridge_request).await.is_err(), "the MCP bearer token must never admit a bridge connection");
+    assert_eq!(reqwest_free_post(addr, "/mcp", "Bearer bridge-mcp-bearer", &serde_json::json!({"jsonrpc":"2.0","id":2,"method":"ping"})).await, 401);
+
+    let mut bridge_request = format!("ws://{addr}/bridge").into_client_request().unwrap();
+    bridge_request.headers_mut().insert("sec-websocket-protocol", "semio.mcp.bridge.v1, bridge-mcp-bearer".parse().unwrap());
     let (mut socket, response) = tokio_tungstenite::connect_async(bridge_request).await.expect("client connects with protected bridge admission");
     assert_eq!(response.headers().get("sec-websocket-protocol").and_then(|value| value.to_str().ok()), Some("semio.mcp.bridge.v1"));
     let hello = ShellToGateway::Hello { bridge_version: BRIDGE_VERSION, shell_kind: ShellKind::React, shell_session_id: "shell-live".into(), principal_actor: "agent:local".into(), flags: BridgeFlags::NONE };
@@ -375,7 +380,7 @@ async fn bridge_is_live_on_the_same_merged_app_run_http_builds() {
     assert_eq!(bridge_handle.last_shell_state(id), Some(state_frame));
 
     let mut waiter = bridge_handle.register_shell_command_result(id, 1).expect("reply capacity");
-    let pushed = GatewayToShell::ShellCommand { seq: 1, command: vec![9] };
+    let pushed = GatewayToShell::ShellCommand { seq: 1, command: vec![9], approved: false };
     assert!(bridge_handle.send_to(id, pushed.clone()));
     let received_bytes = match socket.next().await.unwrap().unwrap() {
         TungsteniteMessage::Binary(bytes) => bytes,
@@ -395,7 +400,7 @@ async fn bridge_is_live_on_the_same_merged_app_run_http_builds() {
     assert!(wrong_token.is_err(), "a mismatched bridge token must never complete the websocket handshake");
 
     let mut bad_origin_request = format!("ws://{addr}/bridge").into_client_request().unwrap();
-    bad_origin_request.headers_mut().insert("sec-websocket-protocol", "semio.mcp.bridge.v1, mcp-bearer".parse().unwrap());
+    bad_origin_request.headers_mut().insert("sec-websocket-protocol", "semio.mcp.bridge.v1, bridge-mcp-bearer".parse().unwrap());
     bad_origin_request.headers_mut().insert("origin", "https://evil.example".parse().unwrap());
     let bad_origin = tokio_tungstenite::connect_async(bad_origin_request).await;
     assert!(bad_origin.is_err(), "a non-loopback Origin must never complete the websocket handshake");
@@ -439,15 +444,11 @@ async fn a_bridge_only_listener_answers_every_connection_it_accepts() {
     use tokio_tungstenite::tungstenite::client::IntoClientRequest;
     use tokio_tungstenite::tungstenite::Message as TungsteniteMessage;
 
-    let proof = mint_admission_proof();
-    let mut transport = HttpTransport::new(HttpTransportOptions::with_local_proof(&proof));
+    let mut transport = HttpTransport::new(HttpTransportOptions::bridge_only());
     let run = transport.start_bridge_only().expect("bridge-only listener binds");
     let addr = run.local_addr();
-    let open = || {
-        let mut request = format!("ws://{addr}/bridge").into_client_request().expect("bridge url");
-        request.headers_mut().insert("sec-websocket-protocol", format!("semio.mcp.bridge.v1, {proof}").parse().expect("protocol header"));
-        tokio_tungstenite::connect_async(request)
-    };
+    let admission = run.bridge_admission();
+    let open = || dial_when_admitted(addr, admission.clone());
     let hello = |bridge_version: u16| TungsteniteMessage::Binary(ShellToGateway::Hello { bridge_version, shell_kind: ShellKind::React, shell_session_id: "law".into(), principal_actor: "agent:local".into(), flags: BridgeFlags::NONE }.encode().into());
     let bounded = std::time::Duration::from_secs(10);
 
@@ -482,3 +483,92 @@ async fn a_bridge_only_listener_answers_every_connection_it_accepts() {
 }
 
 //#endregion 🔖️BridgeOnlyListenerAnswersEveryConnection
+
+//#region 🔖️BridgeCredential
+
+type BridgeDial = Result<(tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>, tokio_tungstenite::tungstenite::handshake::client::Response), tokio_tungstenite::tungstenite::Error>;
+
+/// 📞️ One dial of `/bridge` presenting `proof`.
+async fn dial(addr: SocketAddr, proof: &str) -> BridgeDial {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    let mut request = format!("ws://{addr}/bridge").into_client_request().expect("bridge url");
+    request.headers_mut().insert("sec-websocket-protocol", format!("semio.mcp.bridge.v1, {proof}").parse().expect("protocol header"));
+    tokio_tungstenite::connect_async(request).await
+}
+
+/// 🔁️ Dials with the standing proof, renewing a used one, until the previous connection has been let go.
+async fn dial_when_admitted(addr: SocketAddr, admission: BridgeAdmission) -> BridgeDial {
+    for _ in 0..500 {
+        let _ = admission.renew_if_due(std::time::Duration::MAX);
+        if let Ok(admitted) = dial(addr, &admission.proof()).await {
+            return Ok(admitted);
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    dial(addr, &admission.proof()).await
+}
+
+/// 🔐️ The production admissions: the MCP bearer token opens `/mcp` and never `/bridge`; the bridge proof opens `/bridge`
+/// once and never `/mcp`; a second dialer is refused while the first is connected, and a spent proof stays spent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_mcp_token_and_the_bridge_proof_never_admit_each_other() {
+    let token = format!("session.v1.{}.{}", "a".repeat(32), "b".repeat(64));
+    let credential = Arc::new(LocalHubCredential::adopt_session_capability("http://127.0.0.1:1", &token).expect("credential"));
+    let mut transport = HttpTransport::new(HttpTransportOptions::new(credential).bind_addr("127.0.0.1:0".parse().unwrap()));
+    let run = transport.start(fresh_server()).expect("listener binds");
+    let addr = run.local_addr();
+    let admission = run.bridge_admission();
+    let proof = admission.proof();
+    let ping = serde_json::json!({"jsonrpc":"2.0","id":1,"method":"ping"});
+
+    assert_ne!(proof, token);
+    assert_eq!(reqwest_free_post(addr, "/mcp", &format!("Bearer {token}"), &ping).await, 200);
+    assert_eq!(reqwest_free_post(addr, "/mcp", &format!("Bearer {proof}"), &ping).await, 401);
+    assert!(dial(addr, &token).await.is_err(), "the MCP token must never admit a bridge connection");
+
+    let (socket, _) = dial(addr, &proof).await.expect("the bridge proof admits the shell");
+    assert!(dial(addr, &proof).await.is_err(), "a second dialer must not join beside the attached shell");
+    assert_eq!(admission.renew_if_due(std::time::Duration::ZERO), None, "the proof of a connected shell is not rotated");
+    drop(socket);
+    let mut renewed = None;
+    for _ in 0..500 {
+        renewed = admission.renew_if_due(std::time::Duration::MAX);
+        if renewed.is_some() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    let renewed = renewed.expect("a closed connection lets the proof be replaced");
+    assert_ne!(renewed, proof);
+    assert!(dial(addr, &proof).await.is_err(), "a used proof never admits again");
+    assert!(dial(addr, &renewed).await.is_ok());
+    run.cancel();
+}
+
+/// ⌛️ A proof that has outlived its lifetime unused is replaced, and the replaced one admits nobody.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_aged_unused_proof_is_replaced_and_refused() {
+    let mut transport = HttpTransport::new(HttpTransportOptions::bridge_only());
+    let run = transport.start_bridge_only().expect("bridge-only listener binds");
+    let admission = run.bridge_admission();
+    let first = admission.proof();
+    assert_eq!(admission.renew_if_due(std::time::Duration::MAX), None, "a young unused proof stands");
+    let second = admission.renew_if_due(std::time::Duration::ZERO).expect("an aged proof is replaced");
+    assert_ne!(first, second);
+    assert!(dial(run.local_addr(), &first).await.is_err(), "the replaced proof admits nobody");
+    assert!(dial(run.local_addr(), &second).await.is_ok());
+    run.cancel();
+}
+
+/// 🚧️ `/mcp` is not served on an address other hosts can reach unless the plaintext opt-in names it.
+#[test]
+fn a_non_loopback_bind_needs_the_explicit_plaintext_opt_in() {
+    let bind: SocketAddr = "0.0.0.0:0".parse().unwrap();
+    let refused = HttpTransport::new(HttpTransportOptions::fixture("test-token").bind_addr(bind)).start(fresh_server()).err().expect("refused without the opt-in");
+    assert_eq!(refused.code, semio_os_mcp_foundation::errors::GatewayErrorCode::InputInvalid);
+    assert!(refused.details["remedy"]["de"].as_str().is_some_and(|remedy| remedy.contains("--allow-plaintext-remote")));
+    let run = HttpTransport::new(HttpTransportOptions::fixture("test-token").bind_addr(bind).allow_plaintext_remote(true)).start(fresh_server()).expect("the opt-in serves");
+    run.cancel();
+}
+
+//#endregion 🔖️BridgeCredential

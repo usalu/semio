@@ -44,7 +44,7 @@ impl GatePolicy {
         let store=read_history(directory).ok().and_then(|bytes|history(&bytes)).unwrap_or_else(||json!({"version":1,"classes":{}}));
         let estimated=forecast(self.plan.document(),&store,&lineage,now)?;
         let jobs=cargo::preferred_jobs(args,std::env::var("CARGO_BUILD_JOBS").ok().as_deref(),cores);
-        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::selection_peak_hint(cargo::peak_hint_of_lineage(directory,&lineage,std::env::current_dir().ok().and_then(|here|cargo::read_lock(&cargo::manifest_directory(args,&here))).as_deref()),ClassPolicy::from_host(self.plan.document()).and_then(|policy|policy.measured(&store,lineage.last()?,now))).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
+        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::unitless_peak(ClassPolicy::from_host(self.plan.document()).and_then(|policy|policy.measured(&store,lineage.last()?,now)),lineage.get(1).and_then(|name|name.strip_prefix("cargo:"))).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
         let sized=semio_framework_capacity_run_request::SizedCargo{request:sized.request.expecting(estimated.expected_milliseconds),..sized};
         Some((sized,lineage))
     }

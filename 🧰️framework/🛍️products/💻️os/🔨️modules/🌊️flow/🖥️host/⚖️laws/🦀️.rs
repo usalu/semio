@@ -3,6 +3,7 @@
 #[cfg(test)] use semio_framework_test_fixtures::fixture_text;
 
 pub use semio_os_flow_host_core::*;
+pub use semio_os_flow_host_edits::*;
 pub use semio_os_flow_host_read::*;
 pub use semio_os_flow_host_session::*;
 pub use semio_os_flow_host_preview_status::*;
@@ -33,6 +34,9 @@ pub use semio_os_flow_host_source::{seeds::FlowEvaluationSeeds, work::FlowEvalua
 #[cfg(test)] use semio_os_kernel::os_store::document_materialize::create_document_envelope;
 #[cfg(test)] use semio_os_flow_operators::registry::*;
 
+#[cfg(test)]
+#[path = "../✏️host-authoring/🧭️domain-plans/🧪️laws/🦀️.rs"]
+mod domain_plan_laws;
 #[cfg(test)]
 #[path = "🧰️effect/🦀️.rs"]
 mod effect;

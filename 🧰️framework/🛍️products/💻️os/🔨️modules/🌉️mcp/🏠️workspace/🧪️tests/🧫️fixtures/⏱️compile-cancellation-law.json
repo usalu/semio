@@ -1,5 +1,5 @@
 {
-  "law": "A cold component compile runs in one isolated worker shared by every requester of the same content hash. A requester that cancels is answered CANCELLED within the ceiling and detaches; when the last requester cancels, the worker is killed and reaped, and neither compiled code nor scratch output remains, so nothing completes in the background. A compile nobody cancels leaves compiled code that later requests load without a worker.",
+  "law": "A cold component preparation runs once, shared by every requester of the same content hash. A requester that cancels is answered CANCELLED within the ceiling and leaves the others unaffected; when the last requester cancels, the preparation stops within the ceiling and publishes nothing, so the next request prepares again. A prepared component serves later requests without a preparation.",
   "cancelAnswerCeilingMs": 100,
   "cases": [
     {

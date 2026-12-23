@@ -1,12 +1,12 @@
 //! 🧪️ Raster preview uses the same SVG layers, dimensions, and independent pixel probes as export.
 
 use super::{preview_extent, rasterize};
-use crate::{svg::tests::{asset, fixture, request}, IconSvgExport};
+use crate::{tests::{asset, fixture, request}, IconSvgExport};
 use semio_framework_async::CancelToken;
 
 #[test]
 fn rgba_preview_matches_export_samples_and_preserves_cancel() {
-    let _store = crate::svg::tests::mesh_store();
+    let _store = crate::tests::mesh_store();
     let fixture = fixture();
     let mut export = IconSvgExport::new(&request(&fixture), asset(0x5356_4750, &fixture)).expect("SVG export");
     let mut steps = 0;

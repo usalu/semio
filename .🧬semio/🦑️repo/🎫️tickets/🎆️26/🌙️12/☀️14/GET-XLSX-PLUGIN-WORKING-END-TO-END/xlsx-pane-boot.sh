@@ -1,7 +1,12 @@
 #!/bin/zsh
 # 🚀 Boots the standalone XLSX pane (stdio-xlsx, port 6272) with native tools only: optional catalog, stdio and office component cargo builds (XLSX runs in the office component, so both rebuild by default; Cargo makes an unchanged one a no-op), publish, support, activate, serve, optional journey. Cargo builds run through the admitted `repo cargo` path, other heavy steps under resource-guard.sh; logs and status go to 🗑️generated/pane/.
 # STAGE=<stage dir> serves the sources of that stage from its `repo stage` overlay (run `repo stage typecheck <stage>` first) and builds no component: STDIO_WASM and OFFICE_WASM must name components built from the Rust sources that match the stage.
-# Usage: zsh xlsx-pane-boot.sh   Env: STAGE=<dir>, STDIO_WASM=, OFFICE_WASM=, DRY=1 (print steps only), SKIP_STDIO=1 / SKIP_OFFICE=1 (reuse that built component), GUARD_SLOTS=2, REGEN_CATALOG=1, ENGINES=1, JOURNEY=1, JOBS=2, PORT=6272
+# OVERLAY=<dir> (with STAGE) serves that already synced overlay instead of the one `repo stage` keeps for the stage.
+# XLSX_PANE_CATALOG=<dir> reads a kept plugin catalog instead of the live generated one (which is empty while the committed descriptors are stale).
+# FOREGROUND=1 keeps the server a child of this script (under `repo capacity run`, which the host memory warden requires).
+# NO_SERVE=1 stops after activation, for a server started by pane-serve.sh in a terminal.
+# SERVE_ONLY=1 only restarts the server on what an earlier boot published.
+# Usage: zsh xlsx-pane-boot.sh   Env: SERVE_ONLY=1, XLSX_PANE_CATALOG=<dir>, STAGE=<dir>, OVERLAY=<dir>, STDIO_WASM=, OFFICE_WASM=, DRY=1 (print steps only), SKIP_STDIO=1 / SKIP_OFFICE=1 (reuse that built component), GUARD_SLOTS=2, REGEN_CATALOG=1, ENGINES=1, JOURNEY=1, JOBS=2, PORT=6272
 emulate -L zsh
 setopt pipefail
 
@@ -10,7 +15,7 @@ R=/Users/ueli/Documents/semio
 PRIOR=$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR
 G=$T/🗑️generated/pane
 BUN=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
-CAT=$R/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated
+CAT=${XLSX_PANE_CATALOG:-$R/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated}
 HUB=$R/🌎️hub
 PORT=${PORT:-6272}
 JOBS=${JOBS:-2}
@@ -19,6 +24,7 @@ HUBCRATE=$HUB/🧩️compositions/🗄️stdio/📦️packages/🦀️rust
 STATUS=$G/boot.status
 mkdir -p "$G"
 STAGE=${STAGE:-}
+OVERLAY=${OVERLAY:-}
 SERVE_ROOT=$R
 
 say() { print -r -- "$(date +%H:%M:%S) $*" | tee -a "$STATUS"; }
@@ -42,7 +48,7 @@ heavy() {
 
 preflight() {
   local miss=0 f
-  for f in "$BUN" "$T/resource-guard.sh" "$PRIOR/claude-pane-generate.ts" "$PRIOR/claude-pane-publish.ts" "$PRIOR/claude-pane-support.ts" "$PRIOR/claude-pane-activate.ts" "$T/xlsx-window-model-journey.ts" "$HUB/Cargo.toml" "$CAT/🎠️playgrounds.json"; do
+  for f in "$BUN" "$T/resource-guard.sh" "$PRIOR/claude-pane-generate.ts" "$PRIOR/claude-pane-publish.ts" "$PRIOR/claude-pane-support.ts" "$T/pane-activate.ts" "$T/xlsx-window-model-journey.ts" "$HUB/Cargo.toml" "$CAT/🎠️playgrounds.json"; do
     [ -e "$f" ] || { say "preflight: missing $f"; miss=1; }
   done
   local disk free
@@ -62,15 +68,32 @@ preflight() {
 stage_root() {
   local f stale=0
   [ -f "$STDIO_WASM" ] && [ -f "$OFFICE_WASM" ] || { say "stage: set STDIO_WASM and OFFICE_WASM to components built from the Rust sources of $STAGE"; return 1; }
-  SERVE_ROOT=$(cd "$R" && "$BUN" "$T/xlsx-stage-overlay.ts" "${STAGE:A}") || return 1
+  if [ -n "$OVERLAY" ]; then SERVE_ROOT=${OVERLAY:A}; else SERVE_ROOT=$(cd "$R" && "$BUN" "$T/xlsx-stage-overlay.ts" "${STAGE:A}") || return 1; fi
   [ -d "$SERVE_ROOT" ] || { say "stage: no overlay at $SERVE_ROOT; run: repo stage typecheck ${STAGE:A}"; return 1; }
   while IFS= read -r -d '' f; do
-    cmp -s "$STAGE/tree/$f" "$SERVE_ROOT/$f" || { say "stage: overlay differs from the stage at $f"; stale=1; }
+    cmp -s "$STAGE/tree/$f" "$SERVE_ROOT/$f" && continue
+    case "$f" in
+      (*.rs|*/Cargo.toml|*/Cargo.lock) say "stage: WARNING Rust source differs, the served components may be older than the stage: $f" ;;
+      (*/🧪️tests/*) say "stage: WARNING a test file the pane does not serve differs: $f" ;;
+      (*) say "stage: overlay differs from the stage at $f"; stale=1 ;;
+    esac
   done < <(cd "$STAGE/tree" && find . -type f -print0)
   [ $stale = 0 ] || return 1
   SKIP_STDIO=1
   SKIP_OFFICE=1
   say "stage: serving $SERVE_ROOT"
+  [ -z "${XLSX_PANE_CATALOG:-}" ] || [ "$DRY" = 1 ] || { cp -R "${XLSX_PANE_CATALOG:A}/." "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/" && say "stage: kept catalog copied into the overlay's generated catalog"; } || return 1
+}
+
+# frozen_root: OVERLAY without STAGE is served as it is (a frozen copy), with both components named and no build
+frozen_root() {
+  [ -f "$STDIO_WASM" ] && [ -f "$OFFICE_WASM" ] || { say "frozen copy: set STDIO_WASM and OFFICE_WASM"; return 1; }
+  SERVE_ROOT=${OVERLAY:A}
+  [ -d "$SERVE_ROOT" ] || { say "frozen copy: none at $SERVE_ROOT"; return 1; }
+  SKIP_STDIO=1
+  SKIP_OFFICE=1
+  [ -z "${XLSX_PANE_CATALOG:-}" ] || [ "$DRY" = 1 ] || { cp -R "${XLSX_PANE_CATALOG:A}/." "$SERVE_ROOT/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/" && say "frozen copy: kept catalog copied into its generated catalog"; } || return 1
+  say "frozen copy: serving $SERVE_ROOT"
 }
 
 # cargo_component <package>: admitted (`--configuration=prototype` builds the dev profile and refuses `--profile`, so the wasm-prototype settings are `profile.dev` overrides) wasm32-wasip2 prototype build of one component through `repo cargo` (host-capacity admission queues behind other builds and holds the door for oversized units; no raw rustc overrides), at most 3 tries; the capture JSON names the store target dir
@@ -103,7 +126,7 @@ find_wasm() {
 }
 
 serve() {
-  local data=${S_DATA_DIR:-$T/🗑️generated/d} pid i=0 config="✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts" cache="$R/.cache/b/p/m/vite/state/stdio-xlsx-react-prototype${STAGE:+-stage}"
+  local data=${S_DATA_DIR:-$T/🗑️generated/d} pid i=0 config="✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts" cache="$SERVE_ROOT/.cache/b/p/m/vite/state/stdio-xlsx-react-prototype${STAGE:+-stage}${OVERLAY:+-overlay}"
   if [ "$DRY" = 1 ]; then say "serve: DRY vite from $SERVE_ROOT on $PORT"; return 0; fi
   say "serve: start on $PORT from $SERVE_ROOT (detached, not guarded: it runs until stopped)"
   mkdir -p "$data" "$cache" || return 1
@@ -113,6 +136,7 @@ serve() {
     S_OS_PORT=$PORT S_LOCAL_ONLY=1 S_HUB_URL= SEMIO_VITE_HMR=0 S_DATA_DIR="$data" SEMIO_VITE_CACHE_DIRECTORY="$cache" \
       nohup "$BUN" "$SERVE_ROOT/node_modules/vite/bin/vite.js" --mode prototype --config "$SERVE_ROOT/$config" --configLoader native --host 127.0.0.1 --port "$PORT" --strictPort > "$G/vite-$PORT.log" 2>&1 &
     print -r -- $! > "$G/vite.pid"
+    [ "${FOREGROUND:-0}" != 1 ] || wait $!
   ) || return 1
   pid=$(cat "$G/vite.pid")
   while [ $i -lt 450 ]; do
@@ -128,7 +152,14 @@ main() {
   say "boot: start (DRY=$DRY JOBS=$JOBS PORT=$PORT)"
   preflight || { say "boot: preflight failed, nothing built"; exit 1; }
   [ -z "$STAGE" ] || stage_root || { say "boot: stage refused, nothing built"; exit 2; }
+  [ -n "$STAGE" ] || [ -z "$OVERLAY" ] || frozen_root || { say "boot: frozen copy refused, nothing built"; exit 2; }
   export SEMIO_PLUGIN_CATALOG=$CAT
+
+  if [ "${SERVE_ONLY:-0}" = 1 ]; then
+    export SEMIO_PLUGIN_CATALOG="$R/.cache/b/p/m/browser/prototype/sessions/stdio-xlsx"
+    serve || exit 60
+    say "boot: done, pane at http://127.0.0.1:$PORT/"; return 0
+  fi
 
   if [ "${REGEN_CATALOG:-0}" = 1 ]; then
     ( cd "$R" && heavy catalog "$BUN" "$PRIOR/claude-pane-generate.ts" ) || { say "boot: catalog failed"; exit 10; }
@@ -157,7 +188,8 @@ main() {
   ( cd "$R" && heavy publish env SEMIO_NATIVE_COMPONENT_CATALOG="$G/native-plugin-build-catalog.json" "$BUN" "$PRIOR/claude-pane-publish.ts" stdio "$STDIO_WASM" stdio-office "$OFFICE_WASM" ) || { say "boot: publish failed"; exit 30; }
   ( cd "$R" && step session "$BUN" "$T/pane-session.ts" ) || { say "boot: session failed"; exit 41; }
   export SEMIO_PLUGIN_CATALOG="$R/.cache/b/p/m/browser/prototype/sessions/stdio-xlsx"
-  ( cd "$R" && step activate "$BUN" "$PRIOR/claude-pane-activate.ts" ) || { say "boot: activate failed"; exit 50; }
+  ( cd "$R" && step activate "$BUN" "$T/pane-activate.ts" ) || { say "boot: activate failed"; exit 50; }
+  [ "${NO_SERVE:-0}" != 1 ] || { say "boot: published and activated; start the server with pane-serve.sh"; return 0; }
   serve || exit 60
 
   if [ "${JOURNEY:-0}" = 1 ]; then

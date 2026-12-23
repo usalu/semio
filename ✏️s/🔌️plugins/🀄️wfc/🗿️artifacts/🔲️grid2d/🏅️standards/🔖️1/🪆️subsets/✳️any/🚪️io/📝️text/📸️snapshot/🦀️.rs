@@ -93,6 +93,7 @@ pub struct WfcCellAssignment2dDsl {
     pub y: u32,
     pub pinned: Option<String>,
     pub allowed: Vec<String>,
+    pub masked: Option<bool>,
 }
 
 pub fn restricted_to_dsl(cell: &WfcRestrictedCell2d) -> WfcRestrictedCell2dDsl {
@@ -104,11 +105,11 @@ pub fn restricted_from_dsl(cell: WfcRestrictedCell2dDsl) -> WfcRestrictedCell2d 
 }
 
 pub fn assignment_to_dsl(cell: &WfcCellAssignment2d) -> WfcCellAssignment2dDsl {
-    WfcCellAssignment2dDsl { x: cell.x, y: cell.y, pinned: cell.pinned.clone(), allowed: cell.allowed.clone() }
+    WfcCellAssignment2dDsl { x: cell.x, y: cell.y, pinned: cell.pinned.clone(), allowed: cell.allowed.clone(), masked: cell.masked }
 }
 
 pub fn assignment_from_dsl(cell: WfcCellAssignment2dDsl) -> WfcCellAssignment2d {
-    WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: cell.pinned, allowed: cell.allowed }
+    WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: cell.pinned, allowed: cell.allowed, masked: cell.masked }
 }
 
 /// 🎨️ `media` is the one field that cannot be a derive: see this file's own docstring. Media that

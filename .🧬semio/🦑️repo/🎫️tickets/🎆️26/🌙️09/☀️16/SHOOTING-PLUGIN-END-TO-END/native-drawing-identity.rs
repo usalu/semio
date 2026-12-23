@@ -1,7 +1,7 @@
 //! 🧬️ Draws every scene of a folder in many styles; appended to the harness of `native-svg-export-isolation.py`.
 //! `DRAWING_SCENES` is the folder of `drawing-scenes-json.ts`, `DRAWING_OUT` receives the SVG files.
 
-use crate::svg::tests::{mesh_asset, render};
+use crate::tests::{mesh_asset, render};
 use serde_json::{json, Value};
 
 #[test]

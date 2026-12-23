@@ -27,6 +27,7 @@ fn descriptor() -> PackageDescriptor {
         execution_protocol: ExecutionProtocol { app_channel_version: 14 },
         window_selection_receipts: Vec::new(),
         picker_custody_receipts: Vec::new(),
+        commit_witness_version: None,
         components: Vec::new(),
         quotas: QuotaSchema::default(),
         contributions: ContributionSet::default(),

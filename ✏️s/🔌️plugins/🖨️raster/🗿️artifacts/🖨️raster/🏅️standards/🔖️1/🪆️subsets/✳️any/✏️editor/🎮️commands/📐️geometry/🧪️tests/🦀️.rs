@@ -9,9 +9,10 @@ use crate::transform_layer::{self, TransformLayer};
 use crate::transform_selection::{SelectionEdit, SelectionTransform, TransformSelection};
 use crate::{RasterConfig, RasterMutation, RasterSnapshot};
 use protocol::{ColdMutation, Mutation};
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_s_artifact_raster_raster_editor_session::selection::RasterPixelSelection;
 use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
-use semio_s_artifact_raster_raster_model::{find_layer, mint_raster_image_child, semio_image_from_rgba8, RasterCanvas, RasterGuide, RasterLayerNode, SemioImageSnapshot};
+use semio_s_artifact_raster_raster_model::{find_layer, mint_raster_image_child, semio_image_from_rgba8, RasterCanvas, RasterGuide, RasterLayerNode, RasterSelectionSpan, RasterSelectionSpans, SemioImageSnapshot};
 use serde_json::Value;
 
 fn fixture() -> Value {
@@ -38,6 +39,13 @@ fn applied(state: &RasterSnapshot, mutation: &RasterMutation) -> RasterSnapshot 
     let next = protocol::apply_diff_cold(&diff, state).expect("the diff applies");
     protocol::MutationDiff::retire_cold(diff);
     next
+}
+
+/// 🧹️ Returns packed selection pages through their granted retirement.
+fn retire<T: semio_framework_value::retirement::RetireOwned>(value: T) {
+    let mut caller = OriginalWorkFixture::new();
+    caller.retire_owned(value, OriginalWorkFixture::stock());
+    caller.finish();
 }
 
 /// ↩️ Applies `mutations`, hands the result to `check`, undoes them in reverse and asserts the document is restored.
@@ -67,7 +75,11 @@ fn round_trip(name: &str, mutations: Vec<RasterMutation>, check: impl FnOnce(&Ra
 }
 
 fn session() -> RasterConfig {
-    let selection: RasterPixelSelection = decoded(&fixture()["selection"]);
+    let row = &fixture()["selection"];
+    let number = |value: &Value| value.as_u64().expect("a number") as u32;
+    let spans: Vec<RasterSelectionSpan> = row["spans"].as_array().expect("spans").iter().map(|span| RasterSelectionSpan { start: number(&span["start"]), length: number(&span["length"]), coverage: number(&span["coverage"]) }).collect();
+    let text = |key: &str| row[key].as_str().expect("a string").to_string();
+    let selection = RasterPixelSelection { layer_id: text("layerId"), target: text("target"), width: number(&row["width"]), height: number(&row["height"]), spans: RasterSelectionSpans::from_rows(spans.into_iter()).expect("the rows pack") };
     RasterConfig { pixel_selection: Some(selection), paint_target: "pixels".into(), ..RasterConfig::default() }
 }
 
@@ -75,6 +87,7 @@ fn selection_edit(mut job: SelectionTransform, document: &RasterSnapshot) -> Sel
     let config = session();
     for _ in 0..1_000 {
         if let Some(edit) = job.step(document, &config).expect("a step") {
+            retire(config);
             return edit;
         }
     }
@@ -142,6 +155,7 @@ fn a_selection_transform_moves_the_selection_with_the_pixels_and_undoes() {
         assert_eq!((width, height), (moved.width, moved.height));
         assert!(moved.validate_current(state, key).is_ok(), "the moved selection fits the edited image");
     });
+    retire(moved);
 }
 
 #[test]
@@ -161,7 +175,9 @@ fn every_other_geometry_command_undoes() {
     retire_raster_snapshot(before);
     round_trip("transformLayer", vec![RasterMutation::ChangeLayerTransform(turned)], |_| {});
     round_trip("nudgeLayer", vec![RasterMutation::ChangeLayerTransform(nudged)], |_| {});
-    round_trip("nudgeLayer pixels", pixel_nudge.mutations, |_| {});
+    let (nudge_mutations, nudged_selection) = pixel_nudge.into_parts();
+    retire(nudged_selection);
+    round_trip("nudgeLayer pixels", nudge_mutations, |_| {});
     round_trip("changeCanvasSize", vec![RasterMutation::ChangeCanvas(sized)], |_| {});
     round_trip("cropCanvas", vec![RasterMutation::ChangeCanvas(cropped)], |_| {});
 }

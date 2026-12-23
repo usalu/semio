@@ -133,6 +133,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let mut output = with_instances_original_mut(runtime, |list| { let mut instance = find_instance(list, instance_id)?; let cell=instance.cell;let mut pages=match cell.result_pages.try_lock(){Ok(pages)=>pages,Err(std::sync::TryLockError::WouldBlock)=>{cx.note_silent_gate("exchange#result-pages-busy",None);return Ok(PluginExchangeOutput::default())},Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("original result receiving authority is poisoned").into())}; advance_typed_operation_output(&mut instance.app, instance_id, &mut pages, identity,cx) }).await?;
         return Ok(output);
     }
+    if state.applied && command.is_some() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"an applied command exchange never runs again: its caller retires the decoded command").into()); }
     let mut frames=&mut state.frames;
     let mut effect_bytes=&mut state.effects;
     let mut event_bytes=&mut state.events;
@@ -170,7 +171,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             let mounted_origin=state.mounted_origin.and_then(|origin|origin.action_origin(instance_id,envelope_seq,manifest_seq));
             match owner.advance_manifest_step(runtime,instance_id,state.commit_witness,state.window_selection,state.picker_custody,mounted_origin,identity,cx).await{
                 Ok(Some(result))=>Some(result),
-                result=>{if let Err(failure)=result{let identity=owner.receiving.as_ref().map_or((cx.operation(),cx.generation()),|owner|owner.identity());retain_decoded_exchange_failure(command,Some(failure),identity,None);}cx.note_silent_gate("exchange#manifest-step-pending",None);return Ok(PluginExchangeOutput::default())}
+                result=>{let refused=match(result,owner.receiving.as_mut()){(Err(failure),Some(receiving))=>receiving.settle_refused_dispatch(failure),(Err(failure),None)=>Some(failure),_=>None};if let Some(failure)=refused{let identity=owner.receiving.as_ref().map_or((cx.operation(),cx.generation()),|owner|owner.identity());retain_decoded_exchange_failure(command,Some(failure),identity,None);}cx.note_silent_gate("exchange#manifest-step-pending",None);return Ok(PluginExchangeOutput::default())}
             }
         }else{None};
         if let Some(result)=manifest_result{state.manifest=Some(result)}

@@ -68,8 +68,14 @@ pub use interaction_dispatch::{
     GraphInteractionDispatch,
 };
 
+#[path = "🗒️annotation-gestures/🦀️.rs"]
+mod annotation_gestures;
+pub use annotation_gestures::node_graph_annotation_key;
+use annotation_gestures::{annotation_cancel, annotation_drag, annotation_preview, annotation_press_at, annotation_release_into, annotation_tidy_follow, focused_annotation, node_boxes};
+
 #[path = "🏷️labels-and-overlays/🦀️.rs"]
 mod labels_and_overlays;
+use labels_and_overlays::{note_display_catalogue, painted_annotations};
 pub use labels_and_overlays::{
     paint_node_graph_labels, paint_node_graph_overlays, paint_paint2d_overlays,
 };

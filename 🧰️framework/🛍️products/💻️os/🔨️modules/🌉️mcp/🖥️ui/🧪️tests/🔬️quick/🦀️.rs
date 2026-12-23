@@ -58,9 +58,15 @@ fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, workspace: Option<&A
     read_owned_ui_resource(uri, bridge, workspace, None)
 }
 
+/// 🔒️ The one gateway-held headless shell state is process-wide: tests that write it and read it back take turns.
+fn headless_chrome() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn full_registry() -> InMemoryToolRegistry {
     let mut registry = InMemoryToolRegistry::new();
-    register_ui_tools(&mut registry, None, None, ui_principal(&["ui.control"]));
+    register_ui_tools(&mut registry, None, None, ui_principal(&["ui.control", "ui.observe"]));
     registry
 }
 
@@ -140,27 +146,17 @@ fn ui_dialog_open_refuses_a_missing_or_malformed_argument_before_any_shell_is_as
         assert_eq!(error.code, GatewayErrorCode::InputInvalid, "{arguments}");
     }
     let mut registry = InMemoryToolRegistry::new();
-    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["ui.control"]));
+    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["ui.control", "ui.observe"]));
     let result = registry.call("ui_dialog_open", serde_json::json!({})).expect("tool registered");
     assert_eq!(result.structured_content.expect("typed error")["code"], "INPUT_INVALID");
 }
 
 #[test]
-fn ui_dialog_open_refuses_a_principal_without_ui_control_and_needs_an_attached_shell() {
+fn ui_dialog_open_refuses_a_principal_without_ui_control() {
     let mut registry = InMemoryToolRegistry::new();
     register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["workspace.read"]));
     let denied = registry.call("ui_dialog_open", serde_json::json!({ "dialogId": "a" })).expect("tool registered");
     assert_eq!(denied.structured_content.expect("typed error")["code"], "PERMISSION_DENIED");
-
-    let registry = full_registry();
-    let unbound = registry.call("ui_dialog_open", serde_json::json!({ "dialogId": "a" })).expect("tool registered");
-    assert_eq!(unbound.structured_content.as_ref().expect("typed error")["code"], "PLUGIN_UNAVAILABLE");
-
-    let mut registry = InMemoryToolRegistry::new();
-    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["ui.control"]));
-    let headless = registry.call("ui_dialog_open", serde_json::json!({ "dialogId": "a" })).expect("tool registered");
-    let structured = headless.structured_content.expect("typed error");
-    assert_eq!((structured["code"].as_str(), structured["retryable"].as_bool()), (Some("PLUGIN_UNAVAILABLE"), Some(true)));
 }
 
 /// 🗨️ A stand-in shell answers each `openDialog` it receives with the fault the real renderer's plan gives for it
@@ -178,7 +174,7 @@ fn ui_dialog_open_relays_the_shells_answer_as_success_or_a_typed_refusal() {
             let deadline = Instant::now() + Duration::from_millis(5_000);
             let (seq, command) = loop {
                 match outbox.try_recv() {
-                    Some(GatewayToShell::ShellCommand { seq, command }) => break (seq, command),
+                    Some(GatewayToShell::ShellCommand { seq, command, .. }) => break (seq, command),
                     Some(other) => panic!("the gateway queued {other:?} instead of a ShellCommand"),
                     None => {
                         assert!(Instant::now() < deadline, "no ShellCommand was queued");
@@ -192,7 +188,7 @@ fn ui_dialog_open_relays_the_shells_answer_as_success_or_a_typed_refusal() {
         }
     });
     let mut registry = InMemoryToolRegistry::new();
-    register_ui_tools(&mut registry, Some(slot), None, ui_principal(&["ui.control"]));
+    register_ui_tools(&mut registry, Some(slot), None, ui_principal(&["ui.control", "ui.observe"]));
     for case in &cases {
         let result = registry.call("ui_dialog_open", case["arguments"].clone()).expect("tool registered");
         let structured = result.structured_content.clone().expect("structured content");
@@ -206,39 +202,26 @@ fn ui_dialog_open_relays_the_shells_answer_as_success_or_a_typed_refusal() {
 }
 
 #[test]
-fn ui_focus_with_no_bridge_is_a_retryable_plugin_unavailable_not_a_panic_or_protocol_failure() {
-    let registry = full_registry();
-    let result = registry.call("ui_focus", serde_json::json!({ "windowId": "w1" })).expect("known tool name resolves");
-    assert!(result.is_error);
-    let structured = result.structured_content.expect("structured content");
-    assert_eq!(structured["code"], "PLUGIN_UNAVAILABLE");
-    assert_eq!(structured["retryable"], true);
-}
-
-#[test]
-fn ui_reveal_with_no_bridge_is_a_retryable_plugin_unavailable() {
-    let registry = full_registry();
-    let result = registry.call("ui_reveal", serde_json::json!({ "anchor": "left", "path": ["a"] })).expect("known tool name resolves");
-    assert!(result.is_error);
-    let structured = result.structured_content.expect("structured content");
-    assert_eq!(structured["code"], "PLUGIN_UNAVAILABLE");
-    assert_eq!(structured["retryable"], true);
-}
-
-#[test]
-fn ui_focus_with_a_bridge_but_no_shell_attached_is_a_normal_retryable_state() {
-    let mut registry = InMemoryToolRegistry::new();
-    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["ui.control"]));
-    let result = registry.call("ui_focus", serde_json::json!({ "windowId": "w1" })).expect("known tool name resolves");
-    assert!(result.is_error);
-    let structured = result.structured_content.expect("structured content");
-    assert_eq!(structured["code"], "PLUGIN_UNAVAILABLE");
-    assert_eq!(structured["retryable"], true);
-    assert!(structured["message"].as_str().unwrap().contains("no shell is attached"));
-    let text = structured.to_string();
-    assert!(!text.contains("bun run") && !text.contains("dashboard"), "{text}");
-    assert!(structured["details"]["remedy"]["en"].as_str().unwrap().contains("`repo`"));
-    assert!(structured["details"]["remedy"]["de"].as_str().unwrap().contains("`repo`"));
+fn ui_focus_reveal_and_dialog_open_drive_the_headless_chrome_with_or_without_a_bridge() {
+    let _chrome = headless_chrome();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🖥️ui/🧪️tests/🧫️fixtures/🪟️headless-chrome/🔣️.json")).expect("headless chrome cases are JSON");
+    for bridge in [None, Some(filled_slot())] {
+        let mut registry = InMemoryToolRegistry::new();
+        register_ui_tools(&mut registry, bridge, None, ui_principal(&["ui.control", "ui.observe"]));
+        for case in fixture["cases"].as_array().expect("cases array") {
+            let name = case["name"].as_str().expect("case name");
+            let answer = registry.call(case["tool"].as_str().expect("tool"), case["arguments"].clone()).expect("tool registered");
+            let structured = answer.structured_content.expect("structured answer");
+            assert!(!answer.is_error && structured["shell"] == "headless", "{name}: {structured}");
+            let state = registry.call("ui_state", serde_json::json!({})).expect("tool registered").structured_content.expect("state");
+            for (pointer, expected) in case["expect"].as_object().expect("expectations") {
+                assert_eq!(state["untrusted"]["content"].pointer(pointer).unwrap_or(&serde_json::Value::Null), expected, "{name} {pointer}");
+            }
+            if let Some(dialog_id) = case["topDialog"].as_str() {
+                assert_eq!(state["untrusted"]["content"]["dialogStack"].as_array().and_then(|stack| stack.last()).map(|dialog| &dialog["dialogId"]), Some(&serde_json::json!(dialog_id)), "{name}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -281,9 +264,10 @@ fn ui_resources_answer_from_the_headless_state_without_a_shell() {
 
 #[test]
 fn ui_command_runs_the_shared_fixture_on_the_headless_state_and_ui_state_reads_it() {
+    let _chrome = headless_chrome();
     let mut registry = InMemoryToolRegistry::new();
-    register_ui_tools(&mut registry, None, None, ui_principal(&["shell.control"]));
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🎮️ui-command/🔣️.json")).expect("ui_command cases are JSON");
+    register_ui_tools(&mut registry, None, None, ui_principal(&["shell.control", "shell.observe"]));
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🖥️ui/🧪️tests/🧫️fixtures/🎮️ui-command/🔣️.json")).expect("ui_command cases are JSON");
     for case in fixture["cases"].as_array().expect("cases array") {
         let name = case["name"].as_str().expect("case name");
         let answer = registry.call("ui_command", serde_json::json!({ "command": case["id"], "arguments": case["arguments"] })).expect("tool registered");
@@ -311,6 +295,52 @@ fn every_shell_capability_decodes_to_its_own_command_variant() {
     for (command, capability) in commands.iter().zip(semio_os_shell::shell_capabilities()) {
         assert_eq!(command["id"], capability.id);
         assert_eq!(command["arguments"]["type"], "object", "{}", capability.id);
+    }
+}
+
+/// 🧩️ The smallest value one published argument schema admits.
+fn minimal_instance(schema: &serde_json::Value, definitions: &serde_json::Value) -> serde_json::Value {
+    if let Some(name) = schema["$ref"].as_str().and_then(|reference| reference.strip_prefix("#/$defs/")) {
+        return minimal_instance(&definitions[name], definitions);
+    }
+    if let Some(value) = schema.get("const").or_else(|| schema["enum"].get(0)) {
+        return value.clone();
+    }
+    if let Some(variants) = schema["oneOf"].as_array().or_else(|| schema["anyOf"].as_array()) {
+        let chosen = variants.iter().find(|variant| variant["type"] == "null").unwrap_or(&variants[0]);
+        return minimal_instance(chosen, definitions);
+    }
+    let kind = match &schema["type"] {
+        serde_json::Value::Array(kinds) if kinds.iter().any(|kind| kind == "null") => "null",
+        serde_json::Value::Array(kinds) => kinds[0].as_str().unwrap_or_default(),
+        other => other.as_str().unwrap_or_default(),
+    };
+    match kind {
+        "object" => serde_json::Value::Object(schema["required"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_str).map(|name| (name.to_string(), minimal_instance(&schema["properties"][name], definitions))).collect()),
+        "array" => serde_json::Value::Array((0..schema["minItems"].as_u64().unwrap_or(0)).map(|_| minimal_instance(&schema["items"], definitions)).collect()),
+        "string" => serde_json::json!("a"),
+        "integer" | "number" => schema.get("minimum").cloned().unwrap_or_else(|| serde_json::json!(0)),
+        "boolean" => serde_json::json!(false),
+        _ => serde_json::Value::Null,
+    }
+}
+
+#[test]
+fn every_listed_argument_contract_is_exactly_what_ui_command_admits() {
+    let catalog = crate::ui::shell_state::command_catalog();
+    for command in catalog["commands"].as_array().expect("commands") {
+        let id = command["id"].as_str().expect("id");
+        let minimal = minimal_instance(&command["arguments"], &catalog["$defs"]);
+        crate::ui::shell_state::decode_shell_command(id, &minimal).unwrap_or_else(|error| panic!("{id} refuses its own listed arguments {minimal}: {}", error.message));
+        for name in command["arguments"]["required"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_str) {
+            let mut without = minimal.clone();
+            without.as_object_mut().expect("arguments object").remove(name);
+            let refusal = crate::ui::shell_state::decode_shell_command(id, &without).expect_err(&format!("{id} admits a call without its listed required `{name}`"));
+            assert!(refusal.message.contains(name), "{id}: {}", refusal.message);
+        }
+        let mut extra = minimal.clone();
+        extra.as_object_mut().expect("arguments object").insert("unlisted".into(), serde_json::Value::Null);
+        assert!(crate::ui::shell_state::decode_shell_command(id, &extra).is_err(), "{id} admits an unlisted argument");
     }
 }
 
@@ -411,6 +441,51 @@ fn selection_template_reads_the_requested_window_without_changing_focus() {
 }
 
 #[test]
+fn a_ui_command_the_shell_refuses_as_a_replacement_reruns_approved_after_a_human_approval() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🖥️ui/🧪️tests/🧫️fixtures/📄️ui-command-replacement/🔣️.json")).expect("replacement cases are JSON");
+    for case in fixture["cases"].as_array().expect("cases array") {
+        let name = case["name"].as_str().expect("case name");
+        let slot = filled_slot();
+        let bridge = slot.get().expect("filled").clone();
+        let (connection, mut outbox) = bridge.register();
+        bridge.record(connection, ShellToGateway::ShellState { revision: 1, state: b"{\"revision\":1}".to_vec() });
+        let actions = test_actions();
+        let mut registry = InMemoryToolRegistry::new();
+        register_owned_ui_tools(&mut registry, Some(slot), None, ui_principal(&["shell.control", "shell.observe"]), JobAccess::new(actions.handles().clone(), test_session()), actions.clone(), test_session());
+        let expected: Vec<bool> = case["frames"].as_array().expect("frames").iter().map(|frame| frame["approved"].as_bool().expect("approved")).collect();
+        let fault = case["shellFault"].as_str().expect("fault").to_string();
+        let frames = expected.len();
+        let shell = std::thread::spawn(move || {
+            let mut observed = Vec::new();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while observed.len() < frames {
+                if let Some(GatewayToShell::ShellCommand { seq, approved, .. }) = outbox.try_recv() {
+                    observed.push(approved);
+                    bridge.record(connection, ShellToGateway::ShellCommandResult { in_reply_to: seq, ok: approved, fault: (!approved).then(|| fault.clone()) });
+                } else {
+                    assert!(Instant::now() < deadline, "the gateway dispatches every expected frame");
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }
+            observed
+        });
+        let call = |arguments: serde_json::Value| registry.call("ui_command", arguments).expect("tool registered").structured_content.expect("structured answer");
+        let request = serde_json::json!({ "command": case["id"], "arguments": case["arguments"] });
+        let held = call(request.clone());
+        assert_eq!(held["code"], case["refusal"]["code"], "{name}: {held}");
+        let handle = held["details"]["approvalHandle"].as_str().expect("approval handle");
+        let approved = actions.resolve_approval(&test_session(), handle, true, u64::try_from(std::time::UNIX_EPOCH.elapsed().expect("clock").as_millis()).expect("fits")).expect("approval resolves");
+        let other = call(serde_json::json!({ "command": case["id"], "arguments": case["otherArguments"], "approvalHandle": approved }));
+        assert_eq!(other["code"], case["refusal"]["code"], "{name}: {other}");
+        let mut with_approval = request;
+        with_approval["approvalHandle"] = serde_json::Value::String(approved);
+        let ran = call(with_approval);
+        assert_eq!(ran["ok"], true, "{name}: {ran}");
+        assert_eq!(shell.join().expect("shell thread"), expected, "{name}");
+    }
+}
+
+#[test]
 fn dispatch_shell_command_times_out_when_the_shell_never_replies() {
     let bridge = BridgeHandle::new();
     let (_connection_id, _outbox) = bridge.register();
@@ -418,6 +493,21 @@ fn dispatch_shell_command_times_out_when_the_shell_never_replies() {
     let error = result.expect_err("no reply was ever recorded");
     assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
     assert!(error.retryable);
+}
+
+/// 🔁️ Repeating a command the shell has not answered waits for that command instead of sending it twice.
+#[test]
+fn a_repeated_unanswered_shell_command_is_not_sent_twice() {
+    let bridge = BridgeHandle::new();
+    let (connection, mut outbox) = bridge.register();
+    let command = serde_json::json!({ "type": "openDialog", "dialogId": "slow" });
+    let error = dispatch_shell_command_with_timeout(&bridge, command.clone(), Duration::from_millis(30)).expect_err("silent shell");
+    assert_eq!(error.details["outcome"], "unknown");
+    let Some(GatewayToShell::ShellCommand { seq, .. }) = outbox.try_recv() else { panic!("the command was not sent") };
+    assert_eq!(error.details["commandId"], seq);
+    bridge.record(connection, ShellToGateway::ShellCommandResult { in_reply_to: seq, ok: true, fault: None });
+    dispatch_shell_command_with_timeout(&bridge, command, Duration::from_millis(30)).expect("the late answer settles the repeat");
+    assert!(outbox.try_recv().is_none(), "no second frame");
 }
 
 #[test]
@@ -431,7 +521,7 @@ fn concurrent_shell_commands_receive_their_own_out_of_order_results() {
     let deadline = Instant::now() + Duration::from_secs(2);
     let mut commands = Vec::new();
     while commands.len() < 2 {
-        if let Some(GatewayToShell::ShellCommand { seq, command }) = outbox.try_recv() {
+        if let Some(GatewayToShell::ShellCommand { seq, command, .. }) = outbox.try_recv() {
             commands.push((seq, serde_json::from_slice::<serde_json::Value>(&command).unwrap()));
         } else {
             assert!(Instant::now() < deadline, "both commands must be dispatched");
@@ -589,7 +679,7 @@ fn job_get_and_job_cancel_tools_round_trip_through_the_owned_registry() {
     let session = SessionHandle::new("owner");
     let access = JobAccess::new(handles.clone(), session.clone());
     let mut registry = InMemoryToolRegistry::new();
-    register_owned_ui_tools(&mut registry, None, None, ui_principal(&[]), access.clone());
+    register_owned_ui_tools(&mut registry, None, None, ui_principal(&[]), access.clone(), test_actions(), session.clone());
     let job_id = job_registry().begin("ui.quick.test");
     let handle = handles.mint(HandleKind::Job, session, Attachment::Artifact { artifact_id: "a".into() }, serde_json::json!({"version":1,"kind":"artifact","jobId":job_id,"artifactId":"a"}), crate::ui::job_now_ms());
     let called = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -637,7 +727,7 @@ fn active_owned_job_cancel_fires_the_real_hook_and_waits_for_worker_settlement()
     use semio_os_mcp_foundation::handles::{Attachment, HandleKind, SessionHandle};
     let table = Arc::new(HandleTable::new()); let owner = SessionHandle::new("owner");
     let access = JobAccess::new(table.clone(), owner.clone());
-    let mut registry = InMemoryToolRegistry::new(); register_owned_ui_tools(&mut registry, None, None, ui_principal(&[]), access);
+    let mut registry = InMemoryToolRegistry::new(); register_owned_ui_tools(&mut registry, None, None, ui_principal(&[]), access, test_actions(), owner.clone());
     let job = job_registry().begin_worker_owned("fixture.active");
     let called = Arc::new(std::sync::atomic::AtomicBool::new(false)); let hook = called.clone();
     job_registry().bind_cancel(&job, move || hook.store(true, std::sync::atomic::Ordering::SeqCst));
@@ -655,29 +745,47 @@ fn active_owned_job_cancel_fires_the_real_hook_and_waits_for_worker_settlement()
 
 //#region 💬️AgentConversation
 
-/// 💬️ The receiving half of the in-shell agent panel: a human turn recorded on a live `/bridge`
-/// connection is readable ONCE through `semio://ui/agent-messages`, then gone — MCP has no push, so
-/// the agent polls this uri and must never be handed the same turn twice.
+/// 💬️ The receiving half of the in-shell agent panel: a human turn recorded on a live `/bridge` connection stays readable
+/// for every reader of `semio://ui/agent-messages`; a reader skips what it has seen with the `after/{messageId}` form.
 #[test]
-fn agent_messages_resource_drains_the_shells_turns_exactly_once() {
+fn reading_the_agent_messages_never_takes_them_from_another_reader() {
     let slot: BridgeSlot = Arc::new(OnceLock::new());
     let handle = Arc::new(BridgeHandle::new());
     assert!(slot.set(handle.clone()).is_ok());
     let (connection, _outbox) = handle.register();
     handle.record(connection, ShellToGateway::AgentMessage { message_id: "msg_1".into(), text: "translate the selection".into() });
     handle.record(connection, ShellToGateway::AgentMessage { message_id: "msg_2".into(), text: "now undo it".into() });
+    let read = |uri: &str| {
+        let contents = read_ui_resource(uri, Some(&slot), None).expect("ours").expect("a live shell is attached");
+        let body: serde_json::Value = serde_json::from_str(contents[0].text.as_deref().expect("a json body")).expect("valid json");
+        body["messages"].as_array().expect("an array").iter().map(|message| message["messageId"].as_str().expect("id").to_string()).collect::<Vec<_>>()
+    };
+    for _reader in 0..2 {
+        assert_eq!(read("semio://ui/agent-messages"), ["msg_1", "msg_2"], "oldest first, for every reader");
+    }
+    assert_eq!(read("semio://ui/agent-messages/after/msg_1"), ["msg_2"]);
+    assert!(read("semio://ui/agent-messages/after/msg_2").is_empty());
+    assert_eq!(read("semio://ui/agent-messages/after/gone"), ["msg_1", "msg_2"], "an unknown cursor hides nothing");
     assert_eq!(handle.pending_agent_message_count(connection), 2);
+}
 
-    let contents = read_ui_resource("semio://ui/agent-messages", Some(&slot), None).expect("ours").expect("a live shell is attached");
-    let body: serde_json::Value = serde_json::from_str(contents[0].text.as_deref().expect("a json body")).expect("valid json");
-    let messages = body["messages"].as_array().expect("an array");
-    assert_eq!(messages.len(), 2);
-    assert_eq!(messages[0]["messageId"], "msg_1", "oldest first");
-    assert_eq!(messages[1]["text"], "now undo it");
-
-    let again = read_ui_resource("semio://ui/agent-messages", Some(&slot), None).expect("ours").expect("still attached");
-    let body: serde_json::Value = serde_json::from_str(again[0].text.as_deref().expect("a json body")).expect("valid json");
-    assert!(body["messages"].as_array().expect("an array").is_empty(), "a drained turn is never replayed");
+#[test]
+fn a_replacement_held_after_the_answer_reaches_the_agent_once() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧵️bridge/🧪️tests/🧫️fixtures/📣️late-replacement.json")).expect("valid fixture");
+    let slot: BridgeSlot = Arc::new(OnceLock::new());
+    let handle = Arc::new(BridgeHandle::new());
+    assert!(slot.set(handle.clone()).is_ok());
+    let (connection, _outbox) = handle.register();
+    let instance_id = law["instanceId"].as_str().expect("an instance").to_string();
+    for frame in [&law["ignored"], &law["frame"]] {
+        handle.record(connection, ShellToGateway::AppFrames { in_reply_to: 0, instance_id: instance_id.clone(), frames: vec![frame.to_string().into_bytes()] });
+    }
+    let read = || {
+        let contents = read_ui_resource("semio://ui/agent-messages", Some(&slot), None).expect("ours").expect("a live shell is attached");
+        serde_json::from_str::<serde_json::Value>(contents[0].text.as_deref().expect("a json body")).expect("valid json")
+    };
+    assert_eq!(read()["notices"], law["notices"]);
+    assert_eq!(read()["notices"], serde_json::json!([]));
 }
 
 /// 🕳️ Bare and headless tiers answer the SAME typed, retryable gap every other UI resource answers —
@@ -1001,9 +1109,9 @@ fn separate_conversations_never_overwrite_or_cancel_each_other() {
 fn a_destructive_ui_command_runs_only_with_an_approval_of_exactly_its_arguments() {
     let actions = test_actions();
     let mut registry = InMemoryToolRegistry::new();
-    register_owned_ui_tools(&mut registry, None, None, ui_principal(&["shell.control"]), JobAccess::new(actions.handles().clone(), test_session()), actions.clone(), test_session());
+    register_owned_ui_tools(&mut registry, None, None, ui_principal(&["shell.control", "shell.observe"]), JobAccess::new(actions.handles().clone(), test_session()), actions.clone(), test_session());
     let call = |arguments: serde_json::Value| registry.call("ui_command", arguments).expect("tool registered").structured_content.expect("structured answer");
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/⛩️ui-command-approval/🔣️.json")).expect("approval cases are JSON");
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🖥️ui/🧪️tests/🧫️fixtures/⛩️ui-command-approval/🔣️.json")).expect("approval cases are JSON");
     let cases = fixture["cases"].as_array().expect("cases array");
     let listed: Vec<&str> = cases.iter().filter_map(|case| case["id"].as_str()).collect();
     let marked: Vec<String> = semio_os_shell::shell_capabilities().into_iter().filter(|capability| capability.destructive).map(|capability| capability.id).collect();
@@ -1011,7 +1119,15 @@ fn a_destructive_ui_command_runs_only_with_an_approval_of_exactly_its_arguments(
     for case in cases {
         let name = case["name"].as_str().expect("case name");
         for setup in case["setup"].as_array().expect("setup") {
-            assert_eq!(call(serde_json::json!({ "command": setup["id"], "arguments": setup["arguments"] }))["ok"], true, "{name}");
+            let request = serde_json::json!({ "command": setup["id"], "arguments": setup["arguments"] });
+            let mut answer = call(request.clone());
+            if answer["code"] == "APPROVAL_REQUIRED" {
+                let handle = answer["details"]["approvalHandle"].as_str().expect("approval handle");
+                let mut approved = request;
+                approved["approvalHandle"] = actions.resolve_approval(&test_session(), handle, true, u64::try_from(std::time::UNIX_EPOCH.elapsed().expect("clock").as_millis()).expect("fits")).expect("approval resolves").into();
+                answer = call(approved);
+            }
+            assert_eq!(answer["ok"], true, "{name}: {answer}");
         }
         let request = serde_json::json!({ "command": case["id"], "arguments": case["arguments"] });
         let refused = call(request.clone());

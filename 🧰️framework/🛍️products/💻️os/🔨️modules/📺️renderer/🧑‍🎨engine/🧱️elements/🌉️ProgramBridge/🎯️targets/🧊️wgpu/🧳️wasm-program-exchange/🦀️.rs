@@ -45,6 +45,10 @@ pub mod native_save;
 pub mod native_handle_doors;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "🎫️transaction.rs"]
+pub mod native_transaction;
+
+#[cfg(not(target_arch = "wasm32"))]
 pub mod wasm_program_exchange {
     use super::*;
     use semio_framework_value::DslValue;
@@ -55,7 +59,6 @@ use semio_framework_value::ToValue;
     use std::sync::atomic::{AtomicU64, Ordering};
     use store::pack_rt;
 
-    static SURFACE_VIEW_SEQUENCE: AtomicU64 = AtomicU64::new(1);
     static SEQ: AtomicU64 = AtomicU64::new(1);
     pub(super) fn next_seq() -> u64 {
         SEQ.fetch_add(1, Ordering::Relaxed)
@@ -625,8 +628,7 @@ use semio_framework_value::ToValue;
     pub async fn render_with_document(client: &KernelClient, instance_id: u32, surface_id: &str, body_key: &str, view_state: &ViewModel, _document_dsl: Option<&str>, refresh_effects: Option<&mut Vec<Effect>>) -> Result<UiDocumentLease, ProgramFault> {
         let kernel_surface = kernel_surface_id(instance_id, surface_id);
         let surface = SurfaceId::try_from(kernel_surface.as_str()).map_err(|_| "program surface id exceeds the retained contract".to_string())?;
-        let view_sequence = SURFACE_VIEW_SEQUENCE.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_add(1)).map_err(|_| "surface view sequence exhausted".to_string())?;
-        let mut outcome = client.exchange_events(instance_id, vec![semio_framework::kernel::Event::SurfaceVisible { surface: kernel_surface.clone(), body_key: body_key.to_string(), view_state: encode_wire(view_state), view_sequence, receipt_required: false }]).await?;
+        let mut outcome = client.exchange_events(instance_id, vec![semio_framework::kernel::Event::SurfaceVisible { surface: kernel_surface.clone(), body_key: body_key.to_string(), view_state: encode_wire(view_state) }]).await?;
         settle_guest_blobs(client, instance_id, &mut outcome).await?;
         if let Some(sink) = refresh_effects {
             sink.append(&mut outcome.effects);

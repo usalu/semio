@@ -93,7 +93,7 @@ pub const FRAMEWORK_RESERVED_COMMIT_SETTLE_UNITS: usize = 4_096;
 /// per call — the same units the reactor's typed-operation continuation runs across turns — to its
 /// outcome.
 pub async fn settle_framework_reserved_commit<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, job: u64, output: Result<Vec<u8>, Fault>,cx:&mut StepContext<'_>,renew:&mut dyn FnMut(&mut StepContext<'_>)->Result<(),ValueError>) -> Result<InvocationResult,OriginalTurnFailure> {
-    if !app.pending.admit_framework_reserved_commit(&mut app.history, job, output)? {
+    if !app.pending.admit_framework_reserved_commit(&mut app.history, &app.stores.store.content_revision_now(), job, output)? {
         return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.reserved-spawn-missing"), "framework reserved spawn-job had no pending admit").into());
     }
     for _ in 0..FRAMEWORK_RESERVED_COMMIT_SETTLE_UNITS {
@@ -680,7 +680,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     fn admit_reserved_spawned_job(&mut self, job: u64, output: Result<Vec<u8>, Fault>) -> Result<bool, Fault> {
-        self.pending.admit_framework_reserved_commit(&mut self.history, job, output)
+        self.pending.admit_framework_reserved_commit(&mut self.history, &self.stores.store.content_revision_now(), job, output)
     }
 
     fn take_reserved_commit_outcome(&mut self) -> Option<Result<InvocationResult, Fault>> {
@@ -918,10 +918,36 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let part = query.get("part").and_then(DslValue::as_str).unwrap_or("document");
         let at = query.get("at");
         let warm = query.get("warm").is_some();
+        let offset = query.get("offset").and_then(DslValue::as_u64);
+        let length = query.get("length").and_then(DslValue::as_u64).unwrap_or(protocol::CHUNKED_READ_BYTES);
+        let key = format!("{part}|{at:?}|{warm}|{:?}", query.get("through"));
+        let revision = match part {
+            "config" => self.stores.config_store.generation(),
+            "draft" => self.stores.draft_store.generation(),
+            _ => self.stores.store.generation(),
+        };
+        if query.get("release").is_some() {
+            self.history.chunked_read = None;
+            return Ok(Vec::new());
+        }
+        if let Some(offset) = offset {
+            if let Some(mut held) = self.history.chunked_read.take().filter(|held| held.matches(&key, revision)) {
+                let (answer, finished) = held.answer(offset, length);
+                if !finished {
+                    self.history.chunked_read = Some(held);
+                }
+                return Ok(answer);
+            }
+        }
         let json = |value: Result<String, store::VcsError>| value.map_err(|error| error.into_fault());
+        let pack = part == "pack";
+        let dsl = part == "dsl";
+        let print = <A::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec().and_then(|codec| codec.print_dsl);
+        let render = |state: &A::Snapshot| if warm { b"null".to_vec() } else if pack { state.encode_pack() } else if dsl { semio_framework_pack_json::to_json_string(&print.map(|print| print(state))).into_bytes() } else { semio_framework_pack_json::to_json_string(state).into_bytes() };
         let answer = match part {
-            "document" => match at {
-                None => json(self.stores.store.snapshot_json())?,
+            "document" | "pack" | "dsl" => match at {
+                None if pack || dsl => render(self.stores.store.snapshot_ref()),
+                None => json(self.stores.store.snapshot_json())?.into_bytes(),
                 Some(at) => {
                     if let Some(checkpoint_id) = at.get("checkpointId").and_then(DslValue::as_str) {
                         let envelope = self.stores.store.envelope();
@@ -932,9 +958,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                         let total = edit_ids.len();
                         let through = query.get("through").and_then(DslValue::as_u64).map(|through| (through as usize).min(total));
                         if warm && through.is_none() {
-                            total.to_string()
+                            total.to_string().into_bytes()
                         } else if on_line {
-                            json(self.stores.store.read_prefix_state(through.unwrap_or(total), |state| if warm { "null".to_string() } else { semio_framework_pack_json::to_json_string(state) }))?
+                            self.stores.store.read_prefix_state(through.unwrap_or(total), render).map_err(|error| error.into_fault())?
                         } else {
                             let key = (checkpoint_id.to_string(), self.stores.store.generation());
                             let (done, from) = match self.history.past_replay.take() {
@@ -943,12 +969,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                             };
                             let end = through.unwrap_or(total).max(done);
                             let state = store::os_store::document_materialize::advance_document_snapshot(self.stores.store.envelope(), from, &edit_ids[done..end]).await.map_err(|error| error.into_fault())?;
-                            if warm {
-                                self.history.past_replay = Some(Box::new(PastReplay { key, done: end, state }));
-                                "null".to_string()
-                            } else {
-                                semio_framework_pack_json::to_json_string(&state)
-                            }
+                            let answer = render(&state);
+                            self.history.past_replay = Some(Box::new(PastReplay { key, done: end, state }));
+                            answer
                         }
                     } else {
                         let length = at.get("editOrdinal").and_then(DslValue::as_u64).ok_or_else(|| refused("at names neither checkpointId nor editOrdinal".to_string()))? as usize;
@@ -956,24 +979,52 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                         if length > applied {
                             return Err(refused(format!("editOrdinal {length} exceeds the {applied} applied edits")));
                         }
-                        json(self.stores.store.read_prefix_state(length, |state| if warm { "null".to_string() } else { semio_framework_pack_json::to_json_string(state) }))?
+                        self.stores.store.read_prefix_state(length, render).map_err(|error| error.into_fault())?
                     }
                 }
             },
-            "config" => json(self.stores.config_store.snapshot_json())?,
-            "schema" => semio_framework_pack_json::to_json_string(&description::describe_artifact_v1::<A::Snapshot, A::Mutation>(query.get("kind").and_then(DslValue::as_str).unwrap_or_default())),
-            "draft" => json(self.stores.draft_store.snapshot_json())?,
+            "revision" if self.time_travel.history_unavailable() => return Err(Fault::new(FaultOrigin::Framework, FaultCode::new(PURE_HISTORY_UNAVAILABLE_CODE), "this head-only pure evaluation holds no history; open the document in a live instance to read its revision")),
+            "revision" => {
+                let (head, cursor, can_undo, can_redo) = self.render_ctx().history_revision().await?;
+                format!("{{\"headEditId\":{},\"cursor\":{cursor},\"canUndo\":{can_undo},\"canRedo\":{can_redo}}}", semio_framework_pack_json::to_json_string(&head)).into_bytes()
+            }
+            "config" => json(self.stores.config_store.snapshot_json())?.into_bytes(),
+            "schema" => semio_framework_pack_json::to_json_string(&description::describe_artifact_v1::<A::Snapshot, A::Mutation>(query.get("kind").and_then(DslValue::as_str).unwrap_or_default())).into_bytes(),
+            "draft" => json(self.stores.draft_store.snapshot_json())?.into_bytes(),
             "windowConfigs" => {
                 let rows = self.stores.window_config_store.values()?;
-                format!("[{}]", rows.into_iter().map(|(window_id, kind_id, value)| format!("{{\"windowId\":{},\"windowKindId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&window_id), semio_framework_pack_json::to_json_string(&kind_id.to_string()))).collect::<Vec<_>>().join(","))
+                format!("[{}]", rows.into_iter().map(|(window_id, kind_id, value)| format!("{{\"windowId\":{},\"windowKindId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&window_id), semio_framework_pack_json::to_json_string(&kind_id.to_string()))).collect::<Vec<_>>().join(",")).into_bytes()
             }
             "children" => {
                 let rows = self.child_composition.child_documents().await?;
-                format!("[{}]", rows.into_iter().map(|(slot, child_id, value)| format!("{{\"slot\":{},\"childId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&slot), semio_framework_pack_json::to_json_string(&child_id))).collect::<Vec<_>>().join(","))
+                format!("[{}]", rows.into_iter().map(|(slot, child_id, value)| format!("{{\"slot\":{},\"childId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&slot), semio_framework_pack_json::to_json_string(&child_id))).collect::<Vec<_>>().join(",")).into_bytes()
             }
+            "files" => {
+                let files = store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?;
+                protocol::encode_document_files(&files.pack, &files.spr)
+            }
+            "ops" => Vec::from(store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?.ops),
             other => return Err(refused(format!("unknown state part {other}"))),
         };
-        Ok(answer.into_bytes())
+        let Some(offset) = offset else { return Ok(answer) };
+        let mut held = Box::new(protocol::ChunkedValue::new(key, revision, answer));
+        let (answer, finished) = held.answer(offset, length);
+        if !finished {
+            self.history.chunked_read = Some(held);
+        }
+        Ok(answer)
+    }
+
+    fn age_chunked_read(&mut self) {
+        let stores = &self.stores;
+        let lapsed = self.history.chunked_read.as_mut().is_some_and(|held| held.lapses(|key| match key.split('|').next() {
+            Some("config") => stores.config_store.generation(),
+            Some("draft") => stores.draft_store.generation(),
+            _ => stores.store.generation(),
+        }));
+        if lapsed {
+            self.history.chunked_read = None;
+        }
     }
 
     async fn apply_view_ops(&mut self, held: u64, config_ops: Vec<u8>, draft_ops: Vec<u8>, meta: &ActionMeta, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> { self.members_ctx().apply_view_ops(held, config_ops, draft_ops, meta, identity).await }
@@ -1084,10 +1135,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     fn acknowledge_document_archive_load(&mut self, operation: u64) -> Result<(), Fault> { self.ingest.acknowledge_document_archive_load(operation) }
 
     fn document_load_archive(&self, files: &ArtifactPackFiles) -> Result<protocol::DocumentArchivePack, Fault> {
-        let Effect::LoadDocument { pack, spr } = self.stores.stamp_load_document_identity(Effect::LoadDocument { pack: files.pack.clone(), spr: files.spr.clone() })? else {
+        let archive = ::semio_framework_async::poll::resolve_ready(protocol::document_archive_of_pair(files.pack.clone(), files.spr.clone())).map_err(|error| plugin_sdk_fault(error.to_string()))?;
+        let Effect::LoadDocument { pack, spr } = self.stores.stamp_load_document_identity(Effect::LoadDocument { pack: archive.parent_pack, spr: archive.parent_spr })? else {
             return Err(plugin_sdk_fault("the identity stamp answered something other than a document load"));
         };
-        Ok(protocol::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() })
+        Ok(protocol::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: archive.members })
     }
 
     fn document_incarnation(&self) -> Option<u64> { Some(self.child_composition.document_incarnation) }
@@ -1103,7 +1155,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         Ok(u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")))
     }
 
-    async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> { semio_plugin_instance_members::document_archive(&self.stores, &self.child_composition).await }
+    async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> { self.child_composition.document_archive(&self.stores).await }
 
     async fn load_config_pack(&mut self, files: &ArtifactPackFiles) -> Result<(), Fault> {
         let parsed: store::os_store::text_format::ParsedDocumentText<A::Config, A::ConfigMutation> = store::os_store::text_format::parse_document_pack(&files.pack, &files.spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| error.into_fault())?;

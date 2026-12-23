@@ -324,11 +324,12 @@ impl ProgramBridgeEntry {
 
     /// 🗃️ Loads a plain document through the stepped, acknowledged archive path.
     pub async fn load_app_document_pack(&self, instance_id: u32, pack: &[u8], spr: &[u8]) -> Result<(), ProgramFault> {
-        let loaded = self.load_app_document_archive(instance_id, &protocol::DocumentArchivePack { parent_pack: pack.to_vec(), parent_spr: spr.to_vec(), members: Vec::new() }).await;
+        let archive = protocol::document_archive_of_pair(pack.to_vec(), spr.to_vec()).await.map_err(|error| error.to_string())?;
+        let loaded = self.load_app_document_archive(instance_id, &archive).await;
         #[cfg(not(target_arch = "wasm32"))]
         {
             if loaded.is_ok() {
-                native_handle_doors::remember_document_pack(instance_id, pack, spr);
+                native_handle_doors::remember_document_pack(instance_id, &archive.parent_pack, &archive.parent_spr);
             }
         }
         loaded
@@ -338,11 +339,11 @@ impl ProgramBridgeEntry {
     pub async fn load_operation_document_pack(&self,id:u32,pack:&[u8],spr:&[u8],origin:&semio_framework::kernel::HostEffectOrigin,cancelled:&std::sync::atomic::AtomicBool)->Result<(),ProgramFault>{
         use std::sync::atomic::Ordering;
         if origin.receiver!=id||cancelled.load(Ordering::Acquire){return Err("document.load-cancelled".into())}
-        let archive=protocol::DocumentArchivePack{parent_pack:pack.to_vec(),parent_spr:spr.to_vec(),members:Vec::new()};
+        let archive=protocol::document_archive_of_pair(pack.to_vec(),spr.to_vec()).await.map_err(|error|error.to_string())?;
         #[cfg(any(test,feature="testkit"))]
         if let Some(document)=self.fixture_document{return (document.load)(id,&archive).map_err(ProgramFault::from)}
         #[cfg(not(target_arch="wasm32"))]
-        {self.load_app_document_archive_observed(id,&archive,||cancelled.load(Ordering::Acquire),|_|{}).await?;native_handle_doors::remember_document_pack(id,pack,spr);Ok(())}
+        {self.load_app_document_archive_observed(id,&archive,||cancelled.load(Ordering::Acquire),|_|{}).await?;native_handle_doors::remember_document_pack(id,&archive.parent_pack,&archive.parent_spr);Ok(())}
         #[cfg(target_arch="wasm32")]
         {let bytes=protocol::encode_document_archive_bytes(&archive).map_err(|error|error.to_string())?;let args=Array::new();args.push(&JsValue::from_f64(f64::from(id)));args.push(&js_sys::Uint8Array::from(bytes.as_slice()));args.push(&JsValue::from_str(&origin.operation));args.push(&JsValue::from_str(&origin.generation));args.push(&JsValue::from_f64(f64::from(origin.sequence)));args.push(&JsValue::from_f64(f64::from(origin.attempt)));let ProgramBridgeBackend::Js(handle)=&self.backend;call_js(handle,"loadAppDocumentArchive",&args).await.map(|_|()).map_err(ProgramFault::from)}
     }
@@ -728,6 +729,15 @@ impl ProgramBridgeEntry {
             ProgramBridgeBackend::Wasm { .. } => wasm_program_exchange::ephemeral_snapshot(instance_id),
             #[cfg(target_arch = "wasm32")]
             ProgramBridgeBackend::Js(_) => browser_ephemeral::snapshot(instance_id),
+        }
+    }
+
+    /// 🤝️ Runs one phase of a gateway transaction on `instance_id` and answers its complete turn.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[allow(clippy::too_many_arguments)]
+    pub async fn transaction_turn(&self, instance_id: u32, txn: &str, phase: TransactionPhase, prepared_ops: Vec<Vec<u8>>, origin: Vec<u8>, prepared_child_ops: Vec<u8>) -> Result<TransactionTurn, ProgramFault> {
+        match &self.backend {
+            ProgramBridgeBackend::Wasm { client, .. } => semio_renderer_wgpu_program_exchange::native_transaction::transaction_turn(client, instance_id, txn, phase, prepared_ops, origin, prepared_child_ops).await,
         }
     }
 

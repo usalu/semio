@@ -1,0 +1,17 @@
+{
+  "faces": [
+    { "family": "Beta", "style": "Bold", "weight": 700, "italic": false },
+    { "family": "Alpha", "style": "Italic", "weight": 400, "italic": true },
+    { "family": "Alpha", "style": "Regular", "weight": 400, "italic": false }
+  ],
+  "families": [
+    { "name": "Alpha", "faces": [2, 1] },
+    { "name": "Beta", "faces": [0] }
+  ],
+  "choices": [
+    { "family": "Alpha", "weight": 400, "italic": false, "face": 2, "notice": false },
+    { "family": "Alpha", "weight": 700, "italic": true, "face": 1, "notice": true },
+    { "family": "Missing", "weight": 400, "italic": false, "face": 2, "notice": true }
+  ],
+  "refusals": ["font.too-large", "font.document-full", "font.too-many", "font.format", "font.restricted", "font.preview-only", "font.duplicate", "font.truncated"]
+}

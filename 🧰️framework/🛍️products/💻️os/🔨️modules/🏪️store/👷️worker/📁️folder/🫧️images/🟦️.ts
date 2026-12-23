@@ -1,0 +1,51 @@
+/** 🖼️ The images of a folder document reach the dev server's content-addressed route before an archive that names them is
+ * written: every blob of each tree, one request each, skipped once the route has it, cancelled with the document. */
+import { blobLinks, type TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+import { referenceLineLinks } from "../../🫧️blob-transfer/🟦️.ts";
+
+/** 📦️ The dev server's blob route (`BLOB_ENDPOINT_PATH`). */
+const BLOB_ROUTE = "/semio-blob";
+
+export type FolderImagePorts = Readonly<{ load: (hash: string) => Promise<Uint8Array | undefined>; request: typeof fetch }>;
+
+type Images = { readonly lines: Set<string>; archive: readonly string[]; readonly written: Set<string> };
+const images = new WeakMap<object, Images>();
+const store = browserBlobStore({ factory: globalThis.indexedDB });
+const PORTS: FolderImagePorts = { load: async (hash) => (await store.get(hash))?.bytes, request: (input, init) => fetch(input, init) };
+
+function imagesOf(document: object): Images {
+  let held = images.get(document);
+  if (!held) images.set(document, (held = { lines: new Set(), archive: [], written: new Set() }));
+  return held;
+}
+
+/** 🗃️ Remembers the reference lines of the newest whole archive of `document`, replacing those of an older one. */
+export function noteArchiveImages(document: object, lines: readonly string[]): void {
+  imagesOf(document).archive = lines;
+}
+
+/** 📝️ Remembers the reference lines of edits the next archive of `document` covers. */
+export function noteFolderImages(document: object, lines: Iterable<string | undefined>): void {
+  for (const line of lines) if (line !== undefined) imagesOf(document).lines.add(line);
+}
+
+/** 📤️ Sends every remembered tree to the route. A line that cannot be read, a refusal or a blob this browser lacks throws,
+ * and the lines stay. */
+export async function writeFolderImages(document: object, signal: AbortSignal, ports: FolderImagePorts = PORTS): Promise<void> {
+  const held = imagesOf(document), lines = [...held.lines];
+  const pending: TileLink[] = referenceLineLinks([...lines, ...held.archive]);
+  while (pending.length > 0) {
+    signal.throwIfAborted();
+    const link = pending.pop()!;
+    if (held.written.has(link.hash)) continue;
+    const bytes = await ports.load(link.hash);
+    if (bytes === undefined) throw new Error(`folder image blob ${link.hash} is not on this device`);
+    const children = blobLinks(link, bytes);
+    const response = await ports.request(`${BLOB_ROUTE}?mediaType=application%2Foctet-stream&hash=${link.hash}`, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(bytes), signal });
+    if (!response.ok) throw new Error(`folder image blob write failed (${response.status})`);
+    pending.push(...children);
+    if (children.length === 0) held.written.add(link.hash);
+  }
+  for (const line of lines) held.lines.delete(line);
+}

@@ -14,6 +14,7 @@ const DESCRIPTOR_MAX_BYTES: usize = 4 * 1024 * 1024;
 /// 🧪️ One manifest carrying exactly one example of `body`, on a dialect no app claims.
 fn manifest_with_example(body: String) -> PluginManifest {
     PluginManifest {
+        child_slots: Vec::new(),
         plugin_id: "example-bound".to_string(),
         label: semio_ui_locale::LocalizedLabel::native("Example Bound", "Beispielgrenze"),
         version: "0.1.0".to_string(),

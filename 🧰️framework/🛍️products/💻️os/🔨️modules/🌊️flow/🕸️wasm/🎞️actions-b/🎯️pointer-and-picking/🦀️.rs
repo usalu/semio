@@ -1,5 +1,6 @@
 //! 🎯️ Pointer and picking actions 2582 to 2587: the screen pointer down and move, the pick targets, the entity screen box, the drag probe and the pointer up. See [`super`].
 
+use semio_os_flow_host_edits::FlowHostScreenPointer as _;
 use super::*;
 
 pub struct FlowAction2582 {

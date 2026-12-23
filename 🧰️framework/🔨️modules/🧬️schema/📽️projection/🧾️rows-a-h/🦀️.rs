@@ -61,7 +61,7 @@ label: unknown, };"####,
         },
         SchemaMetadata {
             name: "ActionDefinition",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 📇️ Declares one action an app can receive via `ActionDescriptor.action`.
  */
@@ -73,7 +73,7 @@ label: unknown, kind: ActionKind, iconId: IconName,
 /**
  * 📝️ Typed argument declarations. Empty (the common case) = a no-argument action.
  */
-args: Array<ActionArgDef>, keys?: string, inPalette: boolean, category?: string,
+args: Array<ActionArgDef>, staging?: StagedActionDefinition, keys?: string, inPalette: boolean, category?: string,
 /**
  * 🎯️ Effects/policy/execution/use_when — see `🔖️ActionSemantics`. Defaulted per-`kind` by
  * `ActionSemantics::for_kind` in `new`/`new_catalog`; every struct-update-syntax call site
@@ -110,7 +110,7 @@ export type ActionRef = string;"####,
         },
         SchemaMetadata {
             name: "ActionSemantics",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 🎯️ What an `ActionDefinition`/`CommandDefinition` MEANS to an agent: effects, policy,
  * execution shape, and natural-language framing (`use_when`/`examples`) — everything the MCP
@@ -120,7 +120,14 @@ export type ActionRef = string;"####,
  * `ActionSemantics::default()`, the type-level default below — NOT re-derived from `kind`, since
  * serde field defaults cannot see sibling fields).
  */
-export type ActionSemantics = { effects: CapabilityEffects, policy: CapabilityPolicy, execution: CapabilityExecution, description?: unknown, useWhen: Array<string>, examples: Array<string>, };"####,
+export type ActionSemantics = { effects: CapabilityEffects, policy: CapabilityPolicy, execution: CapabilityExecution, description?: unknown,
+/**
+ * 👥️ Declared audience — see [`CapabilityAudience`]. `None` means "derive it", which
+ * [`resolve_audience`] does from `kind`/`in_palette`; only a verb the derivation would get wrong
+ * (a pointer gesture that commits a real operation, a palette verb that is pure chrome) declares
+ * one.
+ */
+audience?: CapabilityAudience, useWhen: Array<string>, examples: Array<string>, };"####,
         },
         SchemaMetadata {
             name: "ActionSet",
@@ -140,6 +147,11 @@ export type ActionSet = { id: string, appIds: Array<string>, actions: Array<Acti
 export type ActivationEvent = { "onCommand": { id: string, } } | { "onViewVisible": { id: string, } } | { "onFileType": { ext: string, } } | { "onArtifactKind": { kind: string, } } | { "onExtensionRequest": { point: string, } } | "onStartupFinished";"####,
         },
         SchemaMetadata {
+            name: "ActorInstanceLifetime",
+            version: 1,
+            typescript: r####"export type ActorInstanceLifetime = { activationGeneration: string, instanceId: number, guestLifetime: string, };"####,
+        },
+        SchemaMetadata {
             name: "AgentContributions",
             version: 1,
             typescript: r####"/**
@@ -156,7 +168,7 @@ export type AgentContributions = { capabilities: Array<string>, promoted: Array<
         },
         SchemaMetadata {
             name: "AppDefinition",
-            version: 2,
+            version: 3,
             typescript: r####"export type AppDefinition = { id: string,
 /**
  * 👁️✏️ Whether this surface may mutate the artifact it is bound to — see `AppRole`.
@@ -264,7 +276,11 @@ io: AppIo,
  * 📢️ The localized notices of the fault codes this app's guest refuses with (`ArtifactApp::fault_notices`, design
  * §20.12), stamped at registration — what both shells show for a refused dispatch after the framework's own table.
  */
-faultNotices: Array<FaultNoticeDefinition>, };"####,
+faultNotices: Array<FaultNoticeDefinition>,
+/**
+ * 🧭️ Which app-wide Tool owns each interaction domain, which slot each custom panel tab fills, and the always-on Tools — see `AppScopes`.
+ */
+scopes?: AppScopes, };"####,
         },
         SchemaMetadata {
             name: "AppIo",
@@ -299,6 +315,14 @@ export type AppRef = { pluginId: string, appId: string, };"####,
 export type AppRole = "viewer" | "editor";"####,
         },
         SchemaMetadata {
+            name: "AppScopes",
+            version: 1,
+            typescript: r####"/**
+ * 🧭️ The scope declarations of one app. `ambient_tools` are app-wide Tools that are always on and listed by no mode, so they never appear in a toolbar; mode tools stay in `AppDefinition.tools`.
+ */
+export type AppScopes = { ambientTools: Array<ToolDefinition>, interactionOwners: Array<InteractionOwnerDefinition>, panelSlots: Array<PanelSlotDefinition>, };"####,
+        },
+        SchemaMetadata {
             name: "ApprovalMode",
             version: 1,
             typescript: r####"/**
@@ -326,6 +350,100 @@ export type ArgFormat = { "kind": "artifactRef" } | { "kind": "windowId" } | { "
  * single-bound one needs it to opt in).
  */
 export type ArgPresentation = { "kind": "slider" } | { "kind": "stepper" } | { "kind": "dial" } | { "kind": "segmented" } | { "kind": "iconSelect", classifierKind: string, } | { "kind": "multiline" } | { "kind": "hidden" } | { "kind": "color" };"####,
+        },
+        SchemaMetadata {
+            name: "CapabilityAudience",
+            version: 1,
+            typescript: r####"/**
+ * 🎬️ WHO a declared action/command is addressed to. Orthogonal to [`ActionKind`] (which says
+ * how a verb relates to VCS history) and to `in_palette` (which says whether a human sees it in the
+ * command palette): an agent driving the artifact through the semio MCP needs to tell an
+ * intent-level document verb (`addLayer`, `patchLayer`, `exportDocument`) apart from the raw
+ * pointer/keyboard/engagement events a live surface feeds the same app (`canvasPointerMove`,
+ * `engagementInput`, `canvasEscape`) and from window/view chrome that only means something inside a
+ * running shell (`setCamera`, `setActiveUtility`). Publishing all three as one flat capability list
+ * is what made `capabilities_search "draw rectangle"` unusable (ticket 26/09/18 slice M5a).
+ *
+ * Left undeclared, [`resolve_audience`] derives it from facts the manifest already carries; a
+ * declaration overrides the derivation and is the only way to mark a `Mutation`-kind gesture route
+ * (a pointer handler that really does commit an operation) as [`CapabilityAudience::Input`].
+ */
+export type CapabilityAudience = "agent" | "input" | "chrome";"####,
+        },
+        SchemaMetadata {
+            name: "ChildSlotDeclaration",
+            version: 1,
+            typescript: r####"/**
+ * 🧒️ One child slot of one parent document as one app declares it: the slot's address inside the parent (`owner` is the member
+ * path, empty for the parent itself) and the one child kind, schema and dialect it admits.
+ */
+export type ChildSlotDeclaration = { parentKind: string, parentSchema: string, appId: string, owner: string, slot: string, childKind: string, childSchema: string, childDialect: ArtifactDialect, };"####,
+        },
+        SchemaMetadata {
+            name: "ComponentDeclaration",
+            version: 1,
+            typescript: r####"/**
+ * 🧩️ One deployable component of a package and the apps it serves: a package whose apps close in several components declares each one,
+ * and a host loads only the component that owns the app an activation opens. An activation of no app runs on the first component.
+ */
+export type ComponentDeclaration = { id: string, apps: Array<string>, };"####,
+        },
+        SchemaMetadata {
+            name: "ExecutionProtocol",
+            version: 1,
+            typescript: r####"/**
+ * 📡️ Exact guest-described application-channel ABI required by the compiled component.
+ */
+export type ExecutionProtocol = { appChannelVersion: number, };"####,
+        },
+        SchemaMetadata {
+            name: "ExpectedDocumentWitness",
+            version: 1,
+            typescript: r####"/**
+ * 🪪️ A versioned expected guest document observation; session ownership remains outside this value.
+ */
+export type ExpectedDocumentWitness = { version: number, lifetime: ActorInstanceLifetime, incarnation: string, generation: string, };"####,
+        },
+        SchemaMetadata {
+            name: "InteractionOwner",
+            version: 1,
+            typescript: r####"/**
+ * 👑️ The slot that owns one interaction domain: its selection is app-wide state every window referencing the domain shares, so exactly one Tool produces it, or one window-specific Utility.
+ * `InteractionSpec.broadcast` is a different axis: it decides whether peers see the selection as presence, never which windows share it.
+ */
+export type InteractionOwner = { "kind": "tool", "id": string } | { "kind": "utility", "id": string };"####,
+        },
+        SchemaMetadata {
+            name: "InteractionOwnerDefinition",
+            version: 1,
+            typescript: r####"/**
+ * 🔗️ Declares the owner slot of one interaction domain.
+ */
+export type InteractionOwnerDefinition = { interactionId: string, owner: InteractionOwner, };"####,
+        },
+        SchemaMetadata {
+            name: "MountedActionReceiptCapability",
+            version: 1,
+            typescript: r####"/**
+ * 📃️ One component-authored selection receipt channel, scoped to a declared app, window and action.
+ */
+export type MountedActionReceiptCapability = { version: number, appId: string, windowKindId: string, actionId: string, };"####,
+        },
+        SchemaMetadata {
+            name: "PanelSlot",
+            version: 1,
+            typescript: r####"/**
+ * 🗂️ The slot a custom panel tab belongs to: the UI of one app-wide Tool, or the app-wide shell status surface (operation progress and cancellation).
+ */
+export type PanelSlot = { "kind": "tool", "id": string } | { "kind": "status" };"####,
+        },
+        SchemaMetadata {
+            name: "PanelSlotDefinition",
+            version: 1,
+            typescript: r####"/**
+ * 🔗️ Declares the slot of one custom panel tab.
+ */
+export type PanelSlotDefinition = { panelTabId: string, slot: PanelSlot, };"####,
         },
         SchemaMetadata {
             name: "SnapSource",
@@ -396,7 +514,7 @@ export type ArtifactDialect = { artifactKind: string, standard: string, subset: 
         SchemaMetadata { name: "ArtifactKind", version: 1, typescript: r####"export type ArtifactKind = "document" | "projection" | "window" | "asset" | "network" | "backbone" | "engine";"#### },
         SchemaMetadata {
             name: "ArtifactKindSpec",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 🗂️ An app-declared OS resource kind (e.g. a 3D mesh format, a raster format) — the manifest-level
  * counterpart to `AppBuilder::artifact_kind(...)` (`framework/plugin/rs`), letting `framework/product/os/core`
@@ -407,7 +525,11 @@ export type ArtifactDialect = { artifactKind: string, standard: string, subset: 
  * — see `crate::media_types_compatible`. `OsArtifactDescriptor` (`framework/product/os/core`) threads
  * `media_type` through so registry lookups return it alongside the rest of the descriptor.
  */
-export type ArtifactKindSpec = { id: string, name: string, sourceFormat: string, componentKind: string, dimension: string, mediaCapability: OsMediaCapability, mediaType: MediaType, schema: string,
+export type ArtifactKindSpec = { id: string,
+/**
+ * 🗣️ The kind's own localized name — what a picker shows for it, never its editor app's label.
+ */
+label: LocalizedLabel, sourceFormat: string, componentKind: string, dimension: string, mediaCapability: OsMediaCapability, mediaType: MediaType, schema: string,
 /**
  * 🗄️ Export target format kind ids (string, the legacy format enum was retired — ticket 26/08/11/
  * SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT W6).
@@ -538,14 +660,14 @@ export type CommandOwnerAddress = "os" | { "plugin": { pluginId: string, } } | {
         },
         SchemaMetadata {
             name: "ContributedInferenceMetadata",
-            version: 1,
+            version: 2,
             typescript: r####"/**
  * 💡️ One inference a plugin contributes onto an artifact kind it depends on — mirrors the native
  * `ArtifactInferenceServiceMetadata` fields (owned strings instead of `&'static str`, since this
  * travels over the wire in a manifest), plus `contributor`/`depends_on` for the contribution's own
  * identity and ordering (contract freeze §4: `owner == contributor`, `artifact_kind == target`).
  */
-export type ContributedInferenceMetadata = { owner: string, artifactKind: string, artifactSchema: string, artifactSchemaVersion: number, documentSchema: string, documentSchemaVersion: number, inferenceSchema: string, inferenceSchemaVersion: number, algorithmVersion: number, policyVersion: number, contributor: string, dependsOn: Array<string>, payload?: InferencePayloadContract, };"####,
+export type ContributedInferenceMetadata = { owner: string, artifactKind: string, artifactSchema: string, artifactSchemaVersion: number, inferenceSchema: string, inferenceSchemaVersion: number, algorithmVersion: number, policyVersion: number, contributor: string, dependsOn: Array<string>, payload?: InferencePayloadContract, };"####,
         },
         SchemaMetadata {
             name: "InferencePayloadContract",

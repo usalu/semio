@@ -110,6 +110,7 @@ pub(super) struct TurnWorkInputs {
     pub(super) reconcile_work: bool,
     pub(super) resumes_remain: bool,
     pub(super) document_load_work: bool,
+    pub(super) spawned_jobs_runnable: bool,
 }
 
 /// ⚖️ Consecutive turns the process pool may be skipped because the reactor executor still held ready work at its deadline.
@@ -168,7 +169,7 @@ pub(super) fn drive_turn_executors(effects: &mut Vec<Effect>) -> TurnExecutorWor
 /// (`resumes`), an ingress command (`command_ingress`) or a lifecycle step (`lifecycle`), each of
 /// which already arms this turn on its own account. See `📓️idle-turns-2026-09-10.md`.
 pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state:std::pin::Pin<&ReactorTurnState>, inputs: TurnWorkInputs, effects: &[Effect]) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-    let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work } = inputs;
+    let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable } = inputs;
     let (executor_deadline_work, task_executor_work, process_pool_work) = (executors.deadline, executors.task, executors.pool);
     let more_work = executor_deadline_work || task_executor_work || process_pool_work;
     let executor_pending = REACTOR_EXECUTOR.with(|executor| executor.has_pending()) || TASK_EXECUTOR.with(|executor| executor.has_pending());
@@ -176,7 +177,7 @@ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime:
     let lifecycle_work = runtime.guest_lifetimes.borrow().has_work();
     let ui_retirement_work = close_late_ui_retirement()?;
     let extension_invocation_pending=RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow().iter().any(Option::is_some))||original_receiving::response_pending()||original_receiving::intent_pending()||original_receiving::forms::pending();
-    let more_work = events_pending || more_work || extension_invocation_pending || close_cleanup_work || typed_operation_runnable || pending_effects_runnable || reconcile_work || resumes_remain || executor_pending || command_ingress_pending || lifecycle_work || ui_retirement_work || document_load_work;
+    let more_work = events_pending || more_work || extension_invocation_pending || close_cleanup_work || typed_operation_runnable || pending_effects_runnable || reconcile_work || resumes_remain || executor_pending || command_ingress_pending || lifecycle_work || ui_retirement_work || document_load_work || spawned_jobs_runnable;
     LAST_MORE_WORK_SOURCES.set(TurnMoreWorkSources {
         executor_deadline: executor_deadline_work,
         process_pool: process_pool_work,
@@ -192,6 +193,7 @@ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime:
         lifecycle: lifecycle_work,
         ui_retirement: ui_retirement_work,
         document_load: document_load_work,
+        spawned_jobs: spawned_jobs_runnable,
     });
     trace_turn_phase_retention("render");
     trace_guest_memory_pressure();

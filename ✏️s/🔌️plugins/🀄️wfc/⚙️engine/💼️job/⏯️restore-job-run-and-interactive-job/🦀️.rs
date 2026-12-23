@@ -180,9 +180,8 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcRestore<T> {
             pop_owner!(self.domain_counts);
             pop_owner!(self.weight_sums);
             pop_owner!(self.weighted_log_sums);
-            pop_owner!(self.revisions);
             pop_owner!(self.queued_marks);
-            if self.entropy_heap.pop().is_some() || self.header.take().is_some() || self.model.take().is_some() || self.topology.take().is_some() {
+            if self.entropy_heap.release_one() || self.header.take().is_some() || self.model.take().is_some() || self.topology.take().is_some() {
                 return Ok(InteractiveJobCloseStep::Pending { progress: one });
             }
             Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() })
@@ -224,7 +223,6 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcRestore<T> {
             && self.domain_counts.is_empty()
             && self.weight_sums.is_empty()
             && self.weighted_log_sums.is_empty()
-            && self.revisions.is_empty()
             && self.queued_marks.is_empty()
             && self.entropy_heap.is_empty()
             && self.restored.is_none()

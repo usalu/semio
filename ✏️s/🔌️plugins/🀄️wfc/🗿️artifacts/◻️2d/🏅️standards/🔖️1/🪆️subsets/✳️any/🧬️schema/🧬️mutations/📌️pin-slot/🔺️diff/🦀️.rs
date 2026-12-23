@@ -14,5 +14,8 @@ pub fn diff(payload: &super::PinSlot, base: &Wfc2dSnapshot) -> protocol::Mutatio
     if slot.pinned_tile_id.as_deref() == Some(payload.tile_id.as_str()) {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Slot \"{}\" is already pinned to \"{}\".", payload.id, payload.tile_id));
     }
+    if slot.excludes(&payload.tile_id) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Slot \"{}\" does not allow tile \"{}\"; change or lift the restriction first.", payload.id, payload.tile_id), [payload.id.clone()]);
+    }
     protocol::MutationOutcome::new(Wfc2dDiff { slots: Wfc2dSlotsDelta { modified: vec![Wfc2dSlotsModification { id: slot.id.clone(), patch: Wfc2dSlotPatch { pinned_tile_id: Some(Wfc2dOptionalText { value: Some(payload.tile_id.clone()) }), ..Default::default() } }], ..Default::default() }, ..Default::default() })
 }

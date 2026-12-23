@@ -9,7 +9,7 @@ use std::path::PathBuf;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::artifact_app_frames::{CommandTurn, app_command_seq_mut, app_frame_is_transaction_terminal, app_frame_reply_seq, app_frame_tag, bind_inference_document, child_head_dependencies, decode_guest_fault, document_backbone_payload, effect_shape, ingress_fault_text, named_shapes, persistent_command_completion_port_ready, shell_app_frame_payload, shell_lane_fault};
+use crate::artifact_app_frames::{CommandTurn, app_command_seq_mut, app_frame_is_transaction_terminal, app_frame_reply_seq, app_frame_tag, bind_inference_document, inference_dependencies, child_head_dependencies, decode_guest_fault, document_backbone_payload, effect_shape, ingress_fault_text, named_shapes, persistent_command_completion_port_ready, shell_app_frame_payload, shell_lane_fault};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::compiled_components::{ComponentBytes, scoped_compiled_component, shared_compiled_component, shared_plugin_runtime};
 #[cfg(not(target_arch = "wasm32"))]
@@ -67,3 +67,7 @@ pub mod extension_router;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📏️document-load-report/🦀️.rs"]
 mod document_load_report;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "💼️spawned-jobs/🦀️.rs"]
+mod spawned_jobs;

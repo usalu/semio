@@ -36,6 +36,12 @@ impl Store {
     }
     /// 📍️ Where the object of a digest lives.
     pub fn object_path(&self, hash: &str) -> PathBuf { self.root.join("v1").join("o").join(&hash[..self.fan_out]).join(&hash[self.fan_out..]) }
+    /// 🗜️ The files that hold the object of a digest, the raw one before the packed one (`🗜️packed`).
+    pub fn forms(&self, hash: &str) -> Vec<(PathBuf, std::fs::Metadata)> {
+        let raw = self.object_path(hash);
+        let packed = PathBuf::from(format!("{}{PACKED_SUFFIX}", raw.display()));
+        [raw, packed].into_iter().filter_map(|path| std::fs::symlink_metadata(&path).ok().map(|meta| (path, meta))).collect()
+    }
 }
 
 fn modified_ms(path: &Path) -> Option<u64> { Some(std::fs::symlink_metadata(path).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64) }
@@ -228,6 +234,9 @@ fn stamp_of(directory: &Path) -> Vec<(String, u64, u64, u128)> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Reclaim { pub entries: u64, pub bytes: u64, pub pinned: u64, pub held: u64, pub recent: u64, pub shared: u64, pub leased: u64, pub missing: u64 }
 
+/// 🗜️ The suffix of a packed object, one with `🗜️packed/🧬️schema/🔣️.json`.
+const PACKED_SUFFIX: &str = ".z";
+
 /// 🪦️ How a reclaim is run: the clock, a dry run that only counts and the cancellation probe.
 pub struct Options<'a> { pub now_ms: u64, pub dry_run: bool, pub cancelled: &'a dyn Fn() -> bool }
 
@@ -244,16 +253,16 @@ pub fn reclaim(store: &Store, hashes: &[String], options: &Options<'_>) -> Recla
     for hash in hashes {
         if !is_digest(hash) || !seen.insert(hash.as_str()) { continue; }
         if (options.cancelled)() { break; }
-        let path = store.object_path(hash);
-        let meta = std::fs::symlink_metadata(&path).ok();
+        let forms = store.forms(hash);
+        let meta = forms.first().map(|(_, meta)| meta.clone());
         let probe = |pins: &HashMap<String, String>, leases: &HashMap<String, u64>, age_ms: u64, links: u64, keepers: u64| Facts { exists: meta.is_some(), is_file: meta.as_ref().is_some_and(|meta| meta.is_file()), links, keepers, held: held.contains_key(hash), pinned: pins.contains_key(hash), leased: leases.get(hash).is_some_and(|until| *until > options.now_ms), age_ms };
-        let links = meta.as_ref().map_or(0, MetadataExt::nlink);
+        let links = forms.iter().map(|(_, meta)| MetadataExt::nlink(meta)).max().unwrap_or(0);
         let keepers = if links > 1 && !held.contains_key(hash) { keeper_count(store, hash) } else { 0 };
         checked += 1;
         if checked % 64 == 0 { pins.fresh(); }
         let shard = hash[..store.fan_out].to_owned();
         let view = views.entry(shard.clone()).or_insert_with(|| read_shard(&store.root, &shard));
-        let stamp = meta.as_ref().and_then(|_| modified_ms(&path)).unwrap_or(0).max(view.get(hash).copied().unwrap_or(0));
+        let stamp = forms.iter().filter_map(|(path, _)| modified_ms(path)).max().unwrap_or(0).max(view.get(hash).copied().unwrap_or(0));
         let verdict = judge(&probe(pins.value(), leases.value(), options.now_ms.saturating_sub(stamp), links, keepers), minimum);
         match verdict {
             Verdict::Missing => result.missing += 1,
@@ -263,12 +272,12 @@ pub fn reclaim(store: &Store, hashes: &[String], options: &Options<'_>) -> Recla
             Verdict::Leased => result.leased += 1,
             Verdict::Recent => result.recent += 1,
             Verdict::Reclaim => {
-                let size = meta.as_ref().map_or(0, std::fs::Metadata::len);
+                let size = forms.iter().map(|(_, meta)| meta.len()).sum::<u64>();
                 if !options.dry_run {
                     if pins.fresh().contains_key(hash) { result.pinned += 1; continue; }
                     if leases.fresh().get(hash).is_some_and(|until| *until > options.now_ms) { result.leased += 1; continue; }
                     drop_keepers(store, hash);
-                    if std::fs::remove_file(&path).is_err() { result.missing += 1; continue; }
+                    if forms.iter().filter(|(path, _)| std::fs::remove_file(path).is_ok()).count() == 0 { result.missing += 1; continue; }
                 }
                 result.entries += 1;
                 result.bytes += size;

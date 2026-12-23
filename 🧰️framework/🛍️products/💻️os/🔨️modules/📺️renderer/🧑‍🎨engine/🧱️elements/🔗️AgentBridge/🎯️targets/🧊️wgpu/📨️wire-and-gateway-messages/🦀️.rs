@@ -134,6 +134,7 @@ pub enum GatewayToShell {
     ShellCommand {
         seq: u64,
         command: Vec<u8>,
+        approved: bool,
     },
     AppCommand {
         seq: u64,
@@ -204,7 +205,7 @@ impl GatewayToShell {
         let mut reader = wire::Reader::new(bytes);
         let frame = match reader.read_u8()? {
             0 => GatewayToShell::Welcome { bridge_version: reader.read_u16()?, connection: reader.read_string()?, principal: reader.read_string()? },
-            1 => GatewayToShell::ShellCommand { seq: reader.read_u64()?, command: reader.read_bytes()? },
+            1 => GatewayToShell::ShellCommand { seq: reader.read_u64()?, command: reader.read_bytes()?, approved: reader.read_bool()? },
             2 => GatewayToShell::AppCommand { seq: reader.read_u64()?, instance_id: reader.read_string()?, command: reader.read_bytes()? },
             3 => GatewayToShell::ApprovalRequested { approval_id: reader.read_string()?, summary: reader.read_string()? },
             4 => GatewayToShell::ApprovalResolved { approval_id: reader.read_string()?, decision: ApprovalDecision::from_tag(reader.read_u8()?)? },
@@ -234,10 +235,11 @@ impl GatewayToShell {
                 wire::write_string(&mut buf, connection);
                 wire::write_string(&mut buf, principal);
             }
-            GatewayToShell::ShellCommand { seq, command } => {
+            GatewayToShell::ShellCommand { seq, command, approved } => {
                 wire::write_u8(&mut buf, 1);
                 wire::write_u64(&mut buf, *seq);
                 wire::write_bytes(&mut buf, command);
+                wire::write_bool(&mut buf, *approved);
             }
             GatewayToShell::AppCommand { seq, instance_id, command } => {
                 wire::write_u8(&mut buf, 2);
@@ -303,7 +305,17 @@ impl GatewayToShell {
 //#endregion 🔖️GatewayToShell
 
 //#region 🔖️ShellToGateway
-/// 📨️ Shell→Gateway frames this shell produces. Snapshot tags `2`, `3` remain unmodelled;
+/// 📇️ One open app instance of this shell: its artifact and the windows it owns.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BridgeInstanceRef {
+    pub plugin_id: String,
+    pub app_id: String,
+    pub instance_id: String,
+    pub artifact_ref: String,
+    pub window_ids: Vec<String>,
+}
+
+/// 📨️ Shell→Gateway frames this shell produces. The snapshot patch tag `2` remains unmodelled;
 /// `AppFrames` carries a correlated artifact-route refusal when no live owner is mounted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShellToGateway {
@@ -315,6 +327,7 @@ pub enum ShellToGateway {
         flags: BridgeFlags,
     },
     ShellState { revision: u64, state: Vec<u8> },
+    Instances { entries: Vec<BridgeInstanceRef> },
     AppFrames {
         in_reply_to: u64,
         instance_id: String,
@@ -358,6 +371,20 @@ impl ShellToGateway {
                 wire::write_u8(&mut buf, 1);
                 wire::write_u64(&mut buf, *revision);
                 wire::write_bytes(&mut buf, state);
+            }
+            ShellToGateway::Instances { entries } => {
+                wire::write_u8(&mut buf, 3);
+                wire::write_u32(&mut buf, entries.len() as u32);
+                for entry in entries {
+                    wire::write_string(&mut buf, &entry.plugin_id);
+                    wire::write_string(&mut buf, &entry.app_id);
+                    wire::write_string(&mut buf, &entry.instance_id);
+                    wire::write_string(&mut buf, &entry.artifact_ref);
+                    wire::write_u32(&mut buf, entry.window_ids.len() as u32);
+                    for window_id in &entry.window_ids {
+                        wire::write_string(&mut buf, window_id);
+                    }
+                }
             }
             ShellToGateway::AppFrames { in_reply_to, instance_id, frames } => {
                 wire::write_u8(&mut buf, 4);
@@ -408,6 +435,20 @@ impl ShellToGateway {
                 flags: BridgeFlags::from_bits(reader.read_u8()?),
             },
             1 => ShellToGateway::ShellState { revision: reader.read_u64()?, state: reader.read_bytes()? },
+            3 => {
+                let count = reader.read_u32()?;
+                let mut entries = Vec::new();
+                for _ in 0..count {
+                    let (plugin_id, app_id, instance_id, artifact_ref) = (reader.read_string()?, reader.read_string()?, reader.read_string()?, reader.read_string()?);
+                    let windows = reader.read_u32()?;
+                    let mut window_ids = Vec::new();
+                    for _ in 0..windows {
+                        window_ids.push(reader.read_string()?);
+                    }
+                    entries.push(BridgeInstanceRef { plugin_id, app_id, instance_id, artifact_ref, window_ids });
+                }
+                ShellToGateway::Instances { entries }
+            }
             4 => {
                 let in_reply_to = reader.read_u64()?;
                 let instance_id = reader.read_string()?;

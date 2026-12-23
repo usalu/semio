@@ -444,32 +444,25 @@ async fn streamed_live_fill_obeys_the_portable_revision_contract() {
     }
 }
 
-/// 🏁️ Complete remains a live run state, but its final assignments override every historical trace.
+/// 🏁️ The assignments of a tick are the state of every slot it names, while the run solves and when it completes; the trace is history and changes nothing drawn.
 #[test]
-fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_keeps_trace() {
+fn a_live_preview_shows_the_assignments_of_its_tick_and_never_its_trace() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    use crate::editor::wfc2d::modes::edit::tools::fill::{self, Wfc2dFillTickPayload, Wfc2dFillTraceEvent};
-    use crate::editor::wfc2d::transient::Wfc2dTransient;
+    use crate::editor::wfc2d::modes::edit::tools::fill::{Wfc2dFillTickPayload, Wfc2dFillTraceEvent};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️completed-preview/🔣️.json")).unwrap();
     let document = crate::examples::two_room_corridor::document();
     let config = Wfc2dConfig::default();
     let revision = [7;32];
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let drawn = |payload: Wfc2dFillTickPayload| project_preview_tree(crate::editor::wfc2d::render_body_with_payload(preview::WFC_2D_PREVIEW_BODY, &document, &config, &crate::editor::wfc2d::transient::Wfc2dTransient::default(), Some(payload), Some(revision), &view).unwrap());
     for case in fixture["cases"].as_array().unwrap() {
         let tile = |field: &str| document.tiles[case[field].as_u64().unwrap() as usize].id.clone();
         let slot = document.slots[0].id.clone();
-        let done = case["done"].as_bool().unwrap();
-        let payload = Wfc2dFillTickPayload { source_revision: revision.to_vec(), assignments: [(slot.clone(), Some(tile("assigned")))].into_iter().collect(), done, trace: vec![Wfc2dFillTraceEvent { slot_id: slot.clone(), tile_id: tile("traced"), discarded: case["discarded"].as_bool().unwrap() }], ..Default::default() };
-        let state = if done { semio_framework_tool_run::ToolRunState::Complete } else { semio_framework_tool_run::ToolRunState::Running };
-        assert!(!state.is_terminal());
-        let identity = semio_framework_tool_run::ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 9 }, revision);
-        let mut run = semio_plugin::ToolRunView::new("fill", identity, state);
-        run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(fill::encode_fill_payload(&payload)));
-        let expected = Wfc2dTransient { source_revision: revision.to_vec(), cells: cells(&document, &[(slot.as_str(), tile("expected").as_str())]), ..Default::default() };
-        let decoded = preview::select_fill_payload(&run.tool_id, run.state, &run.identity.base_revision, std::io::Cursor::new(run.payload.as_deref().unwrap()));
-        let actual = crate::editor::wfc2d::render_body_with_payload(preview::WFC_2D_PREVIEW_BODY, &document, &config, &Wfc2dTransient::default(), decoded, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
-        let baseline = crate::editor::wfc2d::render_body(preview::WFC_2D_PREVIEW_BODY, &document, &config, &expected, None, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
-        retire_run(run);
-        assert_eq!(project_preview_tree(actual), project_preview_tree(baseline), "{}", case["id"]);
+        let payload = |assigned: String, trace: Vec<Wfc2dFillTraceEvent>| Wfc2dFillTickPayload { source_revision: revision.to_vec(), assignments: [(slot.clone(), Some(assigned))].into_iter().collect(), done: case["done"].as_bool().unwrap(), trace, ..Default::default() };
+        let trace = vec![Wfc2dFillTraceEvent { slot_id: slot.clone(), tile_id: tile("traced"), discarded: case["discarded"].as_bool().unwrap() }];
+        let actual = drawn(payload(tile("assigned"), trace));
+        assert_eq!(actual, drawn(payload(tile("assigned"), Vec::new())), "{}", case["id"]);
+        assert_ne!(actual, drawn(payload(tile("traced"), Vec::new())), "{}", case["id"]);
     }
 }
 

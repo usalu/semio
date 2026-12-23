@@ -9,7 +9,6 @@
     "./artifact-reference/child/schema.json": "./🗿️artifact-reference/🪆️child/🧬️schema/🔣️json/🟦️.ts",
     "./artifact-reference/link/schema.json": "./🗿️artifact-reference/🔗️link/🧬️schema/🔣️json/🟦️.ts",
     "./entity-kinds/source": "./🏷️entity-kinds/📥️source/🟦️.ts",
-    "./generated/entity-kinds": "./🤖️generated/🏷️entity-kinds/🟦️.ts",
     "./oracles/document": "./🔮️oracles/🪪️document/🟦️.ts",
     "./oracles/validator": "./🔮️oracles/✅️validator/🟦️.ts",
     "./record": "./🧾️record/🟦️.ts",

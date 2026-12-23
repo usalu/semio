@@ -12,6 +12,10 @@ pub struct TrustedDrawRosterInstance { instance:u32, component:[u8;32] }
 
 pub struct PluginState {
     pub plugins: Vec<ProgramBridgeEntry>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub gateway_transactions: semio_renderer_wgpu_program_bridge::transaction_registry::TransactionRegistry<semio_renderer_wgpu_program_bridge::transaction_owner::GatewayTransactionOwner>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub gateway_cleanup: Option<(semio_renderer_wgpu_program_bridge::transaction_registry::TransactionKey, semio_renderer_wgpu_program_bridge::transaction_owner::GatewayCleanupCell)>,
     pub trusted_draw_roster_instances: [Option<TrustedDrawRosterInstance>;64],
     pub trusted_draw_roster_policy: Option<[u8;32]>,
     pub extensions: Vec<ShellExtensionProjection>,

@@ -14,6 +14,9 @@ pub struct FlowClusterView {
     pub picks: Vec<FlowClusterPick>,
     #[serde(default)]
     pub count: usize,
+    /// 🚪️ Asks the surface to step to `path`; it answers with the view it then shows, which carries no such request.
+    #[serde(default)]
+    pub open: bool,
 }
 
 impl FlowClusterView {
@@ -110,6 +113,19 @@ pub fn current<C>(view: &semio_plugin::ConfigView<'_, C>) -> FlowMainWindowConfi
 
 pub fn from_snapshot(snapshot: Option<&semio_plugin::WindowConfigSnapshot>) -> FlowMainWindowConfig {
     snapshot.and_then(|snapshot| snapshot.get::<FlowMainWindowConfigOwner>()).cloned().unwrap_or_default()
+}
+
+/// 🪟️ The window a request about the canvas addresses: the invoking main window, else the first one.
+pub fn main_window(view: &semio_plugin::ViewModel) -> Option<&str> {
+    let mains = || view.window_instances.iter().filter(|window| window.window_kind_id == crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN);
+    mains().find(|window| Some(window.id.as_str()) == view.window_id.as_deref()).or_else(|| mains().next()).map(|window| window.id.as_str())
+}
+
+/// 📬️ [`addressed`] to [`main_window`], for an action a panel offers about the canvas.
+pub fn addressed_to_main(view: &semio_plugin::ViewModel, base: &FlowMainWindowConfig, config: FlowMainWindowConfig) -> Result<Vec<semio_plugin::WindowConfigMutation>, semio_plugin::Fault> {
+    let mut target = view.clone();
+    target.window_id = main_window(view).map(str::to_string);
+    addressed(&target, base, config)
 }
 
 pub fn addressed(view: &semio_plugin::ViewModel, base: &FlowMainWindowConfig, config: FlowMainWindowConfig) -> Result<Vec<semio_plugin::WindowConfigMutation>, semio_plugin::Fault> {

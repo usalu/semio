@@ -1,5 +1,6 @@
 //! 🗒️ Catalogue, ports and evaluation actions 2504 to 2513: the host catalogue, kind infos, input and output port edits, port connection, the compiled wire literal and the evaluation outputs. See [`super`].
 
+use semio_os_flow_host_edits::FlowHostPorts as _;
 use super::*;
 
 pub struct FlowAction2504 {

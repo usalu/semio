@@ -8,6 +8,9 @@
 //! `impl protocol::SemanticMutation<Generation2dSnapshot>` from those payloads — no hand-written
 //! apply/diff/inverse dispatch here.
 #![allow(clippy::result_large_err)]
+use semio_os_flow::FlowHostGhostWidgets as _;
+use semio_os_flow::FlowHostPorts as _;
+use semio_os_flow::FlowHostScreenPointer as _;
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;

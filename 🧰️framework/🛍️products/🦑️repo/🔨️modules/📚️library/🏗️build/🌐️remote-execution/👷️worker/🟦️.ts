@@ -739,6 +739,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  if(!registered||!content)return;
  const checkout=options.checkoutTests,marker=CHECKOUT_TEST_POLICY_V1.property,readiness=processReadinessSchema.policy,base=checkout?workerPropertyBaseV1(properties,{name:marker.format,value:marker.formatValue},[readiness.capabilityProperty,readiness.expiryProperty,remoteOperationSchema.policy.recovery.property]):undefined,refreshStop=new AbortController(),refreshSignal=AbortSignal.any([options.signal,refreshStop.signal]);
  const renewal=checkout?.refreshProperties&&base?createWorkerPropertyRefreshV1({signal:refreshSignal,read:async()=>{await checkout.refreshProperties!(refreshSignal);return [...base,...checkout.properties];},apply:value=>{properties=value;},published:()=>registeredProperties,register:()=>register(refreshSignal)}):undefined;
+ const unsubscribe=renewal?checkout!.subscribe?.(()=>{void renewal.settled().then(()=>renewal.refresh()).catch(()=>{});}):undefined;
  const renewalTimer=renewal?setInterval(()=>{void renewal.refresh().catch(()=>{});},processReadinessSchema.policy.refreshMilliseconds):undefined;renewalTimer?.unref?.();
  const local=casRootV1(),keepWorkBytes=remoteExecutionDiskNeedBytesV1(workerPolicy.disk,options.concurrency);
  const room=(cacheBytes:number):number=>{const work=measureCasPartitionV1(options.directory),host=measureCasPartitionV1(local);return remoteExecutionBlobBoundBytesV1({maximumBytes:options.maximumBlobBytes,cacheBytes,workFreeBytes:work?.freeBytes,keepWorkBytes,hostFreeBytes:host?.freeBytes,hostReserveBytes:host===undefined?0:casReserveBytesV1(CAS_POLICY_V1,{totalBytes:host.totalBytes,role:"worker"})});};
@@ -830,7 +831,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
   }
  }finally{
    clearInterval(heartbeat);
-  if(renewalTimer)clearInterval(renewalTimer);refreshStop.abort();await renewal?.settled();
+  if(renewalTimer)clearInterval(renewalTimer);unsubscribe?.();refreshStop.abort();await renewal?.settled();
   for(const controller of running.values())controller.abort();
    await Promise.all([Promise.allSettled(pending),maintenance.stop()]);
    meter.close();

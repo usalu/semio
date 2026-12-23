@@ -15,10 +15,13 @@ pub struct GuestInferenceSource {
     pub hub_subject: Option<HubInferenceSubjectV1>,
 }
 
+/// 🗂️ How many results, one per content, stay retained for one artifact, service and plugin, so an undo answers from memory.
+pub const RETAINED_RESULTS_PER_SERVICE: usize = 4;
+
 /// 🗂️ The latest admitted result for each artifact and selected service in this workspace.
 #[derive(Default)]
 pub struct RetainedGuestInferences {
-    entries: Mutex<HashMap<(String, String, String), (GuestInferenceSource, serde_json::Value)>>,
+    entries: Mutex<HashMap<(String, String, String), Vec<(GuestInferenceSource, serde_json::Value)>>>,
     running: Mutex<HashMap<(String, String, String), (String, Option<SnapshotContentStamp>)>>,
 }
 
@@ -56,7 +59,10 @@ impl RetainedGuestInferences {
         let key = (source.snapshot.artifact_id.clone(), source.service_id.clone(), source.plugin_id.clone());
         let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
         if !finish() { return false; }
-        entries.insert(key, (source, result));
+        let results = entries.entry(key).or_default();
+        results.retain(|(stored, _)| stored.snapshot != source.snapshot);
+        results.push((source, result));
+        if results.len() > RETAINED_RESULTS_PER_SERVICE { results.remove(0); }
         true
     }
 
@@ -64,8 +70,7 @@ impl RetainedGuestInferences {
     pub fn read(&self, source: &GuestInferenceSource) -> Option<serde_json::Value> {
         let key = (source.snapshot.artifact_id.clone(), source.service_id.clone(), source.plugin_id.clone());
         let entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
-        let (stored, result) = entries.get(&key)?;
-        (source == stored).then(|| result.clone())
+        entries.get(&key)?.iter().find(|(stored, _)| stored == source).map(|(_, result)| result.clone())
     }
 }
 

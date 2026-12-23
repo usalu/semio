@@ -79,7 +79,7 @@ pub enum BridgeOfferScope {
 
 /// 📨️ One live gateway's standing invitation to dial its `/bridge`. `principal` is the principal the gateway acts as — for a
 /// delegated agent, `agent:<delegation id>`. Language-neutral rows: `🔗️AgentBridge/🧫️fixtures/🛰️offer-answers/🔣️.json` `select`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BridgeOffer {
     pub schema_version: u32,
@@ -89,6 +89,12 @@ pub struct BridgeOffer {
     pub pid: u32,
     pub published_at_ms: u64,
     pub scope: BridgeOfferScope,
+}
+
+impl std::fmt::Debug for BridgeOffer {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("BridgeOffer").field("url", &self.url).field("principal", &self.principal).field("pid", &self.pid).field("published_at_ms", &self.published_at_ms).field("scope", &self.scope).finish_non_exhaustive()
+    }
 }
 
 /// 🏷️ The rendezvous record version both halves write and read (`🔗️AgentBridge/🛰️offer` `AGENT_BRIDGE_RENDEZVOUS_SCHEMA_VERSION`);
@@ -208,6 +214,14 @@ impl PublishedBridgeOffer {
     pub fn path(&self) -> &Path {
         &self.path
     }
+
+    /// 🔁️ Rewrites the offer with a fresh admission proof; everything a shell selects an offer by stays.
+    pub fn renew(&mut self, admission_proof: String) -> Result<(), GatewayError> {
+        let offer = BridgeOffer { admission_proof, ..self.offer.clone() };
+        write_offer(&self.path, &offer)?;
+        self.offer = offer;
+        Ok(())
+    }
 }
 
 impl Drop for PublishedBridgeOffer {
@@ -226,13 +240,22 @@ pub fn publish_offer(offer: BridgeOffer) -> Result<PublishedBridgeOffer, Gateway
 pub fn publish_offer_in(root: &Path, offer: BridgeOffer) -> Result<PublishedBridgeOffer, GatewayError> {
     let directory = offers_dir_in(root);
     std::fs::create_dir_all(&directory).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot create bridge rendezvous directory `{}`: {error}", directory.display())))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot restrict bridge rendezvous directory `{}`: {error}", directory.display())))?;
+    }
     sweep_dead_offers_in(&directory);
     let path = directory.join(format!("{}.json", offer.pid));
-    let temporary = directory.join(format!("{}.json.partial", offer.pid));
-    let bytes = serde_json::to_vec_pretty(&offer).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
-    write_owner_only(&temporary, &bytes)?;
-    std::fs::rename(&temporary, &path).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot publish bridge offer `{}`: {error}", path.display())))?;
+    write_offer(&path, &offer)?;
     Ok(PublishedBridgeOffer { path, offer })
+}
+
+fn write_offer(path: &Path, offer: &BridgeOffer) -> Result<(), GatewayError> {
+    let temporary = path.with_extension("json.partial");
+    let bytes = serde_json::to_vec_pretty(offer).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
+    write_owner_only(&temporary, &bytes)?;
+    std::fs::rename(&temporary, path).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot publish bridge offer `{}`: {error}", path.display())))
 }
 
 /// 🧹️ Removes every offer whose gateway is gone, and every unreadable one. A gateway stopped by a
@@ -257,6 +280,239 @@ fn write_owner_only(path: &Path, bytes: &[u8]) -> Result<(), GatewayError> {
 }
 
 //#endregion 🔖️Offer
+
+//#region 🔖️Dialing
+
+/// 📏️ Most bytes one offer record may hold.
+pub const OFFER_MAX_BYTES: u64 = 16 * 1024;
+
+/// 📏️ Most bytes one admission proof may hold.
+pub const ADMISSION_PROOF_MAX_BYTES: usize = 2048;
+
+/// 🚧️ Why a native shell refuses one offer file. Language-neutral rows and the EN/DE sentences:
+/// `🛰️rendezvous/🧫️fixtures/🔐️offer-admission/🔣️.json`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum OfferRefusal {
+    FileName,
+    FileKind,
+    Oversized,
+    SharedLink,
+    Exposed,
+    ForeignOwner,
+    Unreadable,
+    Malformed,
+    Endpoint,
+    Proof,
+    PublisherGone,
+}
+
+impl OfferRefusal {
+    pub const ALL: [Self; 11] = [Self::FileName, Self::FileKind, Self::Oversized, Self::SharedLink, Self::Exposed, Self::ForeignOwner, Self::Unreadable, Self::Malformed, Self::Endpoint, Self::Proof, Self::PublisherGone];
+
+    /// 🏷️ The stable code of this refusal.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::FileName => "offer.file-name",
+            Self::FileKind => "offer.file-kind",
+            Self::Oversized => "offer.oversized",
+            Self::SharedLink => "offer.shared-link",
+            Self::Exposed => "offer.exposed",
+            Self::ForeignOwner => "offer.foreign-owner",
+            Self::Unreadable => "offer.unreadable",
+            Self::Malformed => "offer.malformed",
+            Self::Endpoint => "offer.endpoint",
+            Self::Proof => "offer.proof",
+            Self::PublisherGone => "offer.publisher-gone",
+        }
+    }
+
+    /// 🗣️ The English and the German sentence of this refusal.
+    pub fn sentences(self) -> (&'static str, &'static str) {
+        match self {
+            Self::FileName => ("The file is not named after its publisher.", "Die Datei ist nicht nach ihrem Herausgeber benannt."),
+            Self::FileKind => ("The offer is not a regular file.", "Das Angebot ist keine reguläre Datei."),
+            Self::Oversized => ("The offer file is too large.", "Die Angebotsdatei ist zu groß."),
+            Self::SharedLink => ("The offer file has more than one hard link.", "Die Angebotsdatei hat mehr als einen Hardlink."),
+            Self::Exposed => ("Other accounts can access the offer file.", "Andere Konten können auf die Angebotsdatei zugreifen."),
+            Self::ForeignOwner => ("The offer file belongs to another account.", "Die Angebotsdatei gehört einem anderen Konto."),
+            Self::Unreadable => ("The offer file cannot be read.", "Die Angebotsdatei ist nicht lesbar."),
+            Self::Malformed => ("The offer file holds no offer of this version.", "Die Angebotsdatei enthält kein Angebot dieser Version."),
+            Self::Endpoint => ("The offered address is not a loopback bridge.", "Die angebotene Adresse ist keine lokale Bridge."),
+            Self::Proof => ("The offered admission proof is invalid.", "Der angebotene Zugangsnachweis ist ungültig."),
+            Self::PublisherGone => ("The process that published the offer no longer runs.", "Der Prozess, der das Angebot veröffentlicht hat, läuft nicht mehr."),
+        }
+    }
+}
+
+/// 🎯️ Which shell asks: its hub origin, the space it has open and the agent principals its own human delegated there
+/// (`🔗️AgentBridge/🛰️offer` `AgentBridgeOfferScopeV1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShellOfferScope {
+    pub hub_origin: String,
+    pub space_id: String,
+    pub agent_principal_ids: Vec<String>,
+}
+
+/// 🔁️ The offer a shell of `scope` may dial (`selectAgentBridgeOfferV1`): the newest hub offer for its hub, space and
+/// agents, else the newest local one.
+pub fn select_offer<'a>(offers: impl IntoIterator<Item = &'a BridgeOffer>, scope: Option<&ShellOfferScope>) -> Option<&'a BridgeOffer> {
+    let origin = |value: &str| value.trim_end_matches('/').to_owned();
+    let mut hub: Option<&BridgeOffer> = None;
+    let mut local: Option<&BridgeOffer> = None;
+    for offer in offers {
+        let slot = match &offer.scope {
+            BridgeOfferScope::Local => &mut local,
+            BridgeOfferScope::Hub { hub_origin, space_id } => match scope {
+                Some(scope) if origin(hub_origin) == origin(&scope.hub_origin) && *space_id == scope.space_id && scope.agent_principal_ids.contains(&offer.principal) => &mut hub,
+                _ => continue,
+            },
+        };
+        if slot.is_none_or(|best| offer.published_at_ms > best.published_at_ms) {
+            *slot = Some(offer);
+        }
+    }
+    hub.or(local)
+}
+
+/// 🔓️ Whether `url` is exactly a `ws://127.0.0.1:<port>/bridge` address, the only shape a gateway publishes.
+pub fn is_loopback_bridge_url(url: &str) -> bool {
+    url.strip_prefix("ws://127.0.0.1:").and_then(|rest| rest.strip_suffix("/bridge")).is_some_and(|port| !port.starts_with('0') && port.bytes().all(|byte| byte.is_ascii_digit()) && port.parse::<u16>().is_ok_and(|port| port != 0))
+}
+
+/// 🔑️ Whether `proof` is a bounded websocket subprotocol token.
+pub fn is_admission_proof(proof: &str) -> bool {
+    !proof.is_empty() && proof.len() <= ADMISSION_PROOF_MAX_BYTES && proof.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+}
+
+#[cfg(unix)]
+fn check_offer_metadata(metadata: &std::fs::Metadata) -> Result<(), OfferRefusal> {
+    use std::os::unix::fs::MetadataExt;
+    unsafe extern "C" {
+        fn geteuid() -> u32;
+    }
+    if metadata.nlink() != 1 {
+        Err(OfferRefusal::SharedLink)
+    } else if metadata.uid() != unsafe { geteuid() } {
+        Err(OfferRefusal::ForeignOwner)
+    } else if metadata.mode() & 0o077 != 0 {
+        Err(OfferRefusal::Exposed)
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn hard_links(file: &std::fs::File) -> Option<u32> {
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetFileInformationByHandle(file: *mut std::ffi::c_void, information: *mut [u32; 13]) -> i32;
+    }
+    let mut information = [0_u32; 13];
+    (unsafe { GetFileInformationByHandle(file.as_raw_handle().cast(), &mut information) } != 0).then_some(information[10])
+}
+
+/// 📥️ Reads one offer file as a native shell admits it: a regular, singly linked, size-bounded file that only this
+/// account can access, named after its still running publisher, offering a loopback bridge.
+pub fn read_dialable_offer(path: &Path) -> Result<BridgeOffer, OfferRefusal> {
+    use std::io::Read;
+    let before = std::fs::symlink_metadata(path).map_err(|_| OfferRefusal::Unreadable)?;
+    if !before.file_type().is_file() {
+        return Err(OfferRefusal::FileKind);
+    }
+    if before.len() > OFFER_MAX_BYTES {
+        return Err(OfferRefusal::Oversized);
+    }
+    #[cfg(unix)]
+    check_offer_metadata(&before)?;
+    #[cfg(windows)]
+    crate::owner_only::verify_owner_only(path).map_err(|_| OfferRefusal::Exposed)?;
+    let file = std::fs::File::open(path).map_err(|_| OfferRefusal::Unreadable)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let opened = file.metadata().map_err(|_| OfferRefusal::Unreadable)?;
+        check_offer_metadata(&opened)?;
+        if (opened.dev(), opened.ino()) != (before.dev(), before.ino()) {
+            return Err(OfferRefusal::FileKind);
+        }
+    }
+    #[cfg(windows)]
+    if hard_links(&file) != Some(1) {
+        return Err(OfferRefusal::SharedLink);
+    }
+    let mut bytes = Vec::new();
+    file.take(OFFER_MAX_BYTES + 1).read_to_end(&mut bytes).map_err(|_| OfferRefusal::Unreadable)?;
+    if bytes.len() as u64 > OFFER_MAX_BYTES {
+        return Err(OfferRefusal::Oversized);
+    }
+    let offer = serde_json::from_slice::<BridgeOffer>(&bytes).map_err(|_| OfferRefusal::Malformed)?;
+    if offer.schema_version != RENDEZVOUS_SCHEMA_VERSION {
+        return Err(OfferRefusal::Malformed);
+    }
+    if path.file_name().and_then(std::ffi::OsStr::to_str) != Some(format!("{}.json", offer.pid).as_str()) {
+        return Err(OfferRefusal::FileName);
+    }
+    if !is_loopback_bridge_url(&offer.url) {
+        return Err(OfferRefusal::Endpoint);
+    }
+    if !is_admission_proof(&offer.admission_proof) {
+        return Err(OfferRefusal::Proof);
+    }
+    if !semio_framework_process_identity::process_start(u64::from(offer.pid)).is_some_and(|started_at_ms| started_at_ms <= offer.published_at_ms) {
+        return Err(OfferRefusal::PublisherGone);
+    }
+    Ok(offer)
+}
+
+/// 🔎️ The offer a shell of `scope` may dial under `root`, and every offer file refused on the way. It never removes a file.
+pub fn dialable_offer_in(root: &Path, scope: Option<&ShellOfferScope>) -> (Option<BridgeOffer>, Vec<(String, OfferRefusal)>) {
+    let mut offers = Vec::new();
+    let mut refused = Vec::new();
+    for entry in std::fs::read_dir(offers_dir_in(root)).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.extension().and_then(std::ffi::OsStr::to_str) != Some("json") {
+            continue;
+        }
+        match read_dialable_offer(&path) {
+            Ok(offer) => offers.push(offer),
+            Err(refusal) => refused.push((entry.file_name().to_string_lossy().into_owned(), refusal)),
+        }
+    }
+    refused.sort();
+    (select_offer(&offers, scope).cloned(), refused)
+}
+
+//#endregion 🔖️Dialing
+
+//#region 🔖️SessionPublication
+
+/// 🖥️ A published session record that removes its own file on drop.
+pub struct PublishedOsSession {
+    path: PathBuf,
+}
+
+impl Drop for PublishedOsSession {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// 📤️ Registers this process as a live os session, `<root>/sessions/<pid>.json`, owner-only and atomically.
+pub fn publish_os_session_in(root: &Path, session_id: &str, shell_kind: &str) -> Result<PublishedOsSession, GatewayError> {
+    let directory = sessions_dir_in(root);
+    std::fs::create_dir_all(&directory).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot create bridge rendezvous directory `{}`: {error}", directory.display())))?;
+    let record = OsSessionRecord { schema_version: RENDEZVOUS_SCHEMA_VERSION, session_id: session_id.to_owned(), pid: std::process::id(), shell_kind: shell_kind.to_owned(), started_at_ms: now_ms() };
+    let path = directory.join(format!("{}.json", record.pid));
+    let temporary = directory.join(format!("{}.json.partial", record.pid));
+    let bytes = serde_json::to_vec_pretty(&record).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
+    write_owner_only(&temporary, &bytes)?;
+    std::fs::rename(&temporary, &path).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("cannot register os session `{}`: {error}", path.display())))?;
+    Ok(PublishedOsSession { path })
+}
+
+//#endregion 🔖️SessionPublication
 
 //#region 🔖️AdmissionProof
 

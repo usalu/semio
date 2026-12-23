@@ -2,6 +2,7 @@
 //! pixel, and with nothing selected the problem, its run and the patterns learned from the sample. Every state is written
 //! out in words, and every button dispatches the ordinary document command for the shared selection.
 
+use crate::editor::bitmap::commands::pin_solution::excluded_pins;
 use crate::editor::bitmap::transient::BitmapTransient;
 use crate::editor::bitmap::{interaction, propagation};
 use crate::inferences::{bitmap_color_shares, domain_entropy, BitmapColorShare, BitmapPropagation};
@@ -205,12 +206,18 @@ fn candidate_rows(facts: &Facts<'_>, cells: &[BitmapPixel]) -> Vec<Row> {
     }
     all.iter()
         .map(|color| {
+            let excluding = excluded_pins(facts.document, cells.iter().map(|cell| (cell.x, cell.y, *color)));
             let value = match possible.get(color) {
+                _ if excluding > 0 && cells.len() == 1 => facts.text("Excluded by restriction", "Durch Einschränkung ausgeschlossen").to_owned(),
+                _ if excluding > 0 => format!("{} {excluding}/{}", facts.text("Excluded in", "Ausgeschlossen in"), cells.len()),
                 None => facts.text("Not possible here", "Hier nicht möglich").to_owned(),
                 Some((_, share, patterns)) if cells.len() == 1 => format!("{:.0} % · {patterns} {}", share * 100.0, facts.text("patterns", "Muster")),
                 Some((count, ..)) => format!("{} {count}/{}", facts.text("Candidate in", "Kandidat in"), cells.len()),
             };
-            let mut row = Row::new(format!("candidate.{color}"), facts.color_name(*color), value).button("pin", facts.text("Pin", "Anheften"), "pin-cells", Some(*color), None);
+            let mut row = Row::new(format!("candidate.{color}"), facts.color_name(*color), value);
+            if excluding == 0 {
+                row = row.button("pin", facts.text("Pin", "Anheften"), "pin-cells", Some(*color), None);
+            }
             let mut toggled = restriction.clone();
             if !toggled.remove(color) {
                 toggled.insert(*color);

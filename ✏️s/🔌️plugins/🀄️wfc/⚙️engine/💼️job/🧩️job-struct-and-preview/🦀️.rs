@@ -74,11 +74,10 @@ impl<T: RetireOwned> RetireOwned for WfcJob<T> {
 impl<T: Topology + Clone> WfcJob<T> {
     pub fn new(operation: Operation, model: CompiledModel, topology: T, config: WfcJobConfig, initial_domains: Option<Vec<PatternSet>>, fixed: Vec<(NodeId, PatternId)>) -> Self {
         let node_count = topology.node_count();
+        let mut fixed = fixed;
+        fixed.sort_by_key(|&(node, _)| node);
         assert!(initial_domains.as_ref().is_none_or(|domains| domains.len() == node_count));
         let state = WfcState {
-            operation_id: operation.operation.0,
-            base_revision: operation.base_revision.0,
-            generation: operation.generation.0,
             operation_seed: operation.seed,
             preview_sequence: operation.preview_sequence,
             topology_nodes: node_count,
@@ -90,18 +89,18 @@ impl<T: Topology + Clone> WfcJob<T> {
             domain_weighted_log_sums: Vec::new(),
             singleton_count: 0,
             empty_count: 0,
-            revisions: Vec::new(),
             init_node: 0,
             init_cursor: InitCursor::default(),
             queue: VecDeque::new(),
             queued_marks: Vec::new(),
             queue_epoch: 1,
             arc_cursor: None,
+            support: Vec::new(),
             choice_cursor: None,
             trail: Vec::new(),
             decisions: Vec::new(),
             backtrack_frame: None,
-            entropy_heap: BinaryHeap::new(),
+            entropy_heap: EntropyQueue::default(),
             rng: JobRng::from_seed(operation.seed),
             active_slot: None,
             tested_tile: None,
@@ -124,6 +123,7 @@ impl<T: Topology + Clone> WfcJob<T> {
             scope_open: 0,
             pins_digest: pins_digest(node_count, &fixed),
             restrictions_digest: INPUT_DIGEST_SEED,
+            topology_digest: INPUT_DIGEST_SEED,
         };
         Self { operation, model, topology, config, initial_domains, fixed, state, checkpoint_build: None, final_checkpoint: None, commit_build: None, completed_commit: None, preview_units: 0, last_preview_ms: None, publication: None, publish_intermediate: true, closing: false, visible: Vec::new() }
     }

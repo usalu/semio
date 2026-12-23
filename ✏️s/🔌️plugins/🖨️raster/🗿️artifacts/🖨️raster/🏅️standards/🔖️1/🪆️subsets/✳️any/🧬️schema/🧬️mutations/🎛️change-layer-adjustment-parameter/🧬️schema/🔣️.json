@@ -202,7 +202,6 @@
         }
       ],
       "x-semio-ui": {
-        "widget": "text",
         "role": "value",
         "label": {
           "en": "Expected value",
@@ -253,7 +252,6 @@
         }
       ],
       "x-semio-ui": {
-        "widget": "text",
         "role": "value",
         "label": {
           "en": "Value",

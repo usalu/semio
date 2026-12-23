@@ -1,6 +1,6 @@
 /** 🧬️ Bitmap mutations — the externally-tagged dispatch union, one PascalCase key per variant. */
 
-import type { BitmapColor, BitmapPinnedPixel, type BitmapPixel, type BitmapRestrictedPixel, BitmapSolver } from "../📸️snapshot/🟦️";
+import type { BitmapColor, BitmapPinnedPixel, BitmapPixel, BitmapRestrictedPixel, BitmapSolver } from "../📸️snapshot/🟦️";
 
 export interface ChangeSeed { seed: bigint }
 export interface ResizeInput { width: number; height: number }

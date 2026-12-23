@@ -34,6 +34,7 @@ function validateCatalogDescriptorShape(entry: CatalogDescriptorIdentity, descri
   parseLocalizedLabelV1(manifestRecord.label, `${entry.pluginId}: manifest.label`);
   if (typeof manifestRecord.version !== "string" || !Array.isArray(manifestRecord.apps) || !Array.isArray(manifestRecord.examples)) throw new Error(`${entry.pluginId}: manifest required fields do not decode`);
   for (const field of ["capabilities", "topicContributions", "commands", "artifactKinds", "hostedArtifactKinds", "dependencies", "contributions"] as const) if (manifestRecord[field] !== undefined && !Array.isArray(manifestRecord[field])) throw new Error(`${entry.pluginId}: manifest.${field} must be an array`);
+  if (manifestRecord.childSlots !== undefined) validateChildSlots(entry.pluginId, manifestRecord.childSlots);
   for (const field of ["activationEvents", "capabilityRequests", "extensionPoints", "assets"] as const) if (record[field] !== undefined && !Array.isArray(record[field])) throw new Error(`${entry.pluginId}: descriptor.${field} must be an array`);
   if (!["declarative", "linked", "isolated", "exclusive", "cold"].includes(String(record.execution))) throw new Error(`${entry.pluginId}: descriptor execution mode does not decode`);
   validateCatalogExecutionProtocol(entry.pluginId, record.executionProtocol);
@@ -43,6 +44,24 @@ function validateCatalogDescriptorShape(entry: CatalogDescriptorIdentity, descri
   if (entry.role === "extension" && (!entry.extends || entry.dependsOn[0] !== entry.extends)) throw new Error(`${entry.pluginId}: extension host must be its first dependency`);
   if (entry.role === "plugin" && entry.extends !== undefined) throw new Error(`${entry.pluginId}: plugin cannot declare an extension host`);
   return record;
+}
+
+const CHILD_SLOT_FIELDS = ["appId", "childDialect", "childKind", "childSchema", "owner", "parentKind", "parentSchema", "slot"] as const;
+
+/** 🪆️ A declared roster is non-empty, closed, names everything but the root `owner`, and names each slot of an app once. */
+function validateChildSlots(pluginId: string, value: unknown): void {
+  const refuse = (): never => { throw new Error(`${pluginId}: manifest.childSlots does not decode`); };
+  if (!Array.isArray(value) || value.length === 0) refuse();
+  const seen = new Set<string>();
+  for (const row of value as Record<string, unknown>[]) {
+    if (row === null || typeof row !== "object" || Object.keys(row).sort().join() !== CHILD_SLOT_FIELDS.join()) refuse();
+    if (CHILD_SLOT_FIELDS.some((field) => field !== "childDialect" && (typeof row[field] !== "string" || (field !== "owner" && row[field] === "")))) refuse();
+    const dialect = row.childDialect as Record<string, unknown> | null;
+    if (dialect === null || typeof dialect !== "object" || Object.keys(dialect).sort().join() !== "artifactKind,standard,subset" || Object.values(dialect).some((part) => typeof part !== "string" || part === "")) refuse();
+    const address = JSON.stringify([row.parentKind, row.parentSchema, row.appId, row.owner, row.slot]);
+    if (seen.has(address)) refuse();
+    seen.add(address);
+  }
 }
 
 /** 🫥️ Admits a SEMANTIC descriptor value — a guest's `describe()` answer or a committed descriptor — which carries no

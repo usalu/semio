@@ -878,6 +878,27 @@
                     "neurons": [],
                     "synapses": []
                   }
+                },
+                {
+                  "id": "gamma.dangling",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "a",
+                        "kind": "gamma.make",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": [
+                      {
+                        "id": "w1",
+                        "from": "a",
+                        "to": "missing",
+                        "fromPort": "out",
+                        "toPort": "in"
+                      }
+                    ]
+                  }
                 }
               ]
             }
@@ -955,6 +976,14 @@
             "code": "invalidTemplate",
             "member": "templates",
             "subject": "gamma.empty"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "danglingWire",
+            "member": "templates",
+            "subject": "gamma.dangling",
+            "other": "w1"
           }
         ]
       }

@@ -10,13 +10,15 @@ pub struct Access {
     pub artifact_id: String,
 }
 
-/// 🔁️ The writing nodes on a cycle of the wires plus one edge from each writer to every reader of its artifact.
-pub fn refused(wires: &[(String, String)], reads: &[Access], writes: &[Access]) -> Vec<String> {
+/// 🔁️ The writing nodes that would change the flow's `own` document, or lie on a cycle of the wires plus one edge from each
+/// writer to every reader of its artifact.
+pub fn refused(own: &str, wires: &[(String, String)], reads: &[Access], writes: &[Access]) -> Vec<String> {
     let mut edges: Vec<(&str, &str)> = wires.iter().map(|(from, to)| (from.as_str(), to.as_str())).collect();
     for write in writes {
         edges.extend(reads.iter().filter(|read| read.artifact_id == write.artifact_id).map(|read| (write.node.as_str(), read.node.as_str())));
     }
-    let refused: BTreeSet<&str> = writes
+    let mut refused: BTreeSet<&str> = writes.iter().filter(|write| write.artifact_id == own).map(|write| write.node.as_str()).collect();
+    let cyclic = writes
         .iter()
         .map(|write| write.node.as_str())
         .filter(|&start| {
@@ -32,7 +34,7 @@ pub fn refused(wires: &[(String, String)], reads: &[Access], writes: &[Access]) 
                 }
             }
             false
-        })
-        .collect();
+        });
+    refused.extend(cyclic);
     refused.into_iter().map(str::to_string).collect()
 }

@@ -20,7 +20,7 @@ import corpusSchema from "./🧬️schema/🔣️.json";
 import creditCases from "./growth-credit.json" with {type:"json"};
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"host"};
-const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid:1});
+const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid:1,emitsLink:true});
 const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{
  const key=unitKeyV1(unit(crate),pass.profile);
  return [key,[{v:1,key,peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];
@@ -203,7 +203,7 @@ test("without a port, with unknown host facts or under a parent that grants noth
  const noPort=await startAdmissionBrokerV1({hintDirectory:hints,physicalBytes:32*1024*MiB,history:history({big:4894}),parentMemoryAllowanceBytes:1536*MiB,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
  noPort.registerPass(pass);
  const first=connect(noPort.endpoint,unit("big"));
- try{const refusal=await first.next();expect(refusal).toMatchObject({op:"refused",reason:"parent-memory",retryable:false});expect((refusal as {predictedBytes:number}).predictedBytes,"the refusal names the grant the unit needs").toBeGreaterThan(1536*MiB);expect(readCargoPeakHintV1(hints,"big"),"the refusal leaves the peak it needed for the next sizing").toBeGreaterThan(1536);}finally{first.socket.destroy();await noPort.close();rmSync(hints,{recursive:true,force:true});}
+ try{const refusal=await first.next();expect(refusal).toMatchObject({op:"refused",reason:"parent-memory",retryable:false});expect((refusal as {predictedBytes:number}).predictedBytes,"the refusal names the grant the unit needs").toBeGreaterThan(1536*MiB);expect(readCargoPeakHintV1(hints,"linked","big"),"the refusal leaves the peak it needed for the next sizing").toBeGreaterThan(1536);}finally{first.socket.destroy();await noPort.close();rmSync(hints,{recursive:true,force:true});}
  await scenario({peakMiB:4894,parentMiB:1536,local:undefined,fleet:[],acquire:async ask=>({granted:true,megabytes:ask.extraMegabytes,release:()=>{}})},async({client,asks})=>{expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});expect(asks).toHaveLength(0);});
  await scenario({peakMiB:4894,parentMiB:0,local:host("g1-server",32768,20000),fleet:[],acquire:async ask=>({granted:true,megabytes:ask.extraMegabytes,release:()=>{}})},async({client,asks})=>{expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});expect(asks).toHaveLength(0);});
 });

@@ -938,5 +938,15 @@
         "de": "Meldung"
       }
     }
+  },
+  "logic.template.rangeChoice": {
+    "name": {
+      "en": "Choose by range",
+      "de": "Nach Bereich wählen"
+    },
+    "summary": {
+      "en": "Takes one of two values by whether a number is in range",
+      "de": "Nimmt einen von zwei Werten, je nachdem ob eine Zahl im Bereich liegt"
+    }
   }
 }

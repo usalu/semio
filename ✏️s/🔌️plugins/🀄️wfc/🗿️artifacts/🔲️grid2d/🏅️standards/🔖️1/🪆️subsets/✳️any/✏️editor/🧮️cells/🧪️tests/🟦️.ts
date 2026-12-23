@@ -97,7 +97,7 @@ describe("grid2d pin fixtures", () => {
       const masked = new Set<number>(fixture.masked);
       const restricted = new Map(fixture.restricted.map((cell) => [cell.x, cell.tileIds] as const));
       const targets = fixture.cells.filter((x) => !masked.has(x)).sort((a, b) => a - b);
-      if ("refusal" in fixture) expect(targets.every((x) => restricted.get(x)?.includes(fixture.tile) ?? true), fixture.id).toBe(false);
+      if ("refusal" in fixture) expect(targets.filter((x) => !(restricted.get(x)?.includes(fixture.tile) ?? true)).length, fixture.id).toBe((fixture as { excluded: number }).excluded);
       else expect(targets.map((x) => ({ x, y: 0, pinned: fixture.tile, ...(restricted.has(x) ? { allowed: restricted.get(x) } : {}) })), fixture.id).toEqual((fixture as { expected: unknown[] }).expected as { x: number; y: number; pinned: string }[]);
     }
   });

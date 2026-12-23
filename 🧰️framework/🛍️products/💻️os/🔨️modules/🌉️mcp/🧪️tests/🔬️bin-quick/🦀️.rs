@@ -155,3 +155,29 @@ fn inference_cleanup_policy_is_explicit_and_matches_the_json_oracle(){
     }
     assert!(parse_stdio_args(&mut ["--host-driver-policy".into(),policy_path()].into_iter()).unwrap_err().contains("--operation-policy is required"));
 }
+
+/// 🤝️ A policy pair that could issue no operation is refused at start, as the pair corpus names it; the shipped pair starts.
+#[test]
+fn policy_pairs_that_cannot_issue_an_operation_are_refused_at_start_as_the_corpus_says() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../🎚️config/🧪️tests/🤝️policy-pairs/🔣️.json")).expect("corpus");
+    let patched = |shipped: &str, patches: &serde_json::Value| {
+        let mut policy: serde_json::Value = serde_json::from_str(shipped).expect("shipped policy");
+        for (pointer, value) in patches.as_object().expect("patches") {
+            *policy.pointer_mut(pointer).expect("patched field exists") = value.clone();
+        }
+        policy.to_string()
+    };
+    for case in corpus["cases"].as_array().expect("cases") {
+        let driver = crate::entrypoint::parse_host_driver_policy(&patched(include_str!("../../🎚️config/🏛️host-driver-policy.json"), &case["driver"])).expect("driver policy alone is valid");
+        let operation = parse_host_operation_policy(&patched(include_str!("../../🎚️config/💡️host-operation-policy.json"), &case["operation"])).expect("operation policy alone is valid");
+        let verdict = crate::entrypoint::require_fitting_policies("driver.json", driver, "operation.json", operation);
+        let Some(field) = case["field"].as_str() else {
+            assert_eq!(verdict, Ok(()), "{}", case["name"]);
+            continue;
+        };
+        let refusal = verdict.expect_err("the pair is refused");
+        for named in ["driver.json".to_string(), "operation.json".to_string(), format!("`{field}` is {}", case["available"]), format!("`{field}` ist {}", case["available"]), case["reserved"].to_string()] {
+            assert!(refusal.contains(&named), "{}: {refusal} lacks {named}", case["name"]);
+        }
+    }
+}

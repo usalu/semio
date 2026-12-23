@@ -387,6 +387,44 @@
               }
             }
           }
+        },
+        "commitWitnessVersion": {
+          "const": 1
+        },
+        "pickerCustodyReceipts": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "appId",
+              "windowKindId",
+              "actionId"
+            ],
+            "properties": {
+              "version": {
+                "const": 1
+              },
+              "appId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "windowKindId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "actionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          }
         }
       }
     }

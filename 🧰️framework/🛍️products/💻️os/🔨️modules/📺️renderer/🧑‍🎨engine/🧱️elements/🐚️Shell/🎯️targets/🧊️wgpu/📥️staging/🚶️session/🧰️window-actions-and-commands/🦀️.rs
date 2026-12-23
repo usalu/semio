@@ -184,7 +184,7 @@ impl<'ctx> SessionCtx<'ctx> {
         let terminology = self.prefs.active_terminology();
         let locale = self.prefs.active_locale();
         let entries: Vec<ResolvedCommand> = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().filter(|entry| entry.definition.in_palette && entry.definition.category == category_id).collect();
-        let arg_carrying: Vec<&ResolvedCommand> = entries.iter().filter(|entry| !entry.definition.args.is_empty()).collect();
+        let arg_carrying: Vec<&ResolvedCommand> = entries.iter().filter(|entry| semio_framework::args_require_staged_form(&entry.definition.args)).collect();
         let expanded_key = match self.commands.expanded_command_id.as_deref() {
             Some(key) if arg_carrying.iter().any(|entry| command_address_stable_key(&entry.address) == key) => Some(key.to_string()),
             _ => (arg_carrying.len() == 1).then(|| command_address_stable_key(&arg_carrying[0].address)),

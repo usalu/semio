@@ -28,6 +28,11 @@ fn history_tool_inputs_follow_the_schema_fixture() {
     }
 }
 
+/// 📌️ The head a history verb is decided on.
+fn head(workspace: &HeadlessWorkspace, caller: &semio_os_mcp_workspace::artifact_history::HistoryCaller<'_>, artifact_id: &str) -> semio_os_mcp_foundation::reports::RevisionStamp {
+    serde_json::from_value(workspace.artifact_history(caller, artifact_id, None, None).expect("head")["revision"].clone()).expect("revision stamp")
+}
+
 fn history_test_workspace(path: std::path::PathBuf, principal: &str) -> HeadlessWorkspace {
     let kept = path.join(".merge-policy");
     let mut workspace = HeadlessWorkspace::open_folder(path, principal.into(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace");
@@ -45,7 +50,7 @@ async fn a_withdrawn_edit_returns_and_past_states_are_readable() {
     let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
     let workspace = history_test_workspace(dir.path().to_path_buf(), "agent:test");
     workspace.ensure_probe_artifact("history-r", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
-    workspace.apply_artifact_history(&caller, "history-r", "commitCheckpoint", serde_json::json!({}), None).expect("checkpoint");
+    workspace.apply_artifact_history(&caller, "history-r", "commitCheckpoint", serde_json::json!({}), Some(&head(&workspace, &caller, "history-r"))).expect("checkpoint");
     workspace.apply_probe_mutation("history-r", serde_json::json!({ "n": 2 }).into()).await.expect("second edit");
     let document = |at: Option<serde_json::Value>| {
         workspace.artifact_state(&caller, "history-r", &["document".to_string()], at.as_ref(), None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"]["value"]["json"].clone()
@@ -55,13 +60,70 @@ async fn a_withdrawn_edit_returns_and_past_states_are_readable() {
     assert_eq!(document(Some(serde_json::json!({ "checkpointId": checkpoint }))), serde_json::json!({ "n": 1 }));
     assert_eq!(document(None), serde_json::json!({ "n": 2 }), "a past read leaves the head alone");
     let entry = workspace.artifact_history(&caller, "history-r", None, None).expect("history")["untrusted"]["content"]["entries"][0]["editId"].clone();
-    let restore = || workspace.apply_artifact_history(&caller, "history-r", "restore", serde_json::json!({ "editId": entry }), None).expect("restore");
+    let restore = || workspace.apply_artifact_history(&caller, "history-r", "restore", serde_json::json!({ "editId": entry }), Some(&head(&workspace, &caller, "history-r"))).expect("restore");
     assert_eq!(restore()["reason"]["code"], "entry-still-applied");
-    workspace.apply_artifact_history(&caller, "history-r", "undo", serde_json::json!({}), None).expect("undo");
+    workspace.apply_artifact_history(&caller, "history-r", "undo", serde_json::json!({}), Some(&head(&workspace, &caller, "history-r"))).expect("undo");
     workspace.apply_probe_mutation("history-r", serde_json::json!({ "n": 3 }).into()).await.expect("an edit that clears redo");
     let restored = restore();
     assert_eq!(restored["changed"], true, "{restored}");
+    assert_eq!(restore()["reason"]["code"], "entry-already-restored", "restoring twice would apply the operations twice");
     assert_eq!(document(None), serde_json::json!({ "n": 2 }));
+}
+
+/// 🔁️ Retrying a history verb never runs it twice: the head it names has moved, or its key replays the first answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_retried_history_verb_runs_once() {
+    use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, InMemoryAuditSink};
+    use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = std::sync::Arc::new(folder_test_workspace(dir.path().to_path_buf(), Vec::new()));
+    workspace.ensure_probe_artifact("history-i", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    workspace.apply_probe_mutation("history-i", serde_json::json!({ "n": 2 }).into()).await.expect("second edit");
+    let actions = std::sync::Arc::new(semio_os_mcp_dispatch::actions::ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Unbound(semio_os_mcp_port::channel_port::UnboundArtifactChannel)), std::sync::Arc::new(HandleTable::new()), std::sync::Arc::new(IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
+    let principal = AgentPrincipal::from_scope_names("agent:test".to_string(), "history test", &["artifacts.read".to_string(), "artifacts.write".to_string()], None);
+    let mut registry = semio_os_mcp_wire::protocol::InMemoryToolRegistry::new();
+    semio_os_mcp_tools_gateway::history::register_history_tools(&mut registry, Some(workspace), actions, principal, SessionHandle::new("history-retry"), now_ms);
+    let call = |tool: &str, arguments: serde_json::Value| registry.call(tool, arguments).expect("answers").structured_content.expect("typed result");
+    let read = || call("history_get", serde_json::json!({ "artifactRef": "history-i" }));
+    let apply = |verb: &str, extra: serde_json::Value| {
+        let mut arguments = extra;
+        arguments["artifactRef"] = serde_json::json!("history-i");
+        arguments["verb"] = serde_json::json!(verb);
+        call("history_apply", arguments)
+    };
+    assert_eq!(apply("undo", serde_json::json!({}))["details"]["reason"], "expectedRevisionRequired");
+    let decided = read()["revision"].clone();
+    assert_eq!(apply("undo", serde_json::json!({ "expectedRevision": decided }))["changed"], true);
+    assert_eq!(apply("undo", serde_json::json!({ "expectedRevision": decided }))["code"], "REVISION_CONFLICT");
+    let head = read()["revision"].clone();
+    assert_eq!(apply("commitCheckpoint", serde_json::json!({ "expectedRevision": head }))["details"]["reason"], "idempotencyKeyRequired");
+    let checkpoint = serde_json::json!({ "expectedRevision": head, "idempotencyKey": "checkpoint-1" });
+    let first = apply("commitCheckpoint", checkpoint.clone());
+    assert_eq!(apply("commitCheckpoint", checkpoint), first);
+    assert_eq!(read()["untrusted"]["content"]["checkpoints"].as_array().map(Vec::len), Some(1));
+    assert_eq!(apply("commitCheckpoint", serde_json::json!({ "expectedRevision": head, "idempotencyKey": "checkpoint-1", "message": "other" }))["details"]["reason"], "idempotencyKeyReused");
+}
+
+/// 📄️ A page cursor names an entry, so an edit arriving between two pages neither repeats nor skips a row.
+#[tokio::test(flavor = "multi_thread")]
+async fn history_pages_stay_stable_while_edits_arrive() {
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let principal = AgentPrincipal::from_scope_names("agent:test".to_string(), "history test", &["artifacts.write".to_string()], None);
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("history-pages");
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
+    let workspace = folder_test_workspace(dir.path().to_path_buf(), Vec::new());
+    workspace.ensure_probe_artifact("history-q", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    for n in 2..4 {
+        workspace.apply_probe_mutation("history-q", serde_json::json!({ "n": n }).into()).await.expect("edit");
+    }
+    let page = |cursor: Option<&str>| workspace.artifact_history(&caller, "history-q", cursor, Some(2)).expect("page");
+    let rows = |page: &serde_json::Value| page["untrusted"]["content"]["entries"].as_array().unwrap().iter().map(|entry| entry["entrySeq"].as_u64().unwrap()).collect::<Vec<_>>();
+    let first = page(None);
+    workspace.apply_probe_mutation("history-q", serde_json::json!({ "n": 9 }).into()).await.expect("an edit between pages");
+    let second = page(first["nextCursor"].as_str());
+    let (first, second) = (rows(&first), rows(&second));
+    assert!(second.iter().all(|seq| *seq < first[1]) && second.first() == Some(&(first[1] - 1)), "{first:?} then {second:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -75,7 +137,7 @@ async fn history_verbs_persist_to_the_folder_and_survive_a_restart() {
     first.ensure_probe_artifact("history-a", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
     first.apply_probe_mutation("history-a", serde_json::json!({ "n": 2 }).into()).await.expect("second edit");
     let apply = |workspace: &HeadlessWorkspace, verb: &str, args: serde_json::Value| {
-        let report = workspace.apply_artifact_history(&caller, "history-a", verb, args, None).unwrap_or_else(|error| panic!("{verb}: {error:?}"));
+        let report = workspace.apply_artifact_history(&caller, "history-a", verb, args, Some(&head(&workspace, &caller, "history-a"))).unwrap_or_else(|error| panic!("{verb}: {error:?}"));
         assert!(history_shape_admits("HistoryApplyOutput", &report), "{report}");
         report
     };
@@ -149,7 +211,7 @@ async fn checkpoints_and_alternatives_follow_the_branch_fixture() {
                 args.insert("alternativeId".to_string(), found["id"].clone());
             }
             let verb = step["verb"].as_str().expect("verb");
-            let applied = workspace.apply_artifact_history(&caller, "history-b", verb, serde_json::Value::Object(args), None);
+            let applied = workspace.apply_artifact_history(&caller, "history-b", verb, serde_json::Value::Object(args), Some(&head(&workspace, &caller, "history-b")));
             let report = match step["refused"].as_str() {
                 Some(code) => {
                     assert_eq!(serde_json::json!(applied.expect_err("refused").code), code, "{step}");
@@ -169,6 +231,14 @@ async fn checkpoints_and_alternatives_follow_the_branch_fixture() {
         assert_eq!(state["untrusted"]["content"]["facets"]["draft"]["available"], false, "a probe document holds no draft");
         let notices = workspace.artifact_state(&caller, "history-b", &["notices".to_string()], None, None, None, |_, _| {}).expect("notices");
         assert_eq!(notices["untrusted"]["content"]["facets"]["notices"], serde_json::json!({ "available": true, "value": [] }), "a probe document runs no editor");
+    }
+    let content = history()["untrusted"]["content"].clone();
+    let verbs: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/history-verbs.json")).expect("fixture");
+    for source in verbs["argumentSources"].as_array().expect("argument sources") {
+        let (list, member) = (source["list"].as_str().unwrap(), source["member"].as_str().unwrap());
+        let value = content[list].as_array().expect("list").iter().find_map(|row| row.get(member).filter(|value| !value.is_null())).unwrap_or_else(|| panic!("history_get answers no {source}: {content}"));
+        let args = serde_json::Value::Object([(source["argument"].as_str().unwrap().to_string(), value.clone())].into_iter().collect());
+        assert!(semio_os_mcp_workspace::artifact_history::validate_history_verb(source["verb"].as_str().unwrap(), &args).is_ok(), "{source}: {args}");
     }
 }
 
@@ -195,14 +265,16 @@ fn a_discard_approval_is_bound_to_its_artifact_and_conflict() {
     let actions = std::sync::Arc::new(semio_os_mcp_dispatch::actions::ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Unbound(semio_os_mcp_port::channel_port::UnboundArtifactChannel)), std::sync::Arc::new(HandleTable::new()), std::sync::Arc::new(IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
     let principal = AgentPrincipal::from_scope_names("agent:test".to_string(), "history test", &["artifacts.write".to_string()], None);
     let session = SessionHandle::new("history-approval");
-    let mut registry = semio_os_mcp_wire::protocol::InMemoryToolRegistry::new();
-    semio_os_mcp_tools_gateway::history::register_history_tools(&mut registry, None, actions.clone(), principal, session.clone(), now_ms);
+    let definition = semio_os_mcp_capabilities::capability_declarations::history_capabilities().into_iter().find(|definition| definition.id.as_str() == "conflict.resolve").expect("declared");
     let call = |arguments: &serde_json::Value, handle: Option<&str>| {
         let mut arguments = arguments.clone();
         if let Some(handle) = handle {
             arguments["approvalHandle"] = serde_json::json!(handle);
         }
-        registry.call("conflict_resolve", arguments).expect("answers").structured_content.expect("typed result")
+        match semio_os_mcp_tools_gateway::history::approve_discard(&actions, &principal, &session, &definition, &arguments, now_ms()) {
+            Ok(()) => serde_json::json!({ "code": null }),
+            Err(error) => error.to_tool_error_payload(),
+        }
     };
     let asked = &fixture["approval"]["arguments"];
     let approve = || {
@@ -215,7 +287,29 @@ fn a_discard_approval_is_bound_to_its_artifact_and_conflict() {
         assert_eq!(refused["code"], "APPROVAL_REQUIRED", "{other}: {refused}");
     }
     let admitted = call(asked, Some(&approve()));
-    assert_eq!(admitted["code"], "PLUGIN_UNAVAILABLE", "an approved call reaches the workspace: {admitted}");
+    assert_eq!(admitted["code"], serde_json::Value::Null, "the approval of exactly this call passes: {admitted}");
+}
+
+/// 🚧️ A discard that could not be carried out is refused before any human is asked about it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_impossible_discard_asks_nobody() {
+    use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, InMemoryAuditSink};
+    use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = std::sync::Arc::new(folder_test_workspace(dir.path().to_path_buf(), Vec::new()));
+    workspace.ensure_probe_artifact("history-p", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    let actions = std::sync::Arc::new(semio_os_mcp_dispatch::actions::ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Unbound(semio_os_mcp_port::channel_port::UnboundArtifactChannel)), std::sync::Arc::new(HandleTable::new()), std::sync::Arc::new(IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
+    let principal = AgentPrincipal::from_scope_names("agent:test".to_string(), "history test", &["artifacts.write".to_string()], None);
+    let call = |workspace: Option<std::sync::Arc<HeadlessWorkspace>>, arguments: serde_json::Value| {
+        let mut registry = semio_os_mcp_wire::protocol::InMemoryToolRegistry::new();
+        semio_os_mcp_tools_gateway::history::register_history_tools(&mut registry, workspace, actions.clone(), principal.clone(), SessionHandle::new("history-impossible"), now_ms);
+        registry.call("conflict_resolve", arguments).expect("answers").structured_content.expect("typed result")["code"].clone()
+    };
+    let discard = |artifact: &str| serde_json::json!({ "artifactRef": artifact, "conflictId": "c1", "resolution": "discard" });
+    assert_eq!(call(None, discard("history-p")), "PLUGIN_UNAVAILABLE");
+    assert_eq!(call(Some(workspace.clone()), discard("history-absent")), "NOT_FOUND");
+    assert_eq!(call(Some(workspace.clone()), discard("history-p")), "PRECONDITION_FAILED");
+    assert_eq!(call(Some(workspace), serde_json::json!({ "artifactRef": "history-p", "resolution": "discard" })), "INPUT_INVALID");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -228,9 +322,9 @@ async fn history_verbs_can_be_walked_back_and_name_their_author() {
     let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
     let workspace = folder_test_workspace(dir.path().to_path_buf(), Vec::new());
     workspace.ensure_probe_artifact("history-d", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
-    workspace.apply_artifact_history(&caller, "history-d", "commitCheckpoint", serde_json::json!({}), None).expect("checkpoint");
+    workspace.apply_artifact_history(&caller, "history-d", "commitCheckpoint", serde_json::json!({}), Some(&head(&workspace, &caller, "history-d"))).expect("checkpoint");
     workspace.apply_probe_mutation("history-d", serde_json::json!({ "n": 2 }).into()).await.expect("later edit");
-    workspace.apply_artifact_history(&caller, "history-d", "commitCheckpoint", serde_json::json!({}), None).expect("checkpoint");
+    workspace.apply_artifact_history(&caller, "history-d", "commitCheckpoint", serde_json::json!({}), Some(&head(&workspace, &caller, "history-d"))).expect("checkpoint");
     let read = || workspace.artifact_history(&caller, "history-d", None, None).expect("history");
     let value = || workspace.artifact_state(&caller, "history-d", &["document".to_string()], None, None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"]["value"]["json"].clone();
     let history = read();
@@ -250,9 +344,9 @@ async fn history_verbs_can_be_walked_back_and_name_their_author() {
             arguments
         };
         let (entries, content) = (read()["totalEntries"].clone(), value());
-        workspace.apply_artifact_history(&caller, "history-d", row["verb"].as_str().unwrap(), bind(&row["arguments"]), None).expect("verb");
+        workspace.apply_artifact_history(&caller, "history-d", row["verb"].as_str().unwrap(), bind(&row["arguments"]), Some(&head(&workspace, &caller, "history-d"))).expect("verb");
         assert_eq!(read()["totalEntries"], entries, "no entry disappears: {row}");
-        workspace.apply_artifact_history(&caller, "history-d", row["back"].as_str().unwrap(), bind(&row["backArguments"]), None).expect("way back");
+        workspace.apply_artifact_history(&caller, "history-d", row["back"].as_str().unwrap(), bind(&row["backArguments"]), Some(&head(&workspace, &caller, "history-d"))).expect("way back");
         assert_eq!(value(), content, "{row}");
     }
     let body = read();
@@ -366,7 +460,7 @@ fn two_authors_conflict_resolves_through_conflict_resolve() {
     }
     let (_, spr) = second.0.read_artifact_bytes("history-conflict").expect("read").expect("pair");
     let log = semio_framework_async::block_on(store::os_spr::decode_history(&spr, &store::os_spr::DecodeOptions::default())).expect("history");
-    let other = "agent:agent:history-b@folder";
+    let other = "agent:history-b@folder";
     let theirs: Vec<store::os_spr::MutationEnvelope> = log.edits.iter().filter(|edit| edit.actor.as_deref() == Some(other)).map(|edit| relay_envelope(&log, edit, other)).collect();
     assert_eq!(theirs.len(), 2);
 
@@ -500,7 +594,7 @@ fn a_hub_assigned_actor_owns_its_edits_across_restarts() {
     };
     let undo = |who: &(std::sync::Arc<HeadlessWorkspace>, std::sync::Arc<ActionAdapter>, AgentPrincipal, SessionHandle)| {
         let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &who.2, session: &who.3, scope: &scope, now_ms: now_ms() };
-        who.0.apply_artifact_history(&caller, "history-actor", "undo", serde_json::json!({}), None).expect("undo answers")
+        who.0.apply_artifact_history(&caller, "history-actor", "undo", serde_json::json!({}), Some(&head(&who.0, &caller, "history-actor"))).expect("undo answers")
     };
 
     let first = session("agent:before", &actor("first-session"), true);
@@ -518,6 +612,55 @@ fn a_hub_assigned_actor_owns_its_edits_across_restarts() {
     let later = session("agent:after", &actor("later-session"), false);
     let undone = undo(&later);
     assert_eq!(undone["changed"], true, "{undone}");
+}
+
+/// 🏃️ History verbs are jobs the guest spawns: the headless host runs them, so each verb changes the real `note` document
+/// it was asked to change, and a cancelled call cancels its job.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn history_verbs_run_as_guest_jobs_on_a_real_document() {
+    use semio_os_mcp_dispatch::actions::ActionAdapter;
+    use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, InMemoryAuditSink};
+    use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
+    use semio_os_mcp_port::channel_port::MutationOrigin;
+
+    let add = semio_os_mcp_capabilities::core_capabilities::build_catalog().entries.iter().map(|entry| entry.id.as_str().to_string()).find(|id| id.starts_with("note.") && id.ends_with(".addBlock")).expect("`note` publishes addBlock");
+    let root = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = std::sync::Arc::new(history_test_workspace(root.path().to_path_buf(), "agent:history-j"));
+    let actions = std::sync::Arc::new(ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Routing(workspace.open_routing_channel())), std::sync::Arc::new(HandleTable::new()), std::sync::Arc::new(IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
+    workspace.bind_root_action_adapter(actions.clone());
+    let principal = AgentPrincipal::from_scope_names("agent:history-j".to_string(), "history test", &["artifacts.write".to_string()], None);
+    let handle = SessionHandle::new("history-jobs");
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &handle, scope: &scope, now_ms: now_ms() };
+    let kind = workspace.installed_artifact_kinds().expect("kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note kind");
+    workspace.create_plugin_artifact("history-jobs", &kind, None, &scope).expect("create");
+    for y in [20, 60] {
+        let exchange = |command: AppCommand| actions.artifact_exchange(&principal, &handle, "history-jobs", command, &scope, now_ms()).expect("guest exchange");
+        let AppFrame::Emit { ops, .. } = exchange(AppCommand::PureCommand { capability_id: add.clone(), input: serde_json::json!({ "kind": "text", "x": 40, "y": y }), view_state: None }) else { panic!("the verb previews operations") };
+        let txn_id = format!("add-{y}");
+        exchange(AppCommand::TransactionPrepare { txn_id: txn_id.clone(), ops, origin: MutationOrigin::Agent { principal: handle.to_string(), invocation_id: txn_id.clone() } });
+        exchange(AppCommand::TransactionCommit { txn_id });
+    }
+    let apply = |verb: &str, args: serde_json::Value| {
+        let report = workspace.apply_artifact_history(&caller, "history-jobs", verb, args, Some(&head(&workspace, &caller, "history-jobs"))).unwrap_or_else(|error| panic!("{verb}: {error:?}"));
+        assert_eq!(report["changed"], true, "{verb}: {report}");
+    };
+    let history = || workspace.artifact_history(&caller, "history-jobs", None, None).expect("history");
+    apply("undo", serde_json::json!({}));
+    apply("redo", serde_json::json!({}));
+    apply("commitCheckpoint", serde_json::json!({ "message": "two blocks" }));
+    let checkpoint = history()["untrusted"]["content"]["checkpoints"][0]["id"].clone();
+    apply("createAlternative", serde_json::json!({ "name": "branch" }));
+    let branch = history()["activeAlternativeId"].clone();
+    apply("undo", serde_json::json!({}));
+    apply("checkoutCheckpoint", serde_json::json!({ "checkpointId": checkpoint }));
+    let trunk = history()["untrusted"]["content"]["alternatives"].as_array().expect("alternatives").iter().find(|alternative| alternative["trunk"] == true).expect("trunk")["id"].clone();
+    apply("switchAlternative", serde_json::json!({ "alternativeId": trunk }));
+    apply("switchAlternative", serde_json::json!({ "alternativeId": branch }));
+    let cancelled = semio_os_mcp_port::channel_port::ActivationScope::detached().with_cancel_check(|| true);
+    let error = actions.artifact_exchange(&principal, &handle, "history-jobs", AppCommand::HistoryVerb { verb: "undo".into(), args: serde_json::json!({}) }, &cancelled, now_ms()).expect_err("a cancelled job");
+    assert_eq!(error.code, GatewayErrorCode::Cancelled);
 }
 
 #[test]
@@ -569,7 +712,7 @@ async fn past_reads_report_progress_and_stop_when_cancelled() {
     for n in 1..=edits {
         workspace.apply_probe_mutation("history-p", serde_json::json!({ "n": n }).into()).await.expect("edit");
     }
-    workspace.apply_artifact_history(&caller, "history-p", "commitCheckpoint", serde_json::json!({}), None).expect("checkpoint");
+    workspace.apply_artifact_history(&caller, "history-p", "commitCheckpoint", serde_json::json!({}), Some(&head(&workspace, &caller, "history-p"))).expect("checkpoint");
     let checkpoint = workspace.artifact_history(&caller, "history-p", None, Some(1)).expect("history")["untrusted"]["content"]["checkpoints"][0]["id"].clone();
     let read = |at: serde_json::Value| {
         let reported = std::cell::RefCell::new(Vec::new());
@@ -581,7 +724,7 @@ async fn past_reads_report_progress_and_stop_when_cancelled() {
         assert_eq!(state.expect("state")["untrusted"]["content"]["facets"]["document"]["value"]["json"], serde_json::json!({ "n": edits }), "{at}");
         assert!(reported.iter().filter(|fraction| **fraction > 0.0 && **fraction < 1.0).count() >= 2 && reported.windows(2).all(|pair| pair[0] <= pair[1]), "{at}: {reported:?}");
     }
-    workspace.apply_artifact_history(&caller, "history-p", "undo", serde_json::json!({}), None).expect("leave the checkpoint's line");
+    workspace.apply_artifact_history(&caller, "history-p", "undo", serde_json::json!({}), Some(&head(&workspace, &caller, "history-p"))).expect("leave the checkpoint's line");
     workspace.apply_probe_mutation("history-p", serde_json::json!({ "n": -1 }).into()).await.expect("another line");
     let (state, reported) = read(serde_json::json!({ "checkpointId": checkpoint }));
     assert_eq!(state.expect("state")["untrusted"]["content"]["facets"]["document"]["value"]["json"], serde_json::json!({ "n": edits }), "off the current line");
@@ -637,7 +780,7 @@ fn history_get_lists_a_hub_approved_edit_under_its_approver() {
     run(&second, serde_json::json!({ "kind": "text", "x": 80, "y": 40 }), "approved-1");
     let (_, spr) = second.0.read_artifact_bytes("history-approved").expect("read").expect("pair");
     let log = semio_framework_async::block_on(store::os_spr::decode_history(&spr, &store::os_spr::DecodeOptions::default())).expect("history");
-    let edit = log.edits.iter().filter(|edit| edit.actor.as_deref() == Some("agent:agent:history-b@folder")).last().expect("the other replica's edit");
+    let edit = log.edits.iter().filter(|edit| edit.actor.as_deref() == Some("agent:history-b@folder")).last().expect("the other replica's edit");
 
     let mut tools = semio_os_mcp_wire::protocol::InMemoryToolRegistry::new();
     semio_os_mcp_tools_gateway::history::register_history_tools(&mut tools, Some(first.0.clone()), first.1.clone(), first.2.clone(), first.3.clone(), now_ms);
@@ -649,4 +792,58 @@ fn history_get_lists_a_hub_approved_edit_under_its_approver() {
     let after = call("history_get", serde_json::json!({ "artifactRef": "history-approved" }));
     assert_eq!(after["totalEntries"].as_u64(), before["totalEntries"].as_u64().map(|total| total + 1), "{after}");
     assert!(after["untrusted"]["content"]["entries"].as_array().expect("entries").iter().any(|entry| entry["author"] == approver), "{after}");
+}
+
+/// 📥️ A whole-document load keeps the earlier history behind one record: undoing the load brings the earlier document and
+/// its checkpoints back, redoing it shows the loaded one again.
+#[tokio::test(flavor = "multi_thread")]
+async fn checkpoints_from_before_a_load_return_with_the_undone_load() {
+    use semio_os_kernel::os_spr::{ActorId, DocumentArchivePack, HybridLogicalTimestamp};
+    use semio_os_kernel::os_store::text_format::{keep_replaced_document, restore_kept_document};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/history-load.json")).expect("fixture");
+    let principal = AgentPrincipal::from_scope_names("agent:test".to_string(), "history test", &["artifacts.write".to_string()], None);
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("history-load");
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
+    let earlier = semio_os_store_test_support::tempdir().expect("tempdir");
+    let incoming = semio_os_store_test_support::tempdir().expect("tempdir");
+    let storage = |path: &std::path::Path| semio_os_kernel::sync::FolderEventLogStorage::new(path.to_path_buf());
+    let workspace = history_test_workspace(earlier.path().to_path_buf(), "agent:test");
+    workspace.ensure_probe_artifact("history-l", serde_json::json!({ "n": fixture["checkpointed"] }).into()).await.expect("seed");
+    workspace.apply_artifact_history(&caller, "history-l", "commitCheckpoint", serde_json::json!({}), Some(&head(&workspace, &caller, "history-l"))).expect("checkpoint");
+    workspace.apply_probe_mutation("history-l", serde_json::json!({ "n": fixture["replaced"] }).into()).await.expect("edit");
+    let checkpoint = workspace.artifact_history(&caller, "history-l", None, None).expect("history")["untrusted"]["content"]["checkpoints"][0]["id"].clone();
+    drop(workspace);
+    let workspace = history_test_workspace(incoming.path().to_path_buf(), "agent:test");
+    workspace.ensure_probe_artifact("history-l", serde_json::json!({ "n": fixture["loaded"] }).into()).await.expect("loaded document");
+    drop(workspace);
+    let pair = |path: std::path::PathBuf| async move {
+        let (parent_pack, parent_spr) = storage(&path).read("history-l").await.expect("read").expect("stored pair");
+        DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }
+    };
+    let current = pair(earlier.path().to_path_buf()).await;
+    let loaded = pair(incoming.path().to_path_buf()).await;
+    let actor = ActorId("agent:test".into());
+    let mut document = current.clone();
+    for (step, row) in fixture["steps"].as_array().expect("steps").iter().enumerate() {
+        let at = HybridLogicalTimestamp::new(1, step as u64 + 1);
+        document = match row["verb"].as_str().expect("verb") {
+            "load" => keep_replaced_document(loaded.clone(), &document, &actor, at).await.expect("keep the replaced document"),
+            verb => restore_kept_document(&document, verb == "redo", &actor, at).await.expect("restore").expect("a load record").archive,
+        };
+        storage(earlier.path()).write("history-l", PROBE_SCHEMA, &document.parent_pack, &document.parent_spr).await.expect("save");
+        let workspace = history_test_workspace(earlier.path().to_path_buf(), "agent:test");
+        let history = workspace.artifact_history(&caller, "history-l", None, None).expect("history");
+        let read = |at: Option<serde_json::Value>| {
+            workspace.artifact_state(&caller, "history-l", &["document".to_string()], at.as_ref(), None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"]["value"]["json"].clone()
+        };
+        assert_eq!(read(None), serde_json::json!({ "n": row["n"] }), "{row}");
+        let checkpoints = history["untrusted"]["content"]["checkpoints"].as_array().expect("checkpoints");
+        assert_eq!(checkpoints.len() as u64, row["checkpoints"].as_u64().expect("count"), "{row}: {history}");
+        if let Some(found) = checkpoints.first() {
+            assert_eq!(found["id"], checkpoint, "{row}");
+            assert_eq!(read(Some(serde_json::json!({ "checkpointId": checkpoint }))), serde_json::json!({ "n": fixture["checkpointed"] }), "{row}");
+        }
+        assert!(history["untrusted"]["content"]["transitions"].as_array().expect("transitions").iter().any(|transition| transition["kind"] == "load"), "{row}: {history}");
+    }
 }

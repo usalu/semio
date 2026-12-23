@@ -126,6 +126,12 @@ pub trait PayloadStorage: Send + Sync {
     /// 📏️ The byte length of the payload stored under `hash`, without reading it. Errors
     /// `NotFound` if absent.
     async fn len(&self, hash: &ContentHash) -> Result<u64, DbError>;
+
+    /// 🔓️ Admits a page-by-page source that pins the payload under `hash` until it is closed or
+    /// dropped. A backend without ranged reads answers `Unimplemented("payload-source")`.
+    async fn open_payload_source(&self, _hash: &ContentHash) -> Result<DbIoPayloadSource, DbError> {
+        Err(DbError::Unimplemented("payload-source"))
+    }
 }
 //#endregion 🔖️PayloadStorage
 

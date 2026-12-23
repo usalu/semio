@@ -11,8 +11,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import { newArtifactState } from "../../♻️artifact-lifecycle/🟦️.ts";
 import { relayMutationsToHub } from "../../🛰️hub-relay/🟦️.ts";
 import { restoreFolderOutbox } from "../🔁️restore/🟦️.ts";
-import { releaseDocumentBackboneOwnership } from "../🟦️.ts";
-import { durableOutboxBound } from "../🗄️durable/🔗️binding/🟦️.ts";
+import { releaseDocumentBackboneOwnership, durableOutboxBound } from "../🟦️.ts";
 
 const held = new Set<string>();
 const locks = {
@@ -143,7 +142,7 @@ test("an original import survives a reload as a whole or not at all, behind the 
   before.edit("e1");
   const parts = await before.importOriginal("import", 200_000);
   await before.settled();
-  expect(disk()).toEqual(["e1", "atomic:import"]);
+  expect(disk()).toEqual(["e1", "import-row"]);
   await before.close();
   await turn();
   const after = openTab();
@@ -164,7 +163,7 @@ test("a refused import leaves the durable outbox", async () => {
   await tab.online();
   await tab.importOriginal("refused", 1_000);
   await tab.settled();
-  expect(disk()).toEqual(["atomic:refused"]);
+  expect(disk()).toEqual(["refused-row"]);
   tab.answerAtomic(true);
   await tab.settled();
   expect(disk()).toEqual([]);

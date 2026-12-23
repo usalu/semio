@@ -12,6 +12,9 @@ use semio_framework_value::retained_clone::RetainedCloneStep;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure;
 
+#[path = "../../../🛠️tool-machine/🦀️.rs"]
+pub mod gesture_contract;
+
 /// 🧳️ Object-safe app-instance operation state retained and closed by [VcsArtifactApp].
 pub trait ArtifactInstanceOperationOwner: std::any::Any + Send {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;

@@ -10,6 +10,11 @@ fn keys(node: &BuiltNode, out: &mut Vec<String>) {
     }
 }
 
+/// 🧹️ Retires a built tree inside the arena that holds its values.
+fn retire(tree: BuiltNode) {
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).expect("the tree retires");
+}
+
 #[test]
 fn every_selection_shows_its_sections_in_english_and_german() {
     let document = crate::examples::blocks::snapshot();
@@ -27,6 +32,7 @@ fn every_selection_shows_its_sections_in_english_and_german() {
             for row in names(&case["rows"]) {
                 assert!(found.contains(&row), "{}: row {row} in {found:?}", case["name"]);
             }
+            retire(tree);
         }
     }
 }

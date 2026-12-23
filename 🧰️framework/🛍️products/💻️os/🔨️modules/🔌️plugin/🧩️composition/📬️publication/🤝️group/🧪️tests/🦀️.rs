@@ -10,6 +10,7 @@ impl ErasedMemberStoreOneItemPublication for NativeClose {
  fn prepared_operation_count(&self,_:bool)->Option<usize>{None}
  fn prepared_operation(&self,_:bool,_:usize)->Option<&dyn std::any::Any>{None}
  fn prepared_operation_metadata(&self,_:usize)->Option<&protocol::MutationMeta>{None}
+ fn prepared_operation_envelope_actor(&self,_:usize)->Option<&str>{None}
  fn prepared_operation_schema_parts(&self,_:usize)->Option<(&str,&str)>{None}
  fn prepared_operation_wire_source(&self,_:bool,_:usize)->Option<store::ArtifactPreparedOperationSource<'_>>{None}
  fn next_group_byte_demand(&self)->usize{0}

@@ -35,6 +35,32 @@ mod tests {
         assert!(matches!(storage.get(&hash).await, Err(DbError::NotFound(_))));
     }
 
+    #[semio_framework_async_macros::async_test]
+    async fn pinned_source_reads_the_law_pages_and_refuses_delete_until_released() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("./🔣️source-pages.json")).unwrap();
+        let rows = law.as_array().unwrap();
+        let text: Vec<u8> = rows.iter().flat_map(|row| hex(row["hex"].as_str().unwrap())).collect();
+        let storage = LogStorage::open_in_memory(db_io_driver::db_io_test_pool()).await.unwrap();
+        let hash = storage.put(pages(&text).await).await.unwrap();
+        let mut source = storage.open_payload_source(&hash).await.unwrap();
+        assert_eq!(source.length(), text.len() as u64);
+        for row in rows {
+            let mut read = db_io_driver::read_db_io_payload_source(&mut source, row["offset"].as_u64().unwrap(), row["length"].as_u64().unwrap() as u32).await.unwrap();
+            assert_eq!(read, hex(row["hex"].as_str().unwrap()));
+            while read.close_step().unwrap().is_some() {}
+        }
+        assert!(matches!(storage.delete(&hash).await, Err(DbError::Unavailable(_))));
+        db_io_driver::close_db_io_payload_source(source).await.unwrap();
+        drop(storage.open_payload_source(&hash).await.unwrap());
+        storage.delete(&hash).await.unwrap();
+        assert!(matches!(storage.open_payload_source(&hash).await, Err(DbError::NotFound(_))));
+        storage.close().await.unwrap();
+    }
+
+    fn hex(value: &str) -> Vec<u8> {
+        (0..value.len()).step_by(2).map(|index| u8::from_str_radix(&value[index..index + 2], 16).unwrap()).collect()
+    }
+
     #[test]
     fn log_records_are_keyed_by_length_prefixed_documents_and_ordered_numbers() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("./🔣️stage.json")).unwrap();

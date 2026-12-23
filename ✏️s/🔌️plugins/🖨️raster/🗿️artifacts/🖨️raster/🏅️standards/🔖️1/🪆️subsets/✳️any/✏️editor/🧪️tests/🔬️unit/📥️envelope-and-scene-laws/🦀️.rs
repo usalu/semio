@@ -126,9 +126,12 @@ async fn raster_composite_media_exports_structured_2d_image_payload() {
 async fn window_measures_expose_brush_eraser_and_bucket_option_groups() {
     let mut app = app().await;
     let measures = main_window_measures(&mut app).await;
-    assert_eq!(measures.len(), 3);
-    for utility in ["paintBrush", "paintEraser", "paintBucket"] {
-        assert!(measures.iter().any(|m| matches!(m, WindowMeasure::Group { id, .. } if id == &format!("raster-utility-options-{utility}"))), "{utility} option group");
+    assert_eq!(measures.len(), 2);
+    assert!(measures.iter().any(|m| matches!(m, WindowMeasure::Select { id, value, .. } if id == "raster-selection-merge" && value == "replace")), "selection merge option");
+    assert!(measures.iter().any(|m| matches!(m, WindowMeasure::Slider { id, .. } if id == "raster-window-zoom")), "zoom option");
+    let tools = app.tool_measures(&raster_view_state()).await;
+    for (tool, group) in [("paintBrush", "raster-tool-options-brush"), ("paintEraser", "raster-tool-options-brush"), ("paintBucket", "raster-tool-options-fill")] {
+        assert!(tools[tool].iter().any(|m| matches!(m, WindowMeasure::Group { id, .. } if id == group)), "{tool} option group");
     }
 }
 

@@ -165,12 +165,12 @@ export function cargoMemoryJobsV1(jobs:number,reservedMegabytes:number,fixedMega
 /** 🪣️ A cargo request as the memory carries it: every job is charged at least the typical rustc unit and the peak hint of its package (a learned share of the default must not price a job below what rustc takes), and the jobs it prefers are at most the units that fit the most a request may ask for (`ceilingMegabytes` above its fixed block). Pure; the envelope per job stays the default. The request also carries `unitPeakMegabytes`, the larger of the subcommand unit and the peak hint of its package (the Rust twin sets the same in `size_cargo`): with `memory.unitPeak` the ledger never charges the grant below it plus the margin.
  * @see cargoUnitsFittingV1
  * @see ../📏️decision/🟦️.ts (`unitPeakHostMegabytesV1`) */
-export function boundCargoRequestV1<T extends Readonly<{fixedMegabytes:number;perJobMegabytes:number;preferredJobs:number;minimumJobs:number}>>(request:T,ceilingMegabytes:number,peakHintMegabytes?:number,subcommand?:string):T&Readonly<{unitPeakMegabytes:number;minimumMegabytes?:number;floorMegabytes?:number}>{
+export function boundCargoRequestV1<T extends Readonly<{fixedMegabytes:number;perJobMegabytes:number;preferredJobs:number;minimumJobs:number}>>(request:T,ceilingMegabytes:number,peakHintMegabytes?:number,subcommand?:string):T&Readonly<{unitPeakMegabytes:number;minimumMegabytes?:number}>{
  const perJobMegabytes=Math.max(request.perJobMegabytes,cargoUnitMegabytesV1(subcommand),peakHintMegabytes??0),minimumMegabytes=request.fixedMegabytes+request.minimumJobs*perJobMegabytes,floorMegabytes=cargoReducedStartMegabytesV1(subcommand);
- return Object.freeze({...request,perJobMegabytes,unitPeakMegabytes:Math.max(cargoUnitMegabytesV1(subcommand),peakHintMegabytes??0),preferredJobs:Math.max(request.minimumJobs,Math.min(request.preferredJobs,cargoUnitsFittingV1(Math.max(0,ceilingMegabytes-request.fixedMegabytes)))),...minimumMegabytes>floorMegabytes?{minimumMegabytes,floorMegabytes}:{}});
+ return Object.freeze({...request,perJobMegabytes,unitPeakMegabytes:Math.max(cargoUnitMegabytesV1(subcommand),peakHintMegabytes??0),preferredJobs:Math.max(request.minimumJobs,Math.min(request.preferredJobs,cargoUnitsFittingV1(Math.max(0,ceilingMegabytes-request.fixedMegabytes)))),...minimumMegabytes>floorMegabytes?{minimumMegabytes:floorMegabytes}:{}});
 }
 
-/** 🪫️ The least a cargo build starts with: its orchestrating process and one rustc unit. A learned class reserves what the largest build of its class peaked at, which a host with other memory in use may never be able to give; a build that waited longer than the head-of-line time, or whose class reserves more than every holder released could ever free, is admitted with what is free when that is at least this reduced start (one job) instead of queueing for ever, and grows afterwards.
+/** 🪫️ The least a cargo build starts with, and all it requires: its orchestrating process and one rustc unit. It books more when that is free and otherwise takes what is free; a unit that needs more asks for its own peak when it is due and grows the grant then.
  * @see boundCargoRequestV1 */
 export function cargoReducedStartMegabytesV1(subcommand?:string):number{return policy.orchestration.floorMegabytes+cargoUnitMegabytesV1(subcommand);}
 
@@ -295,11 +295,11 @@ export function cargoPeakHintOfLineageV1(directory:string,lineage:readonly strin
  return best;
 }
 
-/** 🎯️ The peak a Cargo selection is priced at: the dependency-closure peak hint, never more than the peak the exact selection class (`cargo:<subcommand>:<package>`, or `workspace`) measured over its own runs plus the estimate margin (`measuredHostPeakV1`), because a run of the class has peaked at no more than that whatever unit of its closure was the largest; the closure hint alone while the class is unmeasured, undefined when neither exists. A run that outgrows the grant it was priced for still re-quotes through the broker growth path, which also records the larger hint.
+/** 🎯️ The run peak a Cargo selection is priced at: only a subcommand that compiles no unit (`unitlessSubcommands`) has one, the peak its class measured over its own runs (`measuredHostPeakV1`); a compiling run asks for its first unit and every further unit asks for its own peak when it is due.
  * @see ../📐️estimates/🟦️.ts (`measuredHostPeakV1`)
- * @see ./🦀️.rs (`selection_peak_hint`) */
-export function cargoSelectionPeakHintV1(hintMegabytes:number|undefined,measuredMegabytes:number|undefined):number|undefined{
- return hintMegabytes===undefined||measuredMegabytes===undefined?hintMegabytes:Math.min(hintMegabytes,measuredMegabytes);
+ * @see ./🦀️.rs (`unitless_peak`) */
+export function cargoUnitlessPeakV1(measuredMegabytes:number|undefined,subcommand?:string):number|undefined{
+ return (policy.peakHints.unitlessSubcommands as readonly string[]).includes(subcommand??"")?measuredMegabytes:undefined;
 }
 
 /** 🧱️ The one floor of a Cargo orchestration grant: the memory the orchestrating process of the invocation class needs (`cargoOrchestrationMegabytesV1` of the unit count the class last planned). Every side that sizes, books, advises or checks a grant reads this and nothing else, so a caller can never hold a number the check does not know.

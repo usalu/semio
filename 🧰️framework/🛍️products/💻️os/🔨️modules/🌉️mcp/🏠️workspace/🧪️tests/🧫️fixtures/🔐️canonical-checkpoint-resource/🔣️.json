@@ -38,7 +38,7 @@
           "revision": { "contentSha256": "4f6f9a23a28a28a3faa8e5fb57922f201f1c25b4b1630ebaded9aa02026afe78", "headEditId": "edit:7", "commitSeq": 6 },
           "authors": { "kind": "space-writers", "spaceId": "space:alpha" }
         },
-        "content": { "packBase64": "AxQlNkc=", "sprBase64": "ByRB" }
+        "content": { "historyBasePackBase64": "AxQlNkc=", "sprBase64": "ByRB" }
       }
     }
   },

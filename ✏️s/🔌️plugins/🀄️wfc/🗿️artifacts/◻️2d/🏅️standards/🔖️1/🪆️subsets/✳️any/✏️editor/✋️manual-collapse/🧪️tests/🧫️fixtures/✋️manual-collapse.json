@@ -18,7 +18,9 @@
   },
   "cases": [
     { "name": "pin several, skip the one already there", "action": "pin", "ids": ["b", "a", "missing"], "tile": "wall", "after": { "a": { "pinnedTileId": "wall" }, "b": { "pinnedTileId": "wall" }, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 1 },
-    { "name": "pinning a barred tile lifts the restriction", "action": "pin", "ids": ["c"], "tile": "wall", "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": { "pinnedTileId": "wall" } }, "steps": 2 },
+    { "name": "pinning a barred tile is refused as a whole", "action": "pin", "ids": ["b", "c"], "tile": "wall", "refused": 1, "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 0 },
+    { "name": "pinning an allowed tile keeps the restriction", "action": "pin", "ids": ["c"], "tile": "roof", "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": { "pinnedTileId": "roof", "allowedTileIds": ["door", "roof"] } }, "steps": 1 },
+    { "name": "keep skips a barred tile of a stale result", "action": "keep", "ids": [], "shown": { "b": "roof", "c": "wall" }, "after": { "a": { "pinnedTileId": "wall" }, "b": { "pinnedTileId": "roof" }, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 1 },
     { "name": "restrict drops the pin", "action": "restrict", "ids": ["a", "b"], "tiles": ["roof", "door", "roof"], "after": { "a": { "allowedTileIds": ["door", "roof"] }, "b": { "allowedTileIds": ["door", "roof"] }, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 3 },
     { "name": "naming every tile lifts the restriction", "action": "restrict", "ids": ["c"], "tiles": ["wall", "roof", "door"], "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": {} }, "steps": 1 },
     { "name": "release clears pins and restrictions", "action": "release", "ids": ["a", "b", "c"], "after": { "a": {}, "b": {}, "c": {} }, "steps": 2 },

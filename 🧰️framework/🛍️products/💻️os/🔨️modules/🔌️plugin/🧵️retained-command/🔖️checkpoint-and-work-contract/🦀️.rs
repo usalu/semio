@@ -257,11 +257,18 @@ pub struct BoundedArtifactCommandWork<A: ArtifactApp> {
     pub reducer: ArtifactCommandReducer<A>,
     pub extent: ArtifactCommandExtent<A>,
     pub consumed: bool,
+    require_current_snapshot: bool,
 }
 
 impl<A: ArtifactApp> BoundedArtifactCommandWork<A> {
     pub fn new(tool_id: &'static str, reducer: ArtifactCommandReducer<A>, extent: ArtifactCommandExtent<A>) -> Self {
-        Self { tool_id, reducer, extent, consumed: false }
+        Self { tool_id, reducer, extent, consumed: false, require_current_snapshot: false }
+    }
+
+    /// 🔐️ Fences reducer side effects to the exact original Store snapshot.
+    pub fn requiring_current_snapshot(mut self) -> Self {
+        self.require_current_snapshot = true;
+        self
     }
 }
 
@@ -286,7 +293,14 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for BoundedArtifactCommandWork<A> {
         false
     }
 
-    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+        if self.require_current_snapshot {
+            if cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() == 0 {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "snapshot-authority", preview: &[] });
+            }
+            cx.consume_fuel(1);
+            input.snapshot_read.validate_current(input.snapshot, cx)?;
+        }
         let original: Result<_, Fault> = (|| {
         let ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command, snapshot, config, history, interaction, hover, context, operation } = *input;
         if self.consumed {

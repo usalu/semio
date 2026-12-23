@@ -63,7 +63,7 @@ async fn a_later_edit_that_cannot_apply_is_kept_and_reported() {
     let (channel, remote) = ChannelBackbone::pair("unreplayable").await;
     let mut author = demo_store("unreplayable", None).await;
     author.attach_backbone(Backbones::Channel(channel)).await.expect("attach");
-    apply(&mut author, vec![set(row["edits"][0][0]["set"].as_i64().unwrap() as i32)]).await;
+    apply(&mut author, vec![DemoMutation::AssignN(AssignN { n: Some(row["edits"][0][0]["assign"].as_i64().unwrap() as i32) })]).await;
     apply(&mut author, vec![add(row["edits"][1][0]["add"].as_i64().unwrap() as i32)]).await;
     let refused = vec![operation_ids(&author)[0].0.clone()];
     let _ = drain_channel_for_test(&remote).expect("drain outbound");

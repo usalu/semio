@@ -64,11 +64,17 @@ async fn applies_to_committed_after() {
     retire(base);
 }
 
-/// ↩️ A detached previous asset cannot provide the original owner needed for an inverse.
+/// ↩️ A declined re-attach has no inverse; the leaf itself still refuses to invert an asset whose original owner is detached.
 #[semio_framework_async_macros::async_test]
 async fn inverse_refuses_detached_asset() {
     let base = before();
-    let error = with_mutation(|forward| inverse_raster_mutation(&base, forward)).expect_err("detached asset has no original owner");
+    let inverse = with_mutation(|forward| inverse_raster_mutation(&base, forward)).expect("a no-op is admitted without an inverse");
+    assert!(inverse.is_empty(), "a declined re-attach changes nothing to undo, got {inverse:?}");
+    let error = with_mutation(|forward| {
+        let RasterMutation::AddLayerAsset(payload) = forward else { panic!("the committed mutation attaches an asset") };
+        semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset::inverse::inverse::<RasterMutation>(payload, &base)
+    })
+    .expect_err("detached asset has no original owner");
     retire(base);
     assert!(error.to_string().contains("raster.asset-owner-unavailable"), "unexpected inverse refusal: {error}");
 }

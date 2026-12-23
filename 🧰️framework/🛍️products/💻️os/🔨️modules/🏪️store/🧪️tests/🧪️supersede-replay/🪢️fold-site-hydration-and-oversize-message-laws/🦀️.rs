@@ -45,12 +45,12 @@ async fn a_member_document_with_supersessions_hydrates_to_its_superseded_state()
         PersistedDocumentHydrationTarget::Store { generation: 0 },
         store.local_actor_id().clone(),
     );
-    let mut sequence = 0;
     let mut member = None;
-    let original_grant=fixture_hydration_grant();let mut hydration_receipts=semio_framework_value::retained_clone::RetainedCloneProgress::default();
+    let original_grant=fixture_hydration_turn_grant();
+    let mut caller = fixture_hydration_caller(operation, generation);
+    let mut decoder = caller.admitted_decoder();
     for _ in 0..100_000 {
-        let mut receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx = semio_framework_job::StepContext::new(operation, generation, semio_framework_job::StepBudget::new(4, 999,original_grant), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence,&mut receipt);
-        let step=hydration.step(&mut cx,original_grant);let actual=cx.retained_progress();assert!(actual.fits(original_grant));hydration_receipts=hydration_receipts.checked_add(actual).expect("original hydration receipt accumulation");
+        let step=caller.turn_with_decoder(original_grant,&mut decoder,|cx|Ok(hydration.step(cx,original_grant))).expect("original hydration turn");assert!(caller.receipt().fits(original_grant));
         match step {
             PersistedDocumentHydrationStep::Pending(_) => {}
             PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Store(hydrated)) => {
@@ -61,7 +61,8 @@ async fn a_member_document_with_supersessions_hydrates_to_its_superseded_state()
             PersistedDocumentHydrationStep::Rejected(diagnostic) => panic!("hydration refused a superseded history: {diagnostic:?}; original failure {:?}; original context failure {:?}",hydration.original_failure.as_ref(),hydration.original_context_failure.as_ref()),
         }
     }
-    let member = ArtifactStore(member.unwrap_or_else(|| panic!("hydration converges; it still retains {:?}", hydration.remaining_owner())), Some(close_test_store::<DemoSnapshot, DemoMutation>));
+    caller.close_decoder(&mut decoder,original_grant);caller.retire(original_grant);
+    let member = ArtifactStore(member.unwrap_or_else(|| panic!("hydration converges; it still retains {:?} in {:?} after {}", hydration.remaining_owner(), hydration.phase, hydration.last_wait)), Some(close_test_store::<DemoSnapshot, DemoMutation>));
     assert_eq!(member.snapshot_ref().n, Some(16), "the hydrated member folds the effective forwards");
     assert_eq!(member.supersessions(), reference.supersessions());
     assert_eq!(inverses(&member), inverses(&reference));
@@ -109,11 +110,11 @@ async fn retained_hydration_preserves_the_original_opened_actor_across_stored_au
             let expected = semio_framework_artifact_reference::ArtifactRef { artifact_id: source.envelope().id.clone(), dialect: source.envelope().dialect.clone().unwrap() };
             let (operation, generation) = (semio_framework_job::OperationId(700), semio_framework_job::Generation(1));
             let mut hydration = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_pack(files.pack, history, {let declared=expected;PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}}, None, "demo/v1".into(), fixture_demo_owners(), operation, generation, u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 0 }, ActorId(opened.into()));
-            let mut sequence = 0;
-            let original_grant=fixture_hydration_grant();let mut hydration_receipts=semio_framework_value::retained_clone::RetainedCloneProgress::default();
+            let original_grant=fixture_hydration_turn_grant();
+            let mut caller = fixture_hydration_caller(operation, generation);
+    let mut decoder = caller.admitted_decoder();
             for _ in 0..fixture["maximumTurns"].as_u64().unwrap() {
-                let mut receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx = semio_framework_job::StepContext::new(operation, generation, semio_framework_job::StepBudget::new(4, u64::MAX,original_grant), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence,&mut receipt);
-                let step=hydration.step(&mut cx,original_grant);let actual=cx.retained_progress();assert!(actual.fits(original_grant));hydration_receipts=hydration_receipts.checked_add(actual).expect("original opened-actor hydration receipt accumulation");
+                let step=caller.turn_with_decoder(original_grant,&mut decoder,|cx|Ok(hydration.step(cx,original_grant))).expect("original opened-actor hydration turn");assert!(caller.receipt().fits(original_grant));
                 match step {
                     PersistedDocumentHydrationStep::Pending(_) => {}
                     PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Store(store)) => { hydrated = Some(*store); break; }
@@ -122,6 +123,7 @@ async fn retained_hydration_preserves_the_original_opened_actor_across_stored_au
                 }
             }
             assert!(hydration.terminal_is_empty(), "hydration still retains {:?}", hydration.remaining_owner());
+            caller.close_decoder(&mut decoder,original_grant);caller.retire(original_grant);
         }
         let hydrated = ArtifactStore(hydrated.expect("original actor hydration converges"), Some(close_test_store::<DemoSnapshot, DemoMutation>));
         assert_eq!(hydrated.snapshot_ref().n, source.snapshot_ref().n);

@@ -98,7 +98,7 @@ Bench topology 10k / 100k: Rust 5.8 / 82 → 5.2 / 22 ms, Bun 65 / 362 → 32 / 
 - TypeScript: flat number lists (`🧺️flat-lists`) instead of arrays of arrays. Rust: a multiplicative hash (`🔑️hash`) for integer keys.
 
 ### React in Chromium, 512 x 512, ms (three repeats, load average 4 to 9)
-The first repeat runs on a cold page.
+The first repeat runs on a cold page. Measured before the last change, which touches only section drawings; these scenes have no section.
 
 | 100k triangles | first drawing before | after | new camera before | after | longest block after |
 | --- | --- | --- | --- | --- | --- |
@@ -118,5 +118,18 @@ The first repeat runs on a cold page.
 ### Scripts
 `react-drawing-benchmark.mjs`, `drawing-identity.py`, `drawing-scenes.ts`; for Rust `drawing-scenes-json.ts` and `native-drawing-identity.rs` with `native-svg-export-isolation.py`.
 
-### Open: Rust exporter
-The projection kernels are in the tree (39 tests pass). The exporter part (united cut faces, `hidden` option) is written and type-checked, but not in the tree: it waits for a test build. Original exporter, one run, first drawing / new camera in ms: sphere 183 / 35 flat and 274 / 128 shaded, city 508 / 382 and 621 / 529, pins 679 / 549 and 807 / 767. Not measured after the change.
+### Cancelling (Rust)
+`OutlineScan::close_step` closes one side per call instead of all at once. A scan with 131 pending steps closes in 1 to 3 calls, wherever it is cancelled. The test `outline_scan_and_cleanup_yield_in_bounded_steps` cancels halfway, because the faster scan can end within the fixed 96 steps used before.
+
+### Rust exporter
+- Code: united cut faces (`📐️svg/🍽️cuts`) and the `hidden` option are in the tree, type-checked but never executed. The projection kernels are tested (39 pass).
+- Original exporter, one run, first drawing / new camera in ms:
+
+| 100k triangles | flat | shaded |
+| --- | --- | --- |
+| sphere | 183 / 35 | 274 / 128 |
+| city | 508 / 382 | 621 / 529 |
+| pins | 679 / 549 | 807 / 767 |
+
+- Open: timings after the change, and the byte comparison of the drawings (`native-drawing-identity.rs`). Both need an optimized test build.
+- The exporter is now its own crate, `semio-renderer-wgpu-icon-export-vector` (3245 of 4000 active lines; the remaining export crate has 1455). The split is not compiled yet. `native-svg-export-isolation.py` builds the harness from the new crate root, without the preview; the adapted harness has not run yet.

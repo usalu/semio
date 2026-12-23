@@ -636,9 +636,24 @@ fn a_picture_that_cannot_be_embedded_becomes_a_placeholder_and_a_warning_in_ever
             semio_s_artifact_layout_layout_io::layout_snapshot_to_format(&doc, format).unwrap_or_else(|error| panic!("{name} {format}: {error}"));
             if case.is_some() {
                 let result = export_document(format, &doc, &mut |_| true).unwrap_or_else(|error| panic!("{name} {format}: {error}"));
-                let warned = result.diagnostics.iter().any(|diagnostic| diagnostic.code == "layout.export.image-placeholder" && diagnostic.message.contains("picture"));
+                let warned = result.diagnostics.iter().any(|diagnostic| diagnostic.code == "layout.export.image-placeholder" && diagnostic.subject.as_deref() == Some("picture"));
                 assert_eq!(warned, expected.is_none(), "{name} {format}");
+                let dropped = result.diagnostics.iter().any(|diagnostic| diagnostic.code == "layout.export.image-dropped" && diagnostic.subject.as_deref() == Some("picture"));
+                assert_eq!(dropped, expected.is_some() && format != "svg", "{name} {format}");
+                assert!(result.diagnostics.iter().all(|diagnostic| diagnostic.message.is_empty()), "{name} {format}: {:?}", result.diagnostics);
             }
         }
+    }
+}
+
+#[test]
+fn every_card_a_format_cannot_carry_whole_is_named_by_its_frame() {
+    let mut doc = seed(&fixtures()["cases"][0]);
+    let layer = doc.pages[0].layer_ids[0].clone();
+    doc.pages[0].frames = ["first", "second"].into_iter().map(|id| Frame::Card { id: id.into(), layer_id: layer.clone(), bounds: LayoutBounds { x: 0.0, y: 0.0, width: 40.0, height: 30.0, rotation: 0.0 }, locked: None, visible: None, card_kind: "shape".into(), content: "{}".into(), link_id: None }).collect();
+    for (format, code) in [("dxf", "layout.export.card-geometry-only"), ("dwg", "layout.export.card-geometry-only"), ("pdf", "layout.export.card-outlines"), ("idml", "layout.export.card-picture")] {
+        let result = export_document(format, &doc, &mut |_| true).unwrap_or_else(|error| panic!("{format}: {error}"));
+        let named: Vec<_> = result.diagnostics.iter().filter(|diagnostic| diagnostic.code == code).map(|diagnostic| diagnostic.subject.as_deref()).collect();
+        assert_eq!(named, [Some("first"), Some("second")], "{format}");
     }
 }

@@ -221,10 +221,12 @@ pub(super) struct PayloadRangeRead { file: std::fs::File, length: u64 }
 
 impl PayloadRangeRead {
     pub(super) fn open(root: &Path, address: ContentHash) -> Result<Self, DbError> {
-        let file = std::fs::File::open(payload_path(root, &address)).map_err(io_err)?;
+        let file = std::fs::File::open(payload_path(root, &address)).map_err(|error| open_err(error, || format!("payload {address} not found")))?;
         let length = file.metadata().map_err(io_err)?.len();
         Ok(Self { file, length })
     }
+
+    pub(super) fn length(&self) -> u64 { self.length }
 
     pub(super) fn read(&mut self, offset: u64, output: &mut [u8]) -> Result<usize, DbError> {
         if output.len() > CHUNK || offset.checked_add(output.len() as u64).is_none_or(|end| end > self.length) {

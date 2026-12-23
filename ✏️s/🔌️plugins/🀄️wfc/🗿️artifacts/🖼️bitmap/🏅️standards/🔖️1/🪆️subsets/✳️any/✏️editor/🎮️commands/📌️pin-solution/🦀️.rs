@@ -9,7 +9,7 @@
 //! carries on a cell the solve coloured differently.
 
 use crate::schema::snapshot::BitmapPinnedPixel;
-use crate::schema::snapshot::BitmapSnapshot;
+use crate::schema::snapshot::{restricted_colors, BitmapSnapshot};
 use crate::standards::v1::subsets::any::io::text::snapshot::{decode_base64};
 use crate::BitmapMutation;
 use semio_plugin::{ArtifactView, Emit, Fault};
@@ -28,6 +28,22 @@ pub struct PinSolution {
 //#endregion 🔖️Payload
 
 //#region 🔖️Handler
+/// 🚧️ How many of the `(x, y, colour)` pins name a colour their pixel's restriction excludes.
+pub fn excluded_pins(snapshot: &BitmapSnapshot, pins: impl IntoIterator<Item = (u32, u32, u32)>) -> usize {
+    pins.into_iter()
+        .filter(|(x, y, color)| {
+            let mut allowed = restricted_colors(&snapshot.restricted, *x, *y).peekable();
+            allowed.peek().is_some() && !allowed.any(|held| held == *color)
+        })
+        .count()
+}
+
+/// 🚫️ The refusal of a pin its restriction excludes, naming how many pixels are affected.
+pub fn excluded_fault(count: usize) -> Fault {
+    let code = "wfc.bitmap.pin.color-excluded";
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), code).with_param("count", count.to_string())
+}
+
 /// 🎨️ The palette index every output pixel holds in a solved buffer, `None` where `decided` says the run left it open.
 pub fn solved_colors(snapshot: &BitmapSnapshot, pixels: &str, decided: Option<&str>) -> Result<Vec<Option<u32>>, Fault> {
     let invalid = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.solution.pixels-invalid"), "wfc.bitmap.solution.pixels-invalid");
@@ -77,7 +93,10 @@ pub fn solution_operations(snapshot: &BitmapSnapshot, payload: &PinSolution) -> 
             pins.push(pin);
         }
     }
-    Ok(if changed { vec![crate::mutations::pin_solution(pins)] } else { Vec::new() })
+    match excluded_pins(snapshot, pins.iter().map(|pin| (pin.x, pin.y, pin.color))) {
+        0 => Ok(if changed { vec![crate::mutations::pin_solution(pins)] } else { Vec::new() }),
+        count => Err(excluded_fault(count)),
+    }
 }
 //#endregion 🔖️Handler
 

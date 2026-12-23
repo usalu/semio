@@ -13,8 +13,14 @@ fn closed_object(properties: serde_json::Value, required: &[&str]) -> serde_json
     serde_json::json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
 }
 
-fn revision_stamp_shape() -> serde_json::Value {
+/// 📌️ The complete head stamp a mutating call was decided on.
+pub fn revision_stamp_shape() -> serde_json::Value {
     closed_object(serde_json::json!({ "artifactId": { "type": "string" }, "headEditId": { "type": "string" }, "cursor": { "type": "string" } }), &["artifactId", "headEditId", "cursor"])
+}
+
+fn described(mut shape: serde_json::Value, description: &str) -> serde_json::Value {
+    shape["description"] = serde_json::json!(description);
+    shape
 }
 
 fn page_cursor_shape() -> serde_json::Value {
@@ -38,6 +44,12 @@ fn history_head_properties() -> serde_json::Value {
 
 fn typed_reason_shape() -> serde_json::Value {
     closed_object(serde_json::json!({ "code": { "type": "string" }, "message": closed_object(serde_json::json!({ "en": { "type": "string" }, "de": { "type": "string" } }), &["en", "de"]) }), &["code", "message"])
+}
+
+/// 📑️ `shape`, or the summary of the pages it moved to when it is larger than one answer member may be.
+fn paged_or(shape: serde_json::Value) -> serde_json::Value {
+    let summary = closed_object(serde_json::json!({ "paged": { "const": true }, "resource": { "type": "string" }, "sha256": { "type": "string" }, "totalBytes": { "type": "integer" }, "pageBytes": { "type": "integer" }, "pageCount": { "type": "integer" }, "shape": { "type": "object" } }), &["paged", "resource", "sha256", "totalBytes", "pageBytes", "pageCount", "shape"]);
+    serde_json::json!({ "anyOf": [shape, summary] })
 }
 
 /// 🕰️ A past point of one document: a checkpoint, or the number of applied edits.
@@ -64,6 +76,7 @@ pub fn artifact_state_output_shape() -> serde_json::Value {
         "artifactRef": artifact_id_shape(),
         "contentStamp": snapshot_content_stamp_shape(),
         "nextCursor": next_cursor_shape(),
+        "at": history_point_shape(),
         "untrusted": untrusted_content_shape_with(closed_object(serde_json::json!({ "facets": { "type": "object", "propertyNames": { "enum": ARTIFACT_STATE_FACETS }, "additionalProperties": facet } }), &["facets"])),
     }), &["artifactRef", "contentStamp", "nextCursor", "untrusted"])
 }
@@ -80,10 +93,10 @@ pub fn history_get_output_shape() -> serde_json::Value {
         "totalEntries": { "type": "integer", "minimum": 0 },
         "nextCursor": next_cursor_shape(),
         "untrusted": untrusted_content_shape_with(closed_object(serde_json::json!({
-            "entries": { "type": "array", "items": { "type": "object" } },
-            "checkpoints": { "type": "array", "items": { "type": "object" } },
-            "alternatives": { "type": "array", "items": { "type": "object" } },
-            "transitions": { "type": "array", "items": closed_object(serde_json::json!({ "id": { "type": "string" }, "kind": { "type": "string" }, "author": { "type": "string" }, "timestamp": { "type": "integer" } }), &["id", "kind", "author", "timestamp"]) },
+            "entries": paged_or(serde_json::json!({ "type": "array", "items": { "type": "object", "properties": { "entrySeq": { "type": "integer", "minimum": 0, "description": "What history_apply takes as `entrySeq` for revertToCommand. — Was history_apply für revertToCommand als `entrySeq` erwartet." }, "editId": { "type": ["string", "null"], "description": "What history_apply takes as `editId` for restore. — Was history_apply für restore als `editId` erwartet." } }, "required": ["entrySeq"] } })),
+            "checkpoints": paged_or(serde_json::json!({ "type": "array", "items": { "type": "object" } })),
+            "alternatives": paged_or(serde_json::json!({ "type": "array", "items": { "type": "object" } })),
+            "transitions": paged_or(serde_json::json!({ "type": "array", "items": closed_object(serde_json::json!({ "id": { "type": "string" }, "kind": { "type": "string" }, "author": { "type": "string" }, "timestamp": { "type": "integer" } }), &["id", "kind", "author", "timestamp"]) })),
         }), &["entries", "checkpoints", "alternatives", "transitions"])),
     });
     let head = history_head_properties();
@@ -102,7 +115,8 @@ pub fn history_apply_input_shape() -> serde_json::Value {
         "entrySeq": { "type": "integer", "minimum": 0 },
         "editId": { "type": "string", "minLength": 1 },
         "value": { "enum": ["all", "withoutMutations", "onlyMutations"] },
-        "expectedRevision": revision_stamp_shape(),
+        "expectedRevision": described(revision_stamp_shape(), "The `revision` of history_get the verb was decided on. Required for every verb but setHistoryCommandFilter. — Die `revision` aus history_get, auf der die Entscheidung beruht. Für jedes Verb außer setHistoryCommandFilter erforderlich."),
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Repeat it only to retry this exact call. Required for commitCheckpoint and createAlternative. — Nur wiederholen, um genau diesen Aufruf erneut zu versuchen. Für commitCheckpoint und createAlternative erforderlich." },
     }), &["artifactRef", "verb"])
 }
 

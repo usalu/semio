@@ -1,19 +1,18 @@
 # WFC engine: scoped solving and speed
 
-State on 2026-12-22 about 21:20.
+State on 2026-12-23 about 07:40. Later sections are the history; this table is current.
 
 ## Status
 
 | Item | State |
 | --- | --- |
-| Part 1 API, restore refusal, resume determinism | In the shared tree, compiled and tested. |
-| Rust tests (`wfc-engine-bench.sh test`, dev profile) | engine 3/0, foundation 77/0, job 35/8 (1 ignored), kernel 54/0, lattice 75/0, oracle 8/0, solve 71/0 (passed/failed). |
-| New job tests | resume 1/0, restore refusal 2/0, scope 4/1. |
-| TypeScript oracles | scope 12/0, entropy queue 5/0, resume 4/0, restore refusal 16/0. |
-| Benchmark | Baseline queued; no numbers yet. |
-| Part 2 optimisation | `wfc-engine-optimise.py`, not applied. |
+| Scoped API, large-document fixes, `drain_changed`, refusal codes, optimisation | In the shared tree, compiled and tested. |
+| Engine tests in the shared tree (dev profile) | engine 3, foundation 78, job 48 (1 ignored: benchmark), kernel 54, lattice 75, oracle 8, solve 71; none failed. |
+| Framework `semio-framework-job-headless` | 13 passed, 0 failed, with the step-fuel refusal. |
+| Benchmark | Measured before and after; see "Optimisation: before and after". |
+| Not run | The five editors' tests (their sessions); tick byte sizes after the optimisation. |
 
-## Job test failures (cause not proven)
+## Job test failures, first notes (cause found later, see below)
 
 - `checkpoint_resume_preserves_preview_sequence`, `..._rng_trail_and_progress`, `minimum_checkpoint_is_exactly_the_fixed_header_and_restores`, `scope::checkpoints_carry_the_scope`: all four restore through `from_checkpoint`, which fails with `...-worker-admission-pending` from `🧰️framework/.../🧵️job/🏃️headless`, even for zero nodes. The new tests restore through `WfcRestore` directly and pass.
 - `publication::...cancellation_closes_finished_and_partial_streams_incrementally`: module and test not touched here.
@@ -176,3 +175,74 @@ grid16-p8-short-turns:step           after  user_median=7.43s min=7.12s processe
 ```
 
 Medians of the same binary differ by up to 5 percent, so smaller differences are noise.
+
+## Optimisation: before and after
+
+Same profile (dev, `opt-level=3` for job and foundation), both binaries alternated for 5 rounds. `before` is the tree with the large-document fixes and `drain_changed`; `after` adds `wfc-engine-optimise.py`, built from a copy of the engine outside the shared tree. Load average was 9 to 15.
+
+```
+grid64-p4:advance                    before user_median=1.09s min=0.95s processes=14 units= 593886 digest=c9da5e4ef8ac5c0d observations=3947 propagations=56235 backtracks=0
+grid64-p4:advance                    after  user_median=0.30s min=0.27s processes=14 units= 106183 digest=c9da5e4ef8ac5c0d observations=3947 propagations=56235 backtracks=0
+grid64-p4:step                       before user_median=18.42s min=16.53s processes=1 units= 6187 digest=c9da5e4ef8ac5c0d observations=3947 propagations=56235 backtracks=0
+grid64-p4:step                       after  user_median=15.55s min=14.19s processes=1 units= 3909 digest=c9da5e4ef8ac5c0d observations=3947 propagations=56235 backtracks=0
+grid48-p64:advance                   before user_median=0.83s min=0.78s processes=1 units= 20686176 digest=c0d7c44f7389c5d7 observations=2154 propagations=291778 backtracks=0
+grid48-p64:advance                   after  user_median=0.10s min=0.10s processes=1 units= 385647 digest=c0d7c44f7389c5d7 observations=2154 propagations=291778 backtracks=0
+grid24-p256:advance                  before user_median=2.74s min=2.36s processes=1 units= 78234964 digest=5d98cef19ee22f63 observations=574 propagations=74948 backtracks=0
+grid24-p256:advance                  after  user_median=0.19s min=0.11s processes=1 units= 101507 digest=5d98cef19ee22f63 observations=574 propagations=74948 backtracks=0
+grid64-p4-pinned:advance             before user_median=0.66s min=0.55s processes=4 units= 4525541 digest=5e91339dfe868e86 observations=3072 propagations=28256 backtracks=0
+grid64-p4-pinned:advance             after  user_median=0.09s min=0.06s processes=4 units= 64099 digest=5e91339dfe868e86 observations=3072 propagations=28256 backtracks=0
+clique10-p9-backtracking:advance     before user_median=1.38s min=1.14s processes=1 units= 14020246 digest=f895fda6c99ae789 observations=20007 propagations=978894 backtracks=20000
+clique10-p9-backtracking:advance     after  user_median=0.14s min=0.08s processes=1 units= 1307728 digest=f895fda6c99ae789 observations=20007 propagations=978894 backtracks=20000
+grid16-p8-interactive:advance        before user_median=1.05s min=0.72s processes=100 units= 69178 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-interactive:advance        after  user_median=0.35s min=0.24s processes=100 units= 8050 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-interactive:step           before user_median=9.69s min=7.89s processes=6 units= 410 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-interactive:step           after  user_median=8.47s min=7.03s processes=6 units= 157 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-short-turns:advance        before user_median=0.81s min=0.65s processes=76 units= 69178 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-short-turns:advance        after  user_median=0.24s min=0.21s processes=76 units= 8050 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-short-turns:step           before user_median=9.22s min=7.57s processes=1 units= 19651 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+grid16-p8-short-turns:step           after  user_median=2.40s min=1.81s processes=1 units= 2496 digest=718d0310f6e5148e observations=250 propagations=4579 backtracks=0
+```
+
+All 11 cases have equal digests, observations, propagations and backtracks. Units differ because one unit now does a bounded batch of patterns.
+
+- `advance` (the interactive path): median CPU time 3 to 14 times lower.
+- `step` with 4096 fuel: 13 and 15 percent lower; this includes fixed test driver setup.
+- `step` with 64 fuel: 3.8 times lower.
+
+## Optimisation applied (2026-12-23, 07:00)
+
+`wfc-engine-optimise.py` is applied to the shared tree (do not run it again); the result equals the copy it was tested in.
+
+- Change before applying: a backtrack unit restores patterns of one node only, so a unit changes at most one cell, as before. Without it pause and step would have merged several undo steps into one turn.
+- In the copy: job 48 passed, 1 ignored; engine 3, foundation 78, kernel 54, lattice 75, solve 71, oracle 8 (all but job before the one-node change, which only touches the job crate).
+- Benchmark digests, observations, propagations and backtracks equal the baseline in all cases. The CPU table above was measured before the one-node change; it only affects the backtracking case (units 1,307,728 to 1,410,796).
+- The step-context test contract pinned a stock of 16M items and 1 GiB. That value was wrong (exhausted after about 160k turns); contract and schema now state the per-turn stock.
+
+Units per editor tick (by reading, not run): all five fill tools check cancel, fuel and deadline after every unit; a unit is bounded by 64 patterns or 1,024 rule words and changes at most one cell. A turn does more work for the same fuel, so solves finish in fewer turns; more cells can be narrowed per turn, which tick byte-limit tests should confirm. No editor test found that asserts an engine unit count; the `saw_partial` loops in the five fill test files are the ones that depend on a solve taking several turns.
+
+## Returns to the host under a whole-solve grant (2026-12-23)
+
+Law: `⚙️engine/💼️job/🧪️tests/🚶️walk/🦀️.rs`, fixture `🧫️fixtures/🚶️walk/🔣️.json` (24x24 cells, 256 patterns, chain model, fuel 6e12, at most 48 returns).
+
+Measured with the engine's default publications: 1,347 returns. 1 first preview, 6 intermediate checkpoints, 1 commit; 1,302 of the returns are yields that page a publication out while the job stands in the solve stage. With `with_terminal_publications()` the law holds (at most 48 returns, no preview or checkpoint). No engine code changed; only the test, its fixture, the module line in the unit tests and `pub(super)` on the benchmark's `job` helper.
+
+Frozen copy, `test -p semio-s-plugin-wfc-engine-job --lib`: 49 passed, 0 failed, 1 ignored. The law has no third-party oracle: it bounds a count of scheduler returns, not an output.
+
+The behaviour predates the optimisation by reading (publications are per 16 KiB page; the optimisation changed work units, not what is published); it was not measured on the old binary.
+
+### Host jobs (read only, not compiled or run)
+
+| editor | place (`🔨️modules/🏠️host/💡️inferences/`) | change |
+|---|---|---|
+| wfc2d | `🦀️.rs` child `WfcJob::new` in `Fixed` (~461) and `take_job` in `Restore` (~587) | apply `with_terminal_publications()` where nothing intermediate is read (bitmap's `publish_intermediate` pattern, ~436/~622/~1030) |
+| grid2d | `🦀️.rs` child `WfcJob::new` (~342) and `take_job` (~542) | same |
+| grid3d | `🦀️.rs` child `WfcJob::new` (~395) and `take_job` (~564) | same |
+| grid3d | `🦀️.rs` `encode_one` (~431), called once per step (~666) | add an `encode_turn` that loops while the grant reaches (about 4 returns per cell now) |
+| wfc3d | `🧮️job-core/🦀️.rs` child (~75); `🔁️job-lifecycle/🦀️.rs` `take_job` (~56) | same terminal switch |
+| wfc3d | `🧮️job-core/🦀️.rs` `preview_due` (~128), used in `🔁️job-lifecycle/🦀️.rs` (~87) | take `spent` and fire on units only when the turn is spent; it returns every 16 units now |
+| wfc3d | `🧮️job-core/🦀️.rs` `encode_one` (~310), called once per step (`🔁️job-lifecycle` ~160) | add `encode_turn` (about 3 returns per slot now) |
+| bitmap | none further from this check | has the terminal switch (headless only) and `encode_turn` |
+
+No change found: `map_one` and the compile stages loop inside one turn in all four; the `preview_now`/`preview_due` of wfc2d, grid2d and grid3d already waits for a spent turn (a time-based preview after 16 ms still ends a turn); wfc2d encodes its commit as one buffer.
+
+Trade-off: the terminal switch also drops the intermediate checkpoints, so a job that must stay resumable keeps them and pays for their pages.

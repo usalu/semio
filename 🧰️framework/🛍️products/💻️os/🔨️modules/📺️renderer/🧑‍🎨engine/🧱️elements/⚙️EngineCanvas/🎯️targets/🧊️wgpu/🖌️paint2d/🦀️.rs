@@ -651,8 +651,11 @@ fn flush_paint2d_edit(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_in
     let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.paint_edit().cloned()).flatten() else {
         return Ok(transformed);
     };
-    write_paint2d_edit(scene, &edit, input)?;
-    with_raster_host_mut(&scene.host_id, |host| host.take_paint_edit());
+    let published = write_paint2d_edit(scene, &edit, input);
+    if !matches!(published, Err(semio_ui_action::BoundedActionFault::ItemCredits | semio_ui_action::BoundedActionFault::ByteCredits)) {
+        with_raster_host_mut(&scene.host_id, |host| host.take_paint_edit());
+    }
+    published?;
     Ok(true)
 }
 

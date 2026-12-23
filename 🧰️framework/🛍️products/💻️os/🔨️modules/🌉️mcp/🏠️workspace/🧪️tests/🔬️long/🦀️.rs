@@ -83,7 +83,7 @@ fn empty_catalog() -> Arc<Catalog> {
 #[tokio::test]
 async fn a_headless_commit_propagates_to_a_second_host_on_the_same_folder() {
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let agent = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:writer".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("agent opens");
+    let agent = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:writer".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("agent opens");
     let shell_host = store::sync::ArtifactHost::new(workspace_worker_pool());
     let shell_channels = shell_host
         .open(store::sync::ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, 
@@ -210,7 +210,7 @@ fn plugin_artifact_channel_mutation_verbs_are_real_round_trips_never_not_wired()
         return;
     }
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:mutation-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:mutation-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     let mut channel = match workspace.open_artifact_channel("note") {
         Ok(channel) => channel,
         Err(error) => {
@@ -224,7 +224,7 @@ fn plugin_artifact_channel_mutation_verbs_are_real_round_trips_never_not_wired()
     assert!(pure.as_ref().err().map(|fault| fault.code.as_str()) != Some("channel.not-wired"), "PureCommand must be a real round trip, not the old host-side short-circuit: {pure:?}");
 
     let prepare = exchange_blocking(&mut channel, 
-        0,
+        PluginArtifactChannel::FIRST_GUEST_INSTANCE,
         vec![AppCommand::TransactionPrepare {
             txn_id: "w3-txn-1".to_string(),
             ops: PreparedOps::default(),
@@ -286,7 +286,7 @@ fn a_real_app_command_is_answered_over_the_shell_message_lane_not_the_respond_la
         return;
     }
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:command-response-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:command-response-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     let mut channel = workspace.open_artifact_channel("note").expect("a real channel to `note`");
 
     let read = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::ReadArtifact]);
@@ -331,7 +331,7 @@ fn attempt_plugin_activation_against_a_real_note_wasm_when_available() {
         return;
     }
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:activation-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:activation-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     match workspace.attempt_plugin_activation("note") {
         Ok(outcome) => {
             println!("[P7] note activation: app_id={} actor={:?} turn_status={} effects={} fuel_used={}", outcome.app_id, outcome.actor, outcome.turn_status, outcome.effects_emitted, outcome.fuel_used);
@@ -443,12 +443,12 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
         return;
     };
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:two-phase-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:two-phase-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     let mut channel = workspace.open_artifact_channel("note").expect("a real channel to `note`");
     let input = serde_json::json!({ "kind": "text", "x": 40, "y": 40 });
 
-    let baseline = document_witness(&mut channel, 0);
-    assert_eq!(history_stamp(&mut channel, 0), "0@", "a freshly opened `note` has no recorded command yet");
+    let baseline = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE), "0@", "a freshly opened `note` has no recorded command yet");
     let prepared = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input: input.clone(), view_state: None }]);
     println!("[WR4] prepare {capability_id}: {prepared:?}");
     let ops = match prepared.expect("the guest previews its own verb").into_iter().next() {
@@ -456,13 +456,13 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
         other => panic!("PureCommand must answer a real Emit frame, received {other:?}"),
     };
     assert!(!ops.document.is_empty(), "a previewed mutation that produced no document-lane op previewed nothing: {ops:?}");
-    let after_prepare = document_witness(&mut channel, 0);
+    let after_prepare = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     assert_eq!(baseline, after_prepare, "PREPARE APPLIED: the head moved during a phase whose whole contract is that it does not ({baseline} → {after_prepare})");
 
     let txn = "wr4-two-phase".to_string();
     let prepare_frames = exchange_blocking(
             &mut channel,
-            0,
+            PluginArtifactChannel::FIRST_GUEST_INSTANCE,
             vec![AppCommand::TransactionPrepare {
                 txn_id: txn.clone(),
                 ops: PreparedOps { document: ops.document.clone(), config: Vec::new(), draft: Vec::new(), children: ops.children.clone() },
@@ -471,18 +471,18 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
         )
         .expect("the guest stages the prepared ops");
     println!("[WR4] stage: {prepare_frames:?}");
-    let staged = document_witness(&mut channel, 0);
+    let staged = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     assert_eq!(baseline, staged, "STAGING APPLIED: TransactionPrepare must stash, never apply ({baseline} → {staged})");
 
     let committed = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionCommit { txn_id: txn.clone() }]).expect("the guest commits the staged ops");
     println!("[WR4] commit: {committed:?}");
-    let after_commit = document_witness(&mut channel, 0);
+    let after_commit = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     assert_ne!(baseline, after_commit, "COMMIT APPLIED NOTHING: the one phase that is supposed to mutate left the document at {baseline}");
-    assert_eq!(history_stamp(&mut channel, 0), format!("1@transaction:{txn}"), "APPLIED MORE THAN ONCE: exactly one transaction was committed, so exactly one command row may exist");
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE), format!("1@transaction:{txn}"), "APPLIED MORE THAN ONCE: exactly one transaction was committed, so exactly one command row may exist");
 
     let undone = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionUndo { group_id: txn.clone() }]).expect("the guest undoes its own transaction group");
     println!("[WR4] undo: {undone:?}");
-    let after_undo = document_witness(&mut channel, 0);
+    let after_undo = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     println!("[WR4] after undo: {after_undo} (commit was {after_commit}, baseline {baseline})");
     let twice = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionUndo { group_id: txn.clone() }]);
     println!("[WR4] second undo of the same group: {twice:?}");
@@ -494,10 +494,10 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
         refusal.message
     );
 
-    let settled = document_witness(&mut channel, 0);
+    let settled = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     let abandoned = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input, view_state: None }]).expect("a second preview answers");
     println!("[WR4] abandoned prepare: {abandoned:?}");
-    let after_abandon = document_witness(&mut channel, 0);
+    let after_abandon = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     assert_eq!(settled, after_abandon, "A PREPARED HANDLE THAT IS NEVER INVOKED LEFT AN EFFECT: the document moved from {settled} to {after_abandon}");
 }
 
@@ -544,7 +544,7 @@ fn a_long_history_document_loads_through_polls_and_a_cancel_restores_the_previou
         return;
     };
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:stepped-load-law".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:stepped-load-law".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     let mut channel = workspace.open_artifact_channel("note").expect("a real channel to `note`");
     let started = std::time::Instant::now();
     for index in 0..LONG_HISTORY_TRANSACTIONS {
@@ -563,28 +563,28 @@ fn a_long_history_document_loads_through_polls_and_a_cancel_restores_the_previou
         Some(AppFrame::Artifact { pack, spr }) => (pack, spr),
         other => panic!("ReadArtifact must answer Artifact, received {other:?}"),
     };
-    let source_head = history_stamp(&mut channel, 0);
+    let source_head = history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE);
     assert_eq!(source_head, format!("{LONG_HISTORY_TRANSACTIONS}@transaction:stepped-load-{}", LONG_HISTORY_TRANSACTIONS - 1), "the source document carries the long history");
 
     let reports = Arc::new(Mutex::new(Vec::new()));
     let observer = Arc::clone(&reports);
     let scope = ActivationScope::new(semio_framework_async::CancelToken::root_now(), move |phase, fraction| observer.lock().expect("reports").push((phase, fraction)));
     let loading = std::time::Instant::now();
-    channel.load_session_document(1, "stepped-load-law", &pack, &spr, None, &scope).expect("the long document loads through the stepped archive load");
+    channel.load_session_document(PluginArtifactChannel::FIRST_GUEST_INSTANCE + 1, "stepped-load-law", &pack, &spr, None, &scope).expect("the long document loads through the stepped archive load");
     let fractions = loading_fractions(&reports);
     println!("[S3-LOAD] loaded in {:?} over {} polled statuses: {fractions:?}", loading.elapsed(), fractions.len());
     assert!(fractions.len() >= 2 && fractions[0] < 1.0, "a long history folds over several polls, not inside the first one: {fractions:?}");
     assert!(fractions.windows(2).all(|pair| pair[0] <= pair[1]) && fractions.last() == Some(&1.0), "load progress is monotonic and ends complete: {fractions:?}");
-    assert_eq!(history_stamp(&mut channel, 1), source_head, "the loaded head is the source head");
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 1), source_head, "the loaded head is the source head");
     let already_cancelled = semio_framework_async::CancelToken::root_now();
     already_cancelled.cancel_now();
     let scope = ActivationScope::new(already_cancelled, |_, _| {});
-    let refusal = channel.load_session_document(1, "stepped-load-law", &pack, &spr, None, &scope).expect_err("cancelled reuse must not report a successful document load");
+    let refusal = channel.load_session_document(PluginArtifactChannel::FIRST_GUEST_INSTANCE + 1, "stepped-load-law", &pack, &spr, None, &scope).expect_err("cancelled reuse must not report a successful document load");
     assert_eq!(refusal.code, ACTIVATION_CANCELLED_FAULT_CODE);
-    assert_eq!(history_stamp(&mut channel, 1), source_head, "cancelled reuse leaves the mounted document intact");
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 1), source_head, "cancelled reuse leaves the mounted document intact");
 
-    let previous = document_witness(&mut channel, 2);
-    assert_eq!(history_stamp(&mut channel, 2), "0@", "the instance the cancelled load targets starts on its genesis document");
+    let previous = document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2);
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2), "0@", "the instance the cancelled load targets starts on its genesis document");
     let token = semio_framework_async::CancelToken::root_now();
     let cancel = token.clone();
     let cancelled_reports = Arc::new(Mutex::new(Vec::new()));
@@ -595,15 +595,15 @@ fn a_long_history_document_loads_through_polls_and_a_cancel_restores_the_previou
             cancel.cancel_now();
         }
     });
-    let refusal = channel.load_session_document(2, "stepped-load-law", &pack, &spr, None, &scope).expect_err("a cancel at the first polled status stops the load");
+    let refusal = channel.load_session_document(PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2, "stepped-load-law", &pack, &spr, None, &scope).expect_err("a cancel at the first polled status stops the load");
     let fractions = loading_fractions(&cancelled_reports);
     println!("[S3-LOAD] cancelled after {fractions:?}: {}: {}", refusal.code, refusal.message);
     assert!(fractions.first().is_some_and(|fraction| *fraction < 1.0), "the cancel landed before the load completed: {fractions:?}");
     assert_eq!(refusal.code, ACTIVATION_CANCELLED_FAULT_CODE, "{}", refusal.message);
-    assert_eq!(document_witness(&mut channel, 2), previous, "a cancelled load leaves the previous document with zero trace");
-    assert_eq!(history_stamp(&mut channel, 2), "0@", "a cancelled load leaves no history row");
-    channel.load_session_document(2, "stepped-load-law", &pack, &spr, None, &ActivationScope::detached()).expect("the cancelled operation was acknowledged, so the next load is admitted");
-    assert_eq!(history_stamp(&mut channel, 2), source_head, "the reloaded head is the source head");
+    assert_eq!(document_witness(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2), previous, "a cancelled load leaves the previous document with zero trace");
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2), "0@", "a cancelled load leaves no history row");
+    channel.load_session_document(PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2, "stepped-load-law", &pack, &spr, None, &ActivationScope::detached()).expect("the cancelled operation was acknowledged, so the next load is admitted");
+    assert_eq!(history_stamp(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE + 2), source_head, "the reloaded head is the source head");
 }
 
 //#endregion 🔖️SteppedDocumentLoad
@@ -655,7 +655,7 @@ fn a_headless_geometry_obj_export_replays_the_example_fixture_through_the_gatewa
     let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&fixture_path).expect("the example fixture is committed")).expect("fixture parses");
     let expect = &fixture["expect"];
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:geometry-replay-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:geometry-replay-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     let mut channel = workspace.open_artifact_channel("procedural").expect("a real channel to `procedural`");
     let capability_id = declared_command(&channel, "setActiveExample").expect("the manifest declares setActiveExample");
 
@@ -703,7 +703,7 @@ fn every_verb_that_replaces_a_document_is_declared_destructive() {
     let catalog = compile(&CatalogSource { descriptors, ..CatalogSource::default() }, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("catalog compiles");
     let editors = registry.iter().filter_map(|entry| Some((entry, semio_os_mcp_catalog::plugin_paths_and_descriptor::load_registry_plugin_descriptor(&repo_root, entry).ok()?))).flat_map(|(entry, descriptor)| descriptor.manifest.apps.iter().filter(|app| app.role == semio_framework::AppRole::Editor).map(|app| (entry.plugin_id.clone(), app.id.clone())).collect::<Vec<_>>()).collect::<std::collections::BTreeSet<_>>();
     let source = semio_os_mcp_routing::routing_and_shell_routed::PluginComponentSource::Repo(repo_root.clone());
-    let driver_policy: semio_plugin_host::GuestRelayDriverPolicy = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy");
+    let driver_policy: semio_plugin_host::GuestRelayDriverPolicy = serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("explicit host test policy");
     let (mut channels, mut probed, mut unprobed, mut undeclared) = (std::collections::BTreeMap::new(), 0_usize, 0_usize, Vec::new());
     for capability in &catalog.entries {
         let semio_os_mcp_catalog::catalog::CapabilityOwner::Plugin { plugin_id, app_id: Some(app_id), .. } = &capability.owner else { continue };
@@ -751,7 +751,7 @@ fn a_plugin_artifact_history_reads_past_states_reverts_to_a_command_and_restores
     resolve_plugin_wasm_path(&repo_root, entry).expect("`note` component is not built");
     let capability_id = note_mutation_capability_id().expect("the compiled catalog publishes `note.….addBlock`");
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
-    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:history-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:history-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace");
     let kind = workspace.installed_artifact_kinds().expect("installed kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note declares a kind");
     let scope = ActivationScope::detached();
     workspace.create_plugin_artifact("history-note", &kind, None, &scope).expect("create");
@@ -783,17 +783,27 @@ fn a_plugin_artifact_history_reads_past_states_reverts_to_a_command_and_restores
     assert_eq!(past["value"]["json"], one, "{past}");
     assert_eq!(document(None)["value"]["json"], two, "a past read leaves the head alone");
     let first_entry = listed["untrusted"]["content"]["entries"].as_array().unwrap().last().expect("oldest entry").clone();
-    let reverted = workspace.apply_artifact_history(&caller, "history-note", "revertToCommand", serde_json::json!({ "entrySeq": first_entry["seq"] }), None).expect("revert");
+    let reverted = workspace.apply_artifact_history(&caller, "history-note", "revertToCommand", serde_json::json!({ "entrySeq": first_entry["entrySeq"] }), Some(&head(&workspace, &caller, "history-note"))).expect("revert");
     assert_eq!(reverted["changed"], true, "{reverted}");
     assert_eq!(document(None)["value"]["json"], one);
     let withdrawn = history()["untrusted"]["content"]["entries"].as_array().unwrap().iter().find(|entry| entry["applied"] == false).expect("a withdrawn entry")["editId"].clone();
-    let restored = workspace.apply_artifact_history(&caller, "history-note", "restore", serde_json::json!({ "editId": withdrawn }), None).expect("restore");
+    let restored = workspace.apply_artifact_history(&caller, "history-note", "restore", serde_json::json!({ "editId": withdrawn }), Some(&head(&workspace, &caller, "history-note"))).expect("restore");
     assert_eq!(restored["changed"], true, "{restored}");
     assert_eq!(document(None)["value"]["json"], two);
     let config = workspace.artifact_state(&caller, "history-note", &["config".to_string(), "windowConfigs".to_string(), "children".to_string(), "conflicts".to_string()], None, None, None, |_, _| {}).expect("state");
     for facet in ["config", "windowConfigs", "children", "conflicts"] {
         assert_eq!(config["untrusted"]["content"]["facets"][facet]["available"], true, "{facet}: {config}");
     }
+    let drafts = workspace.artifact_state(&caller, "history-note", &["draft".to_string()], None, None, None, |_, _| {}).expect("draft state");
+    assert_eq!(drafts["untrusted"]["content"]["facets"]["draft"]["available"], true, "{drafts}");
+    workspace.apply_artifact_history(&caller, "history-note", "setHistoryCommandFilter", serde_json::json!({ "value": "onlyMutations" }), Some(&head(&workspace, &caller, "history-note"))).expect("filter");
+    assert_eq!(history()["commandFilter"], "onlyMutations");
 }
 
 //#endregion 🔖️HistoryGuestPath
+
+/// 📌️ The head a history verb is decided on.
+fn head(workspace: &HeadlessWorkspace, caller: &crate::artifact_history::HistoryCaller<'_>, artifact_id: &str) -> semio_os_mcp_foundation::reports::RevisionStamp {
+    serde_json::from_value(workspace.artifact_history(caller, artifact_id, None, None).expect("head")["revision"].clone()).expect("revision stamp")
+}
+

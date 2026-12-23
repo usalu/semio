@@ -21,7 +21,7 @@ impl ClipboardPages {
 
     pub fn append_demands(&self) -> Result<RetirementDemand, ValueError> {
         let pages = self.pages.original().filter(|_| !self.closing).ok_or_else(|| ValueError::invariant("clipboard pages are closed"))?;
-        if pages.len() >= self.maximum { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "compressed clipboard exceeds its output limit")); }
+        if pages.len() >= self.maximum { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "raster.clipboard.selection-too-large")); }
         if pages.cold_free_slots() == 0 { return pages.byte_backing_demand(); }
         Ok(RetirementDemand { copy_bytes: 1, depth: 1, ..Default::default() })
     }

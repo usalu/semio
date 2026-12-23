@@ -33,6 +33,7 @@ const MINT = Object.freeze({});
 function graphViolationMessage(violation: UiContractViolation): string {
   const prefix = "Owned UI graph invariants violated (" + violation.type + ")";
   switch (violation.type) {
+    case "censusCapacity": return prefix;
     case "nodeQuota": return prefix + " count=" + violation.count + " max=" + violation.max;
     case "orphanChild": return prefix + " parent=" + violation.parent + " child=" + violation.child;
     case "duplicateSiblingKey": return prefix + " parent=" + violation.parent;

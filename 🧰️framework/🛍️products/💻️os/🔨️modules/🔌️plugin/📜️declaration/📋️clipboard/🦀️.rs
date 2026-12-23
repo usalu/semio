@@ -2,10 +2,11 @@
 use semio_plugin_decl_app::tool_contract::{ArtifactReservedToolInput,ArtifactReservedToolJobRequest,ArtifactToolCompletionRejection};
 use semio_plugin_decl_app::app_emission::EphemeralEmit;
 use semio_framework_job::{InteractiveJobCloseStep,InteractiveJobStep,JobOutcomeBorrow,JobOutcomeDescriptor,JobOutcomeKind,JobOutcomeView,OriginalJobReturnClaim,OriginalTurnFailure,StepContext};
-use semio_framework_value::{FromValue,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::RetainedCloneClose};
+use semio_framework_value::{DslValue,FromValue,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::RetainedCloneClose};
 use semio_framework::{Fault,kernel::{ClipboardFragment,Effect,PastePlacement}};
 use semio_plugin_decl_views::{AppOperationContext,InteractionHoverState,PeerPresenceRoot};
 use semio_plugin_interaction::interaction_topology::empty_draft_references;
+use semio_os_kernel::InteractionState;
 use crate::{ArtifactEditor,ArtifactView,ArtifactViewer,ConfigView,Emit,EditorApp,InteractionView,ViewerApp};
 
 /// 🚫️ Preserves an authored refusal or supplies the framework notice for empty copy selections.
@@ -31,34 +32,36 @@ pub fn paste_refusal(error:semio_framework::kernel::ClipboardError)->Fault{use s
 /// 📋️ Authors the clipboard outcome of one reserved `copy`, `cut` or `paste` request from the editor's own clipboard hooks.
 pub(crate) struct EditorClipboardWork<E:ArtifactEditor>{rejected:Option<ArtifactToolCompletionRejection<EditorApp<E>>>,retirement:RetainedCloneClose,completed:bool,closing:bool}
 impl<E:ArtifactEditor> Default for EditorClipboardWork<E>{fn default()->Self{Self{rejected:None,retirement:Default::default(),completed:false,closing:false}}}
+/// 📋️ The emission of one `copy`, `cut` or `paste` from the editor's own clipboard hooks: `copy` and `cut` answer the fragment as a clipboard write, `cut` and `paste` their operations. An editor declaring no clipboard media type emits nothing.
+pub fn editor_clipboard_emit<E:ArtifactEditor>(tool:&str,args:Option<&DslValue>,document:&ArtifactView<'_,E::Snapshot>,config:&ConfigView<'_,E::Config>,interaction:&InteractionState)->Result<Emit<E::Mutation,E::ConfigMutation,E::DraftMutation>,Fault>{
+ if E::clipboard_media_type().is_none(){return Ok(Emit::default())}
+ let hover=InteractionHoverState::default();
+ let view=InteractionView::new(interaction,&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
+ match tool{
+  "paste"=>{
+   let Some(args)=args else{return Err(paste_empty_refusal())};
+   let Some(fragment)=args.get("fragment").and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(paste_empty_refusal())};
+   let placement=PastePlacement::from_action_args(args).map_err(|error|Fault::from(error.to_string()))?;
+   let placement=E::paste_placement(document,config,&view,placement);
+   E::paste_emit(document,config,&fragment,&placement).map_err(paste_refusal)
+  },
+  tool=>{
+   let fragment=if tool=="cut"{E::cut_fragment(document,config,&view)}else{E::copy_fragment(document,config,&view)}.map_err(copy_refusal)?;
+   let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
+   if tool=="cut"{let cut=E::cut_emit(document,config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations;emit.child_preparations=cut.child_preparations;emit.ui_scope=cut.ui_scope}
+   Ok(emit)
+  },
+ }
+}
+
 impl<E:ArtifactEditor> EditorClipboardWork<E>{
  fn emit(request:&ArtifactReservedToolJobRequest<EditorApp<E>>)->Result<Emit<E::Mutation,E::ConfigMutation,E::DraftMutation>,Fault>{
-  if E::clipboard_media_type().is_none(){return Ok(Emit::default())}
   let Some(ArtifactReservedToolInput::Action{args,interaction}) = request.input.as_ref() else{return Err(Fault::from("the clipboard requires an action input"))};
   let operation=AppOperationContext{app_instance_id:request.app_instance_id,parent_document_id:request.parent_document_id.clone(),operation_id:0,generation:0,canonical_base_revision:request.canonical_base_revision,retained:request.retained,authoring_seed:request.authoring_seed.clone()};
   let mut document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
   document.children=request.children.clone();
-  match request.tool_id.as_str(){
-   "paste"=>{
-    let Some(fragment)=args.as_ref().and_then(|args|args.get("fragment")).and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(paste_empty_refusal())};
-    let Some(args)=args.as_ref() else{return Err(paste_empty_refusal())};
-    let placement=PastePlacement::from_action_args(args).map_err(|error|Fault::from(error.to_string()))?;
-    let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
-    let hover=InteractionHoverState::default();
-    let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
-    let placement=E::paste_placement(&document,&config,&view,placement);
-    E::paste_emit(&document,&config,&fragment,&placement).map_err(paste_refusal)
-   },
-   tool=>{
-    let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
-    let hover=InteractionHoverState::default();
-    let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
-    let fragment=if tool=="cut"{E::cut_fragment(&document,&config,&view)}else{E::copy_fragment(&document,&config,&view)}.map_err(copy_refusal)?;
-    let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
-    if tool=="cut"{let cut=E::cut_emit(&document,&config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations;emit.child_preparations=cut.child_preparations;emit.ui_scope=cut.ui_scope}
-    Ok(emit)
-   },
-  }
+  let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
+  editor_clipboard_emit::<E>(request.tool_id.as_str(),args.as_ref(),&document,&config,interaction.get())
  }
  fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<EditorApp<E>>,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'a>>,OriginalTurnFailure>{
   if cx.is_cancelled(){return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into)}

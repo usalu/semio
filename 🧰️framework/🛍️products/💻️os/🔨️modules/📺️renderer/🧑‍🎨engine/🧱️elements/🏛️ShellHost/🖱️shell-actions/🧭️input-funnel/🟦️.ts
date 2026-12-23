@@ -1,5 +1,6 @@
 import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
 import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
+import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, loadsOutsideEffectsV1, refusesAgentDirectLoadV1 } from "../../🚧️agent-replacement-guard/🟦️.ts";
 import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
 import { appOwnsCommand, invocationPluginIdV1 } from "../../📨️window-invocation/🟦️.ts";
 import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
@@ -203,6 +204,10 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     }
   }
   const verb = programVerbV1(action);
+  if (loadsOutsideEffectsV1(action.controllerId, verb) && refusesAgentDirectLoadV1(dispatchTarget.targetSession.pluginId, dispatchTarget.targetSession.instanceId, entry.provenance.inputSeq, () => showTransientNoticeRef.current(agentReplacementExpiredTextV1(uiLocaleRef.current), "warning"))) {
+    showTransientNoticeRef.current(agentReplacementHeldTextV1(uiLocaleRef.current), "warning");
+    return refuse("not-applied", "approval.required", true);
+  }
   if (shellPerformsDocumentTransferV1(action, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app })) {
     void (verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID ? core.documentTransferRef.current.exportDocumentArchive() : core.documentTransferRef.current.importDocumentArchive());
     return applied();

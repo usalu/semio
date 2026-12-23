@@ -15,7 +15,7 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
     }
 
     fn writer_release_step(&self, _context: &mut std::task::Context<'_>) -> Result<DbIoWriterReleaseStep, DbError> {
-        if self.payload_sessions.release_requested_step()? { return Ok(DbIoWriterReleaseStep::More); }
+        if self.payload_sessions.release_requested_step()? || self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).reclaim_step() { return Ok(DbIoWriterReleaseStep::More); }
         self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_deref_mut().map_or(Ok(DbIoWriterReleaseStep::Idle), WalWriterTable::release_requested_step)
     }
 
@@ -206,10 +206,30 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
                 Ok((DbIoExecutionStep::Complete, Some(DbIoResult::Length(len))))
             }
             DbIoTask::PayloadDelete { hash, .. } => {
+                let mut sources = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                sources.reclaim();
+                if sources.pins(|(pinned, _)| pinned == hash) {
+                    return Err(DbError::Unavailable("filesystem payload is pinned by an open source".to_string()));
+                }
                 let path = payload_path(self.root(), hash);
                 if path.exists() {
                     std::fs::remove_file(path).map_err(io_err)?;
                 }
+                Ok((DbIoExecutionStep::Complete, Some(DbIoResult::Unit)))
+            }
+            DbIoTask::PayloadSourceOpen { backend, hash } => {
+                let mut sources = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                let reader = payload_stage::PayloadRangeRead::open(self.root(), *hash)?;
+                let source = sources.open(*backend, reader.length(), (*hash, reader))?;
+                Ok((DbIoExecutionStep::Complete, Some(DbIoResult::PayloadSource(source))))
+            }
+            DbIoTask::PayloadSourceRead { source, offset, length, output, .. } => {
+                let mut sources = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                let (total, (_, reader)) = sources.get(*source)?;
+                super::super::db_io_payload_source_read_step(output, total, *offset, *length, |position, fragment| reader.read(position, fragment).map(|_| ()))
+            }
+            DbIoTask::PayloadSourceClose { source, .. } => {
+                self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).close(*source)?;
                 Ok((DbIoExecutionStep::Complete, Some(DbIoResult::Unit)))
             }
             DbIoTask::CatalogRead { output, .. } => {
@@ -355,6 +375,7 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
                 return Ok(false);
             }
         }
+        self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
         let cursor = self.backend_close_cursor.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
         if cursor < self.readers.len() {
             self.readers[cursor].lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
@@ -383,5 +404,6 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
             && self.readers.iter().all(|owner| owner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none())
             && self.payload_hashes.iter().all(|owner| owner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none())
             && self.payload_sessions.terminal_is_empty()
+            && self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty()
     }
 }

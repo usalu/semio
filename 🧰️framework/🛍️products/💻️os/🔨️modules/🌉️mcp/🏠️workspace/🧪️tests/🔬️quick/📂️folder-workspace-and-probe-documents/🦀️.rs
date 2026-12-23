@@ -48,6 +48,20 @@ async fn read_resource_artifact_returns_real_bytes_after_a_commit() {
     assert!(body["packBytes"].as_u64().unwrap_or(0) > 0, "a real committed edit persists non-empty pack bytes: {body}");
 }
 
+#[tokio::test]
+async fn a_document_no_installed_program_holds_keeps_its_stored_history_readable() {
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = folder_test_workspace(dir.path().to_path_buf(), Vec::new());
+    store::sync::FolderEventLogStorage::new(dir.path().to_path_buf()).write("unheld", "test.unheld/v1", b"base", b"log").await.expect("stored pair");
+    let contents = workspace.read_resource("semio://artifact/unheld").expect("read");
+    let body: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().expect("text body")).expect("json body");
+    assert_eq!((body["historyBasePackBytes"].as_u64(), body["sprBytes"].as_u64()), (Some(4), Some(3)), "{body}");
+    assert_eq!(body["untrusted"]["content"]["historyBasePackBase64"], "YmFzZQ==");
+    assert_eq!(body["untrusted"]["content"]["sprBase64"], "bG9n");
+    assert_eq!(body["packUnavailable"]["code"], "PLUGIN_UNAVAILABLE");
+    assert!(body.get("packBytes").is_none() && body["untrusted"]["content"].get("packBase64").is_none(), "no current pack is invented: {body}");
+}
+
 #[test]
 fn read_resource_on_an_unknown_artifact_is_not_found_not_fabricated() {
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");

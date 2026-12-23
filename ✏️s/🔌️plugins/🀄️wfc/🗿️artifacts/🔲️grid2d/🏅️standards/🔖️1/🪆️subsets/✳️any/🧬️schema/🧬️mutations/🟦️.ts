@@ -69,6 +69,7 @@ export interface WfcCellAssignment2d {
   y: number;
   pinned?: string;
   allowed?: string[];
+  masked?: boolean;
 }
 
 export interface Grid2dContent { seed: bigint; solver: WfcSolver2d; width: number; height: number; cellWidth: Binary64; cellHeight: Binary64; periodicX: boolean; periodicY: boolean; tiles: WfcTile2d[]; rules: WfcAdjacencyRule2d[]; pinned: WfcPinnedCell2d[]; masked: WfcCell2d[]; restricted: WfcRestrictedCell2d[]; }

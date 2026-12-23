@@ -7,12 +7,12 @@ import { hubCommandRejectionV1, hubTransientApplyRefusalV1 } from "../../../../�
 import { closeHubSocketV1 } from "@semio-tech/framework/directory/client/socket-close";
 import { artifacts, emitEvent, type ArtifactState } from "../🧾️document-state/🟦️.ts";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
-import { admitAtomicEdit, atomicEditBackbone, releaseDocumentBackboneOwnership } from "../📮️hub-outbox/🟦️.ts";
+import { admitAtomicEdit, atomicEditBackbone, flushMutationsToHubIfReady, releaseDocumentBackboneOwnership } from "../📮️hub-outbox/🟦️.ts";
 import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
 import { decodeServerAtomicDocumentPart } from "./📡️wire.ts";
 import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
-import { type AtomicEdit, flushPendingAtomicHubGroup, outgoing, takeCommittedAtomicHubRows, type Outgoing, type Row } from "./🚿️queue/🟦️.ts";
+import { type AtomicEdit, outgoing, takeCommittedAtomicHubRows, type Outgoing, type Row } from "./🚿️queue/🟦️.ts";
 import { forgetHeldImages, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
 
@@ -60,7 +60,7 @@ export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): 
   slot.heldMessages = 0;
   slot.queue.push(edit);
   setStatus(state, { pendingMutations: state.pendingMutations.length });
-  flushPendingAtomicHubGroup(state);
+  flushMutationsToHubIfReady(state);
   return edit.rows;
 }
 
@@ -125,7 +125,7 @@ export function acknowledgeAtomicHubGroup(state: ArtifactState, id: number, stag
   const lacksBlobs = rejected !== null && refusedForMissingBlobs(rejected.messages);
   if (lacksBlobs) forgetHeldImages(state, slot.queue[0]!.rows);
   if (rejected && (lacksBlobs || hubTransientApplyRefusalV1(rejected.messages))) {
-    slot.retry = setTimeout(() => { slot.retry = null; flushPendingAtomicHubGroup(state); }, 500);
+    slot.retry = setTimeout(() => { slot.retry = null; flushMutationsToHubIfReady(state); }, 500);
     return true;
   }
   const settled = new Set(slot.queue.shift()!.rows);

@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-renderer-projected-linework = { path = "../../../../../📐️projection/📦️packages/🦀️rust" }
+semio-renderer-wgpu-icon-export-vector = { path = "../../📐️svg/📦️packages/🦀️rust" }
 semio-renderer-wgpu-asset-authority = { path = "../../../../../../../🎯️targets/🧊️wgpu/🗂️asset-authority/📦️packages/🦀️rust" }
 semio-renderer-wgpu-contracts = { path = "../../../../../../../🎯️targets/🧊️wgpu/🤝️contracts/📦️packages/🦀️rust" }
 semio-renderer-wgpu-host-base = { path = "../../../../../../../🎯️targets/🧊️wgpu/🏛️host-base/📦️packages/🦀️rust" }

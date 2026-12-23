@@ -369,7 +369,7 @@ impl ArtifactInferenceRouter {
 
         let request = if own_metadata.depends_on.is_empty() { std::borrow::Cow::Borrowed(request) } else { std::borrow::Cow::Owned(encode_inference_request(&route)?) };
         let registration = self.runtimes.lock().map_err(|_| PluginHostError::LockPoisoned("artifact inference runtimes"))?.get(&owner).cloned().ok_or_else(|| PluginHostError::Plugin(format!("inference owner `{owner}` is not loaded")))?;
-        let result = Box::pin(call_plugin(&registration, JOB_KIND_INFER, &request, drivers().map_err(|error|PluginHostError::NativeIo(error))?)).await?;
+        let result = Box::pin(call_plugin(&registration, JOB_KIND_INFER, &request, drivers().map_err(|error|PluginHostError::native_io(error))?)).await?;
         let (echoed, body): (InferenceRouteResult, &[u8]) = decode_inference_header(&result)?;
         validate_inference_echo(&route, &echoed, body).await?;
         Ok(result)

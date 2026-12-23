@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::mcp_server::McpServer;
 use semio_os_mcp_consent::elicitation::{ElicitationChannel, ElicitationSlot, StdioLines, StdioRead};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_wire::notify::{NotificationSink, NotificationSlot};
+use semio_os_mcp_wire::notify::{NotificationSink, NotificationSlot, enter_admitted_request_scope};
 use semio_os_mcp_wire::protocol::{ClientFeatures, JsonRpcId, JsonRpcIncoming, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse, METHOD_INITIALIZE, METHOD_NOTIFICATIONS_INITIALIZED, METHOD_PING, METHOD_SERVER_DISCOVER, PARSE_ERROR};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -86,19 +86,24 @@ impl<L: Write> McpTransport for StdioTransport<L> {
     /// 🔁️ One line in → zero-or-one line out, until EOF (client closed stdin) or a hard io error. A [Design notes](README.md#source-notes-90).
     fn serve(&mut self, mut server: McpServer) -> Result<(), GatewayError> {
         loop {
-            let Some(line) = self.lines.read_line()? else { return Ok(()) };
+            let Some(mut line) = self.lines.read_line()? else { return Ok(()) };
+            let mut admissions = std::mem::take(&mut line.admissions);
             let trimmed = line.trim();
             if trimmed.is_empty() {
                 continue;
             }
             match serde_json::from_str::<JsonRpcIncoming>(trimmed) {
                 Ok(JsonRpcIncoming::Single(request)) => {
+                    let _admitted = admissions.pop_front().flatten().map(enter_admitted_request_scope);
                     if let Some(response) = server.dispatch(&request) {
                         self.write_response(&response)?;
                     }
                 }
                 Ok(JsonRpcIncoming::Batch(requests)) => {
-                    let responses = server.dispatch_batch(&requests);
+                    let responses: Vec<JsonRpcResponse> = requests.iter().filter_map(|request| {
+                        let _admitted = admissions.pop_front().flatten().map(enter_admitted_request_scope);
+                        server.dispatch(request)
+                    }).collect();
                     if !responses.is_empty() {
                         let line = serde_json::to_string(&responses).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
                         self.lines.write_line(&line)?;

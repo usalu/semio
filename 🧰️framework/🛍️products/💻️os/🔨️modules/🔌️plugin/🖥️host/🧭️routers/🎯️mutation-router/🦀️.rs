@@ -209,7 +209,7 @@ impl ArtifactMutationRouter {
     /// them straight through, no re-encoding).
     pub async fn plan(&self, request_bytes: &[u8], drivers: PluginCallDrivers<'_>) -> Result<Vec<u8>, PluginHostError> {
         self.plan_with(request_bytes, |registration, kind, bytes| async move {
-            call_plugin(&registration, kind, bytes, drivers().map_err(PluginHostError::NativeIo)?).await
+            call_plugin(&registration, kind, bytes, drivers().map_err(PluginHostError::native_io)?).await
         }).await
     }
 

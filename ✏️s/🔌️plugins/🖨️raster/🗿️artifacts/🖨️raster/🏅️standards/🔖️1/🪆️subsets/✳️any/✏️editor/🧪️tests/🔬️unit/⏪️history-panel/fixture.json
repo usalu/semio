@@ -1,0 +1,150 @@
+{
+ "tabId": "framework.panel.history",
+ "bodyKey": "framework.body.history",
+ "label": {
+  "en": "History",
+  "de": "Verlauf"
+ },
+ "commands": {
+  "importPngFile": {
+   "en": "Add Image Layer",
+   "de": "Bildebene hinzufügen"
+  },
+  "addLayer": {
+   "en": "Add Layer",
+   "de": "Ebene hinzufügen"
+  },
+  "flattenLayers": {
+   "en": "Flatten Image",
+   "de": "Bild reduzieren"
+  },
+  "mergeDown": {
+   "en": "Merge Down",
+   "de": "Nach unten vereinen"
+  },
+  "paintStroke": {
+   "en": "Paint Stroke",
+   "de": "Strich malen"
+  },
+  "fillRegion": {
+   "en": "Fill Region",
+   "de": "Region füllen"
+  },
+  "applyFilter": {
+   "en": "Apply Filter",
+   "de": "Filter anwenden"
+  },
+  "transformImage": {
+   "en": "Transform Image",
+   "de": "Bild umformen"
+  },
+  "fillSelection": {
+   "en": "Fill Selection",
+   "de": "Auswahl füllen"
+  },
+  "paintGradient": {
+   "en": "Paint Gradient",
+   "de": "Verlauf malen"
+  },
+  "retouchStroke": {
+   "en": "Retouch Stroke",
+   "de": "Retuschestrich"
+  },
+  "maskFromSelection": {
+   "en": "Mask From Selection",
+   "de": "Maske aus Auswahl"
+  },
+  "setActiveExample": {
+   "en": "Set Active Example",
+   "de": "Aktives Beispiel festlegen"
+  },
+  "setLayerVisible": {
+   "en": "Set Layer Visible",
+   "de": "Ebenensichtbarkeit festlegen"
+  },
+  "toggleLayerVisible": {
+   "en": "Toggle Layer Visible",
+   "de": "Ebenensichtbarkeit umschalten"
+  },
+  "dropLayerKind": {
+   "en": "Drop Layer Kind",
+   "de": "Ebenenart ablegen"
+  },
+  "deleteLayer": {
+   "en": "Delete Layer",
+   "de": "Ebene löschen"
+  },
+  "duplicateLayer": {
+   "en": "Duplicate Layer",
+   "de": "Ebene duplizieren"
+  },
+  "patchLayer": {
+   "en": "Patch Layer",
+   "de": "Ebene aktualisieren"
+  },
+  "patchLayers": {
+   "en": "Patch Layers",
+   "de": "Ebenen aktualisieren"
+  },
+  "moveLayer": {
+   "en": "Move Layer",
+   "de": "Ebene verschieben"
+  },
+  "groupLayers": {
+   "en": "Group Layers",
+   "de": "Ebenen gruppieren"
+  },
+  "ungroupLayers": {
+   "en": "Ungroup Layers",
+   "de": "Gruppierung aufheben"
+  },
+  "raiseLayers": {
+   "en": "Move Layers Up",
+   "de": "Ebenen nach oben"
+  },
+  "lowerLayers": {
+   "en": "Move Layers Down",
+   "de": "Ebenen nach unten"
+  },
+  "layersToTop": {
+   "en": "Layers to Top",
+   "de": "Ebenen ganz nach oben"
+  },
+  "layersToBottom": {
+   "en": "Layers to Bottom",
+   "de": "Ebenen ganz nach unten"
+  },
+  "mergeLayers": {
+   "en": "Merge Selected Layers",
+   "de": "Ausgewählte Ebenen vereinen"
+  },
+  "deleteSelection": {
+   "en": "Delete",
+   "de": "Löschen"
+  },
+  "duplicateSelection": {
+   "en": "Duplicate Selected Layer",
+   "de": "Ausgewählte Ebene duplizieren"
+  },
+  "addTextLayer": {
+   "en": "Add Text",
+   "de": "Text hinzufügen"
+  },
+  "addShapeLayer": {
+   "en": "Add Shape",
+   "de": "Form hinzufügen"
+  },
+  "editLayerContent": {
+   "en": "Edit Text or Shape",
+   "de": "Text oder Form bearbeiten"
+  },
+  "rasterizeLayer": {
+   "en": "Turn into Pixels",
+   "de": "In Pixel umwandeln"
+  },
+  "commitTextEdit": {
+   "en": "Finish Text",
+   "de": "Text übernehmen"
+  }
+ }
+}

@@ -46,6 +46,18 @@ function number(input: Dict, key: string): number {
   return value;
 }
 
+/** ✂️ `message` with its middle left out once it outgrows its two kept ends of 240 bytes. */
+function bounded(message: string): string {
+  const bytes = new TextEncoder().encode(message);
+  if (bytes.length <= 480) return message;
+  const continues = (at: number) => (bytes[at]! & 0xc0) === 0x80;
+  let head = 240;
+  let tail = bytes.length - 240;
+  while (continues(head)) head -= 1;
+  while (continues(tail)) tail += 1;
+  return `${new TextDecoder().decode(bytes.slice(0, head))} … ${new TextDecoder().decode(bytes.slice(tail))}`;
+}
+
 function order(tree: Tree): Node[] {
   const byId = new Map(tree.nodes.map((node) => [node.id, node]));
   for (const [from, to] of tree.edges) for (const end of [from!, to!]) if (!byId.has(end)) throw new Refused(`wire connects unknown node \`${end}\``);
@@ -140,7 +152,7 @@ class Interpreter {
 
   private invoke(node: Node, wired: Dict, literal: Dict, walk: Walk, depth: number): void {
     const done = (output: Dict): void => void walk.outputs.set(node.id, output);
-    const fail = (error: string): void => done({ error });
+    const fail = (error: string): void => done({ error: bounded(error) });
     const name = String(node.params["function"] ?? "");
     const tree = node.tree ?? this.find(name);
     const mode = String(node.params["mode"] ?? "once");

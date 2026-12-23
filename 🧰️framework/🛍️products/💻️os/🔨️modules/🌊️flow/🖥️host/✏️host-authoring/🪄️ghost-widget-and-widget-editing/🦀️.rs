@@ -2,8 +2,24 @@
 
 use super::*;
 
-impl FlowHost {
-    pub fn set_ghost_widget(&mut self, descriptor_json: &str, world_x: f64, world_y: f64) -> Result<(), FlowCoreError> {
+/// 🪄️ The ghost widget and adding, removing and moving widgets.
+pub trait FlowHostGhostWidgets {
+    fn set_ghost_widget(&mut self, descriptor_json: &str, world_x: f64, world_y: f64) -> Result<(), FlowCoreError>;
+
+    fn clear_ghost_widget(&mut self);
+
+    fn add_widget(&mut self, descriptor_json: &str, world_x: f64, world_y: f64) -> Result<String, FlowCoreError>;
+
+    /// 🧩️ Creates a widget from the admitted native descriptor.
+    fn add_widget_descriptor(&mut self, descriptor: &WidgetDescriptor, world_x: f64, world_y: f64) -> Result<String, FlowCoreError>;
+
+    fn remove_widget(&mut self, widget_id: &str) -> Result<(), FlowCoreError>;
+
+    fn move_widget(&mut self, widget_id: &str, x: f64, y: f64) -> Result<(), FlowCoreError>;
+}
+
+impl FlowHostGhostWidgets for FlowHost {
+    fn set_ghost_widget(&mut self, descriptor_json: &str, world_x: f64, world_y: f64) -> Result<(), FlowCoreError> {
         let descriptor: WidgetDescriptor = semio_framework_pack_json::from_json_str(descriptor_json, semio_framework_pack_json::JsonMemberPolicy::Reject)?;
         let id: String = "__ghost__".into();
         let widget = widget_from_descriptor(&descriptor, id.clone(), &self.kind_infos);
@@ -20,18 +36,18 @@ impl FlowHost {
         Ok(())
     }
 
-    pub fn clear_ghost_widget(&mut self) {
+    fn clear_ghost_widget(&mut self) {
         self.ghost_node = None;
         self.dag.pointer.set_ghost_node(None);
     }
 
-    pub fn add_widget(&mut self, descriptor_json: &str, world_x: f64, world_y: f64) -> Result<String, FlowCoreError> {
+    fn add_widget(&mut self, descriptor_json: &str, world_x: f64, world_y: f64) -> Result<String, FlowCoreError> {
         let descriptor: WidgetDescriptor = semio_framework_pack_json::from_json_str(descriptor_json, semio_framework_pack_json::JsonMemberPolicy::Reject)?;
         self.add_widget_descriptor(&descriptor, world_x, world_y)
     }
 
     /// 🧩️ Creates a widget from the admitted native descriptor.
-    pub fn add_widget_descriptor(&mut self, descriptor: &WidgetDescriptor, world_x: f64, world_y: f64) -> Result<String, FlowCoreError> {
+    fn add_widget_descriptor(&mut self, descriptor: &WidgetDescriptor, world_x: f64, world_y: f64) -> Result<String, FlowCoreError> {
         self.begin_change();
         self.clear_ghost_widget();
         let id = descriptor_explicit_id(descriptor).unwrap_or_else(|| self.next_widget_id(descriptor));
@@ -52,7 +68,7 @@ impl FlowHost {
         Ok(id)
     }
 
-    pub fn remove_widget(&mut self, widget_id: &str) -> Result<(), FlowCoreError> {
+    fn remove_widget(&mut self, widget_id: &str) -> Result<(), FlowCoreError> {
         self.begin_change();
         let before = self.host_snapshot.widgets.len();
         let touching: Vec<String> = self.host_snapshot.synapses.iter().filter(|s| s.from == widget_id || s.to == widget_id).map(|s| s.id.clone()).collect();
@@ -70,7 +86,7 @@ impl FlowHost {
         Ok(())
     }
 
-    pub fn move_widget(&mut self, widget_id: &str, x: f64, y: f64) -> Result<(), FlowCoreError> {
+    fn move_widget(&mut self, widget_id: &str, x: f64, y: f64) -> Result<(), FlowCoreError> {
         if !self.host_snapshot.widgets.iter().any(|w| widget_id_for(w) == widget_id) {
             return Err(FlowCoreError::UnknownWidget(widget_id.to_string()));
         }

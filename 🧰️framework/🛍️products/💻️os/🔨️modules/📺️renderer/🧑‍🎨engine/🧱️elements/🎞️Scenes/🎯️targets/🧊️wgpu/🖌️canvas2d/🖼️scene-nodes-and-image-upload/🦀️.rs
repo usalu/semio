@@ -134,7 +134,7 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, masks: &Canv
     use crate::canvas2d_paint::{affine_stroke_polygons, flatten, Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
     let backdrop = ctx.theme.canvas_clear;
     let blend: Option<&str> = None;
-    let camera = Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h));
+    let camera = crate::canvas2d_paint::layer_camera(layer.viewport_anchored, Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h)), f64::from(inner.x), f64::from(inner.y));
     let clip_rect = if let Some([x, y, width, height]) = layer.clip_rect {
         if ![x, y, width, height].into_iter().all(f64::is_finite) || width <= 0.0 || height <= 0.0 {
             return;

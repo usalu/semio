@@ -994,6 +994,14 @@ pub enum Event {
         job: u64,
         result: RequestOutcome,
     },
+    /// 🧵️ Hands a spawned job back to the actor that spawned it: a host that cannot cross the job exports on an instance
+    /// answers `Effect::SpawnJob` with this and the actor steps the job inside its own turns. `JobCompleted` with an
+    /// error then withdraws it.
+    RunJob {
+        job: u64,
+        kind: String,
+        input: Vec<u8>,
+    },
 
     Message {
         source: MessageEndpoint,

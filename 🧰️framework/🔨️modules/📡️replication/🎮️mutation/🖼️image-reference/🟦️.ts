@@ -28,3 +28,18 @@ export function parseImageReferenceLine(line: string): readonly ImageReference[]
   }
   return imageReferenceLine(references) === line ? references : null;
 }
+
+/** 📏️ References one canonical line always has room for: the longest one is 86 bytes and a separator. */
+const REFERENCES_PER_LINE = Math.floor((ENVELOPE_REFERENCES_MAXIMUM_BYTES + 1) / 87);
+
+/** ✍️ `references` as canonical lines: sorted, without repeats, as many lines as they need. */
+export function imageReferenceLines(references: readonly ImageReference[]): string[] {
+  const sorted = [...references].sort(order).filter((reference, at, all) => at === 0 || order(all[at - 1]!, reference) !== 0);
+  return Array.from({ length: Math.ceil(sorted.length / REFERENCES_PER_LINE) }, (_, line) => imageReferenceLine(sorted.slice(line * REFERENCES_PER_LINE, (line + 1) * REFERENCES_PER_LINE))!);
+}
+
+/** 👁️ The references of every line; `null` when one line is not canonical, never fewer references. */
+export function parseImageReferenceLines(lines: readonly string[]): readonly ImageReference[] | null {
+  const parsed = lines.map(parseImageReferenceLine);
+  return parsed.every((line) => line !== null) ? parsed.flatMap((line) => line) : null;
+}

@@ -73,7 +73,7 @@ fn reject_by_origin(headers: &HeaderMap, state: &HttpState) -> Option<Response> 
 
 #[cfg(test)]
 fn reject_by_bearer(headers: &HeaderMap, state: &HttpState) -> Option<Response> {
-    if bearer_matches(headers, &state.admission) {
+    if state.admission.as_ref().is_some_and(|admission| bearer_matches(headers, admission)) {
         None
     } else {
         Some((StatusCode::UNAUTHORIZED, "missing or invalid bearer token").into_response())

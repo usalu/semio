@@ -30,6 +30,7 @@ pub(super) fn inference_submit_handler(context: &InferenceToolContext<'_>, argum
 fn submit_guest_job(context: &InferenceToolContext<'_>, workspace: &Arc<HeadlessWorkspace>, service: InferenceService, document_id: &str, arguments: &serde_json::Value) -> Result<(String, serde_json::Value), GatewayError> {
     inference_call_request(arguments, &InferenceRequestDefaults::derived(None, "unstarted"))?;
     validate_inference_request(&service.declared, arguments.get("payload").filter(|value| !value.is_null()), Some(document_id))?;
+    let permit = context.actions.admit_inference_run()?;
     let jobs = job_registry();
     let job_id = jobs.begin("inference.submit");
     let cancel = InferenceCancel::default();
@@ -37,16 +38,19 @@ fn submit_guest_job(context: &InferenceToolContext<'_>, workspace: &Arc<Headless
     jobs.bind_cancel(&job_id, move || hook.cancel_now());
     retain_guest_job(&job_id, GuestInferenceJob { service: service.clone(), document_id: document_id.to_string(), proposal: None, committed: None, commit_refused: false });
     let handle = mint_guest_job_handle(context.handles(), &context.session, &service, document_id, &job_id);
-    spawn_guest_job(Arc::clone(workspace), Arc::clone(context.actions), Arc::clone(context.catalog), service, document_id.to_string(), arguments.clone(), job_id.clone(), cancel)?;
+    spawn_guest_job(Arc::clone(workspace), Arc::clone(context.actions), Arc::clone(context.catalog), service, document_id.to_string(), arguments.clone(), job_id.clone(), cancel, permit)?;
     let page = guest_job_page(&job_id, 0)?;
     Ok((page_text(&page), serde_json::json!({ "jobHandle": handle, "sessionId": context.session.0, "job": page_value(&page) })))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn spawn_guest_job(workspace: Arc<HeadlessWorkspace>, actions: Arc<ActionAdapter>, catalog: Arc<Catalog>, service: InferenceService, document_id: String, arguments: serde_json::Value, job_id: String, cancel: InferenceCancel) -> Result<(), GatewayError> {
+fn spawn_guest_job(workspace: Arc<HeadlessWorkspace>, actions: Arc<ActionAdapter>, catalog: Arc<Catalog>, service: InferenceService, document_id: String, arguments: serde_json::Value, job_id: String, cancel: InferenceCancel, permit: semio_os_mcp_dispatch::actions::InferencePermit) -> Result<(), GatewayError> {
     let thread_job = job_id.clone();
     guest_inference_thread(&job_id)
-        .spawn(move || worker::run(job_registry(), &thread_job, || run_guest_job(&workspace, &actions, &catalog, &service, &document_id, &arguments, &thread_job, cancel)))
+        .spawn(move || {
+            let _permit = permit;
+            worker::run(job_registry(), &thread_job, || run_guest_job(&workspace, &actions, &catalog, &service, &document_id, &arguments, &thread_job, cancel))
+        })
         .map(|_| ())
         .map_err(|error| {
             let error = GatewayError::new(GatewayErrorCode::Internal, format!("could not start the inference job thread: {error}"));
@@ -56,7 +60,7 @@ fn spawn_guest_job(workspace: Arc<HeadlessWorkspace>, actions: Arc<ActionAdapter
 }
 
 #[cfg(target_arch = "wasm32")]
-fn spawn_guest_job(_workspace: Arc<HeadlessWorkspace>, _actions: Arc<ActionAdapter>, _catalog: Arc<Catalog>, _service: InferenceService, _document_id: String, _arguments: serde_json::Value, job_id: String, _cancel: InferenceCancel) -> Result<(), GatewayError> {
+fn spawn_guest_job(_workspace: Arc<HeadlessWorkspace>, _actions: Arc<ActionAdapter>, _catalog: Arc<Catalog>, _service: InferenceService, _document_id: String, _arguments: serde_json::Value, job_id: String, _cancel: InferenceCancel, _permit: semio_os_mcp_dispatch::actions::InferencePermit) -> Result<(), GatewayError> {
     let error = GatewayError::new(GatewayErrorCode::PluginUnavailable, "a guest inference job needs a native gateway with job threads");
     job_registry().fail(&job_id, error.clone());
     Err(error)
@@ -82,12 +86,15 @@ fn run_guest_job(workspace: &Arc<HeadlessWorkspace>, actions: &ActionAdapter, ca
         }
     };
     let result = run.payload.as_deref().and_then(inference_run_result_value).unwrap_or(serde_json::Value::Null);
+    let origin = serde_json::json!({ "artifactId": document_id, "artifactKind": service.declared.artifact_kind });
+    let enveloped = |value: serde_json::Value| run_handler::untrusted_inference_value(&origin, run.content_stamp.as_ref(), value);
     let Some(action) = service.commit_action.as_deref() else {
-        let mut retained = serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "complete": true, "artifactId": document_id, "artifactKind": service.declared.artifact_kind, "inferenceSchema": service.service_id(), "pluginId": service.plugin_id(), "payload": result });
+        let mut retained = serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "complete": true, "artifactId": document_id, "artifactKind": service.declared.artifact_kind, "inferenceSchema": service.service_id(), "pluginId": service.plugin_id(), "untrusted": enveloped(result.clone()) });
         if let Some(stamp) = &run.content_stamp {
             retained["contentStamp"] = serde_json::json!(stamp);
         }
-        workspace.retained_guest_inferences.settle(run.source, retained, || jobs.succeed(job_id, result));
+        let answer = enveloped(result);
+        workspace.retained_guest_inferences.settle(run.source, retained, || jobs.succeed(job_id, answer));
         return;
     };
     let Some(capability) = commit_capability(catalog, &service.declared.artifact_kind, service.plugin_id(), action) else {
@@ -97,7 +104,9 @@ fn run_guest_job(workspace: &Arc<HeadlessWorkspace>, actions: &ActionAdapter, ca
     match guest_proposal(service.service_id(), document_id, action, capability.id.as_str(), &capability_argument_ids(capability), &result) {
         Ok(proposal) => {
             update_guest_job(job_id, |job| job.proposal = Some(proposal.clone()));
-            jobs.await_approval(job_id, serde_json::to_value(&proposal).unwrap_or(serde_json::Value::Null));
+            let mut offered = serde_json::to_value(&proposal).unwrap_or(serde_json::Value::Null);
+            seal_proposal(&mut offered, &origin);
+            jobs.await_approval(job_id, offered);
         }
         Err(error) => {
             jobs.fail(job_id, error);

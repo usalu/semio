@@ -23,6 +23,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-plugin-job = { path = "../../../../👷️job/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
@@ -71,5 +72,3 @@ semio-os-store-command = { path = "../../../../../🏪️store/📬️command/�
 semio-plugin-window-kits = { path = "../../../../🪟️window-kits/📦️packages/🦀️rust" }
 semio-framework-value-paged-text = { path = "../../../../../../../../🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust" }
 
-[dev-dependencies]
-semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }

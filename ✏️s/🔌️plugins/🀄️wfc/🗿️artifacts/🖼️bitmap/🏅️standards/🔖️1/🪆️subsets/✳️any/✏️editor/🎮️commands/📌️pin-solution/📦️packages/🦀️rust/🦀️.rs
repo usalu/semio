@@ -42,7 +42,7 @@ pub mod editor {
 
 #[path = "../../🦀️.rs"]
 mod component;
-pub use component::{PinSolution, BitmapPinCursor, PIN_SOLUTION_ACTION_ID, BITMAP_PIN_WORK_UNITS_PER_TURN, BITMAP_MAXIMUM_OUTPUT_EDGE, BITMAP_MAXIMUM_OUTPUT_CELLS, handle, solved_colors, solution_operations, preview_fault, preview_operations, pin_work_items, pin_cells, revision_matches, completion_matches, preview_pixels};
+pub use component::{PinSolution, BitmapPinCursor, PIN_SOLUTION_ACTION_ID, BITMAP_PIN_WORK_UNITS_PER_TURN, BITMAP_MAXIMUM_OUTPUT_EDGE, BITMAP_MAXIMUM_OUTPUT_CELLS, handle, solved_colors, solution_operations, excluded_pins, excluded_fault, preview_fault, preview_operations, pin_work_items, pin_cells, revision_matches, completion_matches, preview_pixels};
 
 #[cfg(test)]
 #[path = "../../🧪️tests/🔬️unit/🦀️.rs"]

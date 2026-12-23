@@ -48,7 +48,7 @@ optional_record_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
     /// 🩹 Sparse field patch of one `ZoneDocument`.
-    pub Din16798ZonePatch of semio_s_artifact_norm_din16798_model::ZoneDocument { set { name: String, usage_type: String, floor_area_m2: f64, occupants: u32, comfort_category: String, pollution_class: String, comfort_model: String, t_op_winter_c: f64, t_op_summer_c: f64, air_speed_m_s: f64, clothing_clo: f64, metabolic_rate_met: f64, rh_percent: f64, outdoor_air_supplied_m3_h: f64, co2_ppm: f64, illuminance_lx: f64, noise_db: f64, turbulence_intensity_percent: f64, vent_method: String, vent_system_id: String } optional { unoccupied_ventilation: semio_s_artifact_norm_din16798_model::UnoccupiedVentilation => clear_unoccupied_ventilation, hourly_comfort: semio_s_artifact_norm_din16798_model::HourlyComfortEvidence => clear_hourly_comfort, local_thermal_comfort: semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence => clear_local_thermal_comfort } }
+    pub Din16798ZonePatch of semio_s_artifact_norm_din16798_model::ZoneDocument { set { name: String, usage_type: String, floor_area_m2: f64, occupants: u32, comfort_category: String, pollution_class: String, comfort_model: String, t_op_winter_c: f64, t_op_summer_c: f64, air_speed_m_s: f64, clothing_clo: f64, metabolic_rate_met: f64, rh_percent: f64, outdoor_air_supplied_m3_h: f64, co2_ppm: f64, illuminance_lx: f64, noise_db: f64, turbulence_intensity_percent: f64, vent_method: String, vent_system_id: String } optional { unoccupied_ventilation: semio_s_artifact_norm_din16798_model::UnoccupiedVentilation => clear_unoccupied_ventilation, hourly_comfort: semio_s_artifact_norm_din16798_model::HourlyComfortEvidence => clear_hourly_comfort, local_thermal_comfort: semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence => clear_local_thermal_comfort, ventilation_effectiveness: f64 => clear_ventilation_effectiveness, ventilation_effectiveness_reference: String => clear_ventilation_effectiveness_reference } }
 }
 
 /// 🔑️ Key extractor of the foreign `ZoneDocument` rows (`id`).
@@ -166,15 +166,9 @@ impl protocol::ColdMutationDiff<Din16798Snapshot> for Din16798Diff {
         if other.night_setback_k.is_some() {
             self.night_setback_k = other.night_setback_k;
         }
-        if other.clear_envelope_pressure_test == Some(true) {
-            self.clear_envelope_pressure_test = Some(true);
-            self.envelope_pressure_test = None;
-        } else if other.envelope_pressure_test.is_some() {
-            self.envelope_pressure_test = other.envelope_pressure_test;
-            self.clear_envelope_pressure_test = None;
-        }
-        if other.clear_site_wind == Some(true) { self.clear_site_wind=Some(true); self.site_wind=None; } else if other.site_wind.is_some() { self.site_wind=other.site_wind; self.clear_site_wind=None; }
-        if other.clear_steady_pressure == Some(true) { self.clear_steady_pressure=Some(true); self.steady_pressure=None; } else if other.steady_pressure.is_some() { self.steady_pressure=other.steady_pressure; self.clear_steady_pressure=None; }
+        if other.clear_envelope_pressure_test==Some(true) {self.envelope_pressure_test=None;self.clear_envelope_pressure_test=Some(true);} else if other.envelope_pressure_test.is_some(){self.envelope_pressure_test=other.envelope_pressure_test;self.clear_envelope_pressure_test=None;}
+        if other.clear_site_wind==Some(true) {self.site_wind=None;self.clear_site_wind=Some(true);} else if other.site_wind.is_some(){self.site_wind=other.site_wind;self.clear_site_wind=None;}
+        if other.clear_steady_pressure==Some(true){self.steady_pressure=None;self.clear_steady_pressure=Some(true);}else if other.steady_pressure.is_some(){self.steady_pressure=other.steady_pressure;self.clear_steady_pressure=None;}
         self.zones.absorb(other.zones);
         self.vent_systems.absorb(other.vent_systems);
     }
@@ -206,13 +200,9 @@ impl protocol::ColdMutationDiff<Din16798Snapshot> for Din16798Diff {
         if let Some(value) = self.night_setback_k {
             next.night_setback_k = value;
         }
-        if self.clear_envelope_pressure_test == Some(true) {
-            next.envelope_pressure_test = None;
-        } else if let Some(value) = &self.envelope_pressure_test {
-            next.envelope_pressure_test = Some(value.clone());
-        }
-        if self.clear_site_wind == Some(true) { next.site_wind=None; } else if let Some(value)=&self.site_wind { next.site_wind=Some(value.clone()); }
-        if self.clear_steady_pressure == Some(true) { next.steady_pressure=None; } else if let Some(value)=&self.steady_pressure { next.steady_pressure=Some(value.clone()); }
+        if self.clear_envelope_pressure_test==Some(true){next.envelope_pressure_test=None;} else if let Some(value)=&self.envelope_pressure_test{next.envelope_pressure_test=Some(value.clone());}
+        if self.clear_site_wind==Some(true){next.site_wind=None;} else if let Some(value)=&self.site_wind{next.site_wind=Some(value.clone());}
+        if self.clear_steady_pressure==Some(true){next.steady_pressure=None;}else if let Some(value)=&self.steady_pressure{next.steady_pressure=Some(value.clone());}
         next.zones = self.zones.commit_onto(&base.zones, capability).map_err(|error| error.under(["zones"]))?;
         next.vent_systems = self.vent_systems.commit_onto(&base.vent_systems, capability).map_err(|error| error.under(["ventSystems"]))?;
         *unpublished = next;
@@ -230,8 +220,7 @@ impl DiffAlgebra<Din16798Snapshot> for Din16798Diff {
             && self.cellar_area_m2.is_none()
             && self.cellar_ventilation_m3_h.is_none()
             && self.night_setback_k.is_none()
-            && self.envelope_pressure_test.is_none()
-            && self.clear_envelope_pressure_test != Some(true)
+            && self.envelope_pressure_test.is_none() && self.clear_envelope_pressure_test != Some(true)
             && self.site_wind.is_none() && self.clear_site_wind != Some(true)
             && self.steady_pressure.is_none() && self.clear_steady_pressure != Some(true)
             && self.zones.is_empty()
@@ -250,12 +239,12 @@ impl protocol::ColdDiffAlgebra<Din16798Snapshot> for Din16798Diff {
             cellar_area_m2: self.cellar_area_m2.map(|_| base.cellar_area_m2),
             cellar_ventilation_m3_h: self.cellar_ventilation_m3_h.map(|_| base.cellar_ventilation_m3_h),
             night_setback_k: self.night_setback_k.map(|_| base.night_setback_k),
-            envelope_pressure_test: if self.envelope_pressure_test.is_some() || self.clear_envelope_pressure_test == Some(true) { base.envelope_pressure_test.clone() } else { None },
-            clear_envelope_pressure_test: if (self.envelope_pressure_test.is_some() || self.clear_envelope_pressure_test == Some(true)) && base.envelope_pressure_test.is_none() { Some(true) } else { None },
-            site_wind: if self.site_wind.is_some() || self.clear_site_wind == Some(true) { base.site_wind.clone() } else { None },
-            clear_site_wind: if (self.site_wind.is_some() || self.clear_site_wind == Some(true)) && base.site_wind.is_none() { Some(true) } else { None },
-            steady_pressure: if self.steady_pressure.is_some() || self.clear_steady_pressure == Some(true) { base.steady_pressure.clone() } else { None },
-            clear_steady_pressure: if (self.steady_pressure.is_some() || self.clear_steady_pressure == Some(true)) && base.steady_pressure.is_none() { Some(true) } else { None },
+            envelope_pressure_test: if self.envelope_pressure_test.is_some() || self.clear_envelope_pressure_test==Some(true) {base.envelope_pressure_test.clone()} else {None},
+            clear_envelope_pressure_test: if (self.envelope_pressure_test.is_some() || self.clear_envelope_pressure_test==Some(true)) && base.envelope_pressure_test.is_none() {Some(true)} else {None},
+            site_wind: if self.site_wind.is_some() || self.clear_site_wind==Some(true) {base.site_wind.clone()} else {None},
+            clear_site_wind: if (self.site_wind.is_some() || self.clear_site_wind==Some(true)) && base.site_wind.is_none() {Some(true)} else {None},
+            steady_pressure: if self.steady_pressure.is_some() || self.clear_steady_pressure==Some(true) {base.steady_pressure.clone()} else {None},
+            clear_steady_pressure: if (self.steady_pressure.is_some() || self.clear_steady_pressure==Some(true)) && base.steady_pressure.is_none() {Some(true)} else {None},
             zones: self.zones.inverse(&base.zones),
             vent_systems: self.vent_systems.inverse(&base.vent_systems),
         }

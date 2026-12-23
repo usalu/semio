@@ -206,6 +206,36 @@ fn elicitation_slot(response_line: &str, advertised: bool) -> ElicitationSlot {
     slot
 }
 
+/// 🗣️ What a human reads before approving is in English and German and carries the verb's own description.
+#[test]
+fn the_elicitation_prompt_is_bilingual_and_says_what_the_verb_does() {
+    #[derive(Clone, Default)]
+    struct Written(Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Written {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("written").extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let written = Written::default();
+    let features = Arc::new(ClientFeatures::default());
+    features.record(Some(&serde_json::json!({ "elicitation": {} })));
+    let answer = "{\"jsonrpc\":\"2.0\",\"id\":\"semio-elicit-1\",\"result\":{\"action\":\"decline\"}}\n";
+    let lines = Arc::new(StdioLines::new(Box::new(std::io::Cursor::new(answer.as_bytes().to_vec())), Box::new(written.clone())));
+    let slot: ElicitationSlot = Arc::new(OnceLock::new());
+    let _ = slot.set(Arc::new(ElicitationChannel::new(lines, features)));
+    let diff = serde_json::json!({});
+    let _ = ApprovalCoordinator::new(Some(slot), None).resolve(&approval_request("appr_prompt", &diff));
+    let sent = String::from_utf8(written.0.lock().expect("written").clone()).expect("utf-8");
+    let message = serde_json::from_str::<serde_json::Value>(sent.lines().next().expect("a request")).expect("json")["params"]["message"].as_str().expect("message").to_string();
+    for part in ["is a destructive action requested by agent:local", "ist eine destruktive Aktion, angefordert von agent:local", "Removes every currently selected element from the drawing."] {
+        assert!(message.contains(part), "{message}");
+    }
+}
+
 #[test]
 fn an_elicitation_accept_approves_and_names_its_channel() {
     let coordinator = ApprovalCoordinator::new(Some(elicitation_slot("{\"jsonrpc\":\"2.0\",\"id\":\"semio-elicit-1\",\"result\":{\"action\":\"accept\",\"content\":{\"approve\":true}}}\n", true)), None);
@@ -284,7 +314,7 @@ fn a_client_that_never_answers_its_elicitation_times_out_into_the_same_typed_out
     match coordinator.resolve(&approval_request("appr_timeout", &diff)) {
         ApprovalResolution::Unreachable { details } => {
             assert_eq!(details["channels"]["elicitation"], "the connected client did not answer the elicitation in time");
-            assert!(details["remedy"].as_str().expect("remedy").contains("--auto-approve"));
+            assert!(["en", "de"].iter().all(|locale| details["remedy"][locale].as_str().expect("remedy").contains("--auto-approve")));
         }
         other => panic!("a silent client must never approve, got {other:?}"),
     }
@@ -300,7 +330,7 @@ fn with_no_lane_at_all_the_answer_names_both_closed_lanes_and_the_remedy() {
             assert_eq!(details["approvalHandle"], "appr_7");
             assert_eq!(details["channels"]["elicitation"], "no server-initiated request channel on this transport");
             assert_eq!(details["channels"]["shell"], "this gateway is serving no /bridge — no OS shell can be asked");
-            assert!(details["remedy"].as_str().expect("remedy").contains("--auto-approve"));
+            assert!(["en", "de"].iter().all(|locale| details["remedy"][locale].as_str().expect("remedy").contains("--auto-approve")));
         }
         other => panic!("nothing attached must be Unreachable, got {other:?}"),
     }
@@ -454,7 +484,7 @@ fn a_cancelled_tool_call_ends_its_parked_shell_approval_instead_of_waiting_out_t
 
 /// 🪦️ Replays `🧫️fixtures/🪦️approval-withdrawal.json`: every approval a shell was shown ends on that
 /// shell with exactly one closing frame — resolved by its human, or withdrawn with the reason the gateway
-/// stopped waiting (cancel, countdown, a newer shell) — and a superseded request moves to the newer shell.
+/// stopped waiting (cancel, countdown) — and no shell that attaches later can answer it.
 #[test]
 fn every_published_approval_closes_on_its_shell_with_a_decision_or_a_named_withdrawal() {
     let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../🛡️policy/🧪️tests/🧫️fixtures/🪦️approval-withdrawal.json")).expect("approval withdrawal law");
@@ -508,37 +538,21 @@ fn every_published_approval_closes_on_its_shell_with_a_decision_or_a_named_withd
                 let resolution = ApprovalCoordinator::new(None, Some(slot)).with_shell_timeout_ms(120).resolve(&request);
                 (resolution, vec![drain(&mut first, &approval_id)])
             }
-            "newer-shell-decides-once" => {
+            trigger @ ("newer-shell-decides-once" | "asked-shell-leaves") => {
+                let leaves = trigger == "asked-shell-leaves";
                 let newer_bridge = bridge.clone();
                 let newer_id = approval_id.clone();
                 let newer = std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_millis(80));
                     let (second, mut receiver) = newer_bridge.register();
-                    let mut frames = Vec::new();
-                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-                    while std::time::Instant::now() < deadline {
-                        match receiver.try_recv() {
-                            Some(frame) => {
-                                let json = serde_json::to_value(&frame).expect("frame json");
-                                if json.get("approvalId").and_then(serde_json::Value::as_str) != Some(newer_id.as_str()) {
-                                    continue;
-                                }
-                                let requested = matches!(frame, GatewayToShell::ApprovalRequested { .. });
-                                let resolved = matches!(frame, GatewayToShell::ApprovalResolved { .. });
-                                frames.push(frame);
-                                if requested {
-                                    newer_bridge.record(second, ShellToGateway::Approval { approval_id: newer_id.clone(), decision: ApprovalDecision::Once, note: None });
-                                }
-                                if resolved {
-                                    break;
-                                }
-                            }
-                            None => std::thread::sleep(std::time::Duration::from_millis(10)),
-                        }
+                    if leaves {
+                        newer_bridge.unregister(connection);
                     }
-                    frames
+                    newer_bridge.record(second, ShellToGateway::Approval { approval_id: newer_id, decision: ApprovalDecision::Once, note: None });
+                    std::thread::sleep(std::time::Duration::from_millis(1_500));
+                    std::iter::from_fn(move || receiver.try_recv()).collect::<Vec<_>>()
                 });
-                let resolution = ApprovalCoordinator::new(None, Some(slot)).with_shell_timeout_ms(8_000).resolve(&request);
+                let resolution = ApprovalCoordinator::new(None, Some(slot)).with_shell_timeout_ms(1_000).resolve(&request);
                 let second_frames: Vec<serde_json::Value> = newer.join().expect("newer shell").iter().map(closing).collect();
                 (resolution, vec![drain(&mut first, &approval_id), second_frames])
             }

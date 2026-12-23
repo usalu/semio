@@ -270,7 +270,7 @@ pub fn validate_wire_request_resources(request: &WireArtifactInferenceRequest) -
         if owner.trim().is_empty() || !identifiers.insert(owner) {
             return Err(ArtifactInferenceExecutionError::new("artifact-inference.dependencies", "dependency owners must be non-empty and unique"));
         }
-        if inference_child_dependency_parts(owner).is_none() {
+        if owner != semio_framework::INFERENCE_DOCUMENT_DEPENDENCY && inference_child_dependency_parts(owner).is_none() {
             ArtifactIdentity::parse(owner).map_err(|error| ArtifactInferenceExecutionError::new("artifact-inference.dependencies", error.message()))?;
         }
         bytes = bytes.saturating_add(owner.len()).saturating_add(payload.len());

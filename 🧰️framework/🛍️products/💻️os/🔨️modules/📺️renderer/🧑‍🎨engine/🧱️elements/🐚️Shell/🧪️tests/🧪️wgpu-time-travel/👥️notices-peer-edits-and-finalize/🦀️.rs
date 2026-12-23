@@ -1,3 +1,4 @@
+use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
 /// 👥️ Notices, peer edits and finalize: transient notice projection, the shared peer edit corpus, the roster badge and the keyboard-only finalize prompt.
 
 //#region 🧯️NoticeProjection

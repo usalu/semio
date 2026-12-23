@@ -33,6 +33,9 @@ fn broken(content: &super::Wfc2dContent) -> Option<&'static str> {
     if content.slots.iter().any(|slot| slot.pinned_tile_id.iter().chain(&slot.allowed_tile_ids).any(|id| !tiles.contains(id.as_str()))) {
         return Some("A slot names a tile the content does not have.");
     }
+    if content.slots.iter().any(|slot| slot.pinned_tile_id.as_deref().is_some_and(|tile| slot.excludes(tile))) {
+        return Some("A slot must not pin a tile its restriction excludes.");
+    }
     if content.edges.iter().any(|edge| edge.relation.is_empty() || !slots.contains(edge.from_slot_id.as_str()) || !slots.contains(edge.to_slot_id.as_str())) {
         return Some("An edge must name a relation and join slots of the content.");
     }

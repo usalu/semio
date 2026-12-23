@@ -2,21 +2,21 @@
 export function createRetainedLifetimeV1(retire: () => void): { readonly acquire: () => void; readonly release: () => void } {
   let holders = 0;
   let retired = false;
-  let pending: ReturnType<typeof setTimeout> | null = null;
+  let generation = 0;
   return {
     acquire: () => {
-      if (pending !== null) { clearTimeout(pending); pending = null; }
+      generation += 1;
       holders += 1;
     },
     release: () => {
       holders = Math.max(0, holders - 1);
       if (holders > 0 || retired) return;
-      pending = setTimeout(() => {
-        pending = null;
-        if (holders > 0 || retired) return;
+      const released = ++generation;
+      queueMicrotask(() => {
+        if (released !== generation || retired) return;
         retired = true;
         retire();
-      }, 0);
+      });
     },
   };
 }

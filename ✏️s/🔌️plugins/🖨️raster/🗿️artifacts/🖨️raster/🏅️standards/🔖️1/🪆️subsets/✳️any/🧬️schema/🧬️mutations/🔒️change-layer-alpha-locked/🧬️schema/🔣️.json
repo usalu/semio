@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-layer-alpha-locked/schema.json",
+  "title": "ChangeLayerAlphaLocked",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId",
+    "alphaLocked"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeLayerAlphaLocked"
+    },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "layer",
+          "domain": "layers",
+          "granularity": "layer"
+        }
+      }
+    },
+    "alphaLocked": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Lock transparent pixels",
+          "de": "Transparente Pixel sperren"
+        },
+        "group": "state",
+        "order": 20
+      }
+    }
+  }
+}

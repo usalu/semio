@@ -103,7 +103,7 @@ fn frame_in_reply_to(frame: &AppFrame) -> Option<u64> {
         AppFrame::MergeReport { in_reply_to, .. } => *in_reply_to,
         AppFrame::Conflicts { in_reply_to, .. } => *in_reply_to,
         AppFrame::OperationCompleted { .. } => None,
-        AppFrame::DocumentIdentity { in_reply_to, .. } | AppFrame::ChildHeads { in_reply_to, .. } => Some(*in_reply_to),
+        AppFrame::DocumentIdentity { in_reply_to, .. } | AppFrame::ChildHeads { in_reply_to, .. } | AppFrame::ProjectionCaptureStatus { in_reply_to, .. } | AppFrame::ProjectionCapturePage { in_reply_to, .. } => Some(*in_reply_to),
         AppFrame::DocumentArchive { in_reply_to, .. } => Some(*in_reply_to),
         AppFrame::DocumentArchiveLoad { in_reply_to, .. } => Some(*in_reply_to),
         AppFrame::MediaExportSubmitted { in_reply_to, .. } | AppFrame::MediaExportStatus { in_reply_to, .. } | AppFrame::MediaExportChunk { in_reply_to, .. } => Some(*in_reply_to),

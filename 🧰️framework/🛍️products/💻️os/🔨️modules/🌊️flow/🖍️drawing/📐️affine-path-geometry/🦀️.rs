@@ -99,7 +99,7 @@ pub(super) fn transform_segments(segments: &[PathSegment], transform: Affine2D) 
     let lowered = if arcs { std::borrow::Cow::Owned(cubic_segments(segments)) } else { std::borrow::Cow::Borrowed(segments) };
     lowered
         .iter()
-        .map(|segment| match *segment {
+        .map(|segment| match segment.clone() {
             PathSegment::Move { to } => PathSegment::Move { to: map(to) },
             PathSegment::Line { to } => PathSegment::Line { to: map(to) },
             PathSegment::Quad { ctrl, to } => PathSegment::Quad { ctrl: map(ctrl), to: map(to) },

@@ -92,3 +92,11 @@ fn original_inference_gateway_publishes_partials_before_the_final_result(){
   let fuel=cx.fuel_remaining();drop(owner);drop(cx);caller.retire(fuel).unwrap();
  }
 }
+
+/// 🐘️ A member no turn could hold is refused by name and size; one that fits passes.
+#[test]
+fn a_member_larger_than_a_turn_grant_is_refused_by_name_and_size() {
+    ArtifactInferenceGateway::fits_one_turn("document:pack", 64, 64).expect("fits exactly");
+    let error = ArtifactInferenceGateway::fits_one_turn("document:pack", 65, 64).expect_err("too large");
+    assert!(error.message.starts_with(semio_framework::INFERENCE_MEMBER_TOO_LARGE) && error.message.contains("document:pack") && error.message.contains("65") && error.message.contains("64"), "{}", error.message);
+}

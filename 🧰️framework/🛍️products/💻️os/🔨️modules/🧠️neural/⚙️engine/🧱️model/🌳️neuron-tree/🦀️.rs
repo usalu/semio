@@ -156,6 +156,8 @@ impl FromValue for Tree {
 pub const INPUT_KIND: &str = "input";
 pub const OUTPUT_KIND: &str = "output";
 pub const CLUSTER_KIND: &str = "cluster";
+/// 📞️ The kind of a node that runs the function its `function` param names.
+pub const CALL_KIND: &str = "call";
 
 pub fn contract_channel(neuron: &Neuron) -> (String, Vec<String>) {
     let channel_id = neuron.params.get("channel").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or(neuron.id.as_str()).to_string();

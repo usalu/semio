@@ -1,0 +1,5 @@
+[
+ {"id":"a read descending from the retained writer's control joins it","reader":"descendant","joins":true},
+ {"id":"a read deeper below the retained writer's control joins it","reader":"nested","joins":true},
+ {"id":"an independent read waits until the writer is released","reader":"independent","joins":false}
+]

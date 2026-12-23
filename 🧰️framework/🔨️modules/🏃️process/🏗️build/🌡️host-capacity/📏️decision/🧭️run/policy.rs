@@ -107,7 +107,7 @@ impl Policy {
         request.envelope_per_job_megabytes=Some(base.per_job_megabytes);
         request.preferred_jobs=request.preferred_jobs.min(cargo::units_fitting(ceiling.saturating_sub(fixed))).max(request.minimum_jobs);
         let least=request.booking(request.minimum_jobs)?;
-        if least>reduced_start_megabytes {request.minimum_megabytes=Some(least);request.floor=Some(reduced_start_megabytes);}
+        if least>reduced_start_megabytes {request.minimum_megabytes=Some(reduced_start_megabytes);}
         let request=self.shaped(request,total);
         request.verify()?;
         Ok(SizedCargo {base,request})

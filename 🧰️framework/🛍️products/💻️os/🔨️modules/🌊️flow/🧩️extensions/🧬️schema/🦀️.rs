@@ -180,6 +180,7 @@ pub enum FlowDiagnosticCode {
     InvalidControl,
     InvalidDisplay,
     InvalidTemplate,
+    DanglingWire,
 }
 
 /// 🚨️ One left-out contribution: the extension it came from, the manifest member, the subject and, for a conflict, who keeps it.
@@ -212,6 +213,7 @@ impl FlowExtensionDiagnostic {
             FlowDiagnosticCode::InvalidControl => (format!("The control of {subject:?} has no valid range or choices"), format!("Das Bedienelement für {subject:?} hat keinen gültigen Bereich oder keine Auswahl")),
             FlowDiagnosticCode::InvalidDisplay => (format!("The display {subject:?} names neither an output channel nor a value type"), format!("Die Anzeige {subject:?} nennt weder einen Ausgabekanal noch einen Werttyp")),
             FlowDiagnosticCode::InvalidTemplate => (format!("The template {subject:?} has no id or no nodes"), format!("Die Vorlage {subject:?} hat keine Kennung oder keine Knoten")),
+            FlowDiagnosticCode::DanglingWire => (format!("The wire {kept:?} of template {subject:?} from extension {extension_id:?} names a node the template lacks"), format!("Die Leitung {kept:?} der Vorlage {subject:?} aus der Erweiterung {extension_id:?} nennt einen Knoten, den die Vorlage nicht hat")),
         };
         Self { extension_id: extension_id.into(), plugin_id: plugin_id.into(), code, member: member.into(), subject: subject.into(), other: other.map(Into::into), message: FlowText { en, de } }
     }

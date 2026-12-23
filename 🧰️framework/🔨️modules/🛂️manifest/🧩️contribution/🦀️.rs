@@ -461,13 +461,17 @@ pub struct InferenceArtifactBinding {
 mod inference_frame;
 pub use inference_frame::{encode_inference_frame, inference_frame_prefix, split_inference_frame, take_inference_segment, INFERENCE_CHUNK_BYTES, INFERENCE_CHUNK_MAGIC, INFERENCE_FRAME_MAGIC, INFERENCE_FRAME_PREFIX_BYTES};
 
-/// 📦️ The ONE encoding an artifact binding may name today: the artifact's canonical `pack`/`spr`
-/// pair, each base64, as `{ "pack": "…", "spr": "…" }` under the declared field. A binding naming
-/// anything else is refused at the gateway rather than silently filled with a shape the guest
-/// cannot read.
-pub const INFERENCE_ARTIFACT_PACK_BASE64: &str = "artifact-pack-base64";
+/// 📦️ The encoding for a guest that takes caller parameters: the request body is the caller's own JSON object and the artifact's snapshot pack travels beside it
+/// as the raw dependency member [`INFERENCE_DOCUMENT_DEPENDENCY`]; the binding's `field` is empty.
+pub const INFERENCE_ARTIFACT_PACK_MEMBER: &str = "artifact-pack-member";
 
-/// 🧱️ The encoding for a guest that reads the artifact's canonical `pack` bytes as its WHOLE request body (no JSON
+/// 🗝️ The dependency member carrying the bound artifact's snapshot pack under [`INFERENCE_ARTIFACT_PACK_MEMBER`].
+pub const INFERENCE_DOCUMENT_DEPENDENCY: &str = "document:pack";
+
+/// 🐘️ The prefix of the refusal a guest answers when one request member does not fit into a single turn's memory grant.
+pub const INFERENCE_MEMBER_TOO_LARGE: &str = "inference.member-too-large";
+
+/// 🧱️ The encoding for a guest that reads the artifact's current snapshot pack bytes as its WHOLE request body (no JSON
 /// envelope): the binding's `field` is empty, the host writes `pack` verbatim and refuses any caller body.
 /// Results that are pack wire values are projected to JSON by the gateway.
 pub const INFERENCE_ARTIFACT_PACK_BYTES: &str = "artifact-pack-bytes";

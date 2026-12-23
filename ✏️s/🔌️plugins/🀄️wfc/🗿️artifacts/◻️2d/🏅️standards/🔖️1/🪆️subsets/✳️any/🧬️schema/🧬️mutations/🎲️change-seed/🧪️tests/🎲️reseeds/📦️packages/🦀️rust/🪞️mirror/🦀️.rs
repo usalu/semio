@@ -44,6 +44,15 @@ pub mod standards {
                         pub mod change_solver {
                             pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::*;
                             pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::{diff, inverse};
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
+                            pub mod tests_retunes;
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
+                            pub mod tests_rejects;
+                            #[cfg(test)]
+                            #[path = "../../../../../../⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
+                            pub mod tests_noop;
                         }
                         #[path = "."]
                         pub mod create_slot {

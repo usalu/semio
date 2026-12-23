@@ -19,7 +19,7 @@ describe("openDialog plan", () => {
 });
 
 describe("openDialog answer", () => {
-  for (const entry of fixture.cases) test(`${entry.name} (answer frame)`, () => {
+  for (const entry of fixture.cases) test(`${entry.name} (answer frame)`, async () => {
     const executed: string[] = [];
     const port = {
       observe: createDefaultShellState,
@@ -30,7 +30,7 @@ describe("openDialog answer", () => {
         return null;
       },
     };
-    const { resultFrame } = applyInboundShellCommand(port, 9n, encodeJsonPayload(entry.shellCommand));
+    const { resultFrame } = await applyInboundShellCommand(port, 9n, encodeJsonPayload(entry.shellCommand));
     expect(resultFrame).toEqual({ variant: "shellCommandResult", inReplyTo: 9n, ok: entry.plan.ok, fault: entry.plan.ok ? null : (entry.plan as { fault: string }).fault });
     expect(executed.length).toBe(entry.plan.ok ? 1 : 0);
   });

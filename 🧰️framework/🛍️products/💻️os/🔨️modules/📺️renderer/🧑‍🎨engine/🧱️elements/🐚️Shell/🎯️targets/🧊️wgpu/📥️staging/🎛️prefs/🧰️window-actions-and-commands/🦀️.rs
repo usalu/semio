@@ -13,7 +13,7 @@ impl PrefsState {
     pub fn build_command_panel_row(&self, entry: &ResolvedCommand) -> UiTreeItemNode {
         let definition = &entry.definition;
         let key = command_address_stable_key(&entry.address);
-        let arg_carrying = !definition.args.is_empty();
+        let arg_carrying = semio_framework::args_require_staged_form(&definition.args);
         UiTreeItemNode {
             id: format!("command.{}", key.replace(':', ".")),
             label: Label::data(if arg_carrying { format!("{}…", definition.label.resolve(self.active_terminology(), self.active_locale())) } else { definition.label.resolve(self.active_terminology(), self.active_locale()).to_string() }),

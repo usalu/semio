@@ -4,6 +4,7 @@ import { Graph } from "graphlib";
 import { describe, expect, it } from "vitest";
 import fixture from "../🧫️fixtures/🔣️.json";
 import { clusterLevel, levelFocus, levelInstances, levelSelection } from "../🟦️.ts";
+import { provisionalNodes } from "../../✋️provisional/🟦️.tsx";
 
 const scene = { nodes: [], edges: [], selection: ["note"], editable: true, evalJson: "{}", viewport: { x: 5, y: 5, zoom: 2 }, interactionDomain: { id: "graph", nodeTargetPrefix: "n", edgeTargetPrefix: "e", handleTargetPrefix: "h" }, hostSnapshotJson: JSON.stringify(fixture.hostSnapshot) };
 
@@ -26,6 +27,11 @@ describe("cluster level", () => {
     expect(levelSelection(document, path)).toEqual(expected);
     const oracle = new RegExp(`^${path.map((id) => `${id}::`).join("")}((?:(?!::).)+)$`);
     expect(document.flatMap((id) => oracle.exec(id)?.[1] ?? [])).toEqual(expected);
+  });
+
+  it.each(fixture.provisional)("marks the inner rows that rest on a held value: $nodes", ({ channels, path, nodes }) => {
+    const held = { ...scene, evalJson: JSON.stringify(channels), capabilitiesJson: JSON.stringify({ evaluation: { provisional: ["cluster_1"] } }) };
+    expect(provisionalNodes(clusterLevel(held, path, fixture.operators)!.scene.capabilitiesJson)).toEqual(nodes);
   });
 
   it("reads the instances of a page in item order", () => {

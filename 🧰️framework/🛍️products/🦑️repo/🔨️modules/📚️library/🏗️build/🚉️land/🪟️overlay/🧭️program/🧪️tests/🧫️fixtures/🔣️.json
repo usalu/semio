@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tsconfig": {"target": "ESNext", "module": "ESNext", "moduleResolution": "bundler", "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "skipLibCheck": true, "lib": ["ESNext"], "types": []},
+  "files": {
+    "🧰️framework/value.ts": "export const value=1;\n",
+    "🧰️framework/caller.ts": "import {used} from \"../🌎️hub/use.ts\";\nexport const caller:number=used;\n",
+    "🌎️hub/use.ts": "import {value} from \"../🧰️framework/value.ts\";\nexport const used:number=value;\n"
+  },
+  "staged": {"path": "🧰️framework/value.ts", "text": "export const value=\"one\";\n"},
+  "named": ["🧰️framework/value.ts", "🧰️framework/caller.ts"],
+  "expected": {
+    "diagnostics": [{"file": "🌎️hub/use.ts", "code": 2322}],
+    "program": ["🧰️framework/caller.ts", "🧰️framework/value.ts", "🌎️hub/use.ts"]
+  }
+}

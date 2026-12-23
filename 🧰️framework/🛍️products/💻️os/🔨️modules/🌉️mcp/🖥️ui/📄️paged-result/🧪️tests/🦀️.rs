@@ -37,3 +37,12 @@ fn the_oldest_result_leaves_when_the_store_is_full() {
     assert!(results.read("sess_a", &format!("{}/0", summaries[0])).is_err());
     assert!(summaries[1..].iter().all(|sha256| results.read("sess_a", &format!("{sha256}/0")).is_ok()));
 }
+
+#[test]
+fn an_untrusted_envelope_keeps_its_provenance_and_pages_only_what_is_inside() {
+    let results = PagedResults::new(32, 8, 1 << 20);
+    let mut answer = serde_json::json!({ "untrusted": { "schema": "envelope", "provenance": { "source": "capability-output", "artifactId": "a-long-artifact-identifier" }, "content": { "entries": ["x".repeat(64)] } } });
+    results.page_members("sess_a", &mut answer);
+    assert_eq!(answer["untrusted"]["provenance"]["artifactId"], "a-long-artifact-identifier");
+    assert_eq!(answer["untrusted"]["content"]["paged"], true);
+}

@@ -49,7 +49,7 @@ fn failure_code(solver: Wfc3dSolver) -> String {
 
 fn resumable_result(snapshot: &Wfc3dSnapshot) -> Result<Wfc3dInferenceCommit, String> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
-    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None })?;
+    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None })?;
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     let bytes = driver.completed_output(&mut job, 64, 2_000_000)?;
     let text = std::str::from_utf8(&bytes).map_err(|error| error.to_string())?;
@@ -216,7 +216,7 @@ fn an_oversized_tile_catalogue_is_refused_at_admission() {
     let mut snapshot = two_slot_two_tile();
     snapshot.tiles = (0..(MAX_WFC3D_TILES + 1)).map(|index| tile(&format!("t{index}"), 1.0)).collect();
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(0), snapshot.seed);
-    assert!(Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot), document: None, checkpoint: None }).is_err());
+    assert!(Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot), checkpoint: None }).is_err());
 }
 
 #[test]
@@ -250,9 +250,14 @@ fn the_solver_maps_onto_the_engine_job_config() {
     assert_eq!(Wfc3dSolver { restart: Wfc3dRestart { kind: Wfc3dRestartKind::Luby, base: Some(2), factor: None }, ..Wfc3dSolver::default() }.job_config().restart, RestartSchedule::Luby(2));
 }
 
+/// ⏭️ The identity of a later request: an operation, revision and generation of its own.
+fn later_run(snapshot: &Wfc3dSnapshot) -> semio_framework_job::Operation {
+    semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(1), semio_framework_job::Generation(2), snapshot.seed)
+}
+
 /// 🚪️ Drives one inference to its end and returns its checkpoint, its assignment and why a given checkpoint was refused.
 fn solve_from(operation: semio_framework_job::Operation, snapshot: &Wfc3dSnapshot, checkpoint: Option<Vec<u8>>) -> (Vec<u8>, Wfc3dInferenceCommit, Option<semio_s_plugin_wfc_engine::job::WfcRestoreRefusal>) {
-    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint }).expect("admitted");
+    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint }).expect("admitted");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     let (state, output) = (0..2_000_000)
         .find_map(|_| {
@@ -281,18 +286,266 @@ fn a_checkpoint_of_another_selection_is_refused_and_the_solve_starts_fresh() {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), first.seed);
     let (checkpoint, resumed, _) = solve_from(operation, &first, None);
 
-    let (_, same, refusal) = solve_from(operation, &first, Some(checkpoint.clone()));
+    let (_, same, refusal) = solve_from(later_run(&first), &first, Some(checkpoint.clone()));
     assert_eq!((same, refusal), (resumed, None));
 
     let mut repinned = first.clone();
     repinned.slots[0].pinned_tile_id = Some("b".into());
-    let (_, commit, refusal) = solve_from(operation, &repinned, Some(checkpoint.clone()));
+    let (_, commit, refusal) = solve_from(later_run(&repinned), &repinned, Some(checkpoint.clone()));
     assert_eq!(refusal, Some(WfcRestoreRefusal::Pins));
     assert_eq!(commit.assignments.get("s1").map(String::as_str), Some("b"));
 
     let mut restricted = first.clone();
     restricted.slots[1].restricted_tile_ids = vec!["b".into()];
-    let (_, commit, refusal) = solve_from(operation, &restricted, Some(checkpoint));
+    let (_, commit, refusal) = solve_from(later_run(&restricted), &restricted, Some(checkpoint));
     assert_eq!(refusal, Some(WfcRestoreRefusal::Restrictions));
     assert_eq!(commit.assignments.get("s2").map(String::as_str), Some("b"));
+}
+
+/// 🛎️ One pinned slot, one restricted slot, the neighbour that restriction decides and two free slots.
+fn service_example() -> Wfc3dSnapshot {
+    let mut snapshot = two_slot_two_tile();
+    snapshot.slots = (0..5).map(|index| slot(&format!("s{index}"), f64::from(index))).collect();
+    snapshot.slots[0].pinned_tile_id = Some("a".into());
+    snapshot.slots[1].restricted_tile_ids = vec!["b".into()];
+    snapshot.edges = vec![SlotEdge { id: "e1".into(), from_slot_id: "s1".into(), to_slot_id: "s2".into(), relation: "beside".into() }];
+    snapshot
+}
+
+fn operation_of(snapshot: &Wfc3dSnapshot) -> semio_framework_job::Operation {
+    semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed)
+}
+
+fn served(operation: semio_framework_job::Operation, pack: &[u8], request: semio_plugin::SeededInferenceRequest) -> (Wfc3dInferenceJob, semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver) {
+    let job = <Wfc3dInferenceJob as semio_plugin::RetainedInferenceJob>::admit(operation, pack, request).expect("admitted");
+    (job, semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation))
+}
+
+fn decoded(bytes: &[u8]) -> Wfc3dInferenceCommit {
+    crate::standards::v1::subsets::any::io::text::inferences::decode_inference_value::<Wfc3dInferenceCommit>(std::str::from_utf8(bytes).expect("utf-8")).expect("commit shape")
+}
+
+fn result_of(operation: semio_framework_job::Operation, pack: &[u8], request: semio_plugin::SeededInferenceRequest) -> Wfc3dInferenceCommit {
+    let (mut job, mut driver) = served(operation, pack, request);
+    decoded(&driver.completed_output(&mut job, 64, 2_000_000).expect("the solve completes"))
+}
+
+#[test]
+fn a_job_admitted_from_the_pack_keeps_pins_restrictions_and_the_given_seed() {
+    let document = service_example();
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&document);
+    let own = result_of(operation_of(&document), &pack, semio_plugin::SeededInferenceRequest::default());
+    assert_eq!(own, resumable_result(&document).expect("direct run"));
+    assert_eq!((own.assignments["s0"].as_str(), own.assignments["s1"].as_str(), own.assignments["s2"].as_str()), ("a", "b", "a"));
+    let mut reseeded = document.clone();
+    reseeded.seed = document.seed + 7;
+    let request = || semio_plugin::SeededInferenceRequest { seed: Some(reseeded.seed), checkpoint: None };
+    let first = result_of(operation_of(&reseeded), &pack, request());
+    assert_eq!(first, result_of(operation_of(&reseeded), &pack, request()));
+    assert_eq!(first, resumable_result(&reseeded).expect("direct run"));
+}
+
+#[test]
+fn partial_results_name_only_decided_slots_and_grow_to_all_of_them() {
+    use semio_plugin::RetainedInferenceJob;
+    let document = service_example();
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&document);
+    let result = result_of(operation_of(&document), &pack, semio_plugin::SeededInferenceRequest::default());
+    let (mut job, mut driver) = served(operation_of(&document), &pack, semio_plugin::SeededInferenceRequest::default());
+    assert_eq!(job.cells(), (0, document.slots.len()));
+    let mut counts = vec![0];
+    for _ in 0..100_000 {
+        let ended = driver.step(&mut job, 1, |outcome| matches!(outcome, Some(semio_framework_job::JobOutcomeBorrow::Complete { .. })));
+        let partial = decoded(&job.partial().expect("partial"));
+        assert!(partial.assignments.iter().all(|(slot, tile)| result.assignments.get(slot) == Some(tile)));
+        assert_eq!(job.cells(), (partial.assignments.len(), document.slots.len()));
+        counts.push(partial.assignments.len());
+        if ended {
+            break;
+        }
+    }
+    driver.close(&mut job);
+    assert!(counts.windows(2).all(|pair| pair[0] <= pair[1]), "{counts:?}");
+    assert_eq!(counts.last(), Some(&document.slots.len()));
+}
+
+/// ✂️ The quotes in these ids double in JSON: the raw text stays under the limit and the written text does not.
+#[test]
+fn a_partial_result_is_limited_by_written_text_while_cells_stay_true() {
+    use semio_plugin::RetainedInferenceJob;
+    let mut document = two_slot_two_tile();
+    document.tiles = vec![tile("a", 1.0)];
+    document.rules.clear();
+    document.edges.clear();
+    document.slots = (0..600).map(|index| slot(&format!("{index:04}{}", "\"".repeat(500)), f64::from(index))).collect();
+    let total = document.slots.len();
+    assert!(document.slots.iter().map(|slot| slot.id.len() + 7).sum::<usize>() < WFC_3D_PARTIAL_MAXIMUM_TEXT_BYTES);
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&document);
+    let (mut job, mut driver) = served(operation_of(&document), &pack, semio_plugin::SeededInferenceRequest::default());
+    for _ in 0..2_000_000 {
+        if job.cells().0 == total {
+            break;
+        }
+        driver.step(&mut job, 64, |_| ());
+    }
+    assert_eq!(job.cells(), (total, total));
+    let bytes = job.partial().expect("partial");
+    let named = decoded(&bytes).assignments.len();
+    assert!(named > 0 && named < total, "{named}");
+    assert!(bytes.len() <= WFC_3D_PARTIAL_MAXIMUM_TEXT_BYTES + 32, "{}", bytes.len());
+    driver.close(&mut job);
+}
+
+#[test]
+fn a_checkpoint_resumes_through_the_service_and_an_unreadable_pack_is_refused() {
+    let document = service_example();
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&document);
+    let operation = operation_of(&document);
+    let (checkpoint, uninterrupted, _) = solve_from(operation, &document, None);
+    let (mut job, mut driver) = served(later_run(&document), &pack, semio_plugin::SeededInferenceRequest { seed: None, checkpoint: Some(checkpoint) });
+    let resumed = decoded(&driver.completed_output(&mut job, 64, 2_000_000).expect("the solve completes"));
+    assert_eq!((resumed, job.restore_refusal()), (uninterrupted, None));
+    let refused = <Wfc3dInferenceJob as semio_plugin::RetainedInferenceJob>::admit(operation, b"not a pack", semio_plugin::SeededInferenceRequest::default()).err();
+    assert!(refused.is_some_and(|reason| reason.starts_with("wfc3d-document:")));
+}
+
+/// 🔂️ One turn of the service's job under a work loan of its own.
+fn turned(job: &mut Wfc3dInferenceJob, driver: &mut semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver) -> semio_plugin::InferenceJobTurn {
+    let mut reached = None;
+    driver
+        .turn(|cx| {
+            let deadline = cx.original_absolute_deadline_us();
+            cx.with_original_work_loan(64, deadline, |cx| {
+                reached = Some(semio_plugin::RetainedInferenceJob::turn(job, cx)?);
+                Ok(())
+            })
+        })
+        .expect("turn");
+    reached.expect("one turn reaches one state")
+}
+
+/// 🏁️ Turns a job to its result and returns it with the first checkpoint seen and the cells solved at that moment.
+fn turned_to_complete(job: &mut Wfc3dInferenceJob, driver: &mut semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver) -> (Wfc3dInferenceCommit, Option<(Vec<u8>, usize)>) {
+    let mut first = None;
+    for _ in 0..2_000_000 {
+        match turned(job, driver) {
+            semio_plugin::InferenceJobTurn::Working => {}
+            semio_plugin::InferenceJobTurn::Checkpoint(bytes) => {
+                let solved = semio_plugin::RetainedInferenceJob::cells(job).0;
+                first.get_or_insert((bytes, solved));
+            }
+            semio_plugin::InferenceJobTurn::Complete(bytes) => return (decoded(&bytes), first),
+            semio_plugin::InferenceJobTurn::Refused => panic!("the search was refused"),
+        }
+    }
+    panic!("the search did not end");
+}
+
+#[test]
+fn a_whole_run_through_turn_checkpoints_on_the_way_and_completes() {
+    let document = service_example();
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&document);
+    let operation = operation_of(&document);
+    let (mut job, mut driver) = served(operation, &pack, semio_plugin::SeededInferenceRequest::default());
+    let (result, checkpoint) = turned_to_complete(&mut job, &mut driver);
+    driver.close(&mut job);
+    assert_eq!(result, resumable_result(&document).expect("direct run"));
+    let (checkpoint, solved) = checkpoint.expect("a checkpoint on the way");
+    assert!(solved < document.slots.len(), "{solved}");
+    let (mut job, mut driver) = served(later_run(&document), &pack, semio_plugin::SeededInferenceRequest { seed: None, checkpoint: Some(checkpoint) });
+    let (resumed, _) = turned_to_complete(&mut job, &mut driver);
+    assert_eq!((resumed, job.restore_refusal()), (result, None));
+    driver.close(&mut job);
+}
+
+#[test]
+fn a_run_cancelled_while_the_model_is_compiled_ends_as_cancelled() {
+    use semio_framework_job::JobOutcomeBorrow;
+    let document = service_example();
+    let operation = operation_of(&document);
+    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(document), checkpoint: None }).expect("admitted");
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    let compiling = (0..64).any(|_| {
+        driver.step(&mut job, 1, |_| ());
+        job.cursor > 0
+    });
+    assert!(compiling && job.child.is_none() && job.restore.is_none(), "the model is still being compiled");
+    let reached = (job.stage, job.cursor);
+    semio_framework_job::InteractiveJob::begin_close(&mut job);
+    let cancelled = (0..16).any(|_| {
+        driver.step(&mut job, 64, |outcome| match outcome {
+            Some(JobOutcomeBorrow::Cancelled { .. }) => true,
+            Some(JobOutcomeBorrow::Complete { .. } | JobOutcomeBorrow::Fault { .. }) => panic!("a cancelled run neither completes nor faults"),
+            _ => false,
+        })
+    });
+    assert!(cancelled, "the solve runs on");
+    assert_eq!((job.stage, job.cursor), reached, "a cancelled run compiles no further");
+    assert!(job.child.is_none(), "a cancelled run starts no engine job");
+    driver.close(&mut job);
+}
+
+#[test]
+fn a_cancelled_run_is_refused_through_turn() {
+    let document = service_example();
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&document);
+    let (mut job, mut driver) = served(operation_of(&document), &pack, semio_plugin::SeededInferenceRequest::default());
+    assert!(matches!(turned(&mut job, &mut driver), semio_plugin::InferenceJobTurn::Working));
+    let refused = (0..4096).any(|_| {
+        let reached = driver.turn(|cx| {
+            cx.observe_original_cancellation()?;
+            semio_plugin::RetainedInferenceJob::turn(&mut job, cx)
+        });
+        matches!(reached.expect("cancelled turn"), semio_plugin::InferenceJobTurn::Refused)
+    });
+    assert!(refused);
+    driver.close(&mut job);
+}
+
+/// 📐️ The law's workload: a square grid of slots whose east and south neighbours are related, and tiles every pair of which may touch.
+fn law_workload(workload: &serde_json::Value) -> Wfc3dSnapshot {
+    let side = workload["side"].as_u64().expect("side");
+    let tiles = workload["tiles"].as_u64().expect("tiles");
+    let mut snapshot = two_slot_two_tile();
+    snapshot.slots = (0..side * side).map(|index| slot(&format!("s{index}"), (index % side) as f64)).collect();
+    snapshot.edges = (0..side * side)
+        .flat_map(|index| [(index % side + 1 < side).then_some((index, index + 1)), (index / side + 1 < side).then_some((index, index + side))])
+        .flatten()
+        .map(|(from, to)| SlotEdge { id: format!("e{from}-{to}"), from_slot_id: format!("s{from}"), to_slot_id: format!("s{to}"), relation: "beside".into() })
+        .collect();
+    snapshot.tiles = (0..tiles).map(|index| tile(&format!("t{index}"), 1.0)).collect();
+    snapshot.rules = (0..tiles * tiles).map(|index| GraphRule { id: format!("r{index}"), tile_a_id: format!("t{}", index / tiles), tile_b_id: format!("t{}", index % tiles), relation: None, allowed: true }).collect();
+    snapshot
+}
+
+/// ⏱️ Under a grant that covers the whole solve, the headless job returns to its host a bounded number of times — never once per preview or output part — and costs no more than the law's wall ratio over the headless native driver.
+#[test]
+fn a_whole_solve_grant_settles_the_inference_in_a_bounded_state_walk() {
+    use semio_framework_job::JobOutcomeBorrow;
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/⏱️relay-crossing-grant-law.json")).expect("relay crossing law");
+    let grant = &law["wholeSolveGrant"];
+    let snapshot = law_workload(&law["workload"]);
+    let native_started = std::time::Instant::now();
+    solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("the workload solves natively");
+    let native = native_started.elapsed();
+    let operation = operation_of(&snapshot);
+    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), checkpoint: None }).expect("admitted");
+    job.publish_intermediate = false;
+    let fuel = grant["fuel"].as_u64().expect("fuel");
+    let ceiling = grant["maxCrossings"].as_u64().expect("crossing ceiling");
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::with_work_stock(operation.operation, operation.generation, fuel);
+    let relayed_started = std::time::Instant::now();
+    let settled = (1..=ceiling).find_map(|crossings| {
+        driver.step(&mut job, fuel, |outcome| match outcome {
+            Some(JobOutcomeBorrow::Complete { .. }) => Some((crossings, true)),
+            Some(JobOutcomeBorrow::Fault { .. } | JobOutcomeBorrow::Cancelled { .. }) => Some((crossings, false)),
+            _ => None,
+        })
+    });
+    let relayed = relayed_started.elapsed();
+    driver.close(&mut job);
+    assert!(matches!(settled, Some((_, true))), "the solve did not complete within {ceiling} crossings: {settled:?}");
+    let ratio = relayed.as_secs_f64() / native.as_secs_f64();
+    let wall_ceiling = grant["maxWallRatioToHeadlessNative"].as_f64().expect("wall ratio");
+    assert!(ratio <= wall_ceiling, "the job protocol took {relayed:?} against {native:?} for the headless native driver ({ratio:.2}x); the law allows {wall_ceiling}x");
 }

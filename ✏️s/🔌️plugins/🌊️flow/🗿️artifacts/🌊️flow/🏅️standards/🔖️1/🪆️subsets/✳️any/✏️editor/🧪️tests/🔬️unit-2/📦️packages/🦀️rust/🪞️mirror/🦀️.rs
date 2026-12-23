@@ -196,5 +196,8 @@ pub mod editor {
         #[cfg(test)]
         #[path = "../../../../⚖️declared-verbs/🦀️.rs"]
         pub mod declared_verb_laws;
+        #[cfg(test)]
+        #[path = "../../../../🎛️patch-field-forms/🦀️.rs"]
+        pub mod patch_field_form_laws;
     }
 }

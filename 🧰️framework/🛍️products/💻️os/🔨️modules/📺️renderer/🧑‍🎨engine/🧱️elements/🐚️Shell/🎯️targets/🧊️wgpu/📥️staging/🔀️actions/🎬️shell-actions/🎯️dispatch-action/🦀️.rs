@@ -71,11 +71,30 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.dispatch_action_for_owner(action, None)
     }
 
+    /// 🚧️ Runs a picker's follow-up action under the agent run that asked for the pick.
+    pub fn dispatch_action_for_owner<'a>(&'a mut self, action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<(), String>> {
+        shell_turn(async move {
+            let guard = &mut self.chrome.chrome_build.agent.replacement_guard;
+            let previous = guard.current();
+            let cause = previous.or_else(|| guard.action_cause(&action.controller_id, &action.action));
+            guard.enter(cause);
+            let dispatched = self.dispatch_caused_action(action, action_owner).await;
+            self.chrome.chrome_build.agent.replacement_guard.enter(previous);
+            dispatched
+        })
+    }
+
     /// 🪪️ Dispatches a callback to its retained app owner, refusing a retired instance.
-    pub fn dispatch_action_for_owner<'a>(&'a mut self, mut action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<(), String>> {
+    fn dispatch_caused_action<'a>(&'a mut self, mut action: ActionDescriptor, action_owner: Option<(String, u32)>) -> ShellTurn<'a, Result<(), String>> {
 
         shell_turn(async move {
             self.chrome.chrome_build.refused_guest_fault = None;
+            if self.chrome.chrome_build.agent.replacement_guard.current().is_some() && semio_renderer_wgpu_shell_surfaces::loads_outside_effects(&action.controller_id, &action.action) {
+                if let Some((plugin, instance)) = action_owner.clone().or_else(|| self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id))) {
+                    let locale = self.prefs.active_locale();
+                    if semio_renderer_wgpu_shell_surfaces::holds_agent_replacement(&mut self.chrome, locale, &plugin, instance, &[None], chrome_now_ms() as u64) { return Err("approval.required".into()); }
+                }
+            }
             if action_owner.is_some() && self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).is_none() { return Err("action owner is no longer mounted".into()); }
             let owner = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
             self.settle.document_load_operations.bind(owner);
@@ -339,6 +358,8 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return Err(self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome));
             }
             if let Some(key) = &cancelled_handoff { self.settle.document_load_operations.discard_cancelled_handoff(key, &mut result.requested_effects); }
+            self.chrome.chrome_build.agent.observe_agent_run(&session.plugin_id, session.instance_id, &result.output, crate::loads_document(&result.requested_effects));
+            if let Some(operation) = semio_renderer_wgpu_shell_surfaces::started_operation(&result.output) { self.chrome.chrome_build.agent.replacement_guard.note_operation(&session.plugin_id, session.instance_id, operation); }
             self.observe_invocation_history(result.history_patch.as_ref()).await;
             self.input.observe_interaction_output(&result.output);
             if record_tutorial_after_acceptance {

@@ -362,5 +362,5 @@ pub(super) fn export(doc:&LayoutSnapshot,control:&mut InterchangeControl<'_>)->R
     member(&mut archive,"designmap.xml",element("Document",vec![("xmlns:idPkg",NS.into()),("DOMVersion","8.0".into()),("Self","d".into()),("Name",doc.name.clone())],design))?;
     member(&mut archive,"META-INF/container.xml",element("container",vec![("version","1.0".into()),("xmlns","urn:oasis:names:tc:opendocument:xmlns:container".into())],vec![element("rootfiles",Vec::new(),vec![element("rootfile",vec![("full-path","designmap.xml".into()),("media-type","text/xml".into())],Vec::new())])]))?;
     let value=semio_s_artifact_stdio_idml::IdmlPackage::from_archive(archive)?.encode()?;
-    Ok(InterchangeResult{value,fidelity:"editable-subset",diagnostics:vec![diagnostic("layout.idml.subset","IDML DOMVersion 8.0 pages/spreads, one-page parent templates, rectangular/text/image frames, Unicode styled stories, opacity and raster bytes are exported. Nested/threaded master semantics, color profiles, print/data semantics and nonrectangular background traces require review.")]})
+    Ok(InterchangeResult{value,fidelity:"editable-subset",diagnostics:vec![crate::interchange::loss("layout.idml.subset", None)]})
 }

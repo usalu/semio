@@ -19,9 +19,12 @@ export function actionResultOfV1(blobs:readonly Uint8Array[]):Uint8Array<ArrayBu
  return new Uint8Array(bytes);
 }
 
+/** 🎲️ Deterministic bytes that do not compress, for tests that reason about the bytes a blob takes on disk. */
+export const noiseV1=(label:string,length:number):Uint8Array<ArrayBuffer>=>new Uint8Array(createHash("shake256",{outputLength:length}).update(label).digest());
+
 /** 📤️ Puts `count` distinct blobs and the action result naming them to the store (namespace `main`), and answers the key of the entry and the digests of its blobs. */
-export async function publishEntryV1(store:RemoteCacheStoreV1,name:string,count:number=1,repeat:number=30):Promise<Readonly<{key:string;hashes:readonly string[]}>>{
- const blobs=Array.from({length:count},(_,index)=>new TextEncoder().encode(`${name}-${index}-`.repeat(repeat))),result=actionResultOfV1(blobs),key=sha256V1(new TextEncoder().encode("ac-"+name)),hashes=blobs.map(sha256V1);
+export async function publishEntryV1(store:RemoteCacheStoreV1,name:string,count:number=1,repeat:number=30,blobOf:(label:string)=>Uint8Array=label=>new TextEncoder().encode(label.repeat(repeat))):Promise<Readonly<{key:string;hashes:readonly string[]}>>{
+ const blobs=Array.from({length:count},(_,index)=>blobOf(`${name}-${index}-`)),result=actionResultOfV1(blobs),key=sha256V1(new TextEncoder().encode("ac-"+name)),hashes=blobs.map(sha256V1);
  for(const [index,blob] of blobs.entries())await store.put("main","cas",hashes[index]!,bodyV1(blob),{mode:"content",verify:true,declaredLength:blob.length});
  await store.put("main","ac",key,bodyV1(result),{mode:"replace",declaredLength:result.length});
  return {key,hashes};

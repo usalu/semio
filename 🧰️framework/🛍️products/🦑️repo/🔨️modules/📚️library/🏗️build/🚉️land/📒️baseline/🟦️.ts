@@ -144,7 +144,7 @@ function interpret(files:readonly string[],outcome:Readonly<{passed:boolean;fail
 
 async function measure(setup:LandBaselineSetupV1,request:LandBaselineRequestV1,files:readonly string[]):Promise<Map<string,MeasureV1>>{
  try{
-  const answer=setup.remote===undefined?undefined:await setup.remote({gate:{kind:"tests",paths:files},changeset:EMPTY,language:request.language,...request.notice?{notice:request.notice}:{},...request.signal?{signal:request.signal}:{}});
+  const answer=setup.remote===undefined?undefined:await setup.remote({gate:{kind:"tests",paths:files},changeset:EMPTY,language:request.language,measurement:true,...request.notice?{notice:request.notice}:{},...request.signal?{signal:request.signal}:{}});
   if(answer?.kind==="verdict")return interpret(files,{passed:answer.passed,failures:answer.failures??[],notVerified:answer.notVerified??[],expired:[]},request.language);
   const local=await setup.tests({overlay:setup.root,state:machinePathV1(realpathSync(setup.root),".cache"),files,...request.signal?{signal:request.signal}:{}});
   return interpret(files,{passed:local.passed,failures:local.failures??[],notVerified:local.notVerified??[],expired:local.expired??[]},request.language);

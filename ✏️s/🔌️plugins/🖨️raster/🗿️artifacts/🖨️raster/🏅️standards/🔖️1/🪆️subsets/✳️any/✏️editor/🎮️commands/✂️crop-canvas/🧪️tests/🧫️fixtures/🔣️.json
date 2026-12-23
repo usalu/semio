@@ -1,0 +1,11 @@
+{
+  "canvas": { "x": -4, "y": -4, "width": 8, "height": 8 },
+  "layer": { "x": 1, "y": -1, "width": 4, "height": 4 },
+  "cases": [
+    { "name": "a rectangle over part of the layer", "payload": { "x": -2, "y": -1, "width": 3, "height": 2 }, "expected": { "x": -2, "y": -1, "width": 3, "height": 2 } },
+    { "name": "a rectangle growing past the old canvas", "payload": { "x": -6, "y": -5, "width": 12, "height": 9 }, "expected": { "x": -6, "y": -5, "width": 12, "height": 9 } },
+    { "name": "the unchanged canvas", "payload": { "x": -4, "y": -4, "width": 8, "height": 8 }, "expected": null },
+    { "name": "an empty rectangle", "payload": { "x": 0, "y": 0, "width": 0, "height": 2 }, "expected": "raster.transform.invalid" },
+    { "name": "an origin beyond the coordinate limit", "payload": { "x": 2000000, "y": 0, "width": 2, "height": 2 }, "expected": "raster.transform.invalid" }
+  ]
+}

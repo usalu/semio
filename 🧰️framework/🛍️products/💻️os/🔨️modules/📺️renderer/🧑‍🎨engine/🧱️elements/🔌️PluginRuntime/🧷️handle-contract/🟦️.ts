@@ -1,6 +1,7 @@
 import type { NaturalSourceActionV1, NaturalSourceControlV1, NaturalSourceFileV1 } from "../📚️natural-source/🟦️.ts";
 import type { ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
 import type { PluginOperationDiagnostic } from "../📬️typed-result/🟦️.ts";
+import type { TypedOperationToken } from "@semio-tech/framework/actor/wire-turn";
 import type { SemioFaultError } from "@semio-tech/framework";
 import type {OwnedUiSurfaceLease} from '../🧺️handle-ui-intake/lease.ts';
 import type {PluginUiRefreshSectionResponse} from '@semio-tech/framework';
@@ -272,6 +273,8 @@ export type PluginWasmHandle = {
   readonly subscribeOperationDiagnostics: (instanceId: number, listener: (receipt: PluginOperationDiagnostic) => void) => () => void;
   /** 📣️ Subscribes to the typed-operation fault pages of this instance that no awaiting host call received — a refusal settled after the call that started the operation returned (an out-of-range page, an unknown field, a declined save). Each arrives as the {@link SemioFaultError} the page decodes to, carrying its code, params and severity for the fault catalog. Returns the unsubscribe. */
   readonly subscribeOperationFaults: (instanceId: number, listener: (error: SemioFaultError) => void) => () => void;
+  /** 🎬️ Subscribes to the exact token under which each typed operation of this instance ended, on its terminal or fault page. It also ends an operation that publishes no completion, such as a cancelled one. Returns the unsubscribe. */
+  readonly subscribeOperationTerminals: (instanceId: number, listener: (token: TypedOperationToken) => void) => () => void;
   readonly subscribeOperationCompletions: (instanceId: number, listener: (completion: PluginOperationCompletion) => void) => () => void;
   /** 🎞️ Subscribes to what a running operation hands the shell mid-operation: the `UiDirtyScope` to refresh (a tool run's
    * live process) and the `HistoryPatch` a running history replay publishes (its stage and `done/total`), each absent

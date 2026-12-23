@@ -42,7 +42,7 @@ pub fn io() -> IoDeclaration {
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: WFC_GRID3D_DIALECT,
-        schema: SchemaDeclaration { descriptor: schema::grid3d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },
+        schema: SchemaDeclaration { descriptor: schema::grid3d_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: vec![crate::host::inferences::grid3d_inference_service()] },
         io: io(),
         viewer: viewer_surface::<viewer::Grid3dViewer, PA>(viewer::create_grid3d_viewer()),
         editor: editor_surface::<editor::Grid3dEditor, PA>(editor::create_grid3d_editor()),

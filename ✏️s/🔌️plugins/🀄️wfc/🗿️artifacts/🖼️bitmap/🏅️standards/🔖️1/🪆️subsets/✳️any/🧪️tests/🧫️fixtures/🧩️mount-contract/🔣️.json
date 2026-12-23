@@ -32,7 +32,8 @@
     "paint-input-stroke",
     "pin-solution",
     "restore-pins",
-    "change-solver"
+    "change-solver",
+    "restrict-pixels"
   ],
   "examples": [
     {

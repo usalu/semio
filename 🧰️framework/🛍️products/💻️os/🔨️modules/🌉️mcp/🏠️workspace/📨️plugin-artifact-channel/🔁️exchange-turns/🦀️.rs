@@ -60,9 +60,7 @@ impl PluginArtifactChannel {
             let turn = self.exchange_one_turn(instance, real_command, seq, scope);
             if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] turn t={}ms seq={seq} {}: {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis()), match &turn { Ok(CommandTurn::Settled(_)) => "settled", Ok(CommandTurn::MoreWork) => "more-work", Err(_) => "error" }, self.instances.get(&instance).map_or_else(String::new, |poll| poll.pending_diagnostic())); }
             let turn = match turn {
-                Ok(CommandTurn::MoreWork) if matches!(real_command, store::AppCommand::MediaOut { .. }) => {
-                    scope.advance(ActivationPhase::ReadingDocument, 0.5).map(|()| CommandTurn::MoreWork)
-                }
+                Ok(turn) if matches!(real_command, store::AppCommand::MediaOut { .. }) => scope.advance(ActivationPhase::ReadingDocument, 0.5).map(|()| turn),
                 result => result,
             };
             match turn {
@@ -156,6 +154,7 @@ impl PluginArtifactChannel {
         self.pending_command_closes.prepare_suspend(u64::from(instance), seq).map_err(|fault| Self::not_wired("suspending command owner", format!("{}: {}", fault.code.0, fault.message)))?;
         let mut resumed = false;
         let mut published: Vec<String> = Vec::new();
+        let mut unreadable: Vec<u8> = Vec::new();
         let outcome = self.with_native_turn_scoped(instance, std::slice::from_ref(&event), scope, |channel, turn| {
             channel.pending_command_closes.resume(u64::from(instance), seq).map_err(|fault| Self::not_wired("resuming command owner", format!("{}: {}", fault.code.0, fault.message)))?;
             resumed = true;
@@ -169,7 +168,7 @@ impl PluginArtifactChannel {
             }
             for effect in &turn.effects { channel.note_deferred(effect); channel.capture_local_interaction(instance, effect); }
             let pending = channel.pending_exchanges.get_mut(instance).expect("pending exchange was admitted");
-            for effect in &turn.effects { Self::admit_reply_frame(pending, instance, seq, effect); }
+            for effect in &turn.effects { unreadable.extend(Self::admit_reply_frame(pending, instance, seq, effect)); }
             if matches!(progress, semio_framework::kernel::CommandBatchProgress::Faulted) && pending.ingress_fault.is_none() {
                 pending.ingress_fault = Some(ingress_fault_text(&turn.command_ingress));
             }
@@ -183,7 +182,7 @@ impl PluginArtifactChannel {
             semio_framework::kernel::CommandBatchProgress::Complete => {
                 self.pending_command_closes.remove_terminal(u64::from(instance), seq).map_err(|fault| Self::not_wired("terminal command owner", format!("{}: {}", fault.code.0, fault.message)))?;
                 let mut pending = self.pending_exchanges.remove(instance).expect("terminal pending exchange");
-                if let Err(fault) = self.await_response(instance, seq, &mut pending.response, scope, matches!(real_command, store::AppCommand::MediaOut { .. })) {
+                if let Err(fault) = self.await_response(instance, seq, &mut pending.response, unreadable, scope, matches!(real_command, store::AppCommand::MediaOut { .. })) {
                     while !pending.response.close_step(semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES).0 {}
                     return Err(Fault { code: fault.code, message: format!("{}; the acknowledging turn published {}", fault.message, named_shapes(&published)) });
                 }
@@ -209,32 +208,30 @@ impl PluginArtifactChannel {
     }
 
     /// 📬️ Admits one effect, if it is THIS command's answer. [Design notes](README.md#source-notes-192).
-    fn admit_reply_frame(pending: &mut PendingExchange, instance: u32, seq: u64, effect: &semio_framework::kernel::Effect) {
-        let Some(payload) = shell_app_frame_payload(instance, effect) else {
-            return;
-        };
-        let Some(prefix)=store::app_frame_reply_prefix(payload)else{return};
-        if prefix.done && pending.response.holds_frame() {
-            return;
-        }
-        if prefix.answers(seq) {
+    fn admit_reply_frame(pending: &mut PendingExchange, instance: u32, seq: u64, effect: &semio_framework::kernel::Effect) -> Option<u8> {
+        let payload = shell_app_frame_payload(instance, effect)?;
+        let Some(prefix) = store::app_frame_reply_prefix(payload) else { return payload.first().copied() };
+        if !(prefix.done && pending.response.holds_frame()) && prefix.answers(seq) {
             pending.response.admit_frame(payload);
         }
+        None
     }
 
     /// 📮️ Wakes the guest until it publishes the frame answering `seq`, once its command ingress has [Design notes](README.md#source-notes-234).
-    fn await_response(&mut self, instance: u32, seq: u64, response: &mut PendingResponsePage, scope: &ActivationScope, media: bool) -> Result<(), Fault> {
-        let deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
+    fn await_response(&mut self, instance: u32, seq: u64, response: &mut PendingResponsePage, mut unreadable: Vec<u8>, scope: &ActivationScope, media: bool) -> Result<(), Fault> {
+        let mut deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
         let mut foreign: Vec<u64> = Vec::new();
         let mut next_events = vec![semio_framework::kernel::Event::Wake];
-        while matches!(response, PendingResponsePage::Empty) || next_events.iter().any(|event| !matches!(event, semio_framework::kernel::Event::Wake)) {
-            let outcome = self.with_native_turn_scoped_disposition(instance, &next_events[..1], scope, |channel, turn| {
+        while matches!(response, PendingResponsePage::Empty) || !self.spawned_jobs.is_empty() || next_events.iter().any(|event| !matches!(event, semio_framework::kernel::Event::Wake)) {
+            let job_scope = self.owe_spawned_jobs(instance, &mut next_events, scope)?;
+            let outcome = self.with_native_turn_scoped_disposition(instance, &next_events[..1], job_scope.as_ref().unwrap_or(scope), |channel, turn| {
                 for effect in &turn.effects {
                     channel.note_deferred(effect);
+                    channel.capture_job_refusal(instance, effect);
                     channel.capture_local_interaction(instance, effect);
                     if let semio_framework::kernel::Effect::Respond { req, .. } = effect { foreign.push(req.0); }
                     let Some(payload) = shell_app_frame_payload(instance, effect) else { continue; };
-                    let Some(prefix) = store::app_frame_reply_prefix(payload) else { continue; };
+                    let Some(prefix) = store::app_frame_reply_prefix(payload) else { unreadable.extend(payload.first()); continue; };
                     if prefix.answers(seq) && matches!(response, PendingResponsePage::Empty) { response.admit_frame(payload); }
                 }
                 Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
@@ -250,9 +247,17 @@ impl PluginArtifactChannel {
                 next_events.extend(completed);
                 idle = false;
             }
+            if !self.spawned_jobs.is_empty() {
+                self.settle_spawned_jobs(&next_events, idle && admitted)?;
+                deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
+                if !self.spawned_jobs.is_empty() { continue; }
+            }
             if matches!(response, PendingResponsePage::Empty) && idle && admitted {
                 if !foreign.is_empty() {
                     return Err(Fault { code: "channel.not-wired".to_string(), message: format!("the guest acknowledged command seq {seq} and answered request(s) {foreign:?} instead") });
+                }
+                if !unreadable.is_empty() {
+                    return Err(Fault { code: "channel.not-wired".to_string(), message: format!("the guest answered command seq {seq} with frame tag(s) {unreadable:?} this gateway cannot classify") });
                 }
                 response.stamp_settled();
                 return Ok(());

@@ -20,6 +20,7 @@ impl HeadlessWorkspace {
             repo_root: find_repo_root().ok(),
             catalog: Arc::new(WorkspaceCatalog::fixed(catalog)),
             open_probes: Mutex::new(HashMap::new()),
+            installed_kinds: Mutex::new(None),
             action_adapter: Mutex::new(None),
             #[cfg(not(target_arch = "wasm32"))]
             root_actions: OnceLock::new(),
@@ -30,6 +31,8 @@ impl HeadlessWorkspace {
             hub_driver: None,
             #[cfg(not(target_arch = "wasm32"))]
             plugin_components: find_repo_root().ok().map(PluginComponentSource::Repo),
+            #[cfg(not(target_arch = "wasm32"))]
+            merge_policy_dir: crate::merge_policy::default_merge_policy_dir(),
         }
     }
 
@@ -143,7 +146,7 @@ impl HeadlessWorkspace {
             WorkspaceOrigin::Hub { space_id, .. } => space_id.as_str(),
             WorkspaceOrigin::Folder { .. } => "folder",
         };
-        format!("agent:{}@{scope}", self.principal)
+        format!("agent:{}@{scope}", self.principal.strip_prefix("agent:").unwrap_or(&self.principal))
     }
 
     /// 🗂️ Every document id currently known to this workspace: the union of (a) every id this See [design notes](README.md).

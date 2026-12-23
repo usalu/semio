@@ -28,6 +28,24 @@ export function applySetActiveToolEffect({ writeToolRegister, effect, nextViewSt
   return nextViewState;
 }
 
+/** 🧭️ Tells the exact window's program about a tool it switched itself, without re-entering the shell's tool toggling. */
+export async function notifyProgramToolChange<T extends { readonly requestedEffects?: readonly Effect[] }>({ windowId, toolId, current, notify, apply }: {
+  readonly windowId: string | undefined;
+  readonly toolId: string;
+  readonly current: () => boolean;
+  readonly notify: (windowId: string, toolId: string) => Promise<T>;
+  readonly apply: (response: T) => Promise<void>;
+}): Promise<void> {
+  if (!current()) return;
+  if (!windowId) throw new Error("tool-notification.window-unresolved");
+  const response = await notify(windowId, toolId);
+  if (!current()) return;
+  const effects = response.requestedEffects ?? [];
+  const recursive = effects.some(effect => typeof effect !== "string" && "setActiveTool" in effect);
+  await apply(recursive ? { ...response, requestedEffects: effects.filter(effect => typeof effect === "string" || !("setActiveTool" in effect)) } : response);
+  if (recursive) throw new Error("tool-notification.recursive-effect");
+}
+
 /** 💬️ Opens an owned dialog when the effect's session is still the shown one. */
 export function applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin }: Pick<ShellCoreAfterSpawnedSession, "shellStateRef" | "spawnedAppsRef" | "makeOwnedDialog" | "liveDialogRef" | "dispatch"> & {
   readonly effect: Extract<Effect, Readonly<Record<"openDialog", unknown>>>;

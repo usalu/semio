@@ -203,6 +203,9 @@ impl<J: InteractiveJob + 'static> BatchJobSession<J> {
 
     /// 🗂️ Exposes the complete borrowed continuation after the same physical receipt fence.
     pub fn checked_out_continuation(&self)->Option<OriginalJobContinuationView<'_>>{self.checked_out.as_ref().and_then(WorkerJobOutcome::continuation)}
+    /// 🛑️ The typed refusal a checked-out job ended with instead of an outcome: a step it refused hands its cause back as a continuation.
+    pub fn checked_out_refusal(&self)->Option<&OriginalTurnFailure>{let original=self.checked_out.as_ref()?;original.retained_failure().or_else(||original.continuation().and_then(|view|view.callback))}
+
     pub fn checked_out_outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>{match self.checked_out.as_ref(){Some(original)=>original.outcome(),None=>Ok(None)}}
 
     pub fn callback_verdict(&self) -> Option<&semio_framework_trace::CallbackVerdict> {

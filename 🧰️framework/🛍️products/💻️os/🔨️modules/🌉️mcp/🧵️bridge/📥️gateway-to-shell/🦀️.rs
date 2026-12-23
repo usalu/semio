@@ -15,7 +15,7 @@ use super::shared_types::{ApprovalDecision, ApprovalWithdrawal, BridgeRefusal};
 #[value(tag = "variant", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum GatewayToShell {
     Welcome { bridge_version: u16, connection: String, principal: String },
-    ShellCommand { seq: u64, command: Vec<u8> },
+    ShellCommand { seq: u64, command: Vec<u8>, approved: bool },
     AppCommand { seq: u64, instance_id: String, command: Vec<u8> },
     ApprovalRequested { approval_id: String, summary: String },
     ApprovalResolved { approval_id: String, decision: ApprovalDecision },
@@ -70,7 +70,7 @@ impl GatewayToShell {
     pub fn encoded_len(&self) -> Option<usize> {
         match self {
             GatewayToShell::Welcome { connection, principal, .. } => 3usize.checked_add(bridge_wire_field_len(connection.len())?)?.checked_add(bridge_wire_field_len(principal.len())?),
-            GatewayToShell::ShellCommand { command, .. } => 9usize.checked_add(bridge_wire_field_len(command.len())?),
+            GatewayToShell::ShellCommand { command, .. } => 10usize.checked_add(bridge_wire_field_len(command.len())?),
             GatewayToShell::AppCommand { instance_id, command, .. } => 9usize.checked_add(bridge_wire_field_len(instance_id.len())?)?.checked_add(bridge_wire_field_len(command.len())?),
             GatewayToShell::ApprovalRequested { approval_id, summary } => 1usize.checked_add(bridge_wire_field_len(approval_id.len())?)?.checked_add(bridge_wire_field_len(summary.len())?),
             GatewayToShell::ApprovalResolved { approval_id, .. } => 2usize.checked_add(bridge_wire_field_len(approval_id.len())?),
@@ -104,10 +104,11 @@ impl GatewayToShell {
                 wire::write_string(&mut buf, connection);
                 wire::write_string(&mut buf, principal);
             }
-            GatewayToShell::ShellCommand { seq, command } => {
+            GatewayToShell::ShellCommand { seq, command, approved } => {
                 wire::write_u8(&mut buf, 1);
                 wire::write_u64(&mut buf, *seq);
                 wire::write_bytes(&mut buf, command);
+                wire::write_bool(&mut buf, *approved);
             }
             GatewayToShell::AppCommand { seq, instance_id, command } => {
                 wire::write_u8(&mut buf, 2);
@@ -179,10 +180,11 @@ impl GatewayToShell {
                 writer.field(connection.as_bytes());
                 writer.field(principal.as_bytes());
             }
-            Self::ShellCommand { seq, command } => {
+            Self::ShellCommand { seq, command, approved } => {
                 writer.push(&[1]);
                 writer.push(&seq.to_le_bytes());
                 writer.field(command);
+                writer.push(&[u8::from(*approved)]);
             }
             Self::AppCommand { seq, instance_id, command } => {
                 writer.push(&[2]);
@@ -254,7 +256,7 @@ impl GatewayToShell {
         let tag = reader.read_u8()?;
         let frame = match tag {
             0 => GatewayToShell::Welcome { bridge_version: reader.read_u16()?, connection: reader.read_string()?, principal: reader.read_string()? },
-            1 => GatewayToShell::ShellCommand { seq: reader.read_u64()?, command: reader.read_bytes()? },
+            1 => GatewayToShell::ShellCommand { seq: reader.read_u64()?, command: reader.read_bytes()?, approved: reader.read_bool()? },
             2 => GatewayToShell::AppCommand { seq: reader.read_u64()?, instance_id: reader.read_string()?, command: reader.read_bytes()? },
             3 => GatewayToShell::ApprovalRequested { approval_id: reader.read_string()?, summary: reader.read_string()? },
             4 => GatewayToShell::ApprovalResolved { approval_id: reader.read_string()?, decision: ApprovalDecision::from_tag(reader.read_u8()?)? },

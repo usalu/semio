@@ -98,7 +98,7 @@ use fixture_tree_projection_and_scenes::project_fixture_node;
 #[path = "👯️paired-apps-history-and-convergence-laws/🦀️.rs"]
 mod paired_apps_history_and_convergence_laws;
 pub use paired_apps_history_and_convergence_laws::{
-    assert_declared_actions_bridge_to_commands, assert_ingest_idempotent,
+    assert_declared_actions_bridge_to_commands, assert_every_declared_action_has_a_handler, assert_ingest_idempotent,
     assert_proposes_transaction, assert_registered_ingest_idempotent,
     assert_registered_ingest_idempotent_with_members, assert_transaction_commits_as_one_edit,
     assert_transaction_rollback_leaves_state_untouched, assert_two_instances_converge,

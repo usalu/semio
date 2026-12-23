@@ -7,8 +7,9 @@ import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/
 import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { validateExtent, type PixelImage, type PixelPoint, type SelectionMerge } from "@semio-tech/framework/pixels/editing";
 import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor } from "./⌨️keyboard/🟦️.ts";
-import { layerPoint, pixelLayers, maskLayers, pixelGestureRevision, restoreSelection, type PixelLayer } from "./🟦️.ts";
+import { layerPoint, pixelLayers, maskLayers, pixelGestureRevision, restoreSelection, paintSelectionOverlay, type PixelLayer } from "./🟦️.ts";
 import {preparePixelSourceBytes,prepareBlankPixelSource,pixelReadbackView} from "./📥️source/🟦️.ts";
+import {parsePaint2dAssets} from "../🖼️images/🟦️.ts";
 import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,paintStrokePreview,redrawsWholePath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
 import {gradientArgs,gradientKey,paintGradientPreview,type GradientDraft} from "./🌈️gradient/🟦️.ts";
 
@@ -71,24 +72,25 @@ const labels = {
 const STROKE_STREAM_BATCH=16;
 let strokePress=0;
 
-async function decodeLayer(layer:PixelLayer,assetsJson:string,signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<PixelImage> {
+/** 💧️ Reads the one pixel at `x`, `y` of a layer image without copying the rest of it, or `null` outside the image. */
+async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,target:"pixels"|"mask",signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<Uint8Array|null> {
   validateExtent(layer.width,layer.height);
   if(signal.aborted) throw new DOMException("Cancelled","AbortError");
-  if(!layer.imageKey) return prepareBlankPixelSource(layer.width,layer.height,layer.target,{signal,onProgress});
-  const assets=JSON.parse(assetsJson) as Record<string,{mime:string;data:string}>;
-  const asset=assets[layer.imageKey];
+  const inside=(width:number,height:number)=>x>=0&&y>=0&&x<width&&y<height;
+  if(!layer.imageKey) return inside(layer.width,layer.height)?(await prepareBlankPixelSource(1,1,target,{signal,onProgress})).pixels:null;
+  const asset=parsePaint2dAssets(assetsJson)[layer.imageKey];
   if(!asset) throw new Error("Layer image is unavailable");
   const bytes=await preparePixelSourceBytes(asset.data,{signal,onProgress});
   const bitmap=await createImageBitmap(new Blob([bytes],{type:asset.mime}));
   try {
     if(signal.aborted) throw new DOMException("Cancelled","AbortError");
     validateExtent(bitmap.width,bitmap.height);
-    const canvas=document.createElement("canvas");canvas.width=bitmap.width;canvas.height=bitmap.height;
+    if(!inside(bitmap.width,bitmap.height)) return null;
+    const canvas=document.createElement("canvas");canvas.width=1;canvas.height=1;
     const context=canvas.getContext("2d",{willReadFrequently:true});
     if(!context) throw new Error("Pixel canvas is unavailable");
-    context.drawImage(bitmap,0,0);
-    const pixels=pixelReadbackView(context.getImageData(0,0,bitmap.width,bitmap.height).data);
-    return {width:bitmap.width,height:bitmap.height,pixels};
+    context.drawImage(bitmap,x,y,1,1,0,0,1,1);
+    return pixelReadbackView(context.getImageData(0,0,1,1).data);
   } finally { bitmap.close(); }
 }
 
@@ -202,16 +204,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
       const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext("2d");if(!ctx) return;
       const image=ctx.createImageData(w,h),alpha=ctx.createImageData(w,h);
-      for(let from=0;from<mask.length;from+=32768) {
-        if(controller.signal.aborted) return;
-        for(let i=from;i<Math.min(from+32768,mask.length);i++) {
-          if(!mask[i]) continue;
-          alpha.data[i*4+3]=mask[i]!;
-          const edge=i%w===0||i%w===w-1||i<w||i>=mask.length-w||!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w];
-          image.data.set(edge?[255,255,255,220]:[40,120,220,Math.round(mask[i]!*0.2)],i*4);
-        }
-        await new Promise<void>(resolve=>setTimeout(resolve,0));
-      }
+      try{await paintSelectionOverlay(mask,w,image.data,alpha.data,{signal:controller.signal});}catch{return;}
       if(controller.signal.aborted) return;
       const coverageCanvas=document.createElement("canvas");coverageCanvas.width=w;coverageCanvas.height=h;
       coverageCanvas.getContext("2d")?.putImageData(alpha,0,0);clip.current=coverageCanvas;
@@ -220,19 +213,20 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     return ()=>controller.abort();
   },[mask,active?.width,active?.height]);
   const sampled=usesSource(tool)||tool==="smudge";
+  const sourceData=sampled&&active?.imageKey?parsePaint2dAssets(assetsJson)[active.imageKey]?.data:undefined;
   useEffect(()=>{
     sourceImage.current=null;
     if(!sampled||!active?.imageKey||typeof createImageBitmap!=="function")return;
     const controller=new AbortController(),imageKey=active.imageKey;
     void (async()=>{
-      const asset=(JSON.parse(assetsJson) as Record<string,{mime:string;data:string}>)[imageKey];
+      const asset=parsePaint2dAssets(assetsJson)[imageKey];
       if(!asset)return;
       const bytes=await preparePixelSourceBytes(asset.data,{signal:controller.signal});
       const bitmap=await createImageBitmap(new Blob([bytes],{type:asset.mime}));
       if(controller.signal.aborted)bitmap.close();else{sourceImage.current=bitmap;schedulePaint(true);}
     })().catch(cause=>{if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:String(cause));});
     return ()=>{controller.abort();sourceImage.current?.close();sourceImage.current=null;};
-  },[sampled,active?.imageKey,assetsJson]);
+  },[sampled,active?.imageKey,sourceData]);
   const placeGuides=()=>{
     const group=guides.current,ring=brushOutline.current,cross=sourceCross.current,host=container.current,view=camera.current;
     if(!group||!ring||!cross)return;
@@ -364,9 +358,10 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(tool==="bucket") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("fillRegion",{layerId:active.id,x:point[0],y:point[1]});return;}
     if(tool==="magicEraser") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("magicErase",{layerId:active.id,x:point[0],y:point[1]});return;}
     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
-    const image=await decodeLayer(active,assetsJson,signal,p=>setProgress(p*0.2));
-    if(x<0 || y<0 || x>=image.width || y>=image.height) return;
-    if(tool==="eyedropper") {const offset=(y*image.width+x)*4;if(target==="mask")dispatch("setMaskValue",{value:maskCoverage(image.pixels[offset]!,image.pixels[offset+1]!,image.pixels[offset+2]!,image.pixels[offset+3]!)});else setColor("#"+[...image.pixels.slice(offset,offset+3)].map(v=>v.toString(16).padStart(2,"0")).join(""));return;}
+    if(tool!=="eyedropper") return;
+    const pixel=await sampleLayer(active,assetsJson,x,y,target,signal,p=>setProgress(p*0.2));
+    if(!pixel) return;
+    if(target==="mask")dispatch("setMaskValue",{value:maskCoverage(pixel[0]!,pixel[1]!,pixel[2]!,pixel[3]!)});else setColor("#"+[...pixel.slice(0,3)].map(v=>v.toString(16).padStart(2,"0")).join(""));
   };
   const keyboardExtent=active?{width:active.width,height:active.height}:null;
   const keyboardPaint=(event:KeyboardEvent<HTMLDivElement>):boolean=>{

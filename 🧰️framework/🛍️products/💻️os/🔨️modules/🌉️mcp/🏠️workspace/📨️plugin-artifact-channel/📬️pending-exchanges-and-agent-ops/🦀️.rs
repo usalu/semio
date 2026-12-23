@@ -61,7 +61,7 @@ impl PendingResponsePage {
             Self::Frame { duplicate: true, .. } => Err(PluginArtifactChannel::not_wired("AppFrame response", format!("the guest published more than one frame answering seq {seq}"))),
             Self::Frame { bytes, duplicate: false } => ::semio_framework_async::poll::resolve_ready(store::decode_app_frame(&bytes)).map_err(|error| PluginArtifactChannel::not_wired("decoding AppFrame", error)),
             Self::Stamped => Ok(store::AppFrame::Done { in_reply_to: seq }),
-            Self::Fault(PendingResponseFault::Oversized) => Err(PluginArtifactChannel::not_wired("AppFrame response", format!("the guest's answer exceeds the declared {}-byte host answer ceiling", semio_framework::kernel::COMMAND_MAXIMUM_BYTES))),
+            Self::Fault(PendingResponseFault::Oversized) => Err(Fault { code: semio_os_mcp_port::channel_port::ANSWER_TOO_LARGE_FAULT_CODE.to_string(), message: format!("the guest's answer to command {seq} exceeds the {}-byte host answer ceiling", semio_framework::kernel::COMMAND_MAXIMUM_BYTES) }),
             Self::Fault(PendingResponseFault::Duplicate) => Err(PluginArtifactChannel::not_wired("AppFrame response", format!("the guest published more than one frame answering seq {seq}"))),
         }
     }

@@ -19,6 +19,8 @@ path = "../../🦀️.rs"
 compliance-testing = ["semio-plugin/artifact-app-testing", "dep:semio-framework-hash", "dep:serde", "dep:serde_json", "dep:semio-framework-artifact-reference", "dep:semio-ui-contract-values"]
 
 [dependencies]
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
 semio-s-plugin-norm-inspector-forms = { path = "../../../🪺️inspector-forms/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust", optional = true }

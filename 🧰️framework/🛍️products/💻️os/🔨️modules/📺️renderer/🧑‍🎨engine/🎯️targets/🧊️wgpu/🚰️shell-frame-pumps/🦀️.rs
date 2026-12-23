@@ -35,6 +35,8 @@ use semio_os_kernel::os_directory::client::{DirectoryBootstrapTransition, Transp
 mod staged_frame_pumps__pumps;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🪞️agent-shell-state/🦀️.rs"]
 mod staged_frame_pumps__agent_shell_state;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🌉️agent-artifact-route/🦀️.rs"]
+mod staged_frame_pumps__agent_artifact_route;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧺️bundle/🦀️.rs"]
 mod staged_frame_pumps__bundle;
 pub use staged_frame_pumps__bundle::*;

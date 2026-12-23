@@ -1,6 +1,6 @@
 # WFC browser acceptance: interactive solving
 
-State on 2026-12-22: written, never run in a browser. No server, no component build, no `repo` command.
+State on 2026-12-23: brought up to date with the current editor sources, never run in a browser. No server, no component build; only the witness test ran (`repo test-file`).
 
 ## Run
 
@@ -37,7 +37,14 @@ Verdict names are `<variant>.<check>.<locale>…`. Unless a row says otherwise, 
 | keyboard only | 102 | `keyboard.select-one`, `move`, `extend`, `select-all`, `pin-before-*`, `release`, `collapse`, `keep`; grids `release-delete`, `release-backspace`; graphs `connected`; grid2d `mask`; grid3d `move-layer` | heading, selected count, pinned and masked counts, run; no pointer on the canvas for the selection |
 | plain Enter and P on grids | 102 | `keyboard.unbound-enter`, `unbound-p` | slot, pins and run unchanged |
 | shared chords | witness test | `shared chords` | all five sources bind the same command chords; grids bind neither Enter nor P |
-| collapse the selection only | 102 | `collapse-selected.two-selected`, `only-selected-changed` | two slots selected together end decided; probed others (all others for graphs, 4 far cells else) keep state and do not grow; new pins are among the selected |
+| collapse the selection only | 102 | `collapse-selected.two-selected`, `only-selected-changed` | two slots selected together end decided in the preview and nothing is pinned; probed others (all others for graphs, 4 far cells else) keep state and do not grow |
+| collapse with nothing selected | 102 | `collapse-nothing.names-missing-selection` | notice with the editor's code in the requested language; no run; preview, summary and history unchanged |
+| pin beside a restriction | 102 | `pin-restriction.allowed-tile-pinned`, `excluded-tile-refused` | after ruling a tile out, another tile pins; the ruled out one is not offered or is refused with a notice and the slot stays as it was (grid2d: `wfc.grid2d.cell.tile-excluded`) |
+| several targets, one excluded | 102 | `pin-several.button-refused-whole`, grids `digit-refused-whole` | no slot and no pin count changes; unavailable, or a notice that counts the affected slot |
+| backtrack limit | 102 | wfc2d, wfc3d `backtrack-limit.keeps-decided` | own document (`backtrackLimit` in the cases): the corridor example plus two free slots and one edge closing an odd ring, scanline, budget 0; the free slots stay decided, not all slots are, the run panel names the limit |
+| one selection, artifact panel | 102 | `pin-restriction.tree-row-selected`, `tree-selects-inspector`, `tree-selects-<window>` | canvas selection marks the panel row; activating the row names the slot and shows it in every window that needs no solve |
+| large document | 102 | `large.select-all`, `example-is-one-undo-step` | on the grown document select all counts every unmasked slot (grid3d: `selection.too-large` above 2048); loading an example over it is one undo step and redoes |
+| cancel while compiling | 102 | `solve.cancel-at-start` | abort pressed as soon as the run appears ends it; preview, summary and history unchanged |
 | undo, redo of an edit | 107 | `history.*` | summary text returns and reapplies |
 | restrict, pin, release | 102 | `hand.restrict`, `pin`, `release-*`, `pin-repaints-preview` | candidates c, c-1, 1, c; entropy 0 when pinned; pinned count |
 | one batch is one undo step | 102 | `hand.pin-is-one-undo-step`, `redo-pins-again`, `solve.keep-is-one-undo-step` | pinned count |
@@ -54,7 +61,7 @@ Verdict names are `<variant>.<check>.<locale>…`. Unless a row says otherwise, 
 
 ## Derived, not stored
 
-Click points: cell layout and zoom (bitmap, grid2d), preview fit (wfc2d), opening 3D camera and cell sizes (grid3d), slot bounds and projection (wfc3d), with constants read from the Rust sources by the patterns in the cases. Bitmap contradiction: colour pairs no NxN pattern of the example holds at that offset. Workload: max(older floor 4096/384/384/256, example slots x 16 steps), doubled up to twice if the run ends before it pauses.
+Click points: cell layout and zoom (bitmap, grid2d), preview fit (wfc2d), opening 3D camera and cell sizes (grid3d), slot bounds and projection (wfc3d), with constants read from the Rust sources by the patterns in the cases. Bitmap contradiction: colour pairs no NxN pattern of the example holds at that offset. Workload: max(floor 4096/1536/256/1536/256, example slots x 16 steps), doubled up to twice if the run ends before it pauses. A fill turn ends at 48 fresh cells (`burst` in the cases, checked against the five fill tools), so grid floors hold at least twice the 16 steps.
 
 ## Ids per editor
 
@@ -70,6 +77,8 @@ Panels `framework.panel.artifact|inspection|toolRun`; history `framework.history
 | utilities (3D) | none | none | none | select, selectLasso on the grid window | select, selectLasso on the preview window |
 | hand / contradiction example | rooms-16 | terrain | terrain-ring / two-room-corridor | blocks | wall-roof-facade-strip / two-room-corridor |
 
+Per editor also: `tree` (artifact panel row id: `cell:x:y` in grid2d, `slot:id` in wfc3d), `missing` (notice of an empty selection), `excludedNotice`, `selectionLimit`.
+
 ## Chords
 
 Stored once, in `chords` of the cases file; `commands` names what each must do, and the witness test compares both with the bindings in the Rust sources. Shared: shift+enter collapse, shift+k keep, shift+u release, mod+a all. Graphs: shift+p, shift+n, shift+c. Grids: arrows, shift+arrows, 1-9, delete/backspace; grid2d shift+m; grid3d alt+up/down.
@@ -79,6 +88,8 @@ Stored once, in `chords` of the cases file; `commands` names what each must do, 
 - Canvas2d surfaces expose no DOM state: per-slot counts, wave, undone and contradiction marks drawn there are only changed pixels; they are asserted in the inspector.
 - "Undone" on the wfc3d graph nodes and the queued wave badge are not asserted: whether a run backtracks or a sample catches a wave depends on the example.
 - "Never by colour alone" and "answers within one frame" are not measured.
+- The backtrack limit is covered for the graph editors only: on a grid no small document was found that decides cells first and then needs a backtrack.
+- `cancel-at-start` cannot prove the abort arrived during compilation and not in the first turns.
 - Subtractive and invertive selection are covered for the 3D rectangle only, not for clicks or the 2D marquee.
 - Cancel compares preview, summary and history length, not document bytes.
 - The older full list of 4096 bitmap pin identities is replaced by count, pinned rows and pixels.
@@ -87,10 +98,14 @@ Stored once, in `chords` of the cases file; `commands` names what each must do, 
 
 The derived click points have not met a real layout. A whole-surface drag assumes it covers every slot. The host has no command back to the opening camera (Shift+1 and Shift+2 fit but keep the view direction), so the scenario reloads the example after the orbit, which changes the scene camera and reattaches it; `camera-reset` checks that. The lasso is drawn left to right first, which asks for full containment, and assumes a slot's mesh is no larger than its box. `pin-before-*` assumes the first slot the keyboard reaches is not already pinned. The utility button selector is read from the framework source, not tried.
 
+## Changed on 2026-12-23
+
+- Outdated: `collapse-selected` demanded new pins, but the run only writes the preview; grid2d panel rows are `cell:x:y`, so the pinned row checks could not match; grid workloads of 384 cells end in about 8 turns of 48.
+- Added: the checks of the five new rows above, their witnesses and SQLite or source checks, `burst` and four per-editor fields with schema.
+- Unchanged: `--only 106,101,107,102,9` (9 is the harness's universal step).
+
 ## Found in the editor sources
 
-Paths below `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/`, then `…/✏️editor/`. Line numbers as of the last read.
+Paths below `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/`, then `…/✏️editor/`. Line numbers as of 2026-12-23. Editors were not changed.
 
-No open defect from the last read: both 3D editors now declare Select and Lasso (grid3d window `🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs:169`).
-
-Fixed since earlier reports, confirmed by reading: wfc3d graph run status and its counts, wfc3d keybindings, grid3d keyboard selection, the shared chords in all five editors, wfc2d neighbour rows, and the "Festlegungen", "fixieren", "Ausschliessen" and "Festgelegt" for pinned wordings.
+One rule for all five editors (`production-contract.md`, "Pins and restrictions"): an excluded tile is refused on every way to pin, one excluded target among several refuses the whole edit and the notice says how many, and a pin never changes a restriction. The quiet dropping or lifting of restrictions found earlier in bitmap `✋️hand`, wfc2d `✋️manual-collapse`, grid3d `🎯️cell-selection` and wfc3d `🧺️batch-commands` was a fault; the editors are being changed. `excludedNotice` holds each editor's code and words as read on 2026-12-23 (`{n}` is the number affected). grid2d's notice states no number yet, so `pin-several` is expected to fail there until it does.

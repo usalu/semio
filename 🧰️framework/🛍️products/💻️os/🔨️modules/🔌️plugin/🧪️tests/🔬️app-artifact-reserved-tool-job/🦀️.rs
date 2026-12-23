@@ -66,8 +66,13 @@ mod artifact_reserved_tool_job_tests {
         let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(grant,|same|retained.close_step(same)).unwrap());
         assert_eq!(step,semio_framework_job::InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:frame,..Default::default()}});assert_eq!((heap.requested_bytes,heap.released_bytes),(0,frame));
         assert_eq!(cx.retained_progress().released_bytes-before.released_bytes,frame);assert_eq!(cx.original_recipient_identity(),recipient);
-        assert_eq!(cx.with_retained_loan(grant,|same|retained.close_step(same)).unwrap(),semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()});
+        let funded=RetainedCloneGrant{maximum_copy_bytes:4096,..grant};
+        let handle=std::mem::size_of_val(&retained);
+        let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(funded,|same|retained.close_step(same)).unwrap());
+        assert_eq!(heap.requested_bytes,0);assert!(heap.released_bytes>0);
+        assert_eq!(step,semio_framework_job::InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,copied_bytes:handle,released_bytes:heap.released_bytes,..Default::default()}});
         assert!(retained.terminal_is_empty());
+        assert_eq!(cx.with_retained_loan(funded,|same|retained.close_step(same)).unwrap(),semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()});
         assert_eq!(drops.load(std::sync::atomic::Ordering::SeqCst), 1);
         let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("same caller source root close");
     }

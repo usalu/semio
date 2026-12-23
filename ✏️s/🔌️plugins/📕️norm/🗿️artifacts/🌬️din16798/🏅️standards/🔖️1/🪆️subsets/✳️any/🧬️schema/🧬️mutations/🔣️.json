@@ -3,9 +3,6 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutations.json",
   "title": "Din16798Mutation",
   "oneOf": [
-    { "type": "object", "additionalProperties": false, "required": ["ChangeSiteWind"], "properties": { "ChangeSiteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-site-wind/schema.json" } } },
-    { "type": "object", "additionalProperties": false, "required": ["ChangeSteadyPressure"], "properties": { "ChangeSteadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-steady-pressure/schema.json" } } },
-    { "type": "object", "additionalProperties": false, "required": ["ChangeEnvelopePressureTest"], "properties": { "ChangeEnvelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-envelope-pressure-test/schema.json" } } },
     {
       "type": "object",
       "additionalProperties": false,
@@ -723,6 +720,90 @@
       "properties": {
         "ClearVentInspectionEvidence": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-vent-inspection-evidence/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeEnvelopePressureTest"
+      ],
+      "properties": {
+        "ChangeEnvelopePressureTest": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-envelope-pressure-test/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeSiteWind"
+      ],
+      "properties": {
+        "ChangeSiteWind": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-site-wind/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeSteadyPressure"
+      ],
+      "properties": {
+        "ChangeSteadyPressure": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-steady-pressure/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeZoneVentilationEffectiveness"
+      ],
+      "properties": {
+        "ChangeZoneVentilationEffectiveness": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-ventilation-effectiveness/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ClearZoneVentilationEffectiveness"
+      ],
+      "properties": {
+        "ClearZoneVentilationEffectiveness": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-ventilation-effectiveness/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeZoneVentilationEffectivenessReference"
+      ],
+      "properties": {
+        "ChangeZoneVentilationEffectivenessReference": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-ventilation-effectiveness-reference/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ClearZoneVentilationEffectivenessReference"
+      ],
+      "properties": {
+        "ClearZoneVentilationEffectivenessReference": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-ventilation-effectiveness-reference/schema.json"
         }
       }
     }

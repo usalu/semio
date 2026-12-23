@@ -15,7 +15,7 @@ impl FlowHost {
     }
 
     /// 🧾️ Rewrites every node's facts after the graph or the language changed, keeping its values.
-    pub(super) fn refresh_node_facts(&mut self) {
+    pub fn refresh_node_facts(&mut self) {
         let surfaces = flow_text_surfaces();
         let infos = self.kind_infos.get();
         let wires = FlowGraphIndex::new(&self.host_snapshot.widgets, &self.host_snapshot.synapses);

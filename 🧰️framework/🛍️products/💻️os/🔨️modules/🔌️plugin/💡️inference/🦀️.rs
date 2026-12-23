@@ -20,11 +20,8 @@ use semio_plugin_plugin_program::wire_artifact_infer_cold;
 #[cfg(test)]
 use crate::inference_gateway::cancel_artifact_inference;
 use protocol::{OpBinary, OpText};
-use semio_framework_value_derive::{FromValue, ToValue};
-use pack::snapshot::ArtifactPack;
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
-use semio_plugin_decl_surface::artifact_pair_snapshot;
 #[cfg(test)]
 use semio_plugin_decl_views::NoConfig;
 
@@ -80,61 +77,6 @@ pub async fn infer_artifact(artifact_kind: &str, inference_schema: &str, request
 #[cfg(test)]
 include!("../🧪️tests/🔬️app-artifact-inference-service/🦀️.rs");
 
-/// 📦️ The artifact document an artifact-bound inference is run against: the artifact's own
-/// canonical `pack`/`spr` pair, each standard base64, under the payload field the inference's
-/// published contract names (`InferenceArtifactBinding.field`, encoding
-/// `semio_framework::INFERENCE_ARTIFACT_PACK_BASE64`). The host fills it from the artifact the
-/// caller named; the guest decodes it back into its OWN snapshot type — neither side ever
-/// interprets the other's document shape.
-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned)]
-#[value(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ArtifactDocumentPayload {
-    pub pack: String,
-    pub spr: String,
-}
-
-impl ArtifactDocumentPayload {
-    /// 📦️ Builds the payload from raw pair bytes — the host half of the binding.
-    pub fn from_pair(pack: &[u8], spr: &[u8]) -> Self {
-        Self { pack: base64_codec::base64_standard_encode(pack), spr: base64_codec::base64_standard_encode(spr) }
-    }
-
-    /// 🔡️ The pair bytes back, or a named decode failure — never a partial decode.
-    pub fn pair(&self) -> Result<(Vec<u8>, Vec<u8>), String> {
-        let pack = base64_codec::base64_standard_decode(&self.pack).map_err(|error| format!("artifact-document-pack-base64:{error}"))?;
-        let spr = base64_codec::base64_standard_decode(&self.spr).map_err(|error| format!("artifact-document-spr-base64:{error}"))?;
-        Ok((pack, spr))
-    }
-
-    /// 🔭️ The document's LIVE snapshot in the guest's own type — one call for every plugin that
-    /// binds an inference to an artifact, so the five `🀄️wfc` kinds share one decode path.
-    /// 🚫️async: E2 — `artifact_pair_snapshot` is the only awaited callee and it does not suspend;
-    /// an inference factory is a synchronous contract, so the settle happens at the call site.
-    pub async fn snapshot<P, Mutation>(&self) -> Result<P, String>
-    where
-        P: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + store::StoreState,
-        Mutation: store::StoreMutationFor<P>,
-    {
-        let (pack, spr) = self.pair()?;
-        artifact_pair_snapshot::<P, Mutation>(&pack, &spr).await.map_err(|error| format!("artifact-document-decode:{error}"))
-    }
-}
-
-impl ArtifactDocumentPayload {
-    /// 🔭️ [`Self::snapshot`] settled in place. A `ToolJobFactory::create_job_from_wire` is a
-    /// SYNCHRONOUS contract — an inference factory has no executor to park on — and the whole
-    /// decode chain below this call is `io-async-signatures`-async with no suspension point, so
-    /// the settle is total. One call, so every artifact-bound inference in the tree shares one
-    /// decode path instead of re-deriving it per kind.
-    pub fn settled_snapshot<P, Mutation>(&self) -> Result<P, String>
-    where
-        P: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + store::StoreState,
-        Mutation: store::StoreMutationFor<P>,
-    {
-        ::semio_framework_async::poll::resolve_ready(self.snapshot::<P, Mutation>())
-    }
-}
-
 #[cfg(test)]
 include!("../🧪️tests/🔬️app-artifact-inference-wire/🦀️.rs");
 
@@ -180,6 +122,3 @@ pub use semio_plugin_decl_registry::artifact_inference::*;
 
 pub use semio_plugin_plugin_program::artifact_inference::*;
 
-#[path = "🫴️receiving/🦀️.rs"]
-mod receiving;
-pub use receiving::OriginalArtifactDocumentReceiving;

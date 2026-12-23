@@ -85,8 +85,8 @@ fn dag_host_snapshot_to_workflow(host_snapshot: &DagHostSnapshot) -> (Vec<NodeGr
     (nodes, edges)
 }
 
-/// 👁️ Projects the original composed scene with the viewer canvas defaults.
-pub fn render(document: &FlowSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+/// 👁️ Projects the original composed scene and its comments and frames with the viewer canvas defaults.
+pub fn render(document: &FlowSnapshot, annotations: &str, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let live=document.read_source().map_err(|error|semio_plugin::PluginAssemblyError::new("flow.source",error.into_message()))?;
     let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(&live,&flow::flow_neuron_kind_infos_ref()));
     let viewport = Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 };
@@ -95,7 +95,7 @@ pub fn render(document: &FlowSnapshot, locale: semio_plugin::Locale) -> UiAssemb
     flow_extras.status_json=Some(flow::initial_flow_status_json(&live));
     let scene = NodeGraphScene {
         editable: Some(false),
-        capabilities_json: flow_extras.capabilities_json,
+        capabilities_json: flow_extras.capabilities_json.map(|capabilities| semio_s_artifact_flow_flow_schema::with_annotations(capabilities, annotations)),
         lod_json: flow_extras.lod_json,
         host_snapshot_json: flow_extras.host_snapshot_json.or(snapshot_json),
         eval_json: flow_extras.eval_json,

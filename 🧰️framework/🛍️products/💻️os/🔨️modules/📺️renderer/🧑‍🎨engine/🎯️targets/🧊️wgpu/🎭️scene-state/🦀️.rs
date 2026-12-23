@@ -15,8 +15,6 @@ use crate::element_contracts::WorkerCell;
 use crate::element_contracts::{AdmittedSurfaceCloseOwner, AdmittedSurfaceEntry, AdmittedSurfaceFault, AdmittedSurfaceMap, AdmittedSurfaceRejected, AdmittedSurfaceToken, SCENE_SURFACE_CAPACITY, SCENE_SURFACE_ID_BYTE_CAPACITY};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_native_platform::{native_host_temporal_formatter, NativeHostTemporalFormatter};
-#[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_thread_isolation::{ISOLATED, isolated_cell};
 use crate::element_contracts::FrameworkWidgetContext;
 use crate::element_contracts::RasterUploadRefusal;
 use semio_framework::interaction::gesture::GestureRecognizer;
@@ -27,10 +25,6 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
-#[cfg(not(target_arch = "wasm32"))]
-use std::sync::Mutex;
-#[cfg(not(target_arch = "wasm32"))]
-use std::sync::OnceLock;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Rgba;
 use semio_ui_wgpu_widget_kit::draw_text;
@@ -45,39 +39,12 @@ use semio_ui_declaration::ui::SurfaceKind;
 use semio_ui_declaration::ui::UiComponentSceneNode;
 
 //#region SceneRuntime
-/// 🧵️ Native scene state shared by the shared-pool workers; under `cfg(test)`, or in a target that enables the `isolated` feature of
-/// `semio_renderer_wgpu_thread_isolation`, each test thread owns its own, so no law meets another law's scenes.
-#[cfg(not(target_arch = "wasm32"))]
-pub struct SceneCell<T>(OnceLock<Mutex<RefCell<T>>>);
-
-#[cfg(not(target_arch = "wasm32"))]
-impl<T> SceneCell<T> {
-    const fn new() -> Self {
-        Self(OnceLock::new())
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl<T: Default + 'static> SceneCell<T> {
-    pub fn with<R>(&self, f: impl FnOnce(&RefCell<T>) -> R) -> R {
-        let state = if cfg!(test) || ISOLATED { isolated_cell::<RefCell<T>>(std::ptr::from_ref(self).addr(), || RefCell::new(T::default())) } else { self.0.get_or_init(|| Mutex::new(RefCell::new(T::default()))) };
-        let guard = state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        f(&guard)
-    }
-}
-
 #[cfg(target_arch = "wasm32")]
 thread_local! {
     pub static SCENE_STATE: RefCell<AdmittedSurfaceMap<SceneSurfaceState>> = RefCell::new(AdmittedSurfaceMap::default());
     pub static SCENE_SURFACE_RETIREMENT: RefCell<Option<SceneSurfaceRetirement>> = const { RefCell::new(None) };
     pub static CANVAS_GESTURE: RefCell<CanvasGestureSlots> = RefCell::new(CanvasGestureSlots::default());
     pub static CANVAS_CATALOGUE_HOVER: RefCell<Option<CanvasCatalogueHover>> = const { RefCell::new(None) };
-    pub static PENDING_RASTER_STATE: RefCell<Option<AdmittedSurfaceMap<Box<PendingRasterSurface>>>> = const { RefCell::new(None) };
-    pub static PENDING_RASTER_BOOTSTRAP: RefCell<Option<crate::element_contracts::AdmittedSurfaceMapBirth<Box<PendingRasterSurface>>>> = const { RefCell::new(None) };
-    pub static PENDING_RASTER_MAP_CLOSING: RefCell<bool> = const { RefCell::new(false) };
-    pub static PENDING_RASTER_ADMISSION: RefCell<Option<OwnedRasterAdmission>> = const { RefCell::new(None) };
-    pub static PENDING_RASTER_ROW: RefCell<Option<OwnedMountedRasterRow>> = const { RefCell::new(None) };
-    pub static PENDING_RASTER_CLOSE_OWNER: RefCell<Option<PendingRasterSurfaceRetirement>> = const { RefCell::new(None) };
     pub static SCENE_CAMERA_DISPATCH_DEADLINES_MS: RefCell<crate::camera_storage::DirectoryOwner<Option<SceneCameraOwnerMetadata>>> = RefCell::new(crate::camera_storage::DirectoryOwner::default());
     pub static SCENE_CAMERA_DISPATCH_FAULT: RefCell<Option<&'static str>> = RefCell::new(None);
 }
@@ -90,18 +57,6 @@ pub static SCENE_SURFACE_RETIREMENT: SceneCell<Option<SceneSurfaceRetirement>> =
 pub static CANVAS_GESTURE: SceneCell<CanvasGestureSlots> = SceneCell::new();
 #[cfg(not(target_arch = "wasm32"))]
 pub static CANVAS_CATALOGUE_HOVER: SceneCell<Option<CanvasCatalogueHover>> = SceneCell::new();
-#[cfg(not(target_arch = "wasm32"))]
-pub static PENDING_RASTER_STATE: SceneCell<Option<AdmittedSurfaceMap<Box<PendingRasterSurface>>>> = SceneCell::new();
-#[cfg(not(target_arch = "wasm32"))]
-pub static PENDING_RASTER_BOOTSTRAP: SceneCell<Option<crate::element_contracts::AdmittedSurfaceMapBirth<Box<PendingRasterSurface>>>> = SceneCell::new();
-#[cfg(not(target_arch = "wasm32"))]
-pub static PENDING_RASTER_MAP_CLOSING: SceneCell<bool> = SceneCell::new();
-#[cfg(not(target_arch = "wasm32"))]
-pub static PENDING_RASTER_ADMISSION: SceneCell<Option<OwnedRasterAdmission>> = SceneCell::new();
-#[cfg(not(target_arch = "wasm32"))]
-pub static PENDING_RASTER_ROW: SceneCell<Option<OwnedMountedRasterRow>> = SceneCell::new();
-#[cfg(not(target_arch = "wasm32"))]
-pub static PENDING_RASTER_CLOSE_OWNER: SceneCell<Option<PendingRasterSurfaceRetirement>> = SceneCell::new();
 #[cfg(not(target_arch = "wasm32"))]
 pub static SCENE_CAMERA_DISPATCH_DEADLINES_MS: SceneCell<crate::camera_storage::DirectoryOwner<Option<SceneCameraOwnerMetadata>>> = SceneCell::new();
 #[cfg(not(target_arch = "wasm32"))]
@@ -345,9 +300,7 @@ pub fn mutate_scene_state(surface_id: &str, f: impl FnOnce(&mut SceneSurfaceStat
 mod surface_state;
 pub use surface_state::*;
 
-#[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🦀️.rs"]
-mod pending_raster;
-pub use pending_raster::*;
+pub use semio_renderer_wgpu_pending_raster::*;
 
 #[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/📷️scene-camera-dispatch/🦀️.rs"]
 mod scene_camera_dispatch;

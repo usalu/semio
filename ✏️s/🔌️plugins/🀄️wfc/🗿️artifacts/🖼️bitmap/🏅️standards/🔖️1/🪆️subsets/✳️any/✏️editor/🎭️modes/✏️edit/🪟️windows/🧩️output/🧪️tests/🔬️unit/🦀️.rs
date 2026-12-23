@@ -31,7 +31,10 @@ fn complete_pins_follow_the_portable_output_contract() {
             let mut config = BitmapOutputWindowConfig::default();
             config.show_pins = false;
             let actual = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &config, None, None);
-            assert_eq!(actual, crate::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &indices, &[]));
+            let mut painted: serde_json::Value = serde_json::from_str(&actual).expect("layer list");
+            painted.as_array_mut().expect("layers").retain(|layer| layer["role"] != "meta");
+            let expected = crate::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &indices, &[]);
+            assert_eq!(painted, serde_json::from_str::<serde_json::Value>(&expected).expect("expected layers"));
         }
     }
 }

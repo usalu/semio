@@ -1,5 +1,6 @@
 //! 🖥️ Flow editor host bridge: rebuilds the stateful `FlowHost` from the document projection, view config and eval session, and maps host results back onto content-child leaves.
 
+use flow::FlowHostScreenPointer as _;
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use crate::{FlowMutation, FlowSnapshot, FlowWorkingScene};
 use flow::{flow_host_with_session_cold, FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};

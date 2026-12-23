@@ -14,7 +14,10 @@ mod websocket_codec;
 mod origin_and_handlers;
 
 pub use http_surface::{
+    BRIDGE_PROOF_LIFETIME,
+    BridgeAdmission,
     HEADER_MISMATCH,
+    PLAINTEXT_REMOTE_REFUSAL,
     HttpConnectionKey,
     HttpEventPublisher,
     HttpTerminalConnection,
@@ -30,7 +33,7 @@ pub(crate) use http_authority::generation_is_current;
 #[cfg(test)]
 pub(crate) use http_dispatch::{OwnedHttpResponse, dispatch_owned_bridge_handshake, dispatch_owned_http, find_crlf_bounded};
 #[cfg(test)]
-pub(crate) use http_surface::{EventLog, HttpAdmission, HttpState};
+pub(crate) use http_surface::{EventLog, HttpState};
 #[cfg(test)]
 pub(crate) use http_transport_state::{
     BridgeSession,

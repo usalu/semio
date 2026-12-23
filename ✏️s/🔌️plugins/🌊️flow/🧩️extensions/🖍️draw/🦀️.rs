@@ -328,9 +328,15 @@ pub fn extension_manifest_json() -> String {
         version: env!("CARGO_PKG_VERSION"),
         registry: &neural_engine::ColdOwner::new(module_registry()),
         translations_json: include_str!("🌐️translations/🔣️.json"),
-        members: flow_extension_sdk::FlowExtensionMembers { controls: controls(), ..Default::default() },
+        members: flow_extension_sdk::FlowExtensionMembers { controls: controls(), displays: displays(), ..Default::default() },
     })
     .expect("the extension's own translations file reads")
+}
+
+/// 🖼️ What a node output of this extension shows: exported SVG text as a picture.
+fn displays() -> Vec<flow_extension_sdk::FlowDisplay> {
+    use flow_extension_sdk::{FlowDisplay, FlowDisplayKind};
+    vec![FlowDisplay { kind: FlowDisplayKind::Image, operator: Some("draw.export.svg".into()), channel: Some("svg".into()), value_type: None }]
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.

@@ -29,7 +29,7 @@ pub fn normalize_boolean_subschemas(value: &mut serde_json::Value) {
 
 /// 🔑️ Keywords whose value is a genuine boolean **flag**, not a sub-schema — rewriting these would
 /// corrupt the schema rather than normalize it.
-pub const SCHEMA_BOOLEAN_KEYWORDS: &[&str] = &["additionalProperties", "unevaluatedProperties", "additionalItems", "unevaluatedItems", "readOnly", "writeOnly", "deprecated", "uniqueItems", "exclusiveMinimum", "exclusiveMaximum"];
+pub const SCHEMA_BOOLEAN_KEYWORDS: &[&str] = &["additionalProperties", "unevaluatedProperties", "additionalItems", "unevaluatedItems", "readOnly", "writeOnly", "deprecated", "uniqueItems", "exclusiveMinimum", "exclusiveMaximum", "const", "enum", "default", "examples"];
 
 /// 🔁️ Converts a `schemars` 0.8 draft-07 document into JSON Schema 2020-12 in place. [Design notes](README.md#source-notes-42).
 pub fn convert_draft07_to_2020_12(value: &mut serde_json::Value) {

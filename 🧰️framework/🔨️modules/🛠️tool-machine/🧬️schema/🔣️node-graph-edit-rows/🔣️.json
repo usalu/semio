@@ -24,6 +24,19 @@
     "abort": true
   },
   "$defs": {
+    "MoveFrame": {
+      "description": "🖼️ A released drag of one frame: the guest moves it with everything it encloses, so one row holds however many members.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "gestureId", "nodeId", "dx", "dy"],
+      "properties": {
+        "operation": { "const": "moveFrame" },
+        "gestureId": { "$ref": "#/$defs/Id" },
+        "nodeId": { "$ref": "#/$defs/Id" },
+        "dx": { "type": "number" },
+        "dy": { "type": "number" }
+      }
+    },
     "Id": {
       "type": "string",
       "minLength": 1
@@ -76,7 +89,8 @@
         {
           "$ref": "#/$defs/Reconnect"
         }, { "$ref": "#/$defs/InsertWired" },
-        { "$ref": "#/$defs/Insert" }
+        { "$ref": "#/$defs/Insert" },
+        { "$ref": "#/$defs/MoveFrame" }
       ]
     },
     "Connect": {

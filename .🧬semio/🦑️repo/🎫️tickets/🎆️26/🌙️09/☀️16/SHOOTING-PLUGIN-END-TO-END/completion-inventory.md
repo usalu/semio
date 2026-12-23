@@ -1,5 +1,7 @@
 # Completion Inventory
 
+> 🕰️ State of September to early December 2026, kept as a record. Current state: [drawing-editor-result.md](drawing-editor-result.md).
+
 Source attribution combines owner reports with scoped read-only git inspection. The React and WGPU browser acceptance reports record the final workflow results.
 
 ## Verification

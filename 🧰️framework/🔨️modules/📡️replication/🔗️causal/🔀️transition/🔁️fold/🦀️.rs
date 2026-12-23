@@ -623,6 +623,18 @@ pub async fn decode_history_transition_controlled(bytes: &(impl ByteReadSource+?
             }
             HistoryTransition::Supersede(TransitionSupersede { scope: scope.take(), inputs: inputs.take() })
         }
+        HISTORY_LOAD_TAG => {
+            let redo = match control.read_byte(bytes, &mut pos).await? { 0 => false, 1 => true, other => return Err(original_fold_refusal("history transition",pos-1,&[FoldErrorPart::Text("invalid redo flag "),FoldErrorPart::Unsigned(other as u64)],control).await?) };
+            let head = control.track(read_fold_optional(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
+            let edits = control.read_varint(bytes, &mut pos).await?;
+            let archive_bytes = control.read_varint(bytes, &mut pos).await?;
+            let length = control.read_varint(bytes, &mut pos).await?;
+            if length > bytes.byte_len().saturating_sub(pos) as u64 { return Err(original_fold_refusal("history transition",pos,&[FoldErrorPart::Text("truncated load archive")],control).await?); }
+            let end = pos + length as usize;
+            let mut archive = control.vector(length as usize).await?;
+            control.copy_bytes_into(&mut archive, bytes, &mut pos, end).await?;
+            HistoryTransition::Load(HistoryLoad { redo, head: head.take(), edits, archive_bytes, archive: archive.take() })
+        }
         tag => return Err(original_fold_refusal("history transition",0,&[FoldErrorPart::Text("unknown transition tag "),FoldErrorPart::Unsigned(tag as u64)],control).await?),
     };
     let transition = control.track(transition).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
@@ -786,9 +798,11 @@ pub async fn fold_history_for_controlled(document_id: &ArtifactId, edits: &[Fold
     let mut owners = control.track(HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let mut identities = control.track(HistoryFoldSet::<String>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let mut events = control.track(HistoryFoldIndex::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
+    let mut edit_lookup = control.track(HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     for (index, edit) in edits.iter().enumerate() {
         let id = control.track(copy_history_text(&edit.id, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
-        if !identities.insert_original_text(copy_history_text(&id, control).await?, control).await? { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("history repeats an edit")],control).await?); }
+        if control.get_text(&edit_lookup, &id).await?.is_some() { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("history repeats an edit")],control).await?); }
+        control.insert_text(&mut edit_lookup, copy_history_text(&id, control).await?, index).await?;
         for mutation in &edit.mutation_ids {
             if control.get_text(&owners, &mutation.0).await?.is_some() { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("history repeats operation "),FoldErrorPart::Text(&mutation.0)],control).await?); }
             control.insert_text(&mut owners, copy_history_text(&mutation.0, control).await?, index).await?;
@@ -798,7 +812,7 @@ pub async fn fold_history_for_controlled(document_id: &ArtifactId, edits: &[Fold
     for index in 0..transitions.event_count() {
         let event=transitions.event_at(index).ok_or(semio_framework_replication_error::ProtocolError::Malformed{what:"original history transition index",offset:index as u64,detail:String::new()})?;
         let id = control.track(copy_history_text(&event.mutation_id.0, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
-        if !identities.insert_original_text(copy_history_text(&id, control).await?, control).await? { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("history repeats transition "),FoldErrorPart::Text(&id.as_str())],control).await?); }
+        if control.get_text(&edit_lookup, &id).await?.is_some() || !identities.insert_original_text(copy_history_text(&id, control).await?, control).await? { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("history repeats transition "),FoldErrorPart::Text(&id.as_str())],control).await?); }
         if event.diff.schema.0 != HISTORY_TRANSITION_SCHEMA { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text(&id.as_str()),FoldErrorPart::Text(" is not a history transition")],control).await?); }
         control.insert_ordered_text(&mut events, (event.timestamp.cmp_key(), id.take()), (true, index)).await?;
     }
@@ -820,9 +834,7 @@ pub async fn fold_history_for_controlled(document_id: &ArtifactId, edits: &[Fold
     let mut checkpoint_lookup = control.track(HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let mut change_lookup = control.track(HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let mut alternative_lookup = control.track(HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
-    let mut edit_lookup = control.track(HistoryFoldIndex::<String, usize>::new()).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let mut serial = 0;
-    for (index, edit) in edits.iter().enumerate() { control.insert_text(&mut edit_lookup, copy_history_text(&edit.id, control).await?, index).await?; }
     loop {
         let event=control.pop_first(&mut events).await?;
         let Some((key,(structural,index)))=event.take()else{break};
@@ -842,6 +854,7 @@ pub async fn fold_history_for_controlled(document_id: &ArtifactId, edits: &[Fold
             HistoryTransition::Checkout { checkpoint_id, .. } => { if control.get_text(&checkpoint_lookup, checkpoint_id).await?.is_none() { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("checkout names unknown checkpoint "),FoldErrorPart::Text(&checkpoint_id)],control).await?); } }
             HistoryTransition::Repin { .. } => fold_repin(&mut transition,&mut checkpoint_lookup,&mut renamed,&mut fold,control).await?,
             HistoryTransition::Supersede(_) => fold_supersede(&mut transition,event,head,&owners,&mut fold,control).await?,
+            HistoryTransition::Load(_) => {}
         }
     }
     fold_finish(fold,head,edits,&mut active,&redo,&renamed,&checkpoint_lookup,&change_lookup,&alternative_lookup,&edit_lookup,control).await

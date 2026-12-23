@@ -116,7 +116,16 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
                     dirty_background_surfaces(runtime, binding.instance, &mut *dirty).await?;
                 }
             }
-            Event::JobCompleted { job, result } => job_completed_event(runtime, job, result, dirty, document_backbone_effects, identity, cx).await?,
+            Event::JobCompleted { job, result } => {
+                if let Some(result) = withdraw_spawned_job(job, result) {
+                    job_completed_event(runtime, job, result, dirty, document_backbone_effects, identity, cx).await?;
+                }
+            }
+            Event::RunJob { job, kind, input } => {
+                if let Some(refusal) = queue_spawned_job(job, kind, input) {
+                    job_completed_event(runtime, job, refusal, dirty, document_backbone_effects, identity, cx).await?;
+                }
+            }
             Event::Message { source: MessageEndpoint::Shell { instance }, payload } => {
                 if let Some(token) = semio_plugin_job::TypedOperationResultPage::renderer_ack_token(&payload) {
                     if instance.0.parse::<u32>().ok() == Some(token.receiver) {
@@ -206,7 +215,7 @@ fn ui_intent_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance: semio_f
 /// an `Event::Completed{req, result}` would, closing the "no `req`-per-job
 /// correlation table yet" gap `📓️terra-M5-report.md` §4 named (no separate table
 /// needed: the request id already IS the job id).
-async fn job_completed_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, job: u64, result: semio_framework::kernel::RequestOutcome, dirty: &mut DirtyPollOwners, document_backbone_effects: &mut Vec<Effect>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+pub(super) async fn job_completed_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, job: u64, result: semio_framework::kernel::RequestOutcome, dirty: &mut DirtyPollOwners, document_backbone_effects: &mut Vec<Effect>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     let instance = JOB_RENDER_BINDINGS.with(|bindings| bindings.borrow().owned(job).map(|binding| binding.instance));
     if let Some(binding) = JOB_RENDER_BINDINGS.with(|bindings| bindings.borrow_mut().complete(job)) {
         dirty_background_surfaces(runtime, binding.instance, &mut *dirty).await?;
@@ -263,14 +272,5 @@ pub(super) async fn advance_original_receiving<PA: PluginApp>(runtime: &PluginRu
 }
 
 #[cfg(test)]
-mod mounted_intent_origin_tests {
- use super::*;
- #[test]
- fn accepts_only_the_live_generation_and_nonzero_action(){
-  use semio_framework::kernel::MountedUiActionOrigin;
-  assert!(mounted_origin_matches(None,12));
-  assert!(mounted_origin_matches(Some(MountedUiActionOrigin{activation_generation:12,action_sequence:7}),12));
-  assert!(!mounted_origin_matches(Some(MountedUiActionOrigin{activation_generation:13,action_sequence:7}),12));
-  assert!(!mounted_origin_matches(Some(MountedUiActionOrigin{activation_generation:12,action_sequence:0}),12));
- }
-}
+#[path = "🧪️tests/📌️mounted-intent-origin/🦀️.rs"]
+mod mounted_intent_origin_tests;

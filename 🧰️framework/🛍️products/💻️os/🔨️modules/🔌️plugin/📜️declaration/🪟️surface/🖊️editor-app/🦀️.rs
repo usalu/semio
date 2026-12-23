@@ -325,6 +325,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
         E::document_open_selection()
     }
+    fn clipboard_emit(verb: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &protocol::InteractionState) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        crate::clipboard_work::editor_clipboard_emit::<E>(verb, args, doc, cfg, interaction)
+    }
     async fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         E::paste_operations(doc, fragment, placement)
     }

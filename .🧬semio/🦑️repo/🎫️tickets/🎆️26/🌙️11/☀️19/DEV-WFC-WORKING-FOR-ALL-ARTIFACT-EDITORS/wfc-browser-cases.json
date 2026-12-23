@@ -166,7 +166,24 @@
       ],
       "graph": false,
       "graphStatus": null,
-      "drag": null
+      "drag": null,
+      "tree": "{key}",
+      "missing": {
+        "code": "wfc.bitmap.cells.required",
+        "text": {
+          "en": "Select at least one output pixel first.",
+          "de": "Zuerst mindestens ein Ausgabepixel wählen."
+        }
+      },
+      "excludedNotice": {
+        "code": "wfc.bitmap.pin.color-excluded",
+        "text": {
+          "en": "{n} pixel(s) do not allow this colour. Change or lift the restriction first.",
+          "de": "{n} Pixel erlauben diese Farbe nicht. Zuerst die Einschränkung ändern oder aufheben."
+        }
+      },
+      "selectionLimit": null,
+      "backtrackLimit": null
     },
     {
       "variant": "grid2d",
@@ -264,7 +281,7 @@
           "width",
           "height"
         ],
-        "floor": 384
+        "floor": 1536
       },
       "pinnedTree": true,
       "multi": {
@@ -300,7 +317,24 @@
       ],
       "graph": false,
       "graphStatus": null,
-      "drag": null
+      "drag": null,
+      "tree": "cell:{key}",
+      "missing": {
+        "code": "wfc.grid2d.selection.empty",
+        "text": {
+          "en": "Select at least one cell that is not masked.",
+          "de": "Mindestens eine nicht ausgeblendete Zelle auswählen."
+        }
+      },
+      "excludedNotice": {
+        "code": "wfc.grid2d.cell.tile-excluded",
+        "text": {
+          "en": "The cell does not allow this tile. Release it first.",
+          "de": "Die Zelle erlaubt diese Kachel nicht. Zuerst lösen."
+        }
+      },
+      "selectionLimit": null,
+      "backtrackLimit": null
     },
     {
       "variant": "wfc2d",
@@ -441,7 +475,74 @@
       ],
       "graph": true,
       "graphStatus": null,
-      "drag": null
+      "drag": null,
+      "tree": "{key}",
+      "missing": {
+        "code": "wfc2d.selection.no-slot",
+        "text": {
+          "en": "Select at least one slot first.",
+          "de": "Zuerst mindestens einen Slot auswählen."
+        }
+      },
+      "excludedNotice": {
+        "code": "wfc2d.pin.tile-excluded",
+        "text": {
+          "en": "Restrictions of {n} selected slot(s) exclude this tile. Change or lift them first.",
+          "de": "Einschränkungen von {n} gewählten Slot(s) schließen diese Kachel aus. Zuerst ändern oder aufheben."
+        }
+      },
+      "selectionLimit": null,
+      "backtrackLimit": {
+        "example": "two-room-corridor",
+        "total": 5,
+        "kept": [
+          "alone-1",
+          "alone-2"
+        ],
+        "forms": [
+          {
+            "action": "create-slot",
+            "args": {
+              "id": "alone-1",
+              "x": "0",
+              "y": "4",
+              "width": "1",
+              "height": "1"
+            }
+          },
+          {
+            "action": "create-slot",
+            "args": {
+              "id": "alone-2",
+              "x": "2",
+              "y": "4",
+              "width": "1",
+              "height": "1"
+            }
+          },
+          {
+            "action": "connect-slots",
+            "args": {
+              "id": "ring-a-b",
+              "fromSlotId": "room-a",
+              "toSlotId": "room-b"
+            }
+          },
+          {
+            "action": "change-solver",
+            "args": {
+              "heuristic": "scanline",
+              "maxBacktracks": "0",
+              "restart": "never",
+              "maxAttempts": "1"
+            }
+          }
+        ],
+        "words": {
+          "en": "The search gave up after too many backtracks.",
+          "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen."
+        }
+      }
     },
     {
       "variant": "grid3d",
@@ -537,7 +638,7 @@
           "height",
           "depth"
         ],
-        "floor": 384
+        "floor": 1536
       },
       "pinnedTree": false,
       "multi": {
@@ -603,7 +704,27 @@
       "drag": {
         "select": "select",
         "lasso": "selectLasso"
-      }
+      },
+      "tree": "{key}",
+      "missing": {
+        "code": "wfc.grid3d.selection.empty",
+        "text": {
+          "en": "Select at least one visible cell first.",
+          "de": "Zuerst mindestens eine sichtbare Zelle auswählen."
+        }
+      },
+      "excludedNotice": {
+        "code": "wfc.grid3d.pin.excluded",
+        "text": {
+          "en": "Cells that do not allow this tile: {n}. Change or lift the restriction first.",
+          "de": "Zellen, die diese Kachel nicht erlauben: {n}. Zuerst die Einschränkung ändern oder aufheben."
+        }
+      },
+      "selectionLimit": {
+        "cells": 2048,
+        "code": "wfc.grid3d.selection.too-large"
+      },
+      "backtrackLimit": null
     },
     {
       "variant": "wfc3d",
@@ -828,6 +949,74 @@
       "drag": {
         "select": "select",
         "lasso": "selectLasso"
+      },
+      "tree": "slot:{key}",
+      "missing": {
+        "code": "wfc3d.selection.empty",
+        "text": {
+          "en": "Select at least one slot first.",
+          "de": "Wählen Sie zuerst mindestens einen Slot aus."
+        }
+      },
+      "excludedNotice": {
+        "code": "wfc3d.slot.tile-excluded",
+        "text": {
+          "en": "{n} slot(s) do not allow this tile. Change or lift the restriction first.",
+          "de": "{n} Slot(s) erlauben diese Kachel nicht. Zuerst die Einschränkung ändern oder aufheben."
+        }
+      },
+      "selectionLimit": null,
+      "backtrackLimit": {
+        "example": "two-room-corridor",
+        "total": 5,
+        "kept": [
+          "alone-1",
+          "alone-2"
+        ],
+        "forms": [
+          {
+            "action": "create-slot",
+            "args": {
+              "id": "alone-1",
+              "x": "0",
+              "y": "4",
+              "width": "1",
+              "height": "1"
+            }
+          },
+          {
+            "action": "create-slot",
+            "args": {
+              "id": "alone-2",
+              "x": "2",
+              "y": "4",
+              "width": "1",
+              "height": "1"
+            }
+          },
+          {
+            "action": "connect-slots",
+            "args": {
+              "id": "ring-a-b",
+              "fromSlotId": "room-a",
+              "toSlotId": "room-b",
+              "relation": "beside"
+            }
+          },
+          {
+            "action": "change-solver",
+            "args": {
+              "heuristic": "scanline",
+              "maxBacktracks": "0",
+              "restart": "never",
+              "maxAttempts": "1"
+            }
+          }
+        ],
+        "words": {
+          "en": "The search gave up after too many backtracks.",
+          "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen."
+        }
       }
     }
   ],
@@ -881,5 +1070,6 @@
       "neighbours": "select-neighbours",
       "connected": "select-connected"
     }
-  }
+  },
+  "burst": 48
 }

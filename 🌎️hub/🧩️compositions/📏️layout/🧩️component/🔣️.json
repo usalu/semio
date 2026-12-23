@@ -5753,6 +5753,62 @@
             }
           },
           {
+            "id": "createPageDrawing",
+            "label": {
+              "native": {
+                "en": "Create Page Drawing",
+                "de": "Seitenzeichnung anlegen"
+              },
+              "reuse": {
+                "en": "Create Page Drawing",
+                "de": "Seitenzeichnung anlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Gives one named page without a Drawing an empty one in the size of the page.",
+                  "de": "Gibt einer benannten Seite ohne Zeichnung eine leere in Seitengrösse."
+                },
+                "reuse": {
+                  "en": "Gives one named page without a Drawing an empty one in the size of the page.",
+                  "de": "Gibt einer benannten Seite ohne Zeichnung eine leere in Seitengrösse."
+                }
+              }
+            }
+          },
+          {
             "id": "setTransformHandle",
             "label": {
               "native": {

@@ -1,0 +1,167 @@
+{
+  "tree": [
+    [
+      "a",
+      [
+        [
+          "a0",
+          []
+        ],
+        [
+          "a1",
+          [
+            [
+              "a10",
+              []
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "b",
+      []
+    ],
+    [
+      "c",
+      [
+        [
+          "c0",
+          []
+        ],
+        [
+          "c1",
+          []
+        ]
+      ]
+    ]
+  ],
+  "reads": [
+    {
+      "id": "first-page",
+      "query": {
+        "page": [
+          0,
+          3
+        ]
+      },
+      "ids": [
+        "t.0",
+        "t.0.0",
+        "t.0.1"
+      ],
+      "more": true
+    },
+    {
+      "id": "middle-page",
+      "query": {
+        "page": [
+          3,
+          3
+        ]
+      },
+      "ids": [
+        "t.0.1.0",
+        "t.1",
+        "t.2"
+      ],
+      "more": true
+    },
+    {
+      "id": "last-page",
+      "query": {
+        "page": [
+          6,
+          3
+        ]
+      },
+      "ids": [
+        "t.2.0",
+        "t.2.1"
+      ],
+      "more": false
+    },
+    {
+      "id": "whole-tree",
+      "query": {
+        "page": [
+          0,
+          100
+        ]
+      },
+      "ids": [
+        "t.0",
+        "t.0.0",
+        "t.0.1",
+        "t.0.1.0",
+        "t.1",
+        "t.2",
+        "t.2.0",
+        "t.2.1"
+      ],
+      "more": false
+    },
+    {
+      "id": "named-keeps-what-exists",
+      "query": {
+        "named": [
+          "t.2.1",
+          "t.0.1.0",
+          "t.9",
+          "t.1.0",
+          "other"
+        ]
+      },
+      "ids": [
+        "t.0.1.0",
+        "t.2.1"
+      ],
+      "more": false
+    },
+    {
+      "id": "span-runs-in-preorder",
+      "query": {
+        "span": [
+          "t.2.0",
+          "t.0.1"
+        ]
+      },
+      "ids": [
+        "t.0.1",
+        "t.0.1.0",
+        "t.1",
+        "t.2",
+        "t.2.0"
+      ],
+      "more": false
+    },
+    {
+      "id": "span-from-an-ancestor",
+      "query": {
+        "span": [
+          "t.0",
+          "t.0.1.0"
+        ]
+      },
+      "ids": [
+        "t.0",
+        "t.0.0",
+        "t.0.1",
+        "t.0.1.0"
+      ],
+      "more": false
+    },
+    {
+      "id": "span-of-one",
+      "query": {
+        "span": [
+          "t.1"
+        ]
+      },
+      "ids": [
+        "t.1"
+      ],
+      "more": false
+    }
+  ]
+}

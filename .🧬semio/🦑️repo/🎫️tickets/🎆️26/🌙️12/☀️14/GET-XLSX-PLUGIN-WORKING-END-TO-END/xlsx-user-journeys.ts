@@ -63,7 +63,46 @@ async function wheelScreen(j: Seat, sheet: string, rows: number, columns: number
   return { ...after, blankAtOnce: atOnce.blank };
 }
 
+/** ⌨️ 200 entries typed into one column without a pause, every fifth a formula over the two above it, then the saved file cell by cell. `slowMs` holds every commit back by that long, one after the other. */
+const typed = (slowMs: number, count = 200, sized = true): Run => inBrowser(async j => {
+  const sheet = "Fast", delimiter = j.locale === "de" ? "," : ".";
+  const values: number[] = [], stored: Record<string, Value> = {}, cached: Record<string, Value> = {}, entries: string[] = [];
+  for (let row = 1; row <= count; row += 1) {
+    const formula = row % 5 === 0;
+    const value = formula ? values[row - 3]! + values[row - 2]! : row % 5 === 1 ? row + 0.5 : row;
+    values.push(value);
+    entries.push(formula ? `=A${row - 2}+A${row - 1}` : String(value).replace(".", delimiter));
+    stored[`${sheet}!A${row}`] = formula ? entries[row - 1]! : value;
+    if (formula) cached[`${sheet}!A${row}`] = value;
+  }
+  await j.step(`${count} entries typed without a pause all reach the document${slowMs ? ` while every commit takes ${slowMs} ms` : ""}`, async () => {
+    if (slowMs) await j.page.route(url => /cell-grid\/.*view\/.*\.tsx$/u.test(decodeURIComponent(url.pathname)), async route => {
+      const response = await route.fetch();
+      const commit = /context\.onIntent\((context\.store\.buildIntent\(editor, binding, inputTextValueV1\(editor\.component, entry\.text\)\))\)/u;
+      const body = await response.text();
+      assert(commit.test(body), "the grid's commit is not where the slow variant holds it back");
+      await route.fulfill({ response, body: body.replace(commit, (_, intent) => `((held) => (globalThis.heldCommits = (globalThis.heldCommits ?? Promise.resolve()).then(() => new Promise((done) => setTimeout(done, ${slowMs})))).then(() => context.onIntent(held)))(${intent})`) });
+    });
+    await j.open(sheetWorkbook(sheet, [], sized ? [{ ref: `C${count + 20}`, value: "end" }] : [{ ref: "C1", value: "end" }]), "Fast.xlsx", sheet, {});
+    await j.select(sheet, "A1");
+    await j.editor(sheet, "A1");
+    const started = performance.now();
+    for (const text of entries) {
+      await j.page.keyboard.type(text);
+      await j.page.keyboard.press("Enter");
+    }
+    j.measure(`type ${count} entries`, started);
+    const unwritten = j.grid(sheet).locator("[data-table-entry]");
+    assert(await until(600_000, async () => (await unwritten.count()) === 0), `entries stay unwritten: ${JSON.stringify(await unwritten.allInnerTexts())}`);
+    j.measure(`apply ${count} entries`, started);
+    await j.save("fast.xlsx", { sheetNames: [sheet], cells: { ...stored, [`${sheet}!C${sized ? count + 20 : 1}`]: "end" }, cached, exactSheets: [sheet] });
+  });
+});
+
 const journeys: Record<string, Run> = {
+  typing: typed(0),
+  "typing-slow": typed(250),
+  "typing-past-the-end": typed(0, 80, false),
   roundtrip: async (locale, journey, out) => {
     const sheet = "Trip", decimal = localized(locale, 2.5);
     const shown = { A1: decimal, A2: "4", A3: localized(locale, 6.5), A4: "TRUE", A5: "Grüße, Zürich" };
@@ -99,7 +138,7 @@ const journeys: Record<string, Run> = {
       await j.open(blankWorkbook(sheet), "Input.xlsx", sheet, { E1: "start" });
       for (const [index, entry] of expected.typed.entries()) await j.type(sheet, `A${index + 1}`, entry.text, entry.shown);
     });
-    await j.step("pasted tab-separated text is read in the input language", async () => {
+    await j.check("pasted tab-separated text is read in the input language", async () => {
       await j.select(sheet, "A10");
       await j.setClipboard(tabSeparated(expected.pasted));
       const started = performance.now();
@@ -109,7 +148,7 @@ const journeys: Record<string, Run> = {
       await j.expectSource(sheet, "C10", "=A10+B10");
       await j.shot("pasted");
     });
-    await j.step("copy gives back what the cells display", async () => {
+    await j.check("copy gives back what the cells display", async () => {
       await j.select(sheet, "A10:C10");
       await j.chord("c");
       await j.expectClipboard(expected.copied, "copying A10:C10");
@@ -221,7 +260,7 @@ const journeys: Record<string, Run> = {
       await j.expectSource(sheet, "A1", typed.sum);
       await j.expectSource(sheet, "A2", typed.decimal);
     });
-    await j.step("a broken formula is refused with its position and nothing is stored", async () => {
+    await j.check("a broken formula is refused with its position and nothing is stored", async () => {
       await j.select(sheet, "B1");
       await j.editor(sheet, "B1");
       await j.refused(fixture.codes.formula, async () => {
@@ -596,7 +635,7 @@ const journeys: Record<string, Run> = {
       await j.expectSource(sheet, "D3", row);
       await j.type(sheet, "F1", typed.outside, String(sum));
       await j.shot("table");
-      await j.save("table.xlsx", { sheetNames: [sheet], tables: { [sheet]: { [typed.name]: "A1:D4" } }, contains: { [`${sheet}!D3`]: "Price", [`${sheet}!F1`]: typed.name }, cached: { ...addressed(sheet, column), [`${sheet}!F1`]: sum } });
+      await j.save("table.xlsx", { sheetNames: [sheet], tables: { [sheet]: { [typed.name]: "A1:D4" } }, contains: { [`${sheet}!D3`]: "Price", [`${sheet}!F1`]: typed.name }, cached: { ...addressed(sheet, Object.fromEntries(totals.map((value, index) => [`D${index + 2}`, Number(value)]))), [`${sheet}!F1`]: sum } });
     });
   }),
 
@@ -779,14 +818,15 @@ const journeys: Record<string, Run> = {
       await j.expectCells(sheet, present, "array creation");
       await j.shot("array");
     });
-    await j.step("undo removes the array and redo recreates it", async () => {
+    await j.check("undo removes the array and redo recreates it", async () => {
+      await j.click(sheet, "C6");
       await j.undo();
       await j.expectCells(sheet, absent, "undo of the array");
       await j.redo();
       await j.expectCells(sheet, present, "redo of the array");
-      await j.page.locator('[id="tool.selectCells"]').click({ timeout: 15_000 });
     });
     await j.step("a typed dynamic array spills, undoes and redoes", async () => {
+      await j.page.locator('[id="tool.selectCells"]').click({ timeout: 15_000 });
       await j.type(sheet, "D1", dynamic, "1");
       await j.expectCells(sheet, spill, "spill");
       await j.shot("spill");
@@ -807,7 +847,8 @@ const journeys: Record<string, Run> = {
     const sheet = "Chain", { links, seed, edited } = fixture.chain;
     const head = String(links - 1 + edited);
     await j.step(`editing the seed of a ${links}-link forward chain recalculates its head`, async () => {
-      await j.open(chainWorkbook(), "Chain.xlsx", sheet, { A1: "=A2+1", B1: String(seed) });
+      await j.open(chainWorkbook(), "Chain.xlsx", sheet, { A1: String(links - 1 + seed), B1: String(seed) });
+      await j.expectSource(sheet, "A1", "=A2+1");
       const started = performance.now();
       await j.type(sheet, "B1", String(edited));
       await j.expectCells(sheet, { A1: head }, "the chain head", 240_000);
@@ -948,7 +989,7 @@ const selected = selectJourneys(args, Object.keys(journeys), args.includes("--fa
 process.env.XLSX_ORACLE_PYTHON ??= process.platform === "win32" ? join(root, ".venv/Scripts/python.exe") : join(root, ".venv/bin/python");
 
 assert(await fetch(target.url, { signal: AbortSignal.timeout(120_000) }).then(response => response.ok, () => false), `no XLSX pane answers at ${target.url}; serve it first`);
-rmSync(generated, { recursive: true, force: true });
+for (const locale of locales) for (const name of selected) rmSync(join(generated, locale, name), { recursive: true, force: true });
 mkdirSync(generated, { recursive: true });
 const results = () => writeFileSync(resultsFile, `${JSON.stringify({ url: target.url, verdicts, measurements }, null, 2)}\n`);
 for (const locale of locales) {

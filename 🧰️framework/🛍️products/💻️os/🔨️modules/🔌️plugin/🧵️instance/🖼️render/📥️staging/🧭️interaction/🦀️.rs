@@ -27,6 +27,27 @@ use semio_plugin_interaction::{UiAssemblyResult, ui_assembly_error};
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_ui_contract::*;
 use semio_plugin_instance_jobs::jobs_instance_root::OriginalRenderInteractionStamp;
+use semio_plugin_interaction::tree_targets::{self, TREE_TARGET_CAP, TreeTargetQuery, TreeTargets};
+use semio_ui_locale::{Locale, Terminology};
+
+/// ✂️ What `selectAll` says about a domain it could not select whole: how many rows it selected, that there are more,
+/// and no total, because counting it would walk the whole document.
+fn truncated_selection(domain: &str, selected: usize) -> DslValue {
+    DslValue::object([
+        ("domainId".to_string(), DslValue::String(domain.to_string())),
+        ("selected".to_string(), DslValue::uint(selected as u64)),
+        ("more".to_string(), DslValue::Bool(true)),
+        ("total".to_string(), DslValue::Null),
+        ("en".to_string(), DslValue::String(format!("Only the first {selected} rows of `{domain}` are selected; there are more."))),
+        ("de".to_string(), DslValue::String(format!("Nur die ersten {selected} Zeilen von «{domain}» sind ausgewählt; es gibt mehr."))),
+    ])
+}
+
+/// 🌳️ Walked tree rows as the topology the selection machine reads.
+fn tree_topology(def: &InteractionDefinition, found: TreeTargets) -> protocol::DomainTopology {
+    let granularity = def.granularities.first().map(|granularity| granularity.id.clone()).unwrap_or_default();
+    protocol::DomainTopology { ordered: found.targets.into_iter().map(|target| protocol::TopologyNode { id: target.id, granularity: granularity.clone(), parent: target.parent }).collect() }
+}
 
 /// 🧾️ `domain=granularity:id,id` for one `InteractionState`'s selection half — the compact witness
 /// the persist round-trip check below compares, so a lost selection names its own domain instead of
@@ -132,9 +153,33 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         match &def.hierarchy {
             protocol::HierarchyProvider::Flat => Ok(protocol::DomainTopology::default()),
             protocol::HierarchyProvider::Topology => Ok(self.app_interaction_topology().await?.domains.get(&def.id).cloned().unwrap_or_default()),
-            protocol::HierarchyProvider::UiTree => Ok(self.interaction.interaction_ui_topology.get(&def.id).cloned().unwrap_or_default()),
+            protocol::HierarchyProvider::UiTree => {
+                let ids: Vec<String> = known_ids.collect();
+                let walked = if ids.is_empty() { None } else { self.walked_tree_targets(def, TreeTargetQuery::Named(ids), Locale::En).await? };
+                Ok(walked.map_or_else(|| self.interaction.interaction_ui_topology.get(&def.id).cloned().unwrap_or_default(), |found| tree_topology(def, found)))
+            }
             protocol::HierarchyProvider::PathDelimited { delimiter } => Ok(derive_path_delimited_topology(def, delimiter, known_ids).await),
         }
+    }
+
+    /// 🚶️ The rows of a `uiTree` domain answered by the app's own tree bodies, built from the current document without a
+    /// mounted surface and dropped at once. A mounted tree materialises only its open, windowed rows, so this answer goes
+    /// before the rendered cache. `None` when no panel body's kit answers for `def`.
+    pub async fn walked_tree_targets(&mut self, def: &InteractionDefinition, query: TreeTargetQuery, locale: Locale) -> Result<Option<TreeTargets>, Fault> {
+        self.refresh_cache().await?;
+        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
+        let parent_document_id = self.stores.store.envelope().id.clone();
+        let (_, snapshot, config, history) = self.history.cache.as_ref().expect("cache refreshed above");
+        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id);
+        let cfg = ConfigView { snapshot: config.as_ref(), window: None };
+        let view = semio_framework::ViewModel::new(locale, Terminology::Native);
+        for body_key in self.tools.registry.panel_bodies() {
+            let (found, _) = tree_targets::collect(&def.id, query.clone(), A::render(body_key, &doc, &cfg, &view)).await;
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
+        Ok(None)
     }
 
     /// 🌐️ Every entity of `def`'s domain for `selectAll`: the resolved topology, and for a `Flat` domain (empty by
@@ -144,6 +189,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     async fn resolve_domain_universe(&mut self, def: &InteractionDefinition, known_ids: impl Iterator<Item = String>) -> Result<protocol::DomainTopology, Fault> {
         match &def.hierarchy {
             protocol::HierarchyProvider::Flat => Ok(self.app_interaction_topology().await?.domains.get(&def.id).cloned().unwrap_or_default()),
+            protocol::HierarchyProvider::UiTree => match self.walked_tree_targets(def, TreeTargetQuery::Page { from: 0, count: TREE_TARGET_CAP }, Locale::En).await? {
+                Some(found) => Ok(tree_topology(def, found)),
+                None => self.resolve_domain_topology(def, known_ids).await,
+            },
             _ => self.resolve_domain_topology(def, known_ids).await,
         }
     }
@@ -406,17 +455,32 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.interaction.interaction_pruned_selection = None;
         }
         let mut retire_leftover_domains: Vec<String> = Vec::new();
+        let mut truncated: Vec<DslValue> = Vec::new();
         match verb {
             InteractionVerb::Select => {
                 let domain_id = interaction_domain_id_arg(args, action).await?;
                 let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| undeclared_interaction_fault(INTERACTION_DOMAIN_UNDECLARED_CODE, action, "domain", &domain_id))?;
-                let targets = parse_interaction_targets(args, action).await?;
+                let mut targets = parse_interaction_targets(args, action).await?;
                 let merge = parse_merge_mode(args).await?;
                 let mode = state.active_mode.get(&domain_id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Single));
                 let current = state.selection.get(&domain_id).cloned().unwrap_or_default();
-                let known_ids = current.ids.iter().cloned().chain(targets.iter().map(|target| target.id.clone()));
-                let topology = self.resolve_domain_topology(&def, known_ids).await?;
-                if targets.is_empty() && merge == protocol::MergeMode::Replace {
+                let known_ids: Vec<String> = current.ids.iter().cloned().chain(targets.iter().map(|target| target.id.clone())).collect();
+                let walked = if def.hierarchy == protocol::HierarchyProvider::UiTree && !targets.is_empty() {
+                    let query = if merge == protocol::MergeMode::Range { TreeTargetQuery::Span(known_ids.clone()) } else { TreeTargetQuery::Named(known_ids.clone()) };
+                    self.walked_tree_targets(&def, query, Locale::En).await?
+                } else {
+                    None
+                };
+                let requested = !targets.is_empty();
+                if let Some(found) = &walked {
+                    targets.retain(|target| found.targets.iter().any(|row| row.id == target.id));
+                }
+                let topology = match walked {
+                    Some(found) => tree_topology(&def, found),
+                    None => self.resolve_domain_topology(&def, known_ids.into_iter()).await?,
+                };
+                let unknown = requested && targets.is_empty();
+                if targets.is_empty() && merge == protocol::MergeMode::Replace && !unknown {
                     let cleared_ids: HashSet<String> = state.selection.get(&domain_id).map(|selection| selection.ids.iter().cloned().collect()).unwrap_or_default();
                     retire_leftover_domains.push(domain_id.clone());
                     state.selection.remove(&domain_id);
@@ -430,7 +494,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                     self.interaction.interaction_leftover_ids.retain(|id| !cleared_ids.contains(id));
                     state.active_mode.insert(domain_id, mode);
-                } else {
+                } else if !unknown {
                     let selection_input = protocol::SelectionInput { targets: targets.clone(), merge, mode };
                     let mut next = protocol::next_selection(&def.selection, &current, &topology, &selection_input).await;
                     if next.ids.is_empty() && !targets.is_empty() {
@@ -457,7 +521,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 if let Some(targets) = targets.filter(|targets| !targets.is_empty() || window_hover_can_clear(current.map(|hover| hover.channel.as_str()), owner, &channel, source)) {
                     let current = current.cloned().unwrap_or_default();
                     let known_ids = current.ids.iter().cloned().chain(targets.iter().map(|target| target.id.clone()));
-                    let topology = self.resolve_domain_topology(&def, known_ids).await?;
+                    let topology = match def.hierarchy {
+                        protocol::HierarchyProvider::UiTree => self.interaction.interaction_ui_topology.get(&def.id).cloned().unwrap_or_default(),
+                        _ => self.resolve_domain_topology(&def, known_ids).await?,
+                    };
                     let next = protocol::next_hover(&def.hover, &topology, &protocol::HoverInput { channel, targets }).await;
                     let owners = &mut self.interaction.interaction_hover_owners;
                     if next.ids.is_empty() {
@@ -500,7 +567,18 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                     let hovered_ids = self.interaction.interaction_hover.get(&def.id).map(|hover| hover.ids.clone()).unwrap_or_default();
                     let known_ids = current.ids.iter().cloned().chain(hovered_ids);
-                    let topology = self.resolve_domain_universe(&def, known_ids).await?;
+                    let topology = match def.hierarchy {
+                        protocol::HierarchyProvider::UiTree => match self.walked_tree_targets(&def, TreeTargetQuery::Page { from: 0, count: TREE_TARGET_CAP }, Locale::En).await? {
+                            Some(found) => {
+                                if found.more && mode == protocol::SelectionMode::Multiple {
+                                    truncated.push(truncated_selection(&def.id, found.targets.len()));
+                                }
+                                tree_topology(&def, found)
+                            }
+                            None => self.resolve_domain_topology(&def, known_ids).await?,
+                        },
+                        _ => self.resolve_domain_universe(&def, known_ids).await?,
+                    };
                     let nodes: Vec<&protocol::TopologyNode> = topology.ordered.iter().filter(|node| if scoped.is_empty() { node.granularity == active } else { scoped.contains(&node.granularity) }).collect();
                     let selectable = mode == protocol::SelectionMode::Multiple;
                     if let Some(first) = nodes.first().filter(|_| selectable) {
@@ -574,6 +652,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.tools.record_command(&mut *self.history, action, ActionKind::Interaction, None, None, Vec::new(), None);
         let declared: Vec<&str> = touched.iter().map(String::as_str).collect();
         let scope = A::interaction_scope(verb, &declared).or_else(|| self.tools.registry.interaction_declared_refresh_scope(verb, &declared)).unwrap_or(UiDirtyScope::Full);
+        let leftover = match leftover {
+            DslValue::Object(mut entries) if !truncated.is_empty() => {
+                entries.push(("truncated".to_string(), DslValue::Array(truncated)));
+                DslValue::Object(entries)
+            }
+            leftover => leftover,
+        };
         Ok(AppliedInteractionVerb { scope, leftover })
     }
 

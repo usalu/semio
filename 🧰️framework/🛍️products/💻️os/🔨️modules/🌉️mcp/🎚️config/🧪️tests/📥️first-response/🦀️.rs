@@ -38,3 +38,19 @@ fn authored_operation_policy_infrastructure_funds_the_largest_staged_actor_and_e
  let work:u64=close.iter().map(|row|row.2).sum();
  assert!(axis("maximumItems")>=items&&axis("maximumCopyBytes")>=copy&&policy["infrastructure"]["workFuel"].as_u64().unwrap()>=work);
 }
+/// 🧾️ The reserves of the authored operation policy fit inside the operation currency of the shipped and of the test driver policy, so a channel can be issued under either.
+#[test]
+fn authored_operation_reserves_fit_the_shipped_and_the_test_driver_policy(){
+ let operation:serde_json::Value=serde_json::from_str(include_str!("../../💡️host-operation-policy.json")).unwrap();
+ for driver in[include_str!("../../🏛️host-driver-policy.json"),include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")]{
+  let driver:serde_json::Value=serde_json::from_str(driver).unwrap();
+  let fuel:u64=["cleanup","transit","infrastructure"].iter().map(|part|operation[part]["workFuel"].as_u64().unwrap()).sum();
+  assert!(driver["root"]["operationFuel"].as_u64().unwrap()>fuel,"operationFuel");
+  assert!(driver["root"]["operationExecutionFuel"].as_u64().unwrap()>operation["cleanup"]["executionFuel"].as_u64().unwrap(),"operationExecutionFuel");
+  assert!(driver["root"]["maximumLifetimeMicroseconds"].as_u64().unwrap()>operation["cleanup"]["maximumMicroseconds"].as_u64().unwrap(),"maximumLifetimeMicroseconds");
+  for axis in["maximumItems","maximumCopyBytes","maximumCapacityBytes","maximumReleaseBytes"]{
+   let reserved:u64=["cleanup","transit","infrastructure"].iter().map(|part|operation[part]["retained"][axis].as_u64().unwrap()).sum();
+   assert!(driver["operation"][axis].as_u64().unwrap()>reserved,"{axis}");
+  }
+ }
+}

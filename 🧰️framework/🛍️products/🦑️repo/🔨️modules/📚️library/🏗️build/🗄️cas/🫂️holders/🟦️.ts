@@ -1,3 +1,4 @@
+import {casPackedPathV1,casStoredV1} from "../🗜️packed/🟦️.ts";
 import {appendUnitHistoryV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/history.ts";
 import {createHash} from "node:crypto";
 import {existsSync,linkSync,lstatSync,readdirSync,mkdirSync,renameSync,rmdirSync,unlinkSync,writeFileSync} from "node:fs";
@@ -151,7 +152,7 @@ export type CasHolderUsageV1=Readonly<{kind:"pin"|"unit-cache"|"inputs";holder:s
 export async function casHoldersUsageV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,nowMs:number,signal?:AbortSignal):Promise<{rows:CasHolderUsageV1[];referencedBytes:number}>{
  const sizes=new Map<string,number>(),size=async(digest:string):Promise<number>=>{
   const known=sizes.get(digest);if(known!==undefined)return known;
-  signal?.throwIfAborted();let bytes=0;try{const info=await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)));bytes=info.isFile()?info.size:0;}catch{}
+  signal?.throwIfAborted();let bytes=0;try{bytes=(await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))))?.size??0;}catch{}
   sizes.set(digest,bytes);return bytes;
  };
  const rows:CasHolderUsageV1[]=[],union=new Set<string>(),total=async(digests:Iterable<string>):Promise<{digests:number;bytes:number}>=>{let count=0,bytes=0;for(const digest of digests){const one=await size(digest);if(one>0){count++;bytes+=one;union.add(digest);}}return{digests:count,bytes};};
@@ -173,6 +174,7 @@ export async function casHoldersUsageV1(root:string,policy:Pick<CasPolicyV1,"fan
 export const casKeeperDirectoryV1=(root:string):string=>join(root,"v1","k");
 const keeperPath=(root:string,holder:string,hash:string,fan:number):string=>join(casKeeperDirectoryV1(root),holder,hash.slice(0,fan),hash.slice(fan));
 const objectOf=(root:string,hash:string,fan:number):string=>join(root,"v1","o",hash.slice(0,fan),hash.slice(fan));
+const storedOf=(root:string,hash:string,fan:number):string=>{const raw=objectOf(root,hash,fan);return existsSync(raw)?raw:casPackedPathV1(raw);};
 
 /** 🔗️ Keeps the objects of live entries alive against every collector, whatever its code version: a held object gets a second hard link in the keeper directory, and every generation of the collector and of the reclaimer has always protected a hard-linked object (it may be linked into a workspace). The link is the protection at the one place that unlinks objects, so a process that never heard of holders is harmless. Best effort, synchronous, idempotent; returns the links created.
  * @see ../🧹️collector/🟦️.ts */
@@ -180,10 +182,10 @@ export function keepCasObjectsSyncV1(root:string,policy:Pick<CasPolicyV1,"fanOut
  let created=0;
  for(const hash of digests){
   if(!DIGEST.test(hash))continue;const target=keeperPath(root,holder,hash,policy.fanOutHexLength);
-  try{linkSync(objectOf(root,hash,policy.fanOutHexLength),target);created++;}
+  try{linkSync(storedOf(root,hash,policy.fanOutHexLength),target);created++;}
   catch(error){
    const code=(error as NodeJS.ErrnoException).code;
-   if(code==="ENOENT"){try{mkdirSync(dirname(target),{recursive:true});linkSync(objectOf(root,hash,policy.fanOutHexLength),target);created++;}catch{}}
+   if(code==="ENOENT"){try{mkdirSync(dirname(target),{recursive:true});linkSync(storedOf(root,hash,policy.fanOutHexLength),target);created++;}catch{}}
   }
  }
  return created;

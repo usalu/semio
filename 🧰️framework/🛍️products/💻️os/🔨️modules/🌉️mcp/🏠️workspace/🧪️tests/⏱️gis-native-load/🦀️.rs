@@ -118,3 +118,26 @@ fn a_gis_terrain_genesis_document_loads_within_the_native_load_budget() {
 fn a_gis_map_genesis_document_loads_within_the_native_load_budget() {
     assert_within_budget("map-genesis");
 }
+
+/// 🪓️ A real guest answers its document in 64 byte pieces over the real channel, and the host joins them into the document it
+/// reads in one go.
+#[test]
+#[ignore = "needs the built `gis` component: run with --ignored"]
+fn a_document_read_in_small_pieces_from_a_real_guest_joins_whole() {
+    let law: Value = serde_json::from_str(LAW).expect("fixture");
+    let row = law["documents"].as_array().expect("documents").iter().find(|row| row["id"] == "map-genesis").expect("document row");
+    let repo_root = find_repo_root().expect("repo root");
+    let driver_policy = serde_json::from_str(include_str!("../../../🎚️config/🏛️host-driver-policy.json")).expect("production host driver policy");
+    let operation_policy = serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("production host operation policy");
+    let scope = ActivationScope::detached();
+    let source = PluginComponentSource::Repo(repo_root);
+    let mut channel = open_plugin_artifact_channel_scoped(Some(&source), law["pluginId"].as_str().expect("pluginId"), Some(row["appId"].as_str().expect("appId")), "agent:chunked-read", &scope, driver_policy, operation_policy).expect("a real channel to the built plugin");
+    channel.activate(PluginArtifactChannel::FIRST_GUEST_INSTANCE, &scope).expect("the genesis guest activates");
+    let (pack, spr) = match exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::ReadArtifact]).expect("the genesis document reads back").into_iter().next() {
+        Some(AppFrame::Artifact { pack, spr }) => (pack, spr),
+        other => panic!("ReadArtifact must answer Artifact, received {other:?}"),
+    };
+    assert!(pack.len() > 64, "the document takes several pieces");
+    let files = channel.read_state_in_pieces(PluginArtifactChannel::FIRST_GUEST_INSTANCE, json!({ "part": "files" }), 64, &scope).expect("the document reads back in pieces");
+    assert_eq!(store::decode_document_files(&files).expect("document files"), (pack, spr));
+}

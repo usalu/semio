@@ -32,6 +32,8 @@ pub const WINDOW_OPTION_UNSUPPORTED: LayoutFaultNotice = LayoutFaultNotice { cod
 pub const WINDOW_OPTION_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "layout.window.option-unknown", token: "layout-window-option-unknown", en: "This window option does not exist.", de: "Diese Fensteroption existiert nicht." };
 /// 📄️ A page id the document does not hold.
 pub const PAGE_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "layout.page.unknown", token: "layout-page-unknown", en: "This page does not exist in the document.", de: "Diese Seite existiert im Dokument nicht." };
+/// 🖊️ A page that already holds its Drawing.
+pub const DRAWING_EXISTS: LayoutFaultNotice = LayoutFaultNotice { code: "layout.page.drawing-exists", token: "layout-page-drawing-exists", en: "This page already has a drawing. Clear it before creating a new one.", de: "Diese Seite hat bereits eine Zeichnung. Entferne sie, bevor du eine neue anlegst." };
 /// 📌️ A command that needs a page named none and had none to derive.
 pub const PAGE_REQUIRED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.page.required", token: "layout-page-required", en: "Name the page this change applies to.", de: "Nenne die Seite, auf die sich diese Änderung bezieht." };
 /// 📷️ A camera with a non-finite coordinate or a non-positive zoom.
@@ -54,7 +56,7 @@ pub const CARD_VALUE_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "lay
 pub const MEDIA_UNSUPPORTED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.card.media-unsupported", token: "layout-card-media-unsupported", en: "Layout cannot place this file type.", de: "Layout kann diesen Dateityp nicht platzieren." };
 
 /// 🗣️ Every refusal above, for the notice registry.
-pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED];
+pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, DRAWING_EXISTS, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED];
 
 /// 🚫️ Fault code of a canvas or authoring verb addressed to a window that is no mounted Blueprint.
 pub const BLUEPRINT_REQUIRED_FAULT: &str = BLUEPRINT_REQUIRED.code;

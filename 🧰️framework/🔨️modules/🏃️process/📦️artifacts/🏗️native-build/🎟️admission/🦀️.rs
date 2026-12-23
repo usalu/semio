@@ -1887,19 +1887,22 @@ mod tests {
     /// 🔐️ Alone in its lane a wrapper keeps waiting past the bound and says so once per bound; with a build that can wait for its unit locks it gives up at the bound.
     #[test]
     fn only_a_shared_build_directory_gives_up_the_queue_wait() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔐️unit-locks/🔣️.json")).unwrap();
-        for row in fixture["cases"].as_array().unwrap() {
-            let shared = unit_locks_shared(|name| row["environment"][name].as_str().map(Into::into));
-            assert_eq!(shared, row["waiterPossible"].as_bool().unwrap(), "{}", row["name"]);
+        let vectors = include_str!("🧪️tests/🔐️unit-locks/🔣️.json");
+        let field = |line: &str, name: &str| line.split_once(&format!("\"{name}\": ")).map(|(_, rest)| rest.trim_start_matches('"').split(['"', ',', ' ', '}']).next().unwrap_or_default().to_owned());
+        let flag = |line: &str, name: &str| field(line, name).expect("authored flag") == "true";
+        let rows = |key: &str| vectors.lines().filter(|line| line.contains(&format!("\"{key}\": "))).collect::<Vec<_>>();
+        let (cases, waits, bounds) = (rows("environment"), rows("waitedSeconds"), rows("boundSeconds"));
+        assert_eq!((cases.len(), waits.len(), bounds.len()), (4, 4, 1));
+        for line in cases {
+            assert_eq!(unit_locks_shared(|name| field(line, name).map(Into::into)), flag(line, "waiterPossible"), "{line}");
         }
-        let bound = Duration::from_secs(fixture["boundSeconds"].as_u64().unwrap());
-        assert_eq!(bound, ADMISSION_TEMPFAIL);
-        for row in fixture["waits"].as_array().unwrap() {
+        assert_eq!(field(bounds[0], "boundSeconds"), Some(ADMISSION_TEMPFAIL.as_secs().to_string()));
+        for line in waits {
             let (mut polls, mut said) = (0, Vec::new());
-            let waited = Duration::from_secs(row["waitedSeconds"].as_u64().unwrap());
-            let result = await_admission(|| { polls += 1; Ok(polls > 1) }, bound, row["waiterPossible"].as_bool().unwrap(), || waited, |line| said.push(line.to_owned()));
-            assert_eq!(result.is_err(), row["givesUp"].as_bool().unwrap(), "{row}");
-            assert_eq!(said.len(), usize::from(result.is_ok() && waited >= bound), "{row}");
+            let waited = Duration::from_secs(field(line, "waitedSeconds").and_then(|seconds| seconds.parse().ok()).expect("authored wait"));
+            let result = await_admission(|| { polls += 1; Ok(polls > 1) }, ADMISSION_TEMPFAIL, flag(line, "waiterPossible"), || waited, |notice| said.push(notice.to_owned()));
+            assert_eq!(result.is_err(), flag(line, "givesUp"), "{line}");
+            assert_eq!(said.len(), usize::from(result.is_ok() && waited >= ADMISSION_TEMPFAIL), "{line}");
         }
     }
 }

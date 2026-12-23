@@ -7,6 +7,7 @@ import {cp,rm} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
+import {javascriptLockInputFilesV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
 import {GlobV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {landCopyInputsV1} from "../📥️inputs/🟦️.ts";
@@ -217,7 +218,7 @@ export function landCargoMembersV1(folder:string):readonly string[]{
  return[...found].sort();
 }
 
-/** 📜️ Gives every top-level folder of the live tree that the overlay does not hold (other Cargo workspaces and packages outside the cloned roots) its own manifests and locks, and every project manifest the owner registry of the root names inside such a folder, and the `Cargo.toml` of every member its Cargo workspace names (a member whose owner manifest is not its `Cargo.toml` would otherwise be missing from member discovery), so a law that reads `<folder>/Cargo.toml` or a declared owner finds the same file as on the live tree; the folders stay otherwise empty. */
+/** 📜️ Gives every top-level folder of the live tree that the overlay does not hold (other Cargo workspaces and packages outside the cloned roots) its own manifests and locks, and every project manifest the owner registry of the root names inside such a folder, the `Cargo.toml` of every member its Cargo workspace names (a member whose owner manifest is not its `Cargo.toml` would otherwise be missing from member discovery) and every lock and member manifest the stale-lock check reads (without them the `lock-sync` gate calls every lock with nested members stale), so a law that reads `<folder>/Cargo.toml` or a declared owner finds the same file as on the live tree; the folders stay otherwise empty. */
 export function landManifestFoldersV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
  const held=new Set(readdirSync(overlay));
  for(const entry of readdirSync(root,{withFileTypes:true})){
@@ -239,6 +240,11 @@ export function landManifestFoldersV1(root:string,overlay:string,limits:LandPoli
   if(!manifest.includes("/")||held.has(top)||limits.refusedSegments.includes(top)||manifest.split("/").includes("..")||!existsSync(join(root,manifest))||existsSync(join(overlay,manifest)))continue;
   mkdirSync(dirname(join(overlay,manifest)),{recursive:true});
   copyFileSync(join(root,manifest),join(overlay,manifest),constants.COPYFILE_FICLONE);
+ }
+ for(const file of javascriptLockInputFilesV1(root)){
+  if(limits.refusedSegments.includes(file.split("/")[0]!)||existsSync(join(overlay,file))||!existsSync(join(root,file)))continue;
+  mkdirSync(dirname(join(overlay,file)),{recursive:true});
+  copyFileSync(join(root,file),join(overlay,file),constants.COPYFILE_FICLONE);
  }
 }
 

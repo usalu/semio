@@ -11,7 +11,7 @@ import{writeLauncherRefusalV1}from"../../🟦️.ts";
  * @see ../../🟦️.ts */
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const replica={cut:async()=>[],ready:async()=>({ready:true,detail:"ready"}),digest:()=>"x"} as unknown as CheckoutTestReplicaV1;
-const port=(ready:boolean,detail:string):CheckoutTestImplementationPortV1=>{let tried=false;return{observe:()=>tried?ready?{state:"sealed"}:{state:"failed",atMs:7,detail}:undefined,async promote(){tried=true;return{ready,detail};}};};
+const port=(ready:boolean,detail:string):CheckoutTestImplementationPortV1=>{let tried=false;return{prove:async()=>ready?{exact:true}:{exact:false,reason:"source",detail},checked:async()=>undefined,subscribe:()=>()=>{},observe:()=>tried?ready?{state:"sealed"}:{state:"failed",atMs:7,detail}:undefined,async promote(){tried=true;return{ready,detail};}};};
 
 test("the refusal of the implementation is written for the readiness loop and still answered bilingually",async()=>{
  const root=mkdtempSync(join(tmpdir(),"launcher-worker-"));scratch.push(root);

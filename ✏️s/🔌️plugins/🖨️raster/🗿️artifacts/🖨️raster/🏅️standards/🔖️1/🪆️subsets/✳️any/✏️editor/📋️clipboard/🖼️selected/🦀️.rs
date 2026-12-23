@@ -250,15 +250,8 @@ mod tests {
         let mut work = SelectedImageWork::new(Some(&source), 3, 2, PixelRect {
             x: 1, y: 0, width: 2, height: 2,
         }).unwrap();
-        let stock = RetainedCloneGrant {
-            maximum_items: 1024,
-            maximum_copy_bytes: 65536,
-            maximum_capacity_bytes: 65536,
-            maximum_release_bytes: 65536,
-            maximum_depth: 64,
-        };
         let mut caller = OriginalWorkFixture::with_source(
-            OperationId(701), Generation(1), stock, || Some(1), u64::MAX, 1 << 20,
+            OperationId(701), Generation(1), OriginalWorkFixture::stock(), || Some(1), u64::MAX, 1 << 20,
         );
 
         let short = grant(4, 15);
@@ -310,5 +303,6 @@ mod tests {
             }).unwrap();
         }
         assert!(work.terminal_is_empty());
+        caller.finish();
     }
 }

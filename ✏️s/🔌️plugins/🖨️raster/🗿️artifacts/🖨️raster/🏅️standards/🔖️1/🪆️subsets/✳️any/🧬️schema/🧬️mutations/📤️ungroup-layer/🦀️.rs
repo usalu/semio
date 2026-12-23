@@ -59,9 +59,16 @@ fn missing(layer_id: &str) -> protocol::MutationOutcome<RasterDiff> {
     protocol::MutationOutcome::error("mutation.target-missing", format!("Group \"{layer_id}\" does not exist."), [layer_id.to_string()])
 }
 
+/// 🐘️ The most layers one ungroup releases: its inverse is one row for the group plus at most three per layer, inside the
+/// `x-semio-inverse-rows` bound of the leaf schema.
+pub const UNGROUP_MAXIMUM_CHILDREN: usize = 1365;
+
 pub fn diff(payload: &UngroupLayer, base: &RasterSnapshot) -> protocol::MutationOutcome<RasterDiff> {
     let id = payload.layer_id.as_str();
     let (Some(RasterLayerNode::Group { children, transform, .. }), Some((parent_id, at))) = (find_layer(&base.layers, id), locate_layer(&base.layers, id)) else { return missing(id) };
+    if children.len() > UNGROUP_MAXIMUM_CHILDREN {
+        return protocol::MutationOutcome::error("mutation.too-large", format!("Group \"{id}\" holds more than {UNGROUP_MAXIMUM_CHILDREN} layers."), [id.to_string()]);
+    }
     let mut delta = RasterLayersDelta { removed: vec![RasterLayerRemoval { id: id.to_string(), parent_id: parent_id.clone(), index: at }], ..Default::default() };
     for (index, child) in children.iter().enumerate() {
         let released = release(transform, child);

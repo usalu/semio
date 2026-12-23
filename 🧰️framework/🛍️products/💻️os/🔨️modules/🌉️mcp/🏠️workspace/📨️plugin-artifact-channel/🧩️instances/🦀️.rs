@@ -29,6 +29,21 @@ fn instance_open_progress(request: ActorInstanceOpenRequest, acknowledging: bool
     }
 }
 
+/// 🧾️ A turn whose input the guest did not admit yet may already publish the captured receipt: its acknowledgment stays
+/// owed until a later turn admits it.
+fn retain_open_continuation(request: ActorInstanceOpenRequest, owed: &mut Option<Event>, receipt: Option<ActorInstanceLifecycleReceipt>) -> Result<(), &'static str> {
+    if let Some(receipt) = receipt {
+        if matches!(owed, Some(Event::InstanceLifecycleAck(_))) {
+            return Err("continuation returned an additional lifecycle receipt while acknowledgment is owed");
+        }
+        match instance_open_progress(request, false, &TurnStatus::MoreWork, Some(receipt))? {
+            InstanceOpenProgress::Acknowledge(receipt) => *owed = Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })),
+            _ => return Err("continuation did not retain lifecycle receipt"),
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
@@ -38,6 +53,7 @@ mod tests;
 impl PluginArtifactChannel {
     /// ♻️ Closes the guest within [`INSTANCE_CLOSE_WALL_BUDGET`] and abandons it when it does not settle, so the next command starts on a fresh instance.
     pub(super) fn discard_instance(&mut self, instance: u32) {
+        self.spawned_jobs = Default::default();
         if let Some(mut guest) = self.instances.remove(&instance) {
             self.closing_instances.insert(instance);
             if !close_poll(&mut guest) { abandon_poll(guest); }
@@ -114,9 +130,9 @@ impl PluginArtifactChannel {
             let mut completed_turns = 0_u64;
             loop {
                 let acknowledging = matches!(owed, Some(Event::InstanceLifecycleAck(_)));
-                let (progress, _admitted) = poll_turn(&mut guest, PollPurpose::Lifecycle, owed.as_slice(), scope, deadline, |turn| {
-                    instance_open_progress(request, acknowledging, &turn.status, turn.lifecycle_receipt)
-                        .map_err(|message| Self::not_wired("instance opening", message))
+                let ((idle, receipt), admitted) = poll_turn(&mut guest, PollPurpose::Lifecycle, owed.as_slice(), scope, deadline, |turn| {
+                    if !matches!(turn.status, TurnStatus::Idle | TurnStatus::MoreWork) { return Err(Self::not_wired("instance opening", "unexpected instance opening turn status")); }
+                    Ok((matches!(turn.status, TurnStatus::Idle), turn.lifecycle_receipt))
                 }).map_err(|mut fault| {
                     let phase = match owed.as_ref() {
                         Some(Event::InstanceOpen { .. }) => "opening request",
@@ -127,6 +143,13 @@ impl PluginArtifactChannel {
                     fault
                 })?;
                 completed_turns += 1;
+                if !admitted {
+                    retain_open_continuation(request, &mut owed, receipt).map_err(|message| Self::not_wired("instance opening", message))?;
+                    if std::time::Instant::now() >= deadline { return Err(Self::budget_fault("InstanceOpen")); }
+                    continue;
+                }
+                let status = if idle { TurnStatus::Idle } else { TurnStatus::MoreWork };
+                let progress = instance_open_progress(request, acknowledging, &status, receipt).map_err(|message| Self::not_wired("instance opening", message))?;
                 owed = match progress {
                     InstanceOpenProgress::WaitForCapture => None,
                     InstanceOpenProgress::Acknowledge(receipt) => Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })),

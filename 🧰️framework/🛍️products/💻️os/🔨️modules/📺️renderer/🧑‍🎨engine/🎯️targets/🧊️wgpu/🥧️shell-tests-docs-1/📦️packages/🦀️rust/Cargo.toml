@@ -44,6 +44,7 @@ semio-renderer-wgpu-shell-docs = { path = "../../../📄️shell-docs/📦️pac
 semio-renderer-wgpu-shell-history = { path = "../../../⏪️shell-history/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-shell-input = { path = "../../../🕹️shell-input/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-shell-plugins = { path = "../../../🧲️shell-plugins/📦️packages/🦀️rust" }
+semio-renderer-wgpu-shell-keys = { path = "../../../⌨️shell-keys/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-shell-pointer = { path = "../../../🖐️shell-pointer/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-shell-prefs = { path = "../../../🎛️shell-prefs/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-shell-session = { path = "../../../🚶️shell-session/📦️packages/🦀️rust", features = ["testkit"] }

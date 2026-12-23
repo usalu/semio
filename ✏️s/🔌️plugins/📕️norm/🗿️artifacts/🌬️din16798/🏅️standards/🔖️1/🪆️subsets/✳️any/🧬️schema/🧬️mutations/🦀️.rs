@@ -11,13 +11,6 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_norm_din16798_diff::Din16798Diff;
 use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
 
-#[path = "📐️change-envelope-pressure-test/🦀️.rs"]
-pub mod change_envelope_pressure_test;
-#[path = "💨️change-site-wind/🦀️.rs"]
-pub mod change_site_wind;
-#[path = "🌀️change-steady-pressure/🦀️.rs"]
-pub mod change_steady_pressure;
-
 #[path = "🧭️edit-rules/🦀️.rs"]
 mod edit_rules;
 pub use crate::edit_rules::{resolve_edit, EDIT_RULES};
@@ -80,14 +73,29 @@ use semio_s_artifact_norm_din16798_mut_zones::{change_vent_monthly_fan_evidence,
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_unoccupied_ventilation;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation;
 
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness_reference;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness_reference;
+
+#[path = "📐️change-envelope-pressure-test/🦀️.rs"]
+mod change_envelope_pressure_test;
+pub use change_envelope_pressure_test::ChangeEnvelopePressureTest;
+#[path = "💨️change-site-wind/🦀️.rs"]
+mod change_site_wind;
+pub use change_site_wind::ChangeSiteWind;
+#[path = "🌀️change-steady-pressure/🦀️.rs"]
+mod change_steady_pressure;
+pub use change_steady_pressure::ChangeSteadyPressure;
+
 #[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[mutations(snapshot = Din16798Snapshot, diff = Din16798Diff, schema = "s.norm.din16798", reference = Din16798Snapshot, reference_diff = Din16798Diff)]
 pub enum Din16798Mutation {
-    ChangeEnvelopePressureTest(change_envelope_pressure_test::ChangeEnvelopePressureTest),
-    ChangeSiteWind(change_site_wind::ChangeSiteWind),
-    ChangeSteadyPressure(change_steady_pressure::ChangeSteadyPressure),
+    ChangeEnvelopePressureTest(ChangeEnvelopePressureTest),
+    ChangeSiteWind(ChangeSiteWind),
+    ChangeSteadyPressure(ChangeSteadyPressure),
     ChangeAnnex(change_annex::ChangeAnnex),
     ChangeThetaRm(change_theta_rm::ChangeThetaRm),
     ChangeOutdoorCo2(change_outdoor_co2::ChangeOutdoorCo2),
@@ -148,6 +156,10 @@ pub enum Din16798Mutation {
     ClearVentInspectionEvidence(clear_vent_inspection_evidence::ClearVentInspectionEvidence),
     ChangeZoneUnoccupiedVentilation(change_zone_unoccupied_ventilation::ChangeZoneUnoccupiedVentilation),
     ClearZoneUnoccupiedVentilation(clear_zone_unoccupied_ventilation::ClearZoneUnoccupiedVentilation),
+    ChangeZoneVentilationEffectiveness(change_zone_ventilation_effectiveness::ChangeZoneVentilationEffectiveness),
+    ClearZoneVentilationEffectiveness(clear_zone_ventilation_effectiveness::ClearZoneVentilationEffectiveness),
+    ChangeZoneVentilationEffectivenessReference(change_zone_ventilation_effectiveness_reference::ChangeZoneVentilationEffectivenessReference),
+    ClearZoneVentilationEffectivenessReference(clear_zone_ventilation_effectiveness_reference::ClearZoneVentilationEffectivenessReference),
 }
 
 pub const KINDS: &[&str] = &[
@@ -214,6 +226,10 @@ pub const KINDS: &[&str] = &[
     "clear-vent-inspection-evidence",
     "change-zone-unoccupied-ventilation",
     "clear-zone-unoccupied-ventilation",
+    "change-zone-ventilation-effectiveness",
+    "clear-zone-ventilation-effectiveness",
+    "change-zone-ventilation-effectiveness-reference",
+    "clear-zone-ventilation-effectiveness-reference",
 ];
 
 #[cfg(test)]

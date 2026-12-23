@@ -65,7 +65,7 @@ Still missing:
 
 Patches: `grid3d-keep-solution.patch`, `grid3d-paged-scene.patch` (dry run clean; not compiled before the run).
 
-- `set-cell-pins {layout, first, pins}`: one 16-bit word per cell (tile index, `0xFFFE` unpin, `0xFFFF` leave), base64, at most 32,768 cells per row. A kept solution is one transaction (one undo step); 262,144 cells are 8 rows of about 87 KB each. `layout` is `WxHxD:<hash of tile ids>`; another layout is refused. Restrictions of newly pinned cells are lifted and restored by undo.
+- `set-cell-pins {layout, first, pins}`: one 16-bit word per cell (tile index, `0xFFFE` unpin, `0xFFFF` leave), base64, at most 32,768 cells per row. A kept solution is one transaction (one undo step); 262,144 cells are 8 rows of about 87 KB each. `layout` is `WxHxD:<hash of tile ids>`; another layout is refused. Restrictions are left untouched (see the last section).
 - Stale stored result: `wfc.grid3d.preview.stale` with EN/DE notice.
 - The 4,096-item gate is gone: every listed route is admitted whatever the document's size. The 2 × 2,048 cell limit of the per-cell verbs stays.
 - The three world bodies (editor preview, grid, viewer preview) send resource pages when the renderer receives them. The volume's own `RENDER_LIMIT` of 4,096 instances (one layer above it) is unchanged.
@@ -86,3 +86,12 @@ Patch: `grid3d-replace-content.patch`.
 
 - Run 30794 stopped in the framework (`semio-ui-retained-tree-tree`, content store not mounted) before any wfc crate; the coordinator fixed it. Queued again (`test-2.log`).
 - Re-reading the new Rust fixed: roster arrays still sized 20 in the mutation tests, the `set-cell-pins` fixture and keep test applying inverses front to back (the framework applies them last first), and imports left unused by removing `example_load_mutations`. These edits are in the tree only, not in the `.patch` files.
+
+## Pins beside restrictions, first test results (2026-12-23)
+
+- A cell may carry a pin and a restriction when the restriction allows the pinned tile. `pin-cell` refuses a tile the restriction lacks, `restrict-cell` refuses a row that lacks the pinned tile, and `set-cell-pins` neither lifts nor restores restrictions: its inverse is one packed row. Keeping a solution stays one undo step however many cells are restricted (test: all 262,144 restricted; keep, undo, redo). Manual pinning of a selection still releases restrictions first.
+- The `delete-tile` inverse restores restrictions before pins.
+- First full Rust run: 349 passed, 16 failed. Fixed: fixture paths, the commit envelope size (+40 bytes), expected cell codes, a masked-cell test on a pinned cell, the inspector panel test without a restricted cell (empty section), and missing `x-semio-ui` labels in the `replace-content` and `change-solver` schemas. Four "UI arena descendants remain borrowed" failures are assumed to follow from the empty section; a rerun has to confirm it.
+- After the fixes: TypeScript schema suite 25 pass, fill 4 pass; Python mutation oracle 22 vectors / 22 kinds, 0 problems.
+- Not yet compiled or run: the Rust test fixes and the pin/restriction change. The full run failed in `semio-framework-replication-history` (another edit in progress), then waited for memory, then was stopped at the coordinator's request until the new build tool and engine are in.
+- The `.patch` files of this ticket are older than the tree.

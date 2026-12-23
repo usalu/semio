@@ -16,8 +16,21 @@ pub fn remove_layer_from_tree(layers: &mut Vec<RasterLayerNode>, target_id: &str
     None
 }
 
-fn contains_layer(node: &RasterLayerNode, target_id: &str) -> bool {
-    layer_node_id(node) == target_id || matches!(node, RasterLayerNode::Group { children, .. } if children.iter().any(|child| contains_layer(child, target_id)))
+/// 🪜️ Files every nested layer's parent group, so depths and ancestor chains read without walking the tree again.
+fn parents_of<'a>(layers: &'a [RasterLayerNode], parent: Option<&'a str>, parents: &mut std::collections::BTreeMap<&'a str, &'a str>) {
+    for layer in layers {
+        if let Some(parent) = parent {
+            parents.insert(layer_node_id(layer), parent);
+        }
+        if let RasterLayerNode::Group { id, children, .. } = layer {
+            parents_of(children, Some(id), parents);
+        }
+    }
+}
+
+/// 🧗️ The layer `id` and every group around it, nearest first.
+fn lineage<'p, 'a: 'p>(parents: &'p std::collections::BTreeMap<&'a str, &'a str>, id: &'a str) -> impl Iterator<Item = &'a str> + 'p {
+    std::iter::successors(Some(id), |id| parents.get(*id).copied())
 }
 
 fn validate_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> protocol::MutationApplyResult<()> {
@@ -241,10 +254,12 @@ pub(super) fn place_entering(children: &mut Vec<RasterLayerNode>, entering: Vec<
 }
 
 /// 🧩 Applies a positional layer delta to a layer tree: leaving rows (removed and moved) are checked at their base address and
-/// lifted out, then every container with entering rows (inserted and moved) is rebuilt slot by slot — entering rows take their
+/// lifted out deepest first, so a layer that leaves a subtree which itself leaves is taken out before it, then every container with entering rows (inserted and moved) is rebuilt slot by slot — entering rows take their
 /// after index, surviving siblings fill the remaining slots in order — and the patches write last.
 pub fn apply_layers_delta(layers: &[RasterLayerNode], delta: &RasterLayersDelta) -> protocol::MutationApplyResult<Vec<RasterLayerNode>> {
     let at_base = |parent: &Option<String>, index: usize, id: &str| container_of(layers, parent.as_deref()).and_then(|children| children.get(index)).is_some_and(|node| layer_node_id(node) == id);
+    let mut parents = std::collections::BTreeMap::new();
+    parents_of(layers, None, &mut parents);
     let mut leaving: Vec<&str> = Vec::new();
     for (index, row) in delta.removed.iter().enumerate() {
         if !at_base(&row.parent_id, row.index, &row.id) {
@@ -263,8 +278,8 @@ pub fn apply_layers_delta(layers: &[RasterLayerNode], delta: &RasterLayersDelta)
             return Err(protocol::MutationApplyError::new("mutation.apply.duplicate-target", "layer is removed or moved more than once").at(["moved".to_string(), index.to_string()]));
         }
         leaving.push(&row.id);
-        let node = find_layer(layers, &row.id).ok_or_else(|| protocol::MutationApplyError::new("mutation.apply.missing-target", "moved layer does not exist").at(["moved".to_string(), index.to_string()]))?;
-        if row.to.parent_id.as_deref().is_some_and(|parent_id| contains_layer(node, parent_id)) {
+        let beneath_itself = row.to.parent_id.as_deref().is_some_and(|parent_id| lineage(&parents, parent_id).take_while(|id| *id == row.id || !delta.moved.iter().any(|other| other.id == *id)).any(|id| id == row.id));
+        if beneath_itself {
             return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target", "layer cannot be moved beneath itself").at(["moved".to_string(), index.to_string(), "to".to_string()]));
         }
     }
@@ -292,16 +307,17 @@ pub fn apply_layers_delta(layers: &[RasterLayerNode], delta: &RasterLayersDelta)
     }
     let mut next = layers.to_vec();
     let mut pending: Vec<(Option<String>, Vec<(usize, RasterLayerNode)>)> = Vec::new();
-    for (index, row) in delta.moved.iter().enumerate() {
-        let Some(node) = remove_layer_from_tree(&mut next, &row.id) else {
-            retire_pending(pending, next);
-            return Err(protocol::MutationApplyError::new("mutation.apply.missing-target", "moved layer is carried by another moved layer").at(["moved".to_string(), index.to_string()]));
-        };
-        enter(&mut pending, &row.to.parent_id, row.to.index, node);
-    }
-    for row in &delta.removed {
-        if let Some(removed) = remove_layer_from_tree(&mut next, &row.id) {
-            semio_s_artifact_raster_raster_model::retire_raster_layer(removed);
+    let mut departing: Vec<(&str, Option<(usize, &RasterLayerRelocation)>)> = delta.moved.iter().enumerate().map(|(index, row)| (row.id.as_str(), Some((index, row)))).chain(delta.removed.iter().map(|row| (row.id.as_str(), None))).collect();
+    departing.sort_by_cached_key(|(id, _)| std::cmp::Reverse(lineage(&parents, id).count()));
+    for (id, relocation) in departing {
+        match (remove_layer_from_tree(&mut next, id), relocation) {
+            (Some(node), Some((_, row))) => enter(&mut pending, &row.to.parent_id, row.to.index, node),
+            (Some(node), None) => semio_s_artifact_raster_raster_model::retire_raster_layer(node),
+            (None, Some((index, _))) => {
+                retire_pending(pending, next);
+                return Err(protocol::MutationApplyError::new("mutation.apply.missing-target", "moved layer does not exist").at(["moved".to_string(), index.to_string()]));
+            }
+            (None, None) => {}
         }
     }
     for insertion in &delta.inserted {

@@ -309,6 +309,7 @@ pub fn event_from_value(value: &DslValue) -> Lift<ev::Event> {
         }
         "job-progress" => ev::Event::JobProgress(ev::JobProgressEvent { job: word64(val, "job")?, progress: pack(val, "progress")? }),
         "job-completed" => ev::Event::JobCompleted(ev::JobCompletedEvent { job: word64(val, "job")?, outcome: completion(field(val, "outcome")?)? }),
+        "run-job" => ev::Event::RunJob(ev::RunJobEvent { job: word64(val, "job")?, kind: text(val, "kind")?, input: pack(val, "input")? }),
         "message" => ev::Event::Message(ev::MessageEvent { source: endpoint(field(val, "source")?)?, payload: pack(val, "payload")? }),
         "timer" => ev::Event::Timer(ev::TimerEvent { id: word64(val, "id")? }),
         "request" => {

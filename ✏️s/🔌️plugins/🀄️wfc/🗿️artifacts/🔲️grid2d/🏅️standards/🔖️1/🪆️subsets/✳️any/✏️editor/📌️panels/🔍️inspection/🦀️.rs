@@ -142,7 +142,10 @@ fn candidate_rows(document: &Grid2dSnapshot, consistent: &Consistent, selected: 
                 })
                 .count();
             let possible = open.iter().filter(|(x, y)| consistent.domains.get((y * document.width + x) as usize).is_some_and(|domain| domain.tiles.contains(&(index as u32)))).count();
-            let state = if allowed == 0 {
+            let excluded = open.iter().filter(|cell| hand.restricted.get(cell).is_some_and(|allowed| !allowed.contains(&tile.id))).count();
+            let state = if excluded > 0 {
+                format!("{} {excluded}/{}", text(locale, "Unavailable, excluded by restriction in", "Nicht verfügbar, durch Einschränkung ausgeschlossen in"), open.len())
+            } else if allowed == 0 {
                 text(locale, "Excluded by hand", "Von Hand ausgeschlossen").to_string()
             } else if possible == 0 {
                 text(locale, "Excluded by the rules", "Durch die Regeln ausgeschlossen").to_string()
@@ -153,9 +156,9 @@ fn candidate_rows(document: &Grid2dSnapshot, consistent: &Consistent, selected: 
             };
             let value = format!("{state} · {} {} · {} {} · {}", text(locale, "weight", "Gewicht"), tile.weight, text(locale, "symmetry", "Symmetrie"), tile.symmetry.label(), media_name(&tile.media, locale));
             let tile_id = vec![("tileId", tile.id.clone())];
-            Row::new(format!("candidate.{}", tile.id), tile_name(tile), value)
-                .action("pin", text(locale, "Pin", "Anheften"), "pin-cells", tile_id.clone())
-                .action("toggle", text(locale, "Toggle candidate", "Kandidat umschalten"), "restrict-cells", tile_id)
+            let row = Row::new(format!("candidate.{}", tile.id), tile_name(tile), value);
+            let row = if excluded > 0 { row } else { row.action("pin", text(locale, "Pin", "Anheften"), "pin-cells", tile_id.clone()) };
+            row.action("toggle", text(locale, "Toggle candidate", "Kandidat umschalten"), "restrict-cells", tile_id)
         })
         .collect()
 }

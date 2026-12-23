@@ -67,7 +67,7 @@ impl FlowAuthoringPlan {
   let entries:Vec<_>=layouts.into_iter().map(|(id,layout)|FlowLayoutEntry{id,layout:Some(layout)}).collect();
   Ok(if entries.is_empty(){Vec::new()}else{vec![FlowMutation::ChangeLayout(ChangeLayout{entries})]})
  }
- pub(super) fn apply(source:&mut FlowHostSnapshot,leaves:&[FlowMutation]){
+ pub fn apply(source:&mut FlowHostSnapshot,leaves:&[FlowMutation]){
   for leaf in leaves{match leaf{
    FlowMutation::AddWidget(row)=>source.widgets.insert(usize::try_from(row.index).unwrap_or(usize::MAX).min(source.widgets.len()),row.widget.clone()),
    FlowMutation::RemoveWidget(row)=>source.widgets.retain(|widget|widget_id_for(widget)!=row.id),
@@ -80,8 +80,3 @@ impl FlowAuthoringPlan {
   }}
  }
 }
-
-#[cfg(test)]
-#[path="🧪️laws/🦀️.rs"]
-mod laws;
-

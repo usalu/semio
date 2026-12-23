@@ -1,0 +1,39 @@
+{
+  "row": {
+    "parentKind": "2d.layout",
+    "parentSchema": "fixture.layout@1",
+    "appId": "fixture-editor",
+    "owner": "",
+    "slot": "pages",
+    "childKind": "2d.drawing",
+    "childSchema": "drawing.document",
+    "childDialect": {
+      "artifactKind": "s.draw.drawing",
+      "standard": "1",
+      "subset": "*"
+    }
+  },
+  "rejected": [
+    {
+      "case": "empty child kind",
+      "set": {
+        "childKind": ""
+      },
+      "decodes": true
+    },
+    {
+      "case": "unknown key",
+      "set": {
+        "childId": "untrusted"
+      },
+      "decodes": false
+    },
+    {
+      "case": "empty slot",
+      "set": {
+        "slot": ""
+      },
+      "decodes": true
+    }
+  ]
+}

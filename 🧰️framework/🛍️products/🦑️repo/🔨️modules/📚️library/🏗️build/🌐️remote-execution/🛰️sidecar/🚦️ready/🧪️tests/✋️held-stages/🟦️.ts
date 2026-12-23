@@ -7,7 +7,7 @@ import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {machineStateDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {BUILD_HOLDS_PROTOCOL_V1 as H} from "../../../../../✋️holds/🟦️.ts";
-import {READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,emptyReadyStateV1,readyDecideV1,readyDigestsV1,readyStageHoldsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
+import {READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,emptyReadyStateV1,readyDecideV1,readyDigestsV1,readyLaunchPredecessorsV1,readyPassedOverV1,readyStageHoldsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const path=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),names=STAGES.map(stage=>stage.name),held=["fleet-host","worker-status","native"];
@@ -45,7 +45,28 @@ test("the decisions with held stages equal the vectors and the independent Pytho
  expect(release).toEqual(Object.fromEntries(held.map(name=>[name,["held","held"]])));
  const python=spawnSync("python3",["-I",path("./🐍️.py"),path("./🔣️.json"),path("../../🧬️schema/🔣️.json"),path("../../../../../✋️holds/🧬️schema/🔣️.json"),delivered],{encoding:"utf8"});
  expect(python.status,python.stderr).toBe(0);
- expect(JSON.parse(python.stdout)).toEqual({decisions:ours,sequences,delivered:release});
+ expect(JSON.parse(python.stdout)).toEqual({decisions:ours,sequences,delivered:release,passing:passing(),proofs:proofs()});
+});
+
+function passing(){
+ const stages=vectors.stages.map(name=>({name,digest:name}));
+ return vectors.passing.map(row=>{
+  const passed=readyPassedOverV1(row.held,row.inflight);
+  return{passed,expected:readyDecideV1({server:false,digest:"d",stages,done:Object.fromEntries([...row.done,...passed].map(name=>[name,name])),marker:false,repo:true,human:false,lease:"free",inflight:row.inflight,memoryOk:true,held:row.held,failure:null,now:0})};
+ });
+}
+
+test("passable held stages are passed over as the shared vectors say",()=>{
+ expect(passing()).toEqual(vectors.passing.map(row=>({passed:row.passed,expected:row.expected})) as ReturnType<typeof passing>);
+});
+
+function proofs(){
+ const stages=vectors.stages.map(name=>({name,digest:name}));
+ return vectors.proofs.map(row=>readyLaunchPredecessorsV1(stages,vectors.stages.indexOf(row.stage),Object.fromEntries(row.done.map(name=>[name,name])),row.held)?.map(stage=>stage.name)??null);
+}
+
+test("a launch proof requires no passed-over held stage, as the shared vectors say",()=>{
+ expect(proofs()).toEqual(vectors.proofs.map(row=>row.required));
 });
 
 const digest=readyDigestsV1({platform:"linux",hash:()=>"b".repeat(64)});
@@ -68,7 +89,7 @@ function world(options:Readonly<{done:readonly string[];state?:Partial<ReadyLoca
 const without=(...missing:string[])=>names.filter(name=>!missing.includes(name));
 
 test("a held stage is never run: the status waits with stage-held, the line is said once and the long poll keeps the heartbeat",async()=>{
- for(const stage of held){
+ for(const stage of ["native"]){
   const w=world({done:without(stage)});
   await runReadyV1(w.ports,w.controller.signal);
   expect(w.calls,stage).toEqual([]);
@@ -80,11 +101,12 @@ test("a held stage is never run: the status waits with stage-held, the line is s
  }
 });
 
-test("the stages before a held stage run and the stages behind it wait",async()=>{
+test("a passable held stage is never run: the stages behind it run, the worker is ready and names the hold once",async()=>{
  const w=world({done:["native"]});
  await runReadyV1(w.ports,w.controller.signal);
- expect(w.calls).toEqual(["repo-mcp","dependencies"]);
- expect(w.last()).toMatchObject({stage:"fleet-host",refusal:{code:"stage-held"}});
+ expect(w.calls).toEqual(["repo-mcp","dependencies","tools","workspace"]);
+ expect(w.last()).toMatchObject({state:"ready",ready:true,refusal:{code:"stage-held"}});
+ for(const stage of ["fleet-host","worker-status"])expect(w.said.filter(line=>line.includes(stage)&&line.includes("is held"))).toHaveLength(1);
 });
 
 test("a failed held stage whose back-off ended is not run again, also in the first turn after a restart",async()=>{
@@ -94,13 +116,13 @@ test("a failed held stage whose back-off ended is not run again, also in the fir
  expect(w.last().refusal?.code).toBe("stage-held");
 });
 
-test("a ready worker whose held stage became stale stays ready and names the hold",async()=>{
+test("a ready worker whose passable held stage became stale stays ready, idles and names the hold",async()=>{
  const w=world({done:names,marker:true,sleeps:2});
  const stages=Object.fromEntries(digest.stages.map(row=>[row.name,{digest:row.name==="worker-status"?"c".repeat(64):row.digest,doneMs:1_000_000}]));
  w.ports.state.write({...emptyReadyStateV1(),stages,readyMs:5});
  await runReadyV1(w.ports,w.controller.signal);
  expect(w.calls).toEqual([]);
- expect(w.last()).toMatchObject({state:"ready",ready:true,refreshing:true,stage:"worker-status",refusal:{code:"stage-held"}});
+ expect(w.last()).toMatchObject({state:"ready",ready:true,refreshing:false,stage:null,refusal:{code:"stage-held"}});
 });
 
 test("a green heal claim still runs its own stage while a later stage is held",async()=>{

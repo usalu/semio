@@ -173,6 +173,7 @@ pub(super) struct LogDbIoExecutor {
     pub(super) canonical_database: Mutex<Option<DbIoText>>,
     pub(super) writers: Mutex<Option<Box<WalWriterTable<LogWalWriterGuard>>>>,
     pub(super) payload_hashes: [Mutex<Option<(u64, semio_framework_hash::Hasher)>>; LOG_OPERATION_OWNERS],
+    pub(super) payload_sources: Mutex<db_io_core::DbIoPayloadSourceTable<ContentHash>>,
     pub(super) backend_close_cursor: std::sync::atomic::AtomicUsize,
     pub(super) backend_terminal: std::sync::atomic::AtomicBool,
 }

@@ -78,6 +78,16 @@ impl HeadlessWorkspace {
         actions.read_session_artifact(instance).map(Some)
     }
 
+    /// 🧾️ The pair a history read folds: a folder persists its guest's pair after every commit ([`HeadlessWorkspace::read_open_artifact_bytes`]), so
+    /// only a shell-owned session, whose document lives in the shell, is read back from its owner.
+    pub(crate) fn read_history_bytes(&self, artifact_id: &str) -> Result<Option<(Vec<u8>, Vec<u8>)>, GatewayError> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.shell_route.get().is_some_and(|(route, _)| route.resolve() == ChannelKind::Shell) {
+            return self.read_artifact_bytes(artifact_id);
+        }
+        self.read_open_artifact_bytes(artifact_id)
+    }
+
     /// 🔗️ `artifact_id`'s live document for an inference binding, under `scope`. A headless plugin
     /// session is activated first — component resolved, read, content-hashed and compiled, guest
     /// opened — reporting each phase it actually runs, and the document is read from it after that.
@@ -94,16 +104,17 @@ impl HeadlessWorkspace {
         self.read_artifact_bytes(artifact_id)
     }
 
-    /// 🪆️ `artifact_id`'s owned members for an inference binding, read from the session guest that holds the document. A document
-    /// no headless plugin session owns (a shell, probe or hub row) carries none here; a guest inference that needs one refuses.
+    /// 🪆️ `artifact_id`'s owned members for an inference binding, read from the instance that holds the document: the shell's for a
+    /// shell-owned one, else this workspace's guest, into which a folder or hub document nobody has touched yet is bound first
+    /// (the route `artifact_state`'s `children` facet takes). A probe or a document no installed program owns has none.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn artifact_children(&self, artifact_id: &str) -> Result<Vec<(String, Vec<u8>)>, GatewayError> {
-        let Some(binding) = self.plugin_artifact_binding(artifact_id) else { return Ok(Vec::new()) };
-        if self.shell_route.get().is_some_and(|(route, _)| route.resolve() == ChannelKind::Shell) {
+    pub fn artifact_children(&self, artifact_id: &str, scope: &ActivationScope) -> Result<Vec<(String, Vec<u8>)>, GatewayError> {
+        let Some(actions) = self.root_actions.get() else { return Ok(Vec::new()) };
+        let shell_owned = self.shell_route.get().is_some_and(|(route, _)| route.resolve() == ChannelKind::Shell);
+        if !shell_owned && !matches!(self.history_subject(artifact_id), Ok(crate::artifact_history::Subject::Guest)) {
             return Ok(Vec::new());
         }
-        let Some(actions) = self.root_actions.get() else { return Ok(Vec::new()) };
-        let Some(instance) = actions.artifact_instance(artifact_id, &binding.plugin_id, &binding.app_id)? else { return Ok(Vec::new()) };
+        let instance = actions.select_artifact_instance(artifact_id, scope)?;
         actions.read_session_child_heads(instance)
     }
 
@@ -122,14 +133,61 @@ impl HeadlessWorkspace {
         self.run_activation_job(scope, move |workspace, scope| workspace.bind_artifact_document(&artifact_id, scope))
     }
 
-    /// 🪆️ The whole composition of `artifact_id` for an inference binding: its pair and every owned member, as one job.
+    /// 📸️ The snapshot pack of `artifact_id` at its head, or at the past point `at`, materialised by the instance that holds the document.
+    /// A composed document has no past point of its members, so `at` is refused for it.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn bind_artifact_composition_cancellably(self: &Arc<Self>, artifact_id: &str, scope: ActivationScope) -> Result<Option<semio_os_mcp_port::channel_port::ArtifactDocumentBinding>, GatewayError> {
+    pub fn artifact_snapshot_pack(&self, artifact_id: &str, at: Option<&serde_json::Value>, composed: bool, scope: &ActivationScope) -> Result<Vec<u8>, GatewayError> {
+        let shell_owned = self.shell_route.get().is_some_and(|(route, _)| route.resolve() == ChannelKind::Shell);
+        if !shell_owned && matches!(self.history_subject(artifact_id), Ok(crate::artifact_history::Subject::Probe)) {
+            if at.is_some() {
+                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "a probe document is read at its head only").with_details(serde_json::json!({
+                    "field": "at",
+                    "en": "A probe document can only be read at its current state.",
+                    "de": "Ein Prüfdokument kann nur im aktuellen Stand gelesen werden.",
+                })));
+            }
+            return self.open_probe_head_pack(artifact_id);
+        }
+        let actions = self.root_actions.get().filter(|_| shell_owned || matches!(self.history_subject(artifact_id), Ok(crate::artifact_history::Subject::Guest))).ok_or_else(|| {
+            GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("no installed program holds `{artifact_id}`, so its current snapshot cannot be read")).with_details(serde_json::json!({
+                "en": "The current state of this artifact needs the program that edits it.",
+                "de": "Der aktuelle Stand dieses Artefakts braucht das Programm, das es bearbeitet.",
+            }))
+        })?;
+        if at.is_some() && composed {
+            return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "`at` names a past point of the document alone; a composed document has none for its members").with_details(serde_json::json!({
+                "field": "at",
+                "en": "A composed document can only be read at its current state.",
+                "de": "Ein zusammengesetztes Dokument kann nur im aktuellen Stand gelesen werden.",
+            })));
+        }
+        let instance = actions.select_artifact_instance(artifact_id, scope)?;
+        let Some(at) = at else { return actions.read_session_snapshot_pack(instance, serde_json::json!({ "part": "pack" })) };
+        let checkpoint = at.get("checkpointId").is_some();
+        let total = match at.get("editOrdinal").and_then(serde_json::Value::as_u64) {
+            Some(ordinal) if !checkpoint => ordinal,
+            _ => std::str::from_utf8(&actions.read_session_snapshot_pack(instance, serde_json::json!({ "part": "pack", "at": at, "warm": true }))?).ok().and_then(|total| total.parse().ok()).unwrap_or(0),
+        };
+        for through in (crate::artifact_history::REPLAY_CHUNK..total).step_by(crate::artifact_history::REPLAY_CHUNK as usize) {
+            scope.checkpoint().map_err(activation_fault)?;
+            let chunk = if checkpoint { at.clone() } else { serde_json::json!({ "editOrdinal": through }) };
+            actions.read_session_snapshot_pack(instance, serde_json::json!({ "part": "pack", "at": chunk, "warm": true, "through": through }))?;
+        }
+        scope.checkpoint().map_err(activation_fault)?;
+        actions.read_session_snapshot_pack(instance, serde_json::json!({ "part": "pack", "at": at }))
+    }
+
+    /// 🪆️ The whole composition of `artifact_id` for an inference binding, as one job: its snapshot pack at the head or at `at`, and every owned member.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn bind_artifact_composition_cancellably(self: &Arc<Self>, artifact_id: &str, at: Option<serde_json::Value>, scope: ActivationScope) -> Result<Option<semio_os_mcp_port::channel_port::ArtifactDocumentBinding>, GatewayError> {
         let artifact_id = artifact_id.to_string();
         self.run_activation_job(scope, move |workspace, scope| {
-            let Some((pack, spr)) = workspace.bind_artifact_document(&artifact_id, scope)? else { return Ok(None) };
-            let children = workspace.artifact_children(&artifact_id)?;
-            Ok(Some(semio_os_mcp_port::channel_port::ArtifactDocumentBinding { pack, spr, children }))
+            if workspace.bind_artifact_document(&artifact_id, scope)?.is_none() {
+                return Ok(None);
+            }
+            let children = workspace.artifact_children(&artifact_id, scope)?;
+            let pack = workspace.artifact_snapshot_pack(&artifact_id, at.as_ref(), !children.is_empty(), scope)?;
+            Ok(Some(semio_os_mcp_port::channel_port::ArtifactDocumentBinding { pack, children }))
         })
     }
 
@@ -180,19 +238,59 @@ impl HeadlessWorkspace {
     /// 🗂️ Every artifact kind the INSTALLED plugins actually declare, read off their descriptors [Design notes](README.md#source-notes-158).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn installed_artifact_kinds(&self) -> Result<Vec<InstalledArtifactKind>, GatewayError> {
-        let descriptors: Vec<semio_framework::PackageDescriptor> = match &self.origin {
-            WorkspaceOrigin::Hub { .. } => self.verified_hub_catalog_selections()?.selections.iter().map(|selection| selection.descriptor.clone()).collect(),
+        if matches!(self.origin, WorkspaceOrigin::Hub { .. }) {
+            return self.read_installed_artifact_kinds();
+        }
+        let catalog = self.catalog.current();
+        let mut cached = self.installed_kinds.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, kinds)) = cached.as_ref().filter(|(of, _)| Arc::ptr_eq(of, &catalog)) {
+            return Ok(kinds.clone());
+        }
+        let kinds = self.read_installed_artifact_kinds()?;
+        *cached = Some((catalog, kinds.clone()));
+        Ok(kinds)
+    }
+
+    /// 📖️ Reads the installed plugins' descriptors and derives their artifact kinds.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read_installed_artifact_kinds(&self) -> Result<Vec<InstalledArtifactKind>, GatewayError> {
+        let (descriptors, activations): (Vec<semio_framework::PackageDescriptor>, Vec<(String, String)>) = match &self.origin {
+            WorkspaceOrigin::Hub { .. } => {
+                let descriptors: Vec<semio_framework::PackageDescriptor> = self.verified_hub_catalog_selections()?.selections.iter().map(|selection| selection.descriptor.clone()).collect();
+                let activations = descriptors.iter().flat_map(|descriptor| descriptor.activation_events.iter().filter_map(|event| match event {
+                    semio_framework::kernel::ActivationEvent::OnArtifactKind { kind } => Some((kind.clone(), descriptor.manifest.plugin_id.clone())),
+                    _ => None,
+                })).collect();
+                (descriptors, activations)
+            }
             WorkspaceOrigin::Folder { .. } => {
                 let repo_root = self.repo_root.clone().ok_or_else(|| GatewayError::new(GatewayErrorCode::Internal, "repo root not found — cannot locate the plugin registry"))?;
-                load_plugin_registry(&repo_root)?.into_iter().filter_map(|entry| load_registry_plugin_descriptor(&repo_root, &entry).ok()).collect()
+                let registry = load_plugin_registry(&repo_root)?;
+                let activations = registry.iter().flat_map(|entry| entry.activation_events.iter().filter_map(|event| event.strip_prefix("on-artifact-kind:").map(|kind| (kind.to_string(), entry.plugin_id.clone())))).collect();
+                (registry.iter().filter_map(|entry| load_registry_plugin_descriptor(&repo_root, entry).ok()).collect(), activations)
             }
         };
-        Ok(Self::installed_kinds_of(&descriptors))
+        Ok(Self::installed_kinds_with_activation(&descriptors, &activations))
     }
 
     /// 🗂️ The declared editor ownership of the given descriptors: each editor app owns its dialect kind, its io schema and the schemas of the artifact kinds it brings, except a kind whose id is another app's own dialect kind (that app owns it; this one merely consumes it) [Design notes](README.md#source-notes-158).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn installed_kinds_of(descriptors: &[semio_framework::PackageDescriptor]) -> Vec<InstalledArtifactKind> {
+        Self::installed_kinds_with_activation(descriptors, &[])
+    }
+
+    /// 🪧️ [`Self::installed_kinds_of`] under the artifact kinds plugins publish, each `(kind, publisher)`. A composed host's editor yields to the
+    /// publisher's when the publisher alone claims the dialect kind, the host depends on it and hosts one of its kinds, and the publisher's
+    /// descriptor activates on that kind, ships the same editor app and declares it. An editor whose kind another plugin claims without all
+    /// of this is in conflict.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn installed_kinds_with_activation(descriptors: &[semio_framework::PackageDescriptor], activations: &[(String, String)]) -> Vec<InstalledArtifactKind> {
+        let mut claims: std::collections::BTreeMap<&str, std::collections::BTreeSet<&str>> = std::collections::BTreeMap::new();
+        for (kind, publisher) in activations {
+            claims.entry(kind.as_str()).or_default().insert(publisher.as_str());
+        }
+        let claimed_only_by = |kind: &str, publisher: &str| claims.get(kind).is_some_and(|claimants| claimants.len() == 1 && claimants.contains(publisher));
+        let claimed_by_other = |kind: &str, plugin: &str| claims.get(kind).is_some_and(|claimants| claimants.iter().any(|claimant| *claimant != plugin));
         let mut kinds: std::collections::BTreeMap<(String, String, String), InstalledArtifactKind> = std::collections::BTreeMap::new();
         for descriptor in descriptors {
             let dialects: std::collections::BTreeSet<&str> = descriptor.manifest.apps.iter().map(|app| app.dialect.artifact_kind.as_str()).collect();
@@ -200,8 +298,26 @@ impl HeadlessWorkspace {
                 if app.role != semio_framework::AppRole::Editor {
                     continue;
                 }
+                let plugin_id = descriptor.manifest.plugin_id.as_str();
+                let kind = app.dialect.artifact_kind.as_str();
+                let superseded = descriptors.iter().any(|publisher| {
+                    let publisher_id = publisher.manifest.plugin_id.as_str();
+                    publisher_id != plugin_id
+                        && claimed_only_by(kind, publisher_id)
+                        && descriptor.manifest.dependencies.iter().any(|dependency| dependency.plugin_id == publisher_id)
+                        && descriptor.manifest.hosted_artifact_kinds.iter().filter(|hosted| hosted.owner == publisher_id && claimed_only_by(&hosted.id, publisher_id)).any(|hosted| {
+                            publisher.activation_events.iter().any(|event| matches!(event, semio_framework::kernel::ActivationEvent::OnArtifactKind { kind } if *kind == hosted.id))
+                                && publisher.manifest.apps.iter().any(|own| own.id == app.id && own.role == semio_framework::AppRole::Editor && own.artifact_kinds.iter().any(|declared| declared.id == hosted.id))
+                        })
+                });
+                if superseded {
+                    continue;
+                }
+                let activation_conflict = claimed_by_other(kind, plugin_id)
+                    || descriptor.manifest.hosted_artifact_kinds.iter().any(|hosted| app.artifact_kinds.iter().any(|declared| declared.id == hosted.id) && claimed_by_other(&hosted.id, plugin_id));
+                let dialect = format!("{}@{}/{}", app.dialect.artifact_kind, app.dialect.standard, app.dialect.subset);
                 let ports = app_media_out_ports(app);
-                let formats: Vec<String> = app.artifact_kinds.iter().flat_map(|kind| kind.export_formats.iter().cloned()).collect();
+                let formats: Vec<String> = app.io.export_formats.iter().chain(app.artifact_kinds.iter().flat_map(|kind| kind.export_formats.iter())).cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect();
                 let own = app.artifact_kinds.iter().filter(|kind| kind.id == app.dialect.artifact_kind || !dialects.contains(kind.id.as_str()));
                 for schema in std::iter::once(app.dialect.artifact_kind.clone())
                     .chain(std::iter::once(app.io.artifact_schema.clone()))
@@ -213,6 +329,8 @@ impl HeadlessWorkspace {
                         artifact_kind: app.dialect.artifact_kind.clone(),
                         plugin_id: descriptor.manifest.plugin_id.clone(),
                         app_id: app.id.clone(),
+                        dialect: dialect.clone(),
+                        activation_conflict,
                         media_out_ports: ports.clone(),
                         export_formats: formats.clone(),
                     });
@@ -223,18 +341,27 @@ impl HeadlessWorkspace {
     }
 
 
-    /// 🪪️ Resolves declared ownership without selecting an arbitrary matching app.
-    pub fn declared_artifact_owner(schema: &str, kinds: &[InstalledArtifactKind]) -> Result<Option<InstalledArtifactKind>, GatewayError> {
-        let owners: std::collections::BTreeSet<_> = kinds.iter().filter(|kind| kind.schema == schema).map(|kind| (&kind.plugin_id, &kind.app_id)).collect();
-        if owners.len() > 1 { return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, format!("schema {schema} has multiple installed owners"))); }
-        Ok(kinds.iter().find(|kind| kind.schema == schema).cloned())
+    /// 🪪️ Resolves declared ownership of an exact schema, artifact kind, dialect or app id without selecting an arbitrary matching app.
+    pub fn declared_artifact_owner(query: &str, kinds: &[InstalledArtifactKind]) -> Result<Option<InstalledArtifactKind>, GatewayError> {
+        Self::one_artifact_owner(query, kinds.iter().filter(|kind| [&kind.schema, &kind.artifact_kind, &kind.dialect, &kind.app_id].into_iter().any(|name| name == query)))
     }
 
+    /// ☝️ The one owner among `matching` rows; several owners, or one in activation conflict, is an error.
+    fn one_artifact_owner<'a>(query: &str, matching: impl Iterator<Item = &'a InstalledArtifactKind>) -> Result<Option<InstalledArtifactKind>, GatewayError> {
+        let matching: Vec<_> = matching.collect();
+        let owners: std::collections::BTreeSet<_> = matching.iter().map(|kind| (&kind.plugin_id, &kind.app_id)).collect();
+        if owners.len() > 1 || matching.iter().any(|kind| kind.activation_conflict) {
+            return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, format!("{query} has no single installed owner")).with_details(serde_json::json!({ "owners": owners.iter().map(|(plugin_id, app_id)| serde_json::json!({ "pluginId": plugin_id, "appId": app_id })).collect::<Vec<_>>() })));
+        }
+        Ok(matching.first().map(|kind| (*kind).clone()))
+    }
 
-    /// 📜️ The actual owner SPR selects the persisted schema, independently of its requested kind alias.
+    /// 📜️ The actual owner SPR selects the persisted schema and, when it names one, the exact dialect, independently of the requested kind alias.
     pub fn canonical_artifact_owner(spr: &[u8], kinds: &[InstalledArtifactKind]) -> Result<InstalledArtifactKind, GatewayError> {
-        let schema = semio_framework_async::block_on(store::os_store::codec_registry::lane_schema_from_spr(spr)).ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "owner history has no schema identity"))?;
-        Self::declared_artifact_owner(&schema, kinds)?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("schema {schema} has no installed owner")))
+        let history = semio_framework_async::block_on(store::decode_history(spr, &store::DecodeOptions::default())).ok().filter(|history| !history.schema.is_empty()).ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "owner history has no schema identity"))?;
+        let schema = history.schema;
+        let dialect = history.composition.and_then(|composition| composition.dialect).map(|(kind, standard, subset)| format!("{kind}@{standard}/{subset}"));
+        Self::one_artifact_owner(&schema, kinds.iter().filter(|kind| kind.schema == schema && dialect.as_ref().is_none_or(|dialect| &kind.dialect == dialect)))?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("schema {schema} has no installed owner")))
     }
 
     /// 📂️ Reopens a persisted pair only through its exact declared schema owner.
@@ -243,7 +370,7 @@ impl HeadlessWorkspace {
         let WorkspaceOrigin::Folder { path } = &self.origin else { return Ok(false); };
         let schema = semio_framework_async::block_on(store::os_store::codec_registry::lane_schema_from_spr(spr)).ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "persisted artifact has no schema identity"))?;
         if schema == PROBE_SCHEMA { return Ok(false); }
-        let kind = Self::declared_artifact_owner(&schema, &self.installed_artifact_kinds()?)?.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("persisted schema {schema} has no installed owner")))?;
+        let kind = Self::canonical_artifact_owner(spr, &self.installed_artifact_kinds()?)?;
         let mut bindings = self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let (stored_pack, stored_spr, archive) = semio_framework_async::block_on(store::sync::FolderEventLogStorage::new(path.clone()).read_snapshot(artifact_id)).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?.ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, "folder artifact disappeared"))?;
         if stored_pack != pack || stored_spr != spr { return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, "folder artifact changed while reopening")); }
@@ -259,7 +386,7 @@ impl HeadlessWorkspace {
             schema, artifact_kind: kind.artifact_kind, plugin_id: kind.plugin_id, app_id: kind.app_id, surface_id: None,
             archive: archive.map(Arc::new),
             document: Some(Arc::new(SessionDocumentPair { pack: stored_pack, spr: stored_spr })), backbone: None,
-            backbone_blocked_by: None, relayed: Arc::default(), relay: Arc::default(), used: hub_link_tick(),
+            backbone_blocked_by: None, relayed: Arc::default(), relay: self.session_relay(artifact_id), used: hub_link_tick(),
         });
         Ok(true)
     }

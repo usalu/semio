@@ -233,6 +233,15 @@ impl ArtifactEditor for LayoutPlayApp {
         Some(semio_plugin::no_transient_local_root_retirement_factory())
     }
 
+    /// 🪆️ A command that gives a page its own Drawing publishes the parent mutation and the child in one group.
+    fn owned_mutation_batch_birth_bytes() -> Option<usize> {
+        Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<LayoutMutation>())
+    }
+
+    fn admit_owned_mutation_batch(values: &mut Option<Vec<LayoutMutation>>, grant: semio_plugin::__value::retained_clone::RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, semio_plugin::__value::RetainedCloneProgress)>, semio_plugin::__value::ValueError> {
+        store::MemberStoreOwnedBatch::admit(values, grant)
+    }
+
     /// 🧾️ Issues the Layout mutation and sparse diff under the host’s original document authority.
     fn build_artifact_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {
         Some(store::cold_mutation_apply_preparation_factory::<Self::Snapshot, Self::Mutation>())
@@ -475,6 +484,10 @@ impl ArtifactEditor for LayoutPlayApp {
     type RenderWork=semio_s_artifact_layout_layout_engine::render_work::LayoutRenderWork;
     fn uses_render_work(body_key:&str)->bool{matches!(body_key,LAYOUT_PLAY_BODY_BLUEPRINT|LAYOUT_PLAY_BODY_PREVIEW)}
     fn begin_render_work(_body_key:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self::RenderWork>,semio_framework_job::OriginalTurnFailure>{let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self::RenderWork>(),depth:1,..Default::default()};if cx.should_yield()||cx.is_cancelled()||!cx.retained_work_can_enter(demand){return Ok(None);}let work=semio_s_artifact_layout_layout_engine::render_work::LayoutRenderWork::new();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(Some(work))}
+    fn mounted_job_prepare_snapshot_read(_operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
+        semio_plugin::MountedSnapshotReadPreparation { ready: snapshot.references_drawing(), ..Default::default() }
+    }
+
     fn render_work_demand(work:&Self::RenderWork,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{work.demand(maximum_body_bytes)}
     fn render_with_work_context(work:&mut Self::RenderWork,_owner:&semio_plugin::ArtifactInstanceOperationOwnerHandle,body_key:&str,_source:&std::sync::Arc<LayoutSnapshot>,doc:&ArtifactView<'_,LayoutSnapshot>,cfg:&ConfigView<'_,LayoutConfig>,view_state:&semio_plugin::ViewModel,transient:&semio_plugin::TransientView<'_,semio_plugin::NoTransient>,interaction:&InteractionView<'_>,cx:&mut semio_framework_job::StepContext<'_>)->semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree>{
         if cx.should_yield()||cx.is_cancelled(){return Ok(None);}
@@ -482,7 +495,8 @@ impl ArtifactEditor for LayoutPlayApp {
         if work.needs_inputs(){
             let prepared=if blueprint{
                 let config=blueprint::config::current(cfg);
-                semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&config.canvas(),Some(&blueprint::transient::current(transient)),&LayoutInteractionSnapshot::from_interaction(interaction),canvas_mode(view_state))
+                let window_transient=blueprint::transient::current(transient);let notice=window_transient.export_report.as_deref().map(|report|report.lines(view_state.locale)).unwrap_or_default();
+                semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&semio_s_artifact_layout_layout_editor_commands::canvas::CanvasWindow{notice:&notice,..config.canvas()},Some(&window_transient),&LayoutInteractionSnapshot::from_interaction(interaction),canvas_mode(view_state))
             }else{
                 let config=preview::config::current(cfg);
                 semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,cfg.snapshot,&config.canvas(),None,&LayoutInteractionSnapshot::from_interaction(interaction),canvas_mode(view_state))
@@ -537,3 +551,7 @@ impl ArtifactEditor for LayoutPlayApp {
     }
 }
 //#endregion 🔖️LayoutPlayApp
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

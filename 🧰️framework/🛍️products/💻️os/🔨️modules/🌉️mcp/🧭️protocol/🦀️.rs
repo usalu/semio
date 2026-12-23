@@ -174,6 +174,14 @@ impl JsonRpcRequest {
     pub fn is_notification(&self) -> bool {
         self.id.is_none()
     }
+
+    pub fn valid_jsonrpc_version(&self) -> bool {
+        self.jsonrpc == "2.0"
+    }
+
+    pub fn invalid_version_response(&self) -> Option<JsonRpcResponse> {
+        self.id.clone().map(|id| JsonRpcResponse::error(id, INVALID_REQUEST, "jsonrpc must be 2.0".to_owned(), None))
+    }
 }
 
 /// 📦️ One line of stdio input parses to either a single request or a JSON-RPC batch (an array of
@@ -350,9 +358,9 @@ pub fn intercept_cancellation(line: &str) -> bool {
     true
 }
 
-/// 🛑️ Whether a request of this method owns a cancellable operation the request-scoped `notifications/cancelled` can stop: only `tools/call` runs long enough to be cancelled, every other method answers inside one dispatch.
+/// 🛑️ Whether a request of this method owns a cancellable operation the request-scoped `notifications/cancelled` can stop: `tools/call` and `resources/read` compute long enough to be cancelled, every other method answers inside one dispatch.
 pub fn method_has_scoped_cancellation(method: &str) -> bool {
-    method == METHOD_TOOLS_CALL
+    method == METHOD_TOOLS_CALL || method == METHOD_RESOURCES_READ
 }
 
 //#endregion 🔖️Methods
@@ -581,6 +589,7 @@ pub trait ToolRegistry: Send + Sync {
 }
 
 type ToolHandler = Arc<dyn Fn(serde_json::Value) -> CallToolResult + Send + Sync>;
+type ToolAdmission = Arc<dyn Fn() -> Result<(), GatewayError> + Send + Sync>;
 
 /// 🗃️ In-memory [`ToolRegistry`] — the default this crate ships; `register` enforces
 /// [`is_valid_tool_name`] so an invalid name can never enter the catalog.
@@ -589,6 +598,7 @@ pub struct InMemoryToolRegistry {
     pub tools: BTreeMap<String, Tool>,
     pub handlers: BTreeMap<String, ToolHandler>,
     validators: BTreeMap<String, Arc<semio_framework_schema::OwnedJsonSchemaValidator>>,
+    admissions: BTreeMap<String, ToolAdmission>,
 }
 
 impl InMemoryToolRegistry {
@@ -618,6 +628,15 @@ impl InMemoryToolRegistry {
         self.tools.insert(tool.name.clone(), tool);
         Ok(())
     }
+
+    /// 🛂️ Registers a tool whose caller is admitted before anything is said about its arguments, so a
+    /// principal without the scope learns only that.
+    pub fn register_admitted(&mut self, tool: Tool, admission: impl Fn() -> Result<(), GatewayError> + Send + Sync + 'static, handler: impl Fn(serde_json::Value) -> CallToolResult + Send + Sync + 'static) -> Result<(), GatewayError> {
+        let name = tool.name.clone();
+        self.register(tool, handler)?;
+        self.admissions.insert(name, Arc::new(admission));
+        Ok(())
+    }
 }
 
 /// 🚪️ The one generic gate before any tool body: `arguments` (an absent object is `{}`) must satisfy the
@@ -639,6 +658,7 @@ impl ToolRegistry for InMemoryToolRegistry {
 
     fn call(&self, name: &str, arguments: serde_json::Value) -> Result<CallToolResult, GatewayError> {
         match self.handlers.get(name) {
+            Some(_) if let Some(Err(refusal)) = self.admissions.get(name).map(|admit| admit()) => Ok(CallToolResult::tool_error(&refusal)),
             Some(handler) => Ok(self.validators.get(name).and_then(|validator| rejected_arguments(name, validator, &arguments)).unwrap_or_else(|| handler(arguments))),
             None => Err(GatewayError::new(GatewayErrorCode::NotFound, format!("unknown tool: {name}"))),
         }

@@ -1,3 +1,6 @@
+/** 🖼️ The preview runs in the frame worker, so it needs the platform Blob (jsdom's lacks text and arrayBuffer).
+ * @vitest-environment node
+ */
 import { afterEach, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🖼️IconRenderHost/🧪️tests/🧫️fixtures/📤️svg-export/🔣️.json";
 import { iconSvgBlob, rasterizeIconSvgPreview } from "../../🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️icon-svg-preview/🟦️.ts";

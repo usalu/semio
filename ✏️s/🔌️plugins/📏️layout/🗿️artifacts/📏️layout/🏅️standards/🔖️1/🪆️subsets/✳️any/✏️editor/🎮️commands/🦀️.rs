@@ -18,6 +18,8 @@ pub mod pick_image;
 pub mod add_frame;
 #[path = "➕️add-page/🦀️.rs"]
 pub mod add_page;
+#[path = "🌱️create-page-drawing/🦀️.rs"]
+pub mod create_page_drawing;
 #[path = "../🖼️canvas/🦀️.rs"]
 pub mod canvas;
 #[path = "🛬️canvas-drag-over/🦀️.rs"]

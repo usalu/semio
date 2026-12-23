@@ -124,7 +124,7 @@ fn every_authored_action_id_maps_back_to_a_typed_command() {
         "setCamera",
     ];
     let definition = create_grid2d_editor();
-    let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).chain(definition.commands.iter().map(|command| command.id.clone())).collect();
+    let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).chain(definition.commands.iter().map(|command| command.id.clone())).chain(definition.actions.iter().map(|action| action.id.clone())).collect();
     for id in crate::mutations::KINDS.iter().copied().filter(|kind| *kind != "replace-content").chain(AUTHORED.iter().copied()) {
         assert!(declared.iter().any(|declared| declared == id), "{id} is declared by no pane");
         <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
@@ -650,41 +650,16 @@ fn the_action_forms_obey_the_language_neutral_argument_contract() {
     }
 }
 
-#[semio_framework_async_macros::async_test]
-async fn mounted_preview_uses_render_authority_for_live_source_binding() {
-    use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunState};
-    use semio_plugin::artifact_app_laws::{FixtureUiArena, project_and_retire_fixture_tree};
-    let _arena = FixtureUiArena::admit();
-    let snapshot = crate::examples::grid2d::pipes::document();
-    let history = semio_plugin::HistoryView::empty();
-    let context = semio_plugin::AppRenderOperationContext {
-        app_instance_id: 1,
-        base_revision: semio_framework_job::RevisionId(1),
-        generation: semio_framework_job::Generation(1),
-        canonical_base_revision: [0; 32],
-        mounted_policy: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
-    };
-    let payload = fill_tool::Grid2dFillPayload::decided(&snapshot, &[(2, 2, snapshot.tiles[1].id.clone())], false);
-    let make_run = || {
-        let mut run = semio_plugin::ToolRunView::new("fill", ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, [0; 32]), ToolRunState::Running);
-        run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(payload.encode()));
-        run
-    };
-    let no_config = NoConfig::default();
-    let config = ConfigView { snapshot: &no_config, window: None };
-    let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
-    let doc = ArtifactView::with_render_context(&snapshot, &history, semio_plugin::ChildContentView::EMPTY, context, "grid2d", None).await;
-    assert!(doc.operation_optional().is_none());
-    let empty = <Grid2dEditor as ArtifactEditor>::render(preview::BODY_KEY, &doc, &config, &view).expect("empty");
-    let mut fresh_doc = doc.with_tool_run(Some(make_run()));
-    let fresh = <Grid2dEditor as ArtifactEditor>::render(preview::BODY_KEY, &fresh_doc, &config, &view).expect("fresh");
-    retire_run(fresh_doc.take_tool_run().expect("the bound run"));
-    let empty = project_and_retire_fixture_tree(empty).expect("empty tree");
-    assert_ne!(project_and_retire_fixture_tree(fresh).expect("fresh tree"), empty);
-    let mut changed = ArtifactView::with_render_context(&snapshot, &history, semio_plugin::ChildContentView::EMPTY, semio_plugin::AppRenderOperationContext { canonical_base_revision: [1; 32], ..context }, "grid2d", None).await.with_tool_run(Some(make_run()));
-    let stale = <Grid2dEditor as ArtifactEditor>::render(preview::BODY_KEY, &changed, &config, &view).expect("stale");
-    assert_eq!(project_and_retire_fixture_tree(stale).expect("stale tree"), empty);
-    retire_run(changed.take_tool_run().expect("the stale run"));
+#[test]
+fn the_live_preview_paints_only_a_run_bound_to_the_render_revision() {
+    use semio_framework_tool_run::ToolRunState;
+    let document = crate::examples::grid2d::pipes::document();
+    let bytes = fill_tool::Grid2dFillPayload::decided(&document, &[(2, 2, document.tiles[1].id.clone())], false).encode();
+    let selected = |rendered: [u8; 32]| preview::select_fill_payload(fill_tool::TOOL_ID, ToolRunState::Running, &[0; 32], bytes.as_slice(), Some(rendered));
+    assert!(selected([1; 32]).is_none(), "a run of another revision paints nothing");
+    let live = selected([0; 32]).expect("the run of the rendered revision");
+    let layers = |payload| preview::layers_json(&document, "", payload, Some([0; 32]), Default::default(), 1.0);
+    assert_ne!(layers(Some(&live)), layers(None));
 }
 
 #[test]
@@ -738,7 +713,8 @@ fn completed_cache_callbacks_publish_only_for_current_command_authority() {
             None => ArtifactView::new(&document, &history),
         };
         let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).expect("source");
-        let solve_json = semio_framework_pack_json::to_json_string(&fill_tool::Grid2dCachedSolve::pack(&document, &crate::schema::inferences::Grid2dInferenceCommit { assignments: vec![(0, 0, document.tiles[0].id.clone())], ..Default::default() }, source_revision.as_slice().try_into().expect("32 byte revision")));
+        let commit = crate::schema::inferences::Grid2dInferenceCommit { assignments: vec![(0, 0, document.tiles[0].id.clone())], ..Default::default() };
+        let solve_json = semio_framework_pack_json::to_json_string(&fill_tool::Grid2dCachedSolve { source_revision: source_revision.clone(), ..fill_tool::Grid2dCachedSolve::pack(&document, &commit, [0; 32]) });
         let command = Grid2dEditorCommand::CommitFill { solve_json };
         let dispatched = Grid2dEditor::dispatch(&command, &doc, &cfg, Some(&view), &Default::default());
         assert_eq!(dispatched.is_err(), current.is_some_and(|revision| revision.as_slice() != source_revision.as_slice()), "a stale result is refused with a notice: {}", case["id"]);
@@ -746,20 +722,6 @@ fn completed_cache_callbacks_publish_only_for_current_command_authority() {
         assert!(emitted.window_config_mutations.is_empty());
         assert_eq!(accepted_solve(&command, current.as_ref()).is_some(), case["visible"].as_bool().unwrap(), "{}", case["id"]);
         assert!(emitted.artifact_mutations.is_empty());
-    }
-}
-
-/// ♻️ Retires the run's cold shared storages (its provisional entities and payload) so no original alias drops live.
-fn retire_run(run: semio_plugin::ToolRunView) {
-    use semio_framework_value::retirement::arc_custody::original::SharedOriginalRelease;
-    let semio_plugin::ToolRunView { provisional_entities, payload, .. } = run;
-    if let SharedOriginalRelease::Original(mut original) = provisional_entities.retire() {
-        drop(original.take_value());
-    }
-    if let Some(storage) = payload {
-        if let SharedOriginalRelease::Original(mut original) = storage.retire() {
-            drop(original.take_value());
-        }
     }
 }
 

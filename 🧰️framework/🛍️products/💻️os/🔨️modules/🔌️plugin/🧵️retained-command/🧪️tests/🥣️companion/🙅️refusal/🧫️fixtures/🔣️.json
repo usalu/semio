@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "first-step",
+      "code": "app.test.refused-first-step",
+      "message": "the work refuses before any progress",
+      "pendingSteps": 0,
+      "heldBytes": 0,
+      "cancel": "never",
+      "ends": "fault"
+    },
+    {
+      "name": "later-step-holding-memory",
+      "code": "app.test.refused-holding-memory",
+      "message": "the work refuses while it still holds memory",
+      "pendingSteps": 2,
+      "heldBytes": 4096,
+      "cancel": "never",
+      "ends": "fault"
+    },
+    {
+      "name": "cancel-arrives",
+      "code": "app.test.refused-while-cancelled",
+      "message": "the work refuses as a cancel arrives",
+      "pendingSteps": 1,
+      "heldBytes": 1024,
+      "cancel": "after-refusal",
+      "ends": "cancelled"
+    },
+    {
+      "name": "cancel-after-published",
+      "code": "app.test.refused-then-cancelled",
+      "message": "a cancel arrives after the fault was published",
+      "pendingSteps": 1,
+      "heldBytes": 1024,
+      "cancel": "after-publication",
+      "ends": "fault"
+    }
+  ]
+}

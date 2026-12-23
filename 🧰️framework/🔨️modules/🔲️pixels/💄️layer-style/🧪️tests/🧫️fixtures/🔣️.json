@@ -1,0 +1,13 @@
+{
+  "edits": [
+    { "name": "switching the shadow on starts from the defaults", "current": null, "field": "dropShadow", "value": "true", "style": { "dropShadow": { "color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0 } } },
+    { "name": "a shadow member keeps the others", "current": { "dropShadow": { "color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0 } }, "field": "shadowOffsetX", "value": "-12", "style": { "dropShadow": { "color": "#000000", "opacity": 0.5, "offsetX": -12.0, "offsetY": 4.0, "blur": 8.0 } } },
+    { "name": "colours are stored in lower case", "current": null, "field": "outlineColor", "value": " #FF8800CC ", "style": { "outline": { "color": "#ff8800cc", "width": 3.0, "position": "outside" } } },
+    { "name": "the outline moves inside", "current": { "outline": { "color": "#000000ff", "width": 3.0, "position": "outside" } }, "field": "outlinePosition", "value": "inside", "style": { "outline": { "color": "#000000ff", "width": 3.0, "position": "inside" } } },
+    { "name": "switching the last effect off leaves no style", "current": { "outline": { "color": "#000000ff", "width": 3.0, "position": "outside" } }, "field": "outline", "value": "false", "style": null },
+    { "name": "an opacity above one is refused", "current": null, "field": "shadowOpacity", "value": "2", "fault": "raster.style.opacity" },
+    { "name": "a blur that is no number is refused", "current": null, "field": "shadowBlur", "value": "soft", "fault": "raster.style.value" },
+    { "name": "an unknown position is refused", "current": null, "field": "outlinePosition", "value": "middle", "fault": "raster.style.value" },
+    { "name": "an unknown member is refused", "current": null, "field": "glow", "value": "true", "fault": "raster.style.member" }
+  ]
+}

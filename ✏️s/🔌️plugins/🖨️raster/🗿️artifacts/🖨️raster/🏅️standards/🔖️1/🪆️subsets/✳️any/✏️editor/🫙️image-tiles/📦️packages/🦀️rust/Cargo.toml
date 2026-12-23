@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-image-tiles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained work that stores the document's images as content tiles and loads them back"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+
+[dev-dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+serde_json = "1.0.140"

@@ -18,6 +18,11 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-dsl-record = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-framework-job-payload = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
+semio-framework-tool-run = { path = "../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust" }
+semio-framework-tool-run-tick-wire = { path = "../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust" }
+semio-plugin-tool-run = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
@@ -27,6 +32,7 @@ semio-ui-scene = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-fem-model = { workspace = true }
+semio-s-fem-analyses = { path = "../../../../../../🔨️modules/🏗️fem/⚙️engine/🧮️analyses/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 serde_json = "1.0.149"

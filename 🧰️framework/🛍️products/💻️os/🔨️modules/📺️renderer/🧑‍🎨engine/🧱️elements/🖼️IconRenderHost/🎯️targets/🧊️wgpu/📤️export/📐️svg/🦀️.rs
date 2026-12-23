@@ -1,9 +1,22 @@
 //! 📐️ Bounded first-party vector export of one posed model: clean line chains and merged fill regions per source layer.
 
+extern crate infinite_canvas as infinite_world;
+
+#[path = "../../../../../🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs"]
+pub mod request;
+#[path = "🎚️alpha/🦀️.rs"]
+mod alpha;
+pub use alpha::unpremultiply_rgba;
+#[path = "🛂️validation/🦀️.rs"]
+mod validation;
+pub use validation::{validate_request, IconExportFormat, ValidatedIconExportRequest};
+#[cfg(not(target_os = "wasi"))]
+#[path = "../🖼️preview/🦀️.rs"]
+pub mod preview;
+
 use infinite_world::world::World3dMeshAsset;
 use ui_scene::math::SceneViewportMask3d;
 
-use super::scene::{validate_request, IconExportFormat};
 use crate::request::{icon_render_camera_pose, icon_render_fitted_pose, icon_render_model, IconRenderCameraPose, IconRenderDrawingFields, IconRenderRequestFields};
 
 #[path = "✏️candidates/🦀️.rs"]
@@ -262,7 +275,7 @@ impl IconSvgExport {
     }
 
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    pub(super) fn dimensions(&self) -> (u32, u32) { self.dimensions }
+    pub fn dimensions(&self) -> (u32, u32) { self.dimensions }
 
     pub fn take_svg(&mut self) -> Option<Vec<u8>> {
         (self.phase == Phase::Complete).then(|| self.output.take()).flatten()
@@ -592,7 +605,7 @@ fn append_output(output: &mut Option<Vec<u8>>, value: &str) -> Result<(), String
 
 #[cfg(test)]
 #[path = "../../../../🧪️tests/📤️svg-export/🦀️.rs"]
-pub(super) mod tests;
+mod tests;
 
 #[cfg(test)]
 #[path = "../../../../🧪️tests/🕶️line-visibility/🦀️.rs"]

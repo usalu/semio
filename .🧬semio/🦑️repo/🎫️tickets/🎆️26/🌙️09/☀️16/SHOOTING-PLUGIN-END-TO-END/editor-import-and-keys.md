@@ -21,7 +21,7 @@ Nothing was tried in the running app.
 
 ## 2. Large models
 
-The tightest limit is sync, not the picker: one operation carries at most 262,144 bytes, so an import above 193,512 bytes stays on the machine it was made on. The app now says so in English and German. A real solution needs the colleague's blob upload (their slice S4), which no client uses yet.
+The tightest limit is sync, not the picker: one operation carries at most 262,144 bytes, so an import above 193,512 bytes stays on the machine it was made on. The app now says so in English and German. The colleague's blob transfer has arrived, but it carries images only. What it needs for models, and what Shooting has to do, is in section 4 of the design.
 
 ## 3. Keys
 
@@ -40,25 +40,31 @@ Both renderers now mirror. React needed `dir="ltr"` on the size label in a file 
 
 | Check | Result |
 | --- | --- |
-| `python3 T/run-typescript-suite.py` | 334 pass, 0 fail (314 before; not all of the increase is mine) |
-| Renderer suites, `T/installed-chrome-vitest.config.ts`, 00:35 | 145 pass; 3 files and `command-funnel` cannot load, see below |
-| Those files with a stand-in for the missing module | `file-drop-port` 4 of 4, `document-load-effects` 2 of 6, `command-funnel` 19 of 21 |
+| `python3 T/run-typescript-suite.py`, 05:20 | 340 pass, 0 fail (not all of the increase is mine) |
+| Renderer suites, `T/installed-chrome-vitest.config.ts`, 00:35 | 145 pass |
+| The files that could not load then, with the real module, 05:10 | all pass: `document-load-effects`, `file-drop-port`, `media-clipboard` and its route 24 of 24, `command-funnel` 21 of 21 |
+| `plugin-runtime-suite` and `wgpu-typed-operation-reply` | 164 pass, 3 fail; the same 3 fail without my lines |
+| `typed-result`, `operation-tasks`, `operation-fault-settle`, `host-effects` (bun) | 68 pass, 4 tests fail and 1 file cannot load, see below |
 | `python3 T/icon-badge-layout-check.py` | 1 pass |
 | Type check, `semio-framework-manifest-arg-schema`, `-app-surface` | compile; their tests were not run |
 | `rustc` parse of 22 changed Rust files, with a broken file as control | all parse |
 | Type check, shell and Shooting crates | **not reached** |
 | `tsc` on the changed shell files | errors exist, none on changed lines |
 
-Failures left:
+## An import that runs on after the file is read (fixed 2026-12-23)
 
-- `document-load-effects`, 4 tests: they expect an operation task after a picked file is admitted. The production code for that is in none of the last 12 versions of these files. I only completed their stubs.
-- `command-funnel`, 2 image-paste tests: the empty stand-in routes no media. All 21 passed on 2026-12-22 with the real module of that time.
+The four failing `document-load-effects` tests were right: production code was missing. Once a picked or dropped file had been handed over, the import went on without a row in the task list, so it could not be cancelled, and a cancel that came a moment too early did not reach it.
 
-## Blocked by half-published work of others (00:40)
+- Each import now keeps the operation it starts as a cancellable task until that operation ends. Cancelling the file transfer also cancels an operation admitted only afterwards.
+- `subscribeOperationTerminals` is new on the plugin handle. The runtime already saw the page on which an operation ends and told nobody.
+- Only programs running in this browser get this. The signed (hub) route still shows no task for the operation.
 
-- `L/🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts` is imported but missing, so the React shell does not load on this Mac.
-- `🔲️pixels/📤️export` is a workspace member without a folder (00:11), so `cargo metadata` fails.
-- `🔲️pixels/🎛️adjust/🩹️heal` is missing (00:11), so everything above `semio-framework-pixels` cannot be compiled.
+## Failures left, not from this work
+
+- `typed-result/fault-notices.test.ts`, 4 tests: they expect a fault page to end the operation waiting for it in more cases than the production code does. They fail the same way without my lines.
+- `host-effects/🎛️view-state-effects/🧪️tests/tool-notify.test.ts` cannot load: `notifyProgramToolChange` is not exported.
+- `plugin-runtime-suite`, 2 tests: "forwards an exact Wgpu bridge cancellation to the archive signal", "rejects narrowed, exhausted or malformed request identities".
+- `wgpu-typed-operation-reply`, 1 test: "splits one interactive job's reply into decodable frames and owed acknowledgements".
 
 ## Overwritten once
 
@@ -79,6 +85,9 @@ Manifest
 React shell
 - `L/🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts`, `…/🧪️tests/🟦️.ts` (new)
 - `H/⚡️host-effects/📥️document-load-effects/🟦️.ts`, `…/🧪️tests/🟦️.ts`
+- `H/🏁️operation-settle/🧵️tasks/🟦️.ts`
+- `L/🔌️PluginRuntime/{📬️typed-result,🧷️handle-contract,🔗️channel-adapter,🪢️handle-scope}/🟦️.ts`, `L/🔌️PluginRuntime/📬️typed-result/fault-notices.test.ts`
+- `E/🧪️tests/{🏗️transaction-coordinator,🛠️plugin-runtime-helpers}/🟦️.tsx`
 - `H/🖱️shell-actions/🧭️input-funnel/🟦️.ts`
 - `H/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx`
 - `H/🧪️tests/🧫️fixtures/⌨️keybinding-arguments/🔣️.json` (new)

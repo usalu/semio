@@ -151,20 +151,23 @@ fn fresh_cargo_requests_and_nominal_plans_match_the_public_gate() {
 }
 
 #[test]
-fn a_cargo_request_carries_the_reduced_start_it_can_shrink_to() {
+fn a_cargo_request_requires_only_its_first_unit() {
     let policy=policy();
     let cases:Value=serde_json::from_str(include_str!("../../../🧪️tests/🦀️cargo-grant/🧫️fixtures/reduced-start.json")).unwrap();
     for row in cases["cases"].as_array().unwrap() {
         let words:Vec<String>=vec![row["subcommand"].as_str().unwrap().to_owned(),"-p".into(),"demo".into(),"-j1".into()];
         let lineage=cargo::lineage(&words).unwrap();
-        let unit=cargo::unit_megabytes(&lineage).max(row["peakHintMegabytes"].as_u64().unwrap());
-        let sized=policy.size_cargo("reduced-1234",None,16384,1,10000,60000,false,unit,cargo::reduced_start(&lineage)).unwrap();
+        let unit=cargo::unit_megabytes(&lineage);
+        let mut policy_document=policy.document().clone();
+        policy_document["operations"].as_array_mut().unwrap().iter_mut().filter(|row|row["name"]=="cargo").for_each(|operation|{operation["fixedMegabytes"]=row["fixedMegabytes"].clone();});
+        policy_document["kinds"]["build"]["megabytes"]=row["declaredPerJobMegabytes"].clone();
+        let sized=Policy::from_document(policy_document).unwrap().size_cargo("reduced-1234",None,16384,1,10000,60000,false,unit,cargo::reduced_start(&lineage)).unwrap();
         let wire:Value=serde_json::from_str(&sized.request.wire().unwrap()).unwrap();
         let expected=&row["expected"];
         assert_eq!(wire["perJobMegabytes"],expected["perJobMegabytes"],"{}",row["name"]);
         assert_eq!(wire["minimumMegabytes"],expected["minimumMegabytes"],"{}",row["name"]);
-        assert_eq!(wire["floorMegabytes"],expected["floorMegabytes"],"{}",row["name"]);
-        assert_eq!(sized.request.minimum_booking().unwrap(),expected["floorMegabytes"].as_u64().unwrap(),"{}",row["name"]);
+        assert!(wire.get("floorMegabytes").is_none(),"{}",row["name"]);
+        assert_eq!(sized.request.minimum_booking().unwrap(),expected["minimumMegabytes"].as_u64().unwrap(),"{}",row["name"]);
     }
 }
 

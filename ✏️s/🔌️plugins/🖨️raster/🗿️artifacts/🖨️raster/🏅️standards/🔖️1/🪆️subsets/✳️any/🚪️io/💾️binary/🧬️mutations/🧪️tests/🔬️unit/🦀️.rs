@@ -134,7 +134,7 @@ fn raster_owned_map_removal_returns_exact_pair_and_populated_drop_refuses() {
 
 #[test]
 fn retained_mask_keys_and_transforms_survive_clone_and_bounded_retirement() {
-    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../🧫️fixtures/🔬️contract/🎭️mask/🔣️.json")).unwrap();
+    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🧪️tests/🧫️fixtures/🔬️contract/🎭️mask/🔣️.json")).unwrap();
     for (index,case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let mask:semio_s_artifact_raster_raster_model::RasterLayerMask=semio_framework_pack_json::from_json_str(&case["mask"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let mut base=empty_raster_document();
@@ -548,6 +548,16 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             height: 1,
             samples: vec![1, 2, 3, 255],
             runs: Vec::new(),
+        }),        RasterMutation::UngroupLayer(semio_s_artifact_raster_raster_mutations_layers::ungroup_layer::UngroupLayer { layer_id: "root".into() }),
+        RasterMutation::ChangeCanvas(semio_s_artifact_raster_raster_mutations_layer_props::change_canvas::ChangeCanvas { expected: semio_s_artifact_raster_raster_model::RasterCanvas::centered(1, 1), canvas: semio_s_artifact_raster_raster_model::RasterCanvas::centered(2, 3) }),
+        RasterMutation::ChangeGuides(semio_s_artifact_raster_raster_mutations_layer_props::change_guides::ChangeGuides { expected: Vec::new(), guides: vec![semio_s_artifact_raster_raster_model::RasterGuide { axis: Default::default(), position: 1.0 }] }),
+        RasterMutation::ChangeLayerClipping(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping::ChangeLayerClipping { layer_id: "pixel".into(), clipping: true }),
+        RasterMutation::ChangeLayerContent(semio_s_artifact_raster_raster_mutations_pixels::change_layer_content::ChangeLayerContent {
+            layer_id: "pixel".into(),
+            expected_image_key: Some("previous".into()),
+            content: None,
+            pixels: semio_s_artifact_raster_raster_model::RasterPixelContent { image_key: Some("next".into()), width: Some(1), height: Some(1) },
+            transform: None,
         }),
     ];
     assert_eq!(mutations.len(), <RasterMutation as protocol::SemanticMutation<RasterSnapshot>>::kinds().len());
@@ -614,7 +624,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
 #[test]
 fn retained_mask_mutations_match_cold_apply_and_undo() {
     use protocol::{ColdMutation, Mutation};
-    let fixture: serde_json::Value = serde_json::from_str(runtime_fixture_text("../../../../🧬️schema/🧬️mutations/🎭️change-layer-mask/🧪️tests/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(runtime_fixture_text("../../../../../🧬️schema/🧬️mutations/🎭️change-layer-mask/🧪️tests/🔣️.json")).unwrap();
     for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let mut source = fixture["before"].clone();
         let resolve = |key: &serde_json::Value| key.as_str().map(|key| fixture[key].clone()).unwrap_or(serde_json::Value::Null);
@@ -638,7 +648,7 @@ fn retained_mask_mutations_match_cold_apply_and_undo() {
 #[test]
 fn retained_adjustment_parameters_match_cold_apply_and_undo() {
     use protocol::{ColdMutation, Mutation};
-    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../🧬️schema/🧬️mutations/🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
+    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../🧬️schema/🧬️mutations/🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
     for (index,row) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let parameter=row["parameter"].as_str().unwrap();
         let mut source=serde_json::json!({"schema":"raster.document","id":"retained-tone","canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[{"kind":"adjustment","id":"tone","name":"Tone","adjustmentKind":"brightnessContrast","params":{"metadata":"preserve"}}]});
@@ -703,7 +713,7 @@ fn retained_asset_insertion_at_full_capacity_refuses_without_changing_source() {
 
 #[test]
 fn retained_layer_clone_preserves_protection_during_history_replay() {
-    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
+    let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
     let mut base=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();base.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let operation=RasterMutation::RenameLayer(rename_layer::RenameLayer {layer_id:"locked-pixel".into(),new_name:"Accepted history".into()});
     let candidate=drive_raster_candidate(&base,&operation,981);
@@ -783,7 +793,7 @@ fn original_binary_replays_image_selection_and_pixel_samples() {
     image.frames=asset["frameDelays"].as_array().unwrap().iter().zip(asset["frames"].as_array().unwrap()).map(|(delay,rgba)|{
         SemioImageFrame {delay_ms:delay.as_u64().unwrap() as u32,rgba8:serde_json::from_value(rgba.clone()).unwrap()}
     }).collect();
-    image.icc=Some(serde_json::from_value(asset["icc"].clone()).unwrap());
+    image.icc=Some(semio_framework_io_base64::base64_standard_decode(asset["icc"].as_str().unwrap()).unwrap());
     image.metadata=asset["metadata"].as_object().unwrap().iter().map(|(key,value)|{
         SemioImageMetadataEntry {key:key.clone(),value:value.as_str().unwrap().into()}
     }).collect();

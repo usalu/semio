@@ -329,5 +329,21 @@
   {"name":"the hold file of before this release (only self-reinstall) holds all three","machine":"m05","steps":[{"file":"old","now":1000,"failure":null,"rows":{"fleet-host":["held","entry-missing"],"worker-status":["held","entry-missing"],"native":["held","entry-missing"]},"expected":{"action":"wait","stageIndex":4,"code":"stage-held","waitMilliseconds":300000}}]},
   {"name":"a partial hold file releases only what it names","machine":"m05","steps":[{"file":"partial","now":1000,"failure":null,"rows":{"fleet-host":["held","entry-missing"],"worker-status":["released","released"],"native":["held","entry-missing"]},"expected":{"action":"run","stageIndex":4,"code":null,"waitMilliseconds":0}}]},
   {"name":"the old hold file arriving after a release holds again","machine":"m05","steps":[{"file":"mine","now":1000,"failure":null,"rows":{"fleet-host":["held","held"],"worker-status":["released","released"],"native":["held","held"]},"expected":{"action":"run","stageIndex":4,"code":null,"waitMilliseconds":0}},{"file":"old","now":1000,"failure":null,"rows":{"fleet-host":["held","entry-missing"],"worker-status":["held","entry-missing"],"native":["held","entry-missing"]},"expected":{"action":"wait","stageIndex":4,"code":"stage-held","waitMilliseconds":300000}}]}
+ ],
+ "passing": [
+  {"name":"tools runs behind a held host stage","done":["native","repo-mcp","dependencies"],"held":["fleet-host","worker-status","native"],"inflight":null,"passed":["fleet-host","worker-status"],"expected":{"action":"run","stageIndex":5,"code":null,"waitMilliseconds":0}},
+  {"name":"only passable stages are stale","done":["native","repo-mcp","dependencies","tools","workspace"],"held":["fleet-host","worker-status","native"],"inflight":null,"passed":["fleet-host","worker-status"],"expected":{"action":"mark","stageIndex":-1,"code":null,"waitMilliseconds":0}},
+  {"name":"a held native stage is not passed over","done":["repo-mcp","dependencies","tools","workspace"],"held":["fleet-host","worker-status","native"],"inflight":null,"passed":["fleet-host","worker-status"],"expected":{"action":"wait","stageIndex":0,"code":"stage-held","waitMilliseconds":300000}},
+  {"name":"a passable stage in flight is adopted","done":["native","repo-mcp","dependencies"],"held":["fleet-host","worker-status","native"],"inflight":"fleet-host","passed":["worker-status"],"expected":{"action":"run","stageIndex":3,"code":null,"waitMilliseconds":0}}
+ ],
+ "proofs": [
+  {"name": "passed-over held stages without a current completion do not block the stage behind them", "stage": "tools", "done": ["native", "repo-mcp", "dependencies"], "held": ["fleet-host", "worker-status", "native"], "required": ["native", "repo-mcp", "dependencies"]},
+  {"name": "a passed-over held stage with a current completion is still not recorded", "stage": "workspace", "done": ["native", "repo-mcp", "dependencies", "fleet-host", "worker-status", "tools"], "held": ["fleet-host", "worker-status", "native"], "required": ["native", "repo-mcp", "dependencies", "tools"]},
+  {"name": "a held stage that is not passable still blocks", "stage": "tools", "done": ["repo-mcp", "dependencies"], "held": ["fleet-host", "worker-status", "native"], "required": null},
+  {"name": "an unfinished stage that is not held still blocks", "stage": "tools", "done": ["native", "repo-mcp"], "held": ["fleet-host", "worker-status", "native"], "required": null},
+  {"name": "without holds every earlier stage is required", "stage": "tools", "done": ["native", "repo-mcp", "dependencies"], "held": [], "required": null},
+  {"name": "without holds a complete chain records every earlier stage", "stage": "dependencies", "done": ["native", "repo-mcp"], "held": [], "required": ["native", "repo-mcp"]},
+  {"name": "a released or adopted stage behind a passed-over one records no passed-over stage", "stage": "worker-status", "done": ["native", "repo-mcp", "dependencies"], "held": ["fleet-host", "worker-status", "native"], "required": ["native", "repo-mcp", "dependencies"]},
+  {"name": "the first stage records nothing", "stage": "native", "done": [], "held": ["fleet-host", "worker-status", "native"], "required": []}
  ]
 }

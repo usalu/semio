@@ -2,14 +2,33 @@
 
 use super::*;
 
-impl FlowHost {
-    pub fn connect(&mut self, from_id: &str, to_id: &str) -> Result<String, FlowCoreError> {
+/// 🔗️ Connecting, disconnecting and the input and output ports.
+pub trait FlowHostPorts {
+    fn connect(&mut self, from_id: &str, to_id: &str) -> Result<String, FlowCoreError>;
+
+    fn next_synapse_id(&mut self) -> String;
+
+    fn connect_ports(&mut self, from_id: &str, from_port: &str, to_id: &str, to_port: &str) -> Result<String, FlowCoreError>;
+
+    fn add_input_port(&mut self, widget_id: &str, index: usize) -> Result<(), FlowCoreError>;
+
+    fn remove_input_port(&mut self, widget_id: &str, port_id: &str) -> Result<(), FlowCoreError>;
+
+    fn add_output_port(&mut self, widget_id: &str, index: usize) -> Result<(), FlowCoreError>;
+
+    fn remove_output_port(&mut self, widget_id: &str, port_id: &str) -> Result<(), FlowCoreError>;
+
+    fn disconnect(&mut self, synapse_id: &str) -> Result<(), FlowCoreError>;
+}
+
+impl FlowHostPorts for FlowHost {
+    fn connect(&mut self, from_id: &str, to_id: &str) -> Result<String, FlowCoreError> {
         let from_port = first_output_port(from_id, &self.host_snapshot.widgets, &self.host_snapshot.synapses, &self.kind_infos);
         let to_port = first_input_port(to_id, &self.host_snapshot.widgets, &self.host_snapshot.synapses, &self.kind_infos);
         self.connect_ports(from_id, &from_port, to_id, &to_port)
     }
 
-    pub(in super::super) fn next_synapse_id(&mut self) -> String {
+    fn next_synapse_id(&mut self) -> String {
         loop {
             self.next_synapse_serial = self.next_synapse_serial.wrapping_add(1);
             let id = format!("s{}", self.next_synapse_serial);
@@ -19,7 +38,7 @@ impl FlowHost {
         }
     }
 
-    pub fn connect_ports(&mut self, from_id: &str, from_port: &str, to_id: &str, to_port: &str) -> Result<String, FlowCoreError> {
+    fn connect_ports(&mut self, from_id: &str, from_port: &str, to_id: &str, to_port: &str) -> Result<String, FlowCoreError> {
         self.begin_change();
         if from_id == to_id {
             return Err(FlowCoreError::SelfConnection);
@@ -65,7 +84,7 @@ impl FlowHost {
         Ok(synapse_id)
     }
 
-    pub fn add_input_port(&mut self, widget_id: &str, index: usize) -> Result<(), FlowCoreError> {
+    fn add_input_port(&mut self, widget_id: &str, index: usize) -> Result<(), FlowCoreError> {
         self.begin_change();
         let neuron_kind = self
             .host_snapshot
@@ -110,7 +129,7 @@ impl FlowHost {
         Ok(())
     }
 
-    pub fn remove_input_port(&mut self, widget_id: &str, port_id: &str) -> Result<(), FlowCoreError> {
+    fn remove_input_port(&mut self, widget_id: &str, port_id: &str) -> Result<(), FlowCoreError> {
         self.begin_change();
         let neuron_kind = self
             .host_snapshot
@@ -157,7 +176,7 @@ impl FlowHost {
         Ok(())
     }
 
-    pub fn add_output_port(&mut self, widget_id: &str, index: usize) -> Result<(), FlowCoreError> {
+    fn add_output_port(&mut self, widget_id: &str, index: usize) -> Result<(), FlowCoreError> {
         self.begin_change();
         let neuron_kind = self
             .host_snapshot
@@ -202,7 +221,7 @@ impl FlowHost {
         Ok(())
     }
 
-    pub fn remove_output_port(&mut self, widget_id: &str, port_id: &str) -> Result<(), FlowCoreError> {
+    fn remove_output_port(&mut self, widget_id: &str, port_id: &str) -> Result<(), FlowCoreError> {
         self.begin_change();
         let neuron_kind = self
             .host_snapshot
@@ -249,7 +268,7 @@ impl FlowHost {
         Ok(())
     }
 
-    pub fn disconnect(&mut self, synapse_id: &str) -> Result<(), FlowCoreError> {
+    fn disconnect(&mut self, synapse_id: &str) -> Result<(), FlowCoreError> {
         self.begin_change();
         let before = self.host_snapshot.synapses.len();
         self.host_snapshot.synapses.retain(|s| s.id != synapse_id);

@@ -1,8 +1,7 @@
 //! 🧱️ Handles_quick of the foundation crate: Gateway vocabulary: errors, handles, audit lane, reports, local session files and delegated credentials.
 
-use crate::errors::GatewayErrorCode;
-use crate::handles::{Attachment, HandleKind, HandleTable, IDEMPOTENCY_TTL_MS, IdempotencyStore, SessionHandle};
-use crate::reports::{InvocationReport, InvocationStatus};
+use crate::errors::{GatewayError, GatewayErrorCode};
+use crate::handles::{Attachment, HANDLE_CAPACITY, HandleKind, HandleTable, IDEMPOTENCY_CAPACITY, IdempotencyStore, SessionHandle, request_fingerprint};
 
 fn session(id: &str) -> SessionHandle {
     SessionHandle::new(id.to_string())
@@ -115,98 +114,85 @@ fn mark_terminal_rejects_a_non_job_handle() {
 
 //#region 🔖️Idempotency
 
+/// 🧾️ Every step of the shared corpus: what runs, what replays and what is refused.
 #[test]
-fn idempotent_replay_reuses_the_cached_report_and_flags_it() {
-    let store = IdempotencyStore::new();
-    let calls = std::cell::Cell::new(0);
-    let make_report = || {
-        calls.set(calls.get() + 1);
-        InvocationReport {
-            invocation_id: "inv-1".into(),
-            capability_id: "cad.viewport.translateSelection".into(),
-            status: InvocationStatus::Succeeded,
-            affected_resources: vec![],
-            revision_before: None,
-            revision_after: None,
-            diff_uri: None,
-            warnings: vec![],
-            undo_token: None,
-            postconditions: vec![],
-            replayed: false,
-            untrusted: serde_json::Value::Null,
-        }
-    };
-    let first = store.get_or_insert_with("agent:local", "key-1", 0, make_report);
-    assert!(!first.replayed);
-    let second = store.get_or_insert_with("agent:local", "key-1", 1_000, make_report);
-    assert!(second.replayed, "a replay within the TTL window must be flagged");
-    assert_eq!(second.invocation_id, "inv-1");
-    assert_eq!(calls.get(), 1, "compute must run exactly once for a cached key");
-}
-
-#[test]
-fn different_idempotency_keys_never_collide() {
-    let store = IdempotencyStore::new();
-    let a = store.get_or_insert_with("agent:local", "key-a", 0, || InvocationReport {
-        invocation_id: "inv-a".into(),
-        capability_id: "x".into(),
-        status: InvocationStatus::Succeeded,
-        affected_resources: vec![],
-        revision_before: None,
-        revision_after: None,
-        diff_uri: None,
-        warnings: vec![],
-        undo_token: None,
-        postconditions: vec![],
-        replayed: false,
-        untrusted: serde_json::Value::Null,
-    });
-    let b = store.get_or_insert_with("agent:local", "key-b", 0, || InvocationReport {
-        invocation_id: "inv-b".into(),
-        capability_id: "x".into(),
-        status: InvocationStatus::Succeeded,
-        affected_resources: vec![],
-        revision_before: None,
-        revision_after: None,
-        diff_uri: None,
-        warnings: vec![],
-        undo_token: None,
-        postconditions: vec![],
-        replayed: false,
-        untrusted: serde_json::Value::Null,
-    });
-    assert_ne!(a.invocation_id, b.invocation_id);
-    assert_eq!(store.len(), 2);
-}
-
-#[test]
-fn expired_idempotency_entry_recomputes() {
-    let store = IdempotencyStore::new();
-    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
-    fn report_with(calls: &std::rc::Rc<std::cell::Cell<i32>>, id: &'static str) -> InvocationReport {
-        calls.set(calls.get() + 1);
-        InvocationReport {
-            invocation_id: id.into(),
-            capability_id: "x".into(),
-            status: InvocationStatus::Succeeded,
-            affected_resources: vec![],
-            revision_before: None,
-            revision_after: None,
-            diff_uri: None,
-            warnings: vec![],
-            undo_token: None,
-            postconditions: vec![],
-            replayed: false,
-            untrusted: serde_json::Value::Null,
+fn idempotency_keys_follow_the_shared_corpus() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🧾️idempotency.json")).unwrap();
+    for case in corpus.as_array().unwrap() {
+        let store = IdempotencyStore::new();
+        let mut runs = 0u64;
+        for step in case["steps"].as_array().unwrap() {
+            let fingerprint = request_fingerprint(step["tool"].as_str().unwrap(), &step["arguments"]);
+            let now_ms = step["atMs"].as_u64().unwrap();
+            let outcome = store.run("agent:local", step["arguments"]["idempotencyKey"].as_str().unwrap(), &fingerprint, now_ms, &|| false, || {
+                runs += 1;
+                match step["fails"].as_str() {
+                    None => Ok(serde_json::json!(runs)),
+                    Some(code) => Err(GatewayError::new(serde_json::from_value(serde_json::json!(code)).unwrap(), "refused").with_details(step["details"].clone())),
+                }
+            });
+            let answered = match outcome {
+                Ok((value, replayed)) => serde_json::json!({ "value": value, "replayed": replayed }),
+                Err(error) => serde_json::json!({ "error": error.code, "reason": error.details["reason"] }),
+            };
+            assert_eq!((&answered, runs), (&step["answers"], step["runs"].as_u64().unwrap()), "{} at {now_ms}", case["name"]);
         }
     }
-    let first = store.get_or_insert_with("agent:local", "key-1", 0, || report_with(&calls, "inv-1"));
-    assert!(!first.replayed);
-    let after_ttl = IDEMPOTENCY_TTL_MS + 1;
-    let second = store.get_or_insert_with("agent:local", "key-1", after_ttl, || report_with(&calls, "inv-2"));
-    assert!(!second.replayed, "past the TTL, this must recompute rather than replay");
-    assert_eq!(second.invocation_id, "inv-2");
-    assert_eq!(calls.get(), 2);
+}
+
+#[test]
+fn concurrent_calls_with_one_key_run_once_and_share_the_outcome() {
+    let store = std::sync::Arc::new(IdempotencyStore::new());
+    let runs = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let callers: Vec<_> = (0..8)
+        .map(|_| {
+            let (store, runs) = (store.clone(), runs.clone());
+            std::thread::spawn(move || {
+                store.run("agent:local", "key", "print", 0, &|| false, || {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    Ok(serde_json::json!(runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst)))
+                })
+            })
+        })
+        .collect();
+    let answers: Vec<(serde_json::Value, bool)> = callers.into_iter().map(|caller| caller.join().unwrap().unwrap()).collect();
+    assert_eq!(runs.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(answers.iter().all(|(value, _)| *value == 0));
+    assert_eq!(answers.iter().filter(|(_, replayed)| !replayed).count(), 1);
+}
+
+#[test]
+fn retained_outcomes_are_bounded() {
+    let store = IdempotencyStore::new();
+    for index in 0..IDEMPOTENCY_CAPACITY as u64 + 5 {
+        store.run("agent:local", &index.to_string(), "print", index, &|| false, || Ok(serde_json::Value::Null)).unwrap();
+    }
+    assert_eq!(store.len(), IDEMPOTENCY_CAPACITY);
+}
+
+#[test]
+fn a_full_table_evicts_the_handle_that_expires_first_and_tells_its_owner() {
+    let table = HandleTable::new();
+    let owner = session("sess_a");
+    let first = table.mint(HandleKind::Continuation, owner.clone(), Attachment::None, serde_json::Value::Null, 0);
+    for index in 0..HANDLE_CAPACITY as u64 {
+        table.mint(HandleKind::Undo, owner.clone(), Attachment::None, serde_json::Value::Null, index);
+    }
+    assert_eq!(table.len(), HANDLE_CAPACITY);
+    assert_eq!(table.resolve(&first, &owner, 1).unwrap_err().details["reason"], "handleExpired");
+    let foreign = table.resolve(&first, &session("sess_b"), 1).unwrap_err();
+    let unknown = table.resolve("cont_never_minted", &session("sess_b"), 1).unwrap_err();
+    assert_eq!((foreign.code, &foreign.details), (unknown.code, &unknown.details), "another session learns nothing about an evicted handle");
+}
+
+#[test]
+fn minting_sweeps_expired_handles_and_their_owner_hears_expired() {
+    let table = HandleTable::new();
+    let owner = session("sess_a");
+    let short = table.mint(HandleKind::Continuation, owner.clone(), Attachment::None, serde_json::Value::Null, 0);
+    table.mint(HandleKind::Undo, owner.clone(), Attachment::None, serde_json::Value::Null, HandleKind::Continuation.default_ttl_ms());
+    assert_eq!(table.len(), 1);
+    assert_eq!(table.resolve(&short, &owner, 1).unwrap_err().details["reason"], "handleExpired");
 }
 
 //#endregion 🔖️Idempotency

@@ -4,7 +4,9 @@
     "document": "signed/layout-1",
     "operation": 17,
     "generation": 21,
-    "revisionByte": 51
+    "revisionByte": 51,
+    "workOperation": 90,
+    "workGeneration": 3
   },
   "candidates": [
     {
@@ -61,6 +63,28 @@
       "operation": 17,
       "generation": 21,
       "revisionByte": 51,
+      "allowed": false
+    }
+  ],
+  "workCandidates": [
+    {
+      "operation": 90,
+      "generation": 3,
+      "allowed": true
+    },
+    {
+      "operation": 91,
+      "generation": 3,
+      "allowed": false
+    },
+    {
+      "operation": 90,
+      "generation": 4,
+      "allowed": false
+    },
+    {
+      "operation": 17,
+      "generation": 21,
       "allowed": false
     }
   ]

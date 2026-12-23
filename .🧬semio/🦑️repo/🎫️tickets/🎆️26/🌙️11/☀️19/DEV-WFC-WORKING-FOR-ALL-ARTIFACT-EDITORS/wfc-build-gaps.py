@@ -38,6 +38,9 @@ while stack:
             if scopes and scopes[-1][1] == depth: scopes.pop()
 real = {p: q for p, (q, only_test) in absent.items() if not only_test and "🧪️tests" not in p and "🧪️tests" not in q}
 print(f"{len(used)} crates, {len(seen)} files read, {len(real)} absent, {len(absent) - len(real)} absent in tests only")
+for path, (parent, _) in sorted(absent.items()):
+    if path not in real:
+        print("absent in tests", path, "<-", parent)
 for path, parent in sorted(real.items()): print("absent", path, "<-", parent)
 for option in sys.argv[2:]:
     if option.startswith("--files="): open(option[8:], "w", encoding="utf-8").write("\n".join(sorted({path for path, _ in seen})))

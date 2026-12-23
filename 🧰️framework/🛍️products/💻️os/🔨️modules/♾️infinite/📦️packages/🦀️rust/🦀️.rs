@@ -25,6 +25,9 @@ mod component;
 pub use component::*;
 
 #[cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
+#[path = "../../🧹️annotation-tidy/🦀️.rs"]
+pub mod annotation_tidy;
+
 #[path = "../../🌍️world/🦀️.rs"]
 pub mod world;
 

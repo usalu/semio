@@ -151,6 +151,7 @@ semio-renderer-wgpu-shell-state = { path = "../../🐙️shell-state/📦️pack
 semio-renderer-wgpu-shell-session = { path = "../../🚶️shell-session/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-window-actions = { path = "../../🪝️shell-window-actions/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-actions = { path = "../../🔀️shell-actions/📦️packages/🦀️rust" }
+semio-renderer-wgpu-shell-keys = { path = "../../⌨️shell-keys/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-pointer = { path = "../../🖐️shell-pointer/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-view-paint = { path = "../../🖍️shell-view-paint/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-view-chrome = { path = "../../🍱️shell-view-chrome/📦️packages/🦀️rust" }

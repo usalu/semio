@@ -44,6 +44,11 @@ fn extent(node: &BuiltNode) -> (u32, u32) {
     (window.total, window.offset)
 }
 
+/// 🧹️ Returns a rendered tree's arena pages before the arena closes.
+fn retire(tree: BuiltNode) {
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).expect("the fixture tree projects");
+}
+
 fn assert_rows_carry_no_bindings(node: &BuiltNode) {
     if let Component::TreeItem(_) = &node.component {
         assert!(node.bindings.is_empty(), "{} carries a binding of its own", node.key.as_str());
@@ -82,6 +87,7 @@ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
     assert_eq!(first.key.as_str(), tile_target_id(&snapshot.tiles[0]));
     let Component::TreeItem(props) = &first.component else { panic!("not a tree row") };
     assert_eq!(props.granularity.as_ref().map(UiText::as_str), Some(crate::editor::grid2d::cells::GRANULARITY_TILE));
+    retire(tree);
 }
 
 #[test]
@@ -99,6 +105,7 @@ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
     assert_eq!(find(&tree, WFC_GRID2D_TREE_PINS).children.len(), 0);
     assert_eq!(find(&tree, WFC_GRID2D_TREE_MASKS).children.len(), 0);
     assert_eq!(find(&tree, WFC_GRID2D_TREE_SOLVER).children.len(), 4);
+    retire(tree);
 }
 
 #[test]
@@ -108,6 +115,7 @@ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
     let section = find(&tree, WFC_GRID2D_TREE_PINS);
     assert_eq!(extent(section), (OVERSIZED as u32, 0));
     assert!(section.children.len() < OVERSIZED);
+    retire(tree);
 }
 
 #[test]
@@ -122,6 +130,8 @@ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_sli
     assert_eq!(extent(section), (OVERSIZED as u32, 120));
     let keys: Vec<String> = section.children.iter().map(|child| child.key.as_str().to_string()).collect();
     assert_eq!(keys, snapshot.pinned[120..125].iter().map(pin_target_id).collect::<Vec<_>>());
+    retire(closed);
+    retire(windowed);
 }
 
 #[test]

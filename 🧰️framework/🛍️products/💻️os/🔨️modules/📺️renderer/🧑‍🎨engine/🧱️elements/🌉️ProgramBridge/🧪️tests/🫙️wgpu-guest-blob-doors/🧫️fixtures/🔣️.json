@@ -1,0 +1,8 @@
+{
+  "doors": [
+    { "door": "completion", "event": "completed", "raised": 2 },
+    { "door": "remoteEdit", "event": "backbone", "raised": 1 },
+    { "door": "binding", "event": "shell", "raised": 1 },
+    { "door": "surface", "event": "surfaceVisible", "raised": 1 }
+  ]
+}

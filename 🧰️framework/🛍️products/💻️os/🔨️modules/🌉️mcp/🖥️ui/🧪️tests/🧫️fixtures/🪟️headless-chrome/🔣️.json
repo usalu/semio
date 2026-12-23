@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "focus a window", "tool": "ui_focus", "arguments": { "windowId": "w1" }, "expect": { "/activeWindowId": "w1" } },
+    { "name": "clear the focus", "tool": "ui_focus", "arguments": {}, "expect": { "/activeWindowId": null } },
+    { "name": "reveal a panel path", "tool": "ui_reveal", "arguments": { "anchor": "left-middle", "path": ["a"] }, "expect": { "/panelsPath/left-middle": ["a"] } },
+    { "name": "open a dialog", "tool": "ui_dialog_open", "arguments": { "dialogId": "headless-chrome-dialog" }, "expect": {}, "topDialog": "headless-chrome-dialog" }
+  ]
+}

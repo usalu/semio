@@ -27,7 +27,7 @@ fn window_identity_is_the_shared_contract() {
     assert_eq!(definition.id, WFC_GRAPH_WINDOW);
     assert_eq!(definition.body_key, WFC_GRAPH_BODY);
     assert!(definition.actions.is_empty(), "the graph verbs are whole-artifact commands");
-    assert_eq!(commands().len(), 9);
+    assert_eq!(commands().len(), 10);
 }
 
 /// 🚦️ Every verb is `Migrated`: a `BatchOnly` verb never reaches interactive dispatch and would be
@@ -77,6 +77,6 @@ fn the_scene_changes_between_the_steps_of_a_run() {
     assert_eq!(run_caption(&TwoSlots, &decided, Locale::De), "Pausiert · Festgelegt: 1 · Angeheftet: 1 · Slots: 2 · zuletzt: a");
     assert_eq!(status_json(&open, Locale::En), None);
     assert!(status_json(&decided, Locale::En).is_some_and(|status| status.contains("computing")));
-    let scene = |run: &GraphRun| format!("{:?}", render(&TwoSlots, GraphCamera::default(), &[], run, Locale::En).expect("renders"));
+    let scene = |run: &GraphRun| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&TwoSlots, GraphCamera::default(), &[], run, Locale::En).expect("renders"))).expect("the fixture tree projects");
     assert_ne!(scene(&open), scene(&decided));
 }

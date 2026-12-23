@@ -6,7 +6,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
-use crate::session::{BridgeHandle, ShellConnectionId};
+use crate::session::{BridgeHandle, ShellCommandResultWaiter, ShellConnectionId};
 use semio_os_mcp_bridge_codec::bridge::GatewayToShell;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::rendezvous::{live_os_sessions, sessions_dir};
@@ -77,20 +77,75 @@ pub fn active_shell_connection(bridge: &BridgeHandle) -> Option<ShellConnectionI
 
 /// 📤️ Encodes `command_json` the same way `AgentBridge`'s renderer-side hook does (opaque JSON [Design notes](README.md#source-notes-70).
 pub fn dispatch_shell_command_with_timeout(bridge: &BridgeHandle, command_json: serde_json::Value, timeout: Duration) -> Result<(), GatewayError> {
+    dispatch_frame(bridge, command_json, false, timeout)
+}
+
+/// ⌛️ How long a command the shell has not answered is remembered, so the same command waits for it again.
+const UNANSWERED_RETENTION: Duration = Duration::from_secs(10 * 60);
+
+/// 📏️ The most unanswered commands remembered at once; the oldest leaves first.
+const UNANSWERED_CAPACITY: usize = 16;
+
+/// 📮️ A command that was sent and not yet answered.
+struct Unanswered {
+    bridge: usize,
+    connection: ShellConnectionId,
+    command: Vec<u8>,
+    approved: bool,
+    seq: u64,
+    sent: Instant,
+    waiter: ShellCommandResultWaiter,
+}
+
+static UNANSWERED: std::sync::Mutex<Vec<Unanswered>> = std::sync::Mutex::new(Vec::new());
+
+/// ⛓️ The typed answer of a command the shell has not answered yet: it may still run.
+fn outcome_unknown(seq: u64, timeout: Duration) -> GatewayError {
+    GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("the attached shell did not reply to this command within {}ms; it may still run", timeout.as_millis()))
+        .with_details(serde_json::json!({
+            "outcome": "unknown",
+            "commandId": seq,
+            "remedy": {
+                "en": "Repeating the identical call waits for this command instead of sending it again.",
+                "de": "Derselbe Aufruf erneut wartet auf diesen Befehl, statt ihn noch einmal zu senden.",
+            },
+        }))
+        .retryable()
+}
+
+fn dispatch_frame(bridge: &BridgeHandle, command_json: serde_json::Value, approved: bool, timeout: Duration) -> Result<(), GatewayError> {
     let connection_id = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
-    let seq = next_shell_command_seq();
-    let mut waiter = bridge.register_shell_command_result(connection_id, seq).ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has no free reply capacity for this command").retryable())?;
-    let payload = serde_json::to_vec(&command_json).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("failed to encode ShellCommand payload: {error}")))?;
-    if !bridge.send_to(connection_id, GatewayToShell::ShellCommand { seq, command: payload }) {
-        return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell's connection closed while dispatching this command").retryable());
-    }
+    let command = serde_json::to_vec(&command_json).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("failed to encode ShellCommand payload: {error}")))?;
+    let owner = std::ptr::from_ref(bridge) as usize;
+    let earlier = {
+        let mut unanswered = UNANSWERED.lock().expect("unanswered shell commands lock poisoned");
+        unanswered.retain(|entry| entry.sent.elapsed() < UNANSWERED_RETENTION);
+        unanswered.iter().position(|entry| entry.bridge == owner && entry.connection == connection_id && entry.approved == approved && entry.command == command).map(|at| unanswered.remove(at))
+    };
+    let mut pending = match earlier {
+        Some(pending) => pending,
+        None => {
+            let seq = next_shell_command_seq();
+            let waiter = bridge.register_shell_command_result(connection_id, seq).ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has no free reply capacity for this command").retryable())?;
+            if !bridge.send_to(connection_id, GatewayToShell::ShellCommand { seq, command: command.clone(), approved }) {
+                return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell's connection closed while dispatching this command").retryable());
+            }
+            Unanswered { bridge: owner, connection: connection_id, command, approved, seq, sent: Instant::now(), waiter }
+        }
+    };
     let deadline = Instant::now() + timeout;
     loop {
-        if let Some((ok, fault)) = waiter.take() {
+        if let Some((ok, fault)) = pending.waiter.take() {
             return if ok { Ok(()) } else { Err(GatewayError::new(GatewayErrorCode::SideEffectRejected, fault.unwrap_or_else(|| "the shell rejected this command".to_string()))) };
         }
         if Instant::now() >= deadline {
-            return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("the attached shell did not reply to this command within {}ms", timeout.as_millis())).retryable());
+            let error = outcome_unknown(pending.seq, timeout);
+            let mut unanswered = UNANSWERED.lock().expect("unanswered shell commands lock poisoned");
+            if unanswered.len() == UNANSWERED_CAPACITY {
+                unanswered.remove(0);
+            }
+            unanswered.push(pending);
+            return Err(error);
         }
         std::thread::sleep(Duration::from_millis(SHELL_COMMAND_POLL_INTERVAL_MS));
     }
@@ -98,6 +153,12 @@ pub fn dispatch_shell_command_with_timeout(bridge: &BridgeHandle, command_json: 
 
 pub fn dispatch_shell_command(bridge: &BridgeHandle, command_json: serde_json::Value) -> Result<(), GatewayError> {
     dispatch_shell_command_with_timeout(bridge, command_json, Duration::from_millis(SHELL_COMMAND_TIMEOUT_MS))
+}
+
+/// ⛩️ [`dispatch_shell_command`] for a command a human approved at the gateway, so the shell may let it replace the
+/// document. Only the gateway's approval gate decides this — never an argument of the caller.
+pub fn dispatch_approved_shell_command(bridge: &BridgeHandle, command_json: serde_json::Value) -> Result<(), GatewayError> {
+    dispatch_frame(bridge, command_json, true, Duration::from_millis(SHELL_COMMAND_TIMEOUT_MS))
 }
 
 //#endregion 🔖️ShellCommandDispatch

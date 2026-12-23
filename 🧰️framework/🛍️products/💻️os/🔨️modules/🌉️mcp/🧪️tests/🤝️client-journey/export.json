@@ -1,5 +1,5 @@
 {
-  "packBase64": "YQ==",
+  "historyBasePackBase64": "YQ==",
   "sprBase64": "Yg==",
   "cases": [
     {"name":"owner snapshot", "hex":"010161016200", "matches":true},

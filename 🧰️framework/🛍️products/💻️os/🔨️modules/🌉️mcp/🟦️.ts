@@ -698,7 +698,7 @@ export function inferenceClientVerdictV1(reply: {readonly isError?:boolean;reado
  if(typeof result.jobId!=="string"||!result.jobId)faults.push("Inference returned no job identity");
  for(const [name,value]of Object.entries(binding))if(result[name]!==value)faults.push(`Inference ${name} differs from the requested binding`);
  if(!Number.isSafeInteger(result.payloadBytes)||Number(result.payloadBytes)<1)faults.push("Inference returned no payload bytes");
- faults.push(...validateJsonSchemaSubset(outputSchema,result.payload));
+ faults.push(...validateJsonSchemaSubset(outputSchema,(result.untrusted as {content?:unknown}|undefined)?.content));
  return {ok:faults.length===0,detail:faults.length?faults.join("; "):"Completed typed inference output matches the requested artifact and service"};
 }
 
@@ -787,13 +787,13 @@ function revisionOf(reply: McpToolReply): RevisionStampWire | undefined {
 
 /** 🧊️ The WHOLE document an `artifact_snapshot` reply carries, as one comparable string. A `.spk`
  * `pack` is the GENESIS snapshot (`envelope.vcs.initial_snapshot.encode_pack()`) and never moves
- * again; every committed mutation lands in the `.spr` event log. Comparing `packBase64` alone
+ * again; every committed mutation lands in the `.spr` event log. Comparing `historyBasePackBase64` alone
  * therefore asserted something the format can never deliver — it read identical across a commit
  * that landed perfectly (measured 2026-09-22, slice CE3). */
 function snapshotDocumentBase64(reply: McpToolReply): string {
   if (reply.isError === true) return "";
-  const { packBase64, sprBase64 } = untrustedContent(reply);
-  return typeof packBase64 === "string" && packBase64 && typeof sprBase64 === "string" && sprBase64 ? `${packBase64}.${sprBase64}` : "";
+  const { historyBasePackBase64, sprBase64 } = untrustedContent(reply);
+  return typeof historyBasePackBase64 === "string" && historyBasePackBase64 && typeof sprBase64 === "string" && sprBase64 ? `${historyBasePackBase64}.${sprBase64}` : "";
 }
 
 /** 📦️ Checks the whole-document media carrier against the persisted parent Pack and SPR. */
@@ -1231,7 +1231,7 @@ export async function driveOsMcpClientSessionV1(
     try{outputSchema=JSON.parse(String(contract?.outputSchema??""));}catch{announce(steps,mcpStepFailure("os: typed inference output","Declared service has no readable output schema"));return finish();}
     const verdict=inferenceClientVerdictV1(inference,binding,outputSchema);
     const semanticSchema={type:"object",required:Object.keys(pins.inferenceExpectedOutput),properties:Object.fromEntries(Object.entries(pins.inferenceExpectedOutput).map(([name,value])=>[name,{const:value}]))};
-    const semanticFaults=verdict.ok?validateJsonSchemaSubset(semanticSchema,inference.structuredContent?.payload):[];
+    const semanticFaults=verdict.ok?validateJsonSchemaSubset(semanticSchema,(inference.structuredContent?.untrusted as { content?: unknown } | undefined)?.content):[];
     announce(steps, { step: "os: inference_run produces the declared solution", ok: verdict.ok&&semanticFaults.length===0, detail: `${verdict.detail}${semanticFaults.length?`; ${semanticFaults.join("; ")}`:""}`, wire: inference.structuredContent });
 
     const jobHandle = inference.structuredContent?.jobHandle as string | undefined;

@@ -23,8 +23,13 @@
       "copied": [
         "call_1"
       ],
-      "calls": {
-        "call_1-copy": "cluster_1"
+      "copies": {
+        "call_1": {
+          "functions": [],
+          "calls": [
+            "cluster_1"
+          ]
+        }
       }
     },
     {
@@ -50,9 +55,19 @@
         "cluster_1",
         "call_1"
       ],
-      "calls": {
-        "cluster_1-copy": "cluster_1-copy",
-        "call_1-copy": "cluster_1-copy"
+      "copies": {
+        "cluster_1": {
+          "functions": [],
+          "calls": [
+            "cluster_1'"
+          ]
+        },
+        "call_1": {
+          "functions": [],
+          "calls": [
+            "cluster_1'"
+          ]
+        }
       }
     },
     {
@@ -76,26 +91,805 @@
       "copied": [
         "cluster_1"
       ],
-      "calls": {
-        "cluster_1-copy": "cluster_2"
+      "copies": {
+        "cluster_1": {
+          "functions": [],
+          "calls": [
+            "cluster_2"
+          ]
+        }
+      }
+    },
+    {
+      "name": "calls of a function inside the copied part follow its copy",
+      "document": [
+        {
+          "id": "cluster_1",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"inner\",\"kind\":\"cluster\",\"params\":{},\"tree\":{\"neurons\":[{\"id\":\"self\",\"kind\":\"call\",\"params\":{\"function\":\"inner\"}}],\"synapses\":[]}},{\"id\":\"use\",\"kind\":\"call\",\"params\":{\"function\":\"inner\"}},{\"id\":\"out\",\"kind\":\"call\",\"params\":{\"function\":\"cluster_2\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "cluster_2",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"back\",\"kind\":\"call\",\"params\":{\"function\":\"inner\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"inner\",\"mode\":\"once\"}"
+          }
+        }
+      ],
+      "copied": [
+        "cluster_1",
+        "call_1"
+      ],
+      "copies": {
+        "cluster_1": {
+          "functions": [
+            "inner'"
+          ],
+          "calls": [
+            "inner'",
+            "inner'",
+            "cluster_2"
+          ]
+        },
+        "call_1": {
+          "functions": [],
+          "calls": [
+            "inner'"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a call of an inner function copied without it stays",
+      "document": [
+        {
+          "id": "cluster_1",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"inner\",\"kind\":\"cluster\",\"params\":{},\"tree\":{\"neurons\":[{\"id\":\"self\",\"kind\":\"call\",\"params\":{\"function\":\"inner\"}}],\"synapses\":[]}},{\"id\":\"use\",\"kind\":\"call\",\"params\":{\"function\":\"inner\"}},{\"id\":\"out\",\"kind\":\"call\",\"params\":{\"function\":\"cluster_2\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "cluster_2",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"back\",\"kind\":\"call\",\"params\":{\"function\":\"inner\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"inner\",\"mode\":\"once\"}"
+          }
+        }
+      ],
+      "copied": [
+        "call_1",
+        "cluster_2"
+      ],
+      "copies": {
+        "call_1": {
+          "functions": [],
+          "calls": [
+            "inner"
+          ]
+        },
+        "cluster_2": {
+          "functions": [],
+          "calls": [
+            "inner"
+          ]
+        }
       }
     }
   ],
-  "renames": [
+  "modes": [
     {
-      "name": "ids that are both old and new are renamed once",
-      "value": "{\"function\":\"a\",\"next\":{\"function\":\"b\"}}",
-      "renamed": [
-        [
-          "a",
-          "b"
-        ],
-        [
-          "b",
-          "c"
-        ]
+      "name": "a call that filters loses the wires of the ports the mode hides",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"f\",\"mode\":\"once\"}",
+            "inputPorts": "[\"a\",\"item\",\"when\",\"otherwise\"]",
+            "outputPorts": "[\"b\"]"
+          }
+        },
+        {
+          "id": "n1",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        }
       ],
-      "expected": "{\"function\":\"b\",\"next\":{\"function\":\"c\"}}"
+      "edges": [
+        {
+          "id": "e_a",
+          "from": [
+            "n1",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "a"
+          ]
+        },
+        {
+          "id": "e_item",
+          "from": [
+            "n2",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "item"
+          ]
+        },
+        {
+          "id": "e_when",
+          "from": [
+            "n3",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "when"
+          ]
+        },
+        {
+          "id": "e_b",
+          "from": [
+            "call_1",
+            "b"
+          ],
+          "to": [
+            "n4",
+            "text"
+          ]
+        }
+      ],
+      "node": "call_1",
+      "mode": "filter",
+      "inputs": [
+        "items",
+        "a",
+        "when",
+        "otherwise"
+      ],
+      "outputs": [
+        "kept",
+        "rejected"
+      ],
+      "kept": [
+        "e_a",
+        "e_when"
+      ]
+    },
+    {
+      "name": "a call that repeats keeps every wire of a port that remains",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"f\",\"mode\":\"once\"}",
+            "inputPorts": "[\"a\",\"item\",\"when\",\"otherwise\"]",
+            "outputPorts": "[\"b\"]"
+          }
+        },
+        {
+          "id": "n1",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_a",
+          "from": [
+            "n1",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "a"
+          ]
+        },
+        {
+          "id": "e_item",
+          "from": [
+            "n2",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "item"
+          ]
+        },
+        {
+          "id": "e_when",
+          "from": [
+            "n3",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "when"
+          ]
+        },
+        {
+          "id": "e_b",
+          "from": [
+            "call_1",
+            "b"
+          ],
+          "to": [
+            "n4",
+            "text"
+          ]
+        }
+      ],
+      "node": "call_1",
+      "mode": "repeat",
+      "inputs": [
+        "a",
+        "item",
+        "when",
+        "otherwise"
+      ],
+      "outputs": [
+        "b"
+      ],
+      "kept": [
+        "e_a",
+        "e_item",
+        "e_when",
+        "e_b"
+      ]
+    },
+    {
+      "name": "a cluster that folds loses the wires of the ports the mode hides",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "n1",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_a",
+          "from": [
+            "n1",
+            "text"
+          ],
+          "to": [
+            "f",
+            "a"
+          ]
+        },
+        {
+          "id": "e_item",
+          "from": [
+            "n2",
+            "text"
+          ],
+          "to": [
+            "f",
+            "item"
+          ]
+        },
+        {
+          "id": "e_when",
+          "from": [
+            "n3",
+            "text"
+          ],
+          "to": [
+            "f",
+            "when"
+          ]
+        },
+        {
+          "id": "e_b",
+          "from": [
+            "f",
+            "b"
+          ],
+          "to": [
+            "n4",
+            "text"
+          ]
+        }
+      ],
+      "node": "f",
+      "mode": "fold",
+      "inputs": [
+        "state",
+        "items",
+        "a",
+        "when",
+        "otherwise"
+      ],
+      "outputs": [
+        "state",
+        "history"
+      ],
+      "kept": [
+        "e_a",
+        "e_when"
+      ]
+    }
+  ],
+  "switches": [
+    {
+      "name": "a call that takes another function keeps the wires of the ports both have",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "g",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"c\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"d\"}}],\"synapses\":[]}",
+            "name": "Product"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"f\",\"mode\":\"once\"}",
+            "inputPorts": "[\"a\",\"item\",\"when\",\"otherwise\"]",
+            "outputPorts": "[\"b\"]"
+          }
+        },
+        {
+          "id": "n1",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_a",
+          "from": [
+            "n1",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "a"
+          ]
+        },
+        {
+          "id": "e_item",
+          "from": [
+            "n2",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "item"
+          ]
+        },
+        {
+          "id": "e_when",
+          "from": [
+            "n3",
+            "text"
+          ],
+          "to": [
+            "call_1",
+            "when"
+          ]
+        },
+        {
+          "id": "e_b",
+          "from": [
+            "call_1",
+            "b"
+          ],
+          "to": [
+            "n4",
+            "text"
+          ]
+        }
+      ],
+      "node": "call_1",
+      "function": "g",
+      "inputs": [
+        "a",
+        "c",
+        "when",
+        "otherwise"
+      ],
+      "outputs": [
+        "d"
+      ],
+      "kept": [
+        "e_a",
+        "e_when"
+      ]
+    },
+    {
+      "name": "a node that calls nothing is refused",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "g",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"c\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"d\"}}],\"synapses\":[]}",
+            "name": "Product"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"f\",\"mode\":\"once\"}",
+            "inputPorts": "[\"a\",\"item\",\"when\",\"otherwise\"]",
+            "outputPorts": "[\"b\"]"
+          }
+        },
+        {
+          "id": "n1",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        }
+      ],
+      "edges": [],
+      "node": "n1",
+      "function": "g",
+      "refused": true
+    },
+    {
+      "name": "a function that is gone is refused",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "g",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"c\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"d\"}}],\"synapses\":[]}",
+            "name": "Product"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"f\",\"mode\":\"once\"}",
+            "inputPorts": "[\"a\",\"item\",\"when\",\"otherwise\"]",
+            "outputPorts": "[\"b\"]"
+          }
+        },
+        {
+          "id": "n1",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "inputNote",
+          "params": {
+            "text": ""
+          }
+        }
+      ],
+      "edges": [],
+      "node": "call_1",
+      "function": "h",
+      "refused": true
+    }
+  ],
+  "calls": [
+    {
+      "name": "a new call takes the ports of its function and a free id",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"f\",\"mode\":\"once\"}"
+          }
+        }
+      ],
+      "function": "f",
+      "id": "call_2",
+      "inputs": [
+        "a",
+        "item",
+        "when",
+        "otherwise"
+      ],
+      "outputs": [
+        "b"
+      ]
+    },
+    {
+      "name": "a call of a function that is not there is refused",
+      "document": [
+        {
+          "id": "f",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"item\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"b\"}}],\"synapses\":[]}",
+            "name": "Sum"
+          }
+        }
+      ],
+      "function": "h",
+      "refused": true
+    }
+  ],
+  "contracts": [
+    {
+      "name": "a call takes its ports and title from its function",
+      "document": [
+        {
+          "id": "g",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"c\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"d\"}}],\"synapses\":[]}",
+            "name": "Product"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"g\",\"mode\":\"once\"}",
+            "inputPorts": "[\"old\"]",
+            "outputPorts": "[\"gone\"]"
+          }
+        }
+      ],
+      "node": "call_1",
+      "title": "Product",
+      "inputs": [
+        "a",
+        "c",
+        "when",
+        "otherwise"
+      ],
+      "outputs": [
+        "d"
+      ]
+    },
+    {
+      "name": "a call of a function that is gone keeps its ports",
+      "document": [
+        {
+          "id": "g",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"__in_1\",\"kind\":\"input\",\"params\":{\"channel\":\"a\"}},{\"id\":\"__in_2\",\"kind\":\"input\",\"params\":{\"channel\":\"c\"}},{\"id\":\"__out_1\",\"kind\":\"output\",\"params\":{\"channel\":\"d\"}}],\"synapses\":[]}",
+            "name": "Product"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"h\",\"mode\":\"once\"}",
+            "inputPorts": "[\"old\"]",
+            "outputPorts": "[\"gone\"]"
+          }
+        }
+      ],
+      "node": "call_1",
+      "title": null,
+      "inputs": [
+        "old"
+      ],
+      "outputs": [
+        "gone"
+      ]
     }
   ]
 }

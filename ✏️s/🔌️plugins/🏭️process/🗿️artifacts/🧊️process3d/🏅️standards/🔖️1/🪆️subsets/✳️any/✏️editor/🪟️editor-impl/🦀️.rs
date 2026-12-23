@@ -497,7 +497,7 @@ impl ArtifactEditor for Process3dPlayApp {
             "removeSelectedStep" => Ok(Process3dCommand::RemoveSelectedStep(remove_selected_step::RemoveSelectedStep {})),
             "moveStep" => Ok(Process3dCommand::MoveStep(move_step::MoveStep { id: required_text(&["id"])?, index: unsigned_field("index").ok_or_else(|| process3d_action_fault(action, "requires the non-negative number 'index'"))? as usize })),
             "dropStep" => Ok(Process3dCommand::DropStep(drop_step::DropStep {
-                document_id: required_text(&["documentId"])?,
+                document_id: string_field("documentId").unwrap_or_default(),
                 step_id: required_text(&["stepId"])?,
                 target_id: required_text(&["targetId"])?,
                 drop_position: required_text(&["dropPosition"])?,

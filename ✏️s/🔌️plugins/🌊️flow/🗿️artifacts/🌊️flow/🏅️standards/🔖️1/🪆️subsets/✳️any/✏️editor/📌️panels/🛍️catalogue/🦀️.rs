@@ -27,6 +27,8 @@ fn ui_label(value: impl AsRef<str>) -> semio_plugin::UiAssemblyResult<Label> {
 
 #[path = "📞️functions/🦀️.rs"]
 mod functions;
+#[path = "📋️templates/🦀️.rs"]
+mod templates;
 
 //#region 🔖️Constants
 pub const FLOW_PLAY_BODY_CATALOGUE: &str = "flow.play.catalogue";
@@ -104,6 +106,7 @@ pub fn render(config: &FlowMainWindowConfig, labels: &FlowPlayLabels, locale: Lo
         })?;
     }
     let builder = functions::append_function_section(builder, widgets, locale, windows)?;
+    let builder = templates::append_template_section(builder, locale, windows)?;
     append_problem_section(builder, labels, locale, windows)?.build()
 }
 

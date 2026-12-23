@@ -40,19 +40,17 @@ for (const row of fixture.hand) {
     const allowed = new Map<string, number[]>();
     for (const [x, y, color] of row.restricted as Pin[]) allowed.set(`${x}:${y}`, [...(allowed.get(`${x}:${y}`) ?? []), color]);
     const cells = (row.cells ?? everyCell) as Cell[];
-    for (const [x, y] of cells) {
+    const wanted = ([x, y]: Cell): number | null => (row.op === "keep" ? (row.shown[y * width + x] as number | null) : (row.color as number));
+    const refused = row.op === "pin" || row.op === "keep" ? cells.filter((cell) => wanted(cell) !== null && allowed.has(`${cell[0]}:${cell[1]}`) && !allowed.get(`${cell[0]}:${cell[1]}`)!.includes(wanted(cell)!)).length : 0;
+    expect(refused).toBe(row.refused ?? 0);
+    for (const [x, y] of refused ? [] : cells) {
       const key = `${x}:${y}`;
-      if (row.op === "keep") {
-        const color = row.shown[y * width + x] as number | null;
-        if (color === null) continue;
-        pins.set(key, [x, y, color]);
-        allowed.delete(key);
-      } else if (row.op === "pin") {
-        pins.set(key, [x, y, row.color]);
-        allowed.delete(key);
+      if (row.op === "keep" || row.op === "pin") {
+        const color = wanted([x, y]);
+        if (color !== null) pins.set(key, [x, y, color]);
       } else {
-        pins.delete(key);
         const colors = row.op === "restrict" ? [...new Set(row.colors as number[])] : [];
+        if (!colors.length || !colors.includes(pins.get(key)?.[2] ?? -1)) pins.delete(key);
         colors.length ? allowed.set(key, colors) : allowed.delete(key);
       }
     }

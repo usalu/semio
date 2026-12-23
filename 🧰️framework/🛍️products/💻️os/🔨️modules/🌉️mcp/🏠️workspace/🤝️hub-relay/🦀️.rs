@@ -17,6 +17,10 @@ pub struct InstalledArtifactKind {
     pub artifact_kind: String,
     pub plugin_id: String,
     pub app_id: String,
+    /// 🧭️ The owning app's exact dialect coordinate, `kind@standard/subset`.
+    pub dialect: String,
+    /// ⚔️ Another plugin publishes this app's kind and the evidence to prefer it is incomplete: a request for it is refused, never guessed.
+    pub activation_conflict: bool,
     pub media_out_ports: Vec<String>,
     pub export_formats: Vec<String>,
 }
@@ -206,8 +210,8 @@ pub fn commits_with_nothing_relayed(frames: Vec<AppFrame>) -> Vec<AppFrame> {
     frames
         .into_iter()
         .map(|frame| match frame {
-            AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output } => {
-                AppFrame::TransactionCommitted { txn_id, edit_id, relay: Some(HubRelayOutcome { acknowledged: false, detail: "the guest committed without publishing an envelope for the hub".to_string(), refused: None }), output }
+            AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output, follow_up } => {
+                AppFrame::TransactionCommitted { txn_id, edit_id, relay: Some(HubRelayOutcome { acknowledged: false, detail: "the guest committed without publishing an envelope for the hub".to_string(), refused: None }), output, follow_up }
             }
             other => other,
         })

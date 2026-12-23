@@ -101,7 +101,7 @@ pub(super) fn export(doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>)
         pdf.pages.push(page);
     }
     pdf.fonts.push(font);
-    diagnostics.push(diagnostic("layout.pdf.basic-font", "Interchange PDF embeds the shared MapLabelSans font and retains explicit line breaks. Use the editor PDF rendering job for shaped fonts, wrapping and parent-page objects. PNG image proxies retain their samples and alpha."));
+    diagnostics.push(crate::interchange::loss("layout.pdf.basic-font", None));
     let value = io::export::encode_pdf(&pdf).map_err(|error| error.to_string())?;
     Ok(InterchangeResult { value, fidelity: "editable-subset", diagnostics })
 }

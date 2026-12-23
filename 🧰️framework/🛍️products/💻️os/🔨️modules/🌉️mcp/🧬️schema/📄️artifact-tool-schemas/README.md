@@ -20,12 +20,11 @@ a guest and reach nobody.
 
 ### 🦀️.rs:121
 
-🧊️ Both halves of the document, because one of them can never move. A `.spk` pack is
-`envelope.vcs.initial_snapshot.encode_pack()` — the GENESIS snapshot, fixed for the life of
-the document — while every committed mutation lands in the `.spr` event log. Publishing
-`packBase64` alone therefore handed an agent bytes that are byte-identical before and after
-its own commit (measured 2026-09-22, slice CE3: `note.addBlock` moved spr 223 → 612 bytes
-with the pack at 299 on both sides), so the shipped `mutate-safely` prompt's "re-read the
-artifact and confirm the change landed" could not be carried out from this tool's reply.
-Both halves are document-authored, so they travel only inside `untrusted`; the sizes beside it
-are the gateway's own measurement.
+🧊️ `packBase64` is the current snapshot pack, materialised by whatever holds the document (probe store or installed
+program). `historyBasePackBase64` is the pack the `.spr`
+event log in `sprBase64` replays onto, fixed for the life of the document and never the current state; the two travel so
+the persisted document stays comparable with its export. All are document-authored, so they travel only inside
+`untrusted`; an oversized value is replaced by a paged-result summary. The sizes beside it are the gateway's own
+measurement.
+A document no installed program holds answers without `packBase64` and `packBytes`: `packUnavailable` carries
+`PLUGIN_UNAVAILABLE` in English and German, and the stored history base and event log stay readable.

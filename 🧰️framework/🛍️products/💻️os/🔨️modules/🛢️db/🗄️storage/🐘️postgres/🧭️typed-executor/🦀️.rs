@@ -53,6 +53,18 @@ impl PostgresDbIoExecutor {
         }
     }
 
+    async fn payload_source_read_into(&self, source: DbIoPayloadSourceKey, offset: u64, length: u32, output: &mut DbIoPageWriter) -> Result<DbIoPages, DbError> {
+        let (total, hash) = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(source).map(|(total, hash)| (total, *hash))?;
+        let length = db_io_core::db_io_payload_page_length(total, offset, length)?;
+        let start = i32::try_from(offset).ok().and_then(|offset| offset.checked_add(1)).ok_or(DbError::LimitExceeded("PostgreSQL payload source offset"))?;
+        let reservation = self.reserve_driver_output(DB_IO_PAGE_BYTES as u64)?;
+        let (bytes,): (Vec<u8>,) = sqlx::query_as("SELECT substring(bytes FROM $1::integer FOR $2::integer) FROM db_payload WHERE hash = $3").bind(start).bind(length as i32).bind(&hash.0[..]).fetch_one(&self.pool).await.map_err(map_sqlx_error)?;
+        if bytes.len() != length {
+            return Err(DbError::Corrupt("PostgreSQL payload is shorter than its admitted source".to_string()));
+        }
+        db_io_write_observed_bytes(reservation, bytes, output).await
+    }
+
     async fn drive_task(&mut self, operation: u64, task: &mut DbIoTask) -> Result<DbIoResult, DbError> {
         self.active_operation = operation;
         match task {
@@ -100,7 +112,24 @@ impl PostgresDbIoExecutor {
             DbIoTask::PayloadGet { hash, output, .. } => Ok(DbIoResult::Pages(self.payload_read_into(hash, output).await?)),
             DbIoTask::PayloadExists { hash, .. } => Ok(DbIoResult::Exists(<Self as PayloadStorage>::contains(self, hash).await?)),
             DbIoTask::PayloadLength { hash, .. } => Ok(DbIoResult::Length(<Self as PayloadStorage>::len(self, hash).await?)),
+            DbIoTask::PayloadSourceOpen { backend, hash } => {
+                let length = <Self as PayloadStorage>::len(self, hash).await?;
+                let source = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).open(*backend, length, *hash)?;
+                Ok(DbIoResult::PayloadSource(source))
+            }
+            DbIoTask::PayloadSourceRead { source, offset, length, output, .. } => Ok(DbIoResult::Pages(self.payload_source_read_into(*source, *offset, *length, output).await?)),
+            DbIoTask::PayloadSourceClose { source, .. } => {
+                self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).close(*source)?;
+                Ok(DbIoResult::Unit)
+            }
             DbIoTask::PayloadDelete { hash, .. } => {
+                {
+                    let mut sources = self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    sources.reclaim();
+                    if sources.pins(|pinned| pinned == hash) {
+                        return Err(DbError::Unavailable("PostgreSQL payload is pinned by an open source".to_string()));
+                    }
+                }
                 <Self as PayloadStorage>::delete(self, hash).await?;
                 Ok(DbIoResult::Unit)
             }
@@ -154,6 +183,9 @@ impl DbIoTaskExecutor for PostgresDbIoExecutor {
     }
 
     fn writer_release_step(&self, _context: &mut std::task::Context<'_>) -> Result<DbIoWriterReleaseStep, DbError> {
+        if self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).reclaim_step() {
+            return Ok(DbIoWriterReleaseStep::More);
+        }
         self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_deref_mut().map_or(Ok(DbIoWriterReleaseStep::Idle), WalWriterTable::release_requested_step)
     }
 
@@ -219,6 +251,7 @@ impl DbIoTaskExecutor for PostgresDbIoExecutor {
                 return Ok(false);
             }
         }
+        self.payload_sources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
         if self.pool.is_closed() {
             self.close_future.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
             self.backend_terminal.store(true, std::sync::atomic::Ordering::Release);

@@ -32,7 +32,11 @@ fn retire(snapshot: RasterSnapshot) {
 
 #[semio_framework_async_macros::async_test]
 async fn it_writes_exactly_its_rectangle_and_inverts_with_the_base_samples() {
-    let base = raster_image_test_snapshot();
+    let authored = raster_image_test_snapshot();
+    let seed = <WritePixelRegion as protocol::ColdMutationKind<RasterSnapshot, RasterMutation>>::diff(&mutation(&authored, true), &authored);
+    assert!(seed.diff().pixels.is_empty() && seed.diff().assets.is_some(), "an image not filed under its content is rewritten whole");
+    let base = protocol::apply_diff_cold(seed.diff(), &authored).expect("the seeding write applies");
+    retire(authored);
     let write = mutation(&base, true);
     let outcome = <WritePixelRegion as protocol::ColdMutationKind<RasterSnapshot, RasterMutation>>::diff(&write, &base);
     assert!(outcome.messages().is_empty(), "{:?}", outcome.messages());

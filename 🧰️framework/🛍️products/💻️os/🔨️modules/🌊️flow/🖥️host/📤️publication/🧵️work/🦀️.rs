@@ -7,12 +7,12 @@ use std::mem::ManuallyDrop;
 use semio_framework_artifact_flow_flow::FlowSourceIdentity;
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-struct Completion{snapshot:Option<TreeSnapshot>,channels:Option<EvalChannels>,remaining:Vec<String>,pending_extensions:Vec<neural::PendingExtensionEval>,generation:u64}
+struct Completion{snapshot:Option<TreeSnapshot>,channels:Option<EvalChannels>,remaining:Vec<String>,pending_extensions:Vec<neural::PendingExtensionEval>,generation:u64,levels:Option<neural::LevelRecorder>}
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 struct Sources{completion:Option<Completion>,display:Option<FlowDisplayCursor>,paint:Option<FlowPaintCursor>,live:Option<String>,painted:Option<String>,converged:Option<String>,converged_bytes:Vec<u8>,shared_live:Option<SharedOwner<String>>,shared_snapshot:Option<SharedOwner<TreeSnapshot>>,shared_channels:Option<SharedOwner<EvalChannels>>}
 /// 📦️ The funded original roots cross into their actual publication target together.
-pub struct FlowPublicationPayload{pub live:SharedOwner<String>,pub painted:String,pub converged:Option<String>,pub snapshot:Option<SharedOwner<TreeSnapshot>>,pub channels:Option<SharedOwner<EvalChannels>>,pub generation:u64}
+pub struct FlowPublicationPayload{pub live:SharedOwner<String>,pub painted:String,pub converged:Option<String>,pub snapshot:Option<SharedOwner<TreeSnapshot>>,pub channels:Option<SharedOwner<EvalChannels>>,pub generation:u64,pub levels:Option<neural::LevelRecorder>}
 /// 🎯️ A first-party target lends its exact old roots and receives only preborn original output.
 pub trait FlowPublicationTarget{
  type Displaced:RetireOwned;
@@ -25,7 +25,7 @@ pub struct FlowWorkPublication<T:FlowPublicationTarget>{sources:ManuallyDrop<Opt
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"original Work publication identity changed")}
 impl<T:FlowPublicationTarget> FlowWorkPublication<T>{
  /// 🌱️ Moves the exact original completion into an allocation-free frontier.
- pub fn new(completion:FlowEvaluationCompletion,source:&dyn FlowSnapshotSource,operation:u64,generation:u64)->Self{let FlowEvaluationCompletion{snapshot,channels,remaining,pending_extensions,generation:registry_generation}=completion;Self{sources:ManuallyDrop::new(Some(Sources{completion:Some(Completion{snapshot:Some(snapshot),channels:Some(channels),remaining,pending_extensions,generation:registry_generation}),display:Some(FlowDisplayCursor::new()),paint:Some(FlowPaintCursor::new()),live:None,painted:None,converged:None,converged_bytes:Vec::new(),shared_live:None,shared_snapshot:None,shared_channels:None})),retirement:None,displaced:None,binding:source.source_identity(),origin:(operation,generation),session_binding:None,phase:0,closing:false,progress:Default::default(),work:0}}
+ pub fn new(completion:FlowEvaluationCompletion,source:&dyn FlowSnapshotSource,operation:u64,generation:u64)->Self{let FlowEvaluationCompletion{snapshot,channels,remaining,pending_extensions,generation:registry_generation,levels}=completion;Self{sources:ManuallyDrop::new(Some(Sources{completion:Some(Completion{snapshot:Some(snapshot),channels:Some(channels),remaining,pending_extensions,generation:registry_generation,levels}),display:Some(FlowDisplayCursor::new()),paint:Some(FlowPaintCursor::new()),live:None,painted:None,converged:None,converged_bytes:Vec::new(),shared_live:None,shared_snapshot:None,shared_channels:None})),retirement:None,displaced:None,binding:source.source_identity(),origin:(operation,generation),session_binding:None,phase:0,closing:false,progress:Default::default(),work:0}}
  pub fn step_progress(&self)->RetainedCloneProgress{self.progress}
  pub fn last_turn_work(&self)->u64{self.work}
  pub fn is_complete(&self)->bool{self.phase==255&&self.displaced.is_none()}
@@ -68,7 +68,7 @@ impl<T:FlowPublicationTarget> FlowWorkPublication<T>{
    4=>{if c.remaining.is_empty()&&s.shared_channels.is_none(){let mut input=c.channels.take();let admitted=SharedOwner::<EvalChannels>::admit_from(&mut input,&mut s.shared_channels,effect);c.channels=input;match admitted.result{Ok(step)=>self.progress=step.progress(),Err(error)=>{self.progress=error.retained_progress();return Err(error)}}if s.shared_channels.is_none(){return Ok(false)}}self.phase=5},
    5=>{if c.remaining.is_empty(){let len=s.shared_live.as_ref().unwrap().get().len();s.converged_bytes.try_reserve_exact(len).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original converged text birth refused"))?;self.progress.retained_capacity_bytes=s.converged_bytes.capacity();}self.phase=6},
    6=>{if c.remaining.is_empty(){let text=s.shared_live.as_ref().unwrap().get().as_bytes();let begin=s.converged_bytes.len();let end=(begin+grant.maximum_copy_bytes.min(text.len()-begin)).min(text.len());s.converged_bytes.extend_from_slice(&text[begin..end]);self.progress.copied_bytes=end-begin;if end!=text.len(){return Ok(false)}s.converged=Some(unsafe{String::from_utf8_unchecked(std::mem::take(&mut s.converged_bytes))});}self.phase=7},
-   7=>{let payload=FlowPublicationPayload{live:s.shared_live.take().unwrap(),painted:s.painted.take().unwrap(),converged:s.converged.take(),snapshot:s.shared_snapshot.take(),channels:s.shared_channels.take(),generation:c.generation};match session.publish_original(payload,grant){Ok((original,progress))=>{self.progress=progress;self.displaced=Some(ControlledRetirement::retain(original));self.phase=255},Err((error,payload))=>{s.shared_live=Some(payload.live);s.painted=Some(payload.painted);s.converged=payload.converged;s.shared_snapshot=payload.snapshot;s.shared_channels=payload.channels;self.progress=error.retained_progress();return Err(error)}}},
+   7=>{let payload=FlowPublicationPayload{live:s.shared_live.take().unwrap(),painted:s.painted.take().unwrap(),converged:s.converged.take(),snapshot:s.shared_snapshot.take(),channels:s.shared_channels.take(),generation:c.generation,levels:c.levels.take()};match session.publish_original(payload,grant){Ok((original,progress))=>{self.progress=progress;self.displaced=Some(ControlledRetirement::retain(original));self.phase=255},Err((error,payload))=>{s.shared_live=Some(payload.live);s.painted=Some(payload.painted);s.converged=payload.converged;s.shared_snapshot=payload.snapshot;s.shared_channels=payload.channels;c.levels=payload.levels;self.progress=error.retained_progress();return Err(error)}}},
    _=>return Err(invalid())
   }Ok(false)
  }

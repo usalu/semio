@@ -15,6 +15,7 @@ import { coerceTurnResult } from "../../../../../../../../../../🔨️modules/�
 import { DEFAULT_SHARD_BUDGET } from "@semio-tech/framework-actor/shard-runtime";
 import { settleFailedInstanceOpen } from "@semio-tech/framework-actor/shard-client/heartbeat";
 import { mediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/channel";
+import { agentGuestPortsV1, answerAgentGuestCallV1 } from "../../../../../🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/📖️guest-calls/🟦️.ts";
 import type { acquirePluginDescriptor, createInstanceBookkeeping } from "../🪪️descriptor-and-instance-state/🟦️.ts";
 import type { createRenderSurface, createTurnDrivers } from "../🖼️render-and-turn-drivers/🟦️.ts";
 import type { createExtensionCompletion, createRequestActor } from "../📞️extension-and-request-actors/🟦️.ts";
@@ -164,6 +165,15 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       if (snapshot) return decodePackWire(new Uint8Array(snapshot.HistorySnapshot.history_patch), "readHistory.historyPatch");
       const failed = frames.find((frame): frame is Extract<AppFrameValue, { readonly Error: unknown }> => "Error" in frame);
       throw new Error(failed ? faultDisplayMessage(failed.Error.fault, decodePackValue) : `readHistory(${instanceId}): no HistorySnapshot among ${frames.length} reply frame(s)`);
+    },
+    answerGuestCall: (instanceId, artifactRef, command, operation) =>
+      answerAgentGuestCallV1({ pluginId, ...agentGuestPortsV1(requireChannel), readHistory: (id) => handle.readHistory(id) as Promise<never>, readAppDocumentIdentity: (id) => requireChannel(id).readDocumentIdentity(), ...mediaTransportPort(requireChannel) }, { pluginId, instanceId, artifactRef }, command, operation),
+    previewOutput: async (instanceId, request) => {
+      const frames = await requireChannel(instanceId).previewCommand(request);
+      const failed = frames.find((frame): frame is Extract<AppFrameValue, { readonly Error: unknown }> => "Error" in frame);
+      if (failed) throw new Error(faultDisplayMessage(failed.Error.fault, decodePackValue));
+      const emit = frames.find((frame): frame is Extract<AppFrameValue, { readonly Emit: unknown }> => "Emit" in frame);
+      return emit && emit.Emit.output.length > 0 ? decodePackValue(Uint8Array.from(emit.Emit.output)) : null;
     },
     ephemeralSnapshot: (instanceId) => wgpuEphemeralSnapshot(channelByInstance.get(instanceId)?.ephemeral() ?? null),
     takeOperationPublications,

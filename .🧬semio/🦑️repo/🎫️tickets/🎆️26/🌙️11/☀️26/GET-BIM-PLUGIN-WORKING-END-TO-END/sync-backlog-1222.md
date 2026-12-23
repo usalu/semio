@@ -28,6 +28,20 @@ The part below the line is the morning diagnosis. It is kept for its measurement
 - A fresh small edit now waits behind older ones. With a long queue that is a real cost; it is the price for builds that fit together.
 - Change sets older than 900 s are still released and applied file by file.
 
+## Git objects from g1-server (read-only check, 18:50)
+- **Intended.** `hybrid-model.md` ("Part of `.git` is shared: `HEAD`, `packed-refs`, `objects` and `refs`") and the README (Git state) say so, and the daemon has its own step for it (the archivist publishes its stage with its loose objects). It is not a gap in the ignore rules. Index, configuration, logs and hooks stay local.
+- **Amount.** Between 18:32 and 18:47 g1-server published 16,576 loose objects (39.7 MB) and in the same hour 21 worktree files. Of the 6,833 already here, 5,354 are trees and 1,479 blobs. That fits a snapshot of the archivist's stage; which action caused it was not checked.
+- **Effect here.** 9,743 of them were still missing at about 18:51, out of about 11,200 queued files. Loose objects have the last apply class, so they do not go ahead of source files. They do keep the queue long: at 528 to 784 files per turn and 140 to 256 s per turn, roughly 30 to 60 minutes.
+- **Not the main cause.** In those turns publishing took 103 to 209 s and applying 26 to 41 s. Publishing is what this patch changes.
+- **Restart.** At 18:53:54 the watchdog of the daemon here fell silent and the daemon was ended (137) and started again. It is the only such entry in the current log. The cause is not known; my compile was running at the time and may have contributed.
+
+## First Rust results (18:55, patched source)
+- `replica-engine-history`, `replica-apply` and `replica-engine-follow` compile with the patch.
+- `replica-engine-history`: 2 of 2 pass (journal index against a full read of the store after every change).
+- `replica-apply`: 25 pass, 2 fail. The new test for the edited large file passes. The failures are `the_membership_fixture_reconciles_every_vector_and_replay` and `the_membership_fixture_agrees_with_the_python_oracle`, both at "workspace-shaped multiline text is untouched". Not caused by the patch: the `merge` folder is the same in live, and its Python check fails on live too. Not investigated further.
+- `replica-engine-follow` has no tests of its own.
+- `replica-engine` (12 new and changed scenarios) has not run and not compiled yet: the live workspace could not be loaded. `drawing/Cargo.toml` names nine crates without a manifest here, and `flow/artifact-nodes` used an undefined `gltf`. For the test only, my stage holds four manifests in versions that fit together. They are not part of the patch.
+
 ## Reviews
 Four independent reviewers, six rounds. The first round found two real faults in the new order (a link deleted on all machines; new files judged by old ignore rules) and several ways to wait for ever. All are corrected. The later rounds found no new way to lose or revert work, only ways to wait too long, and one older test that expected newest first. Those are corrected too. The corrections after round four (which lower path may go early, turns among retries, large copies continue every turn) were reviewed in round five.
 
